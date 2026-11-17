@@ -2,7 +2,7 @@
 // Pitched sets retune the nearest recorded note; kits play only exact matches (a drum is never retuned to fill a
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
-import { velocityGain, type Instrument, type Note } from './types.ts';
+import { variation, velocityGain, type Instrument, type Note } from './types.ts';
 
 export interface Sample {
   pitch: number;
@@ -129,7 +129,9 @@ export class Sampler implements Instrument {
     return takes[n % takes.length];
   }
 
-  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity, duration, detune = 0 } = note;
+    const vr = variation(note);
     const ctx = this.ctx;
     const sample = this.choose(pitch, velocity);
     if (!sample) return;
@@ -141,22 +143,28 @@ export class Sampler implements Instrument {
 
     const src = ctx.createBufferSource();
     src.buffer = sample.buffer;
-    src.detune.value = (pitch - sample.pitch) * 100 + detune;
+    // A few cents either way: a real instrument is never exactly in tune with itself.
+    src.detune.value = (pitch - sample.pitch) * 100 + detune + 3 * vr.tone;
     // Smooth between layers: softer than the recorded layer scales down; never louder than the recording, as a real
     // instrument can't be played louder than its hardest take.
-    const level = (this.options.level ?? 1) * Math.min(1, velocityGain(velocity) / velocityGain(sample.velocity));
+    const level =
+      (this.options.level ?? 1) * Math.min(1, velocityGain(velocity) / velocityGain(sample.velocity)) * (1 - 0.22 * (0.5 + 0.5 * vr.level));
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(level, t);
     const rate = 2 ** ((pitch - sample.pitch + detune / 100) / 12);
     const natural = t + sample.buffer.duration / rate;
     let end = natural;
     if (this.set.kind === 'pitched') {
-      const off = t + duration;
-      amp.gain.setTargetAtTime(0, off, this.options.release ?? 0.12);
+      const off = t + duration * (1 + 0.12 * vr.decay);
+      amp.gain.setTargetAtTime(0, off, (this.options.release ?? 0.12) * (1 + 0.3 * vr.decay));
       end = Math.min(off + 1.5, natural);
+    } else if (vr.decay < 0) {
+      // Kits: some hits are damped a little sooner.
+      amp.gain.setTargetAtTime(0, t + sample.buffer.duration * (0.6 + 0.4 * (1 + vr.decay)) / rate, 0.08);
     }
     src.connect(amp).connect(this.output);
-    src.start(t);
+    // Starting a fraction of a millisecond later changes the attack slightly, like a different strike.
+    src.start(t, Math.max(0, 0.0006 * vr.tone));
     src.stop(end);
 
     if (Object.values(this.set.chokes).some((list) => list.includes(pitch))) {

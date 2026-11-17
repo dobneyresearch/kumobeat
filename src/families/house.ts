@@ -1,8 +1,9 @@
 import type { Family } from './types.ts';
 
 const houseSections: Family['sections'] = {
-  intro: { bars: [4, 8], intent: { energy: [0.3, 0.4], tension: [0.2, 0.3] }, roles: ['drums', 'bass'] },
-  groove: { bars: [8, 16], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'texture'] },
+  // The intro is a catch: chords and a taste of the hook straight away (the author: "if it's dull you give up").
+  intro: { bars: [2, 4], intent: { energy: [0.35, 0.45], tension: [0.2, 0.3] }, roles: ['chords', 'hook'], kind: 'intro' },
+  groove: { bars: [8, 16], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
   build: { bars: [4, 8], intent: { energy: [0.55, 0.75], tension: [0.3, 0.95] }, roles: ['drums', 'chords', 'texture'], kind: 'build' },
   drop: { bars: [8, 16], intent: { energy: [0.9, 0.9], tension: [0.4, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
   break: { bars: [4, 8], intent: { energy: [0.3, 0.35], tension: [0.35, 0.5] }, roles: ['chords', 'texture'], kind: 'break' },

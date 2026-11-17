@@ -43,6 +43,13 @@
       <section class="controls">
         <label>Style <select id="family"></select></label>
         <label>Seed <input id="seed" type="number" min="1" value="1" /></label>
+        <label>Intro
+          <select id="intro">
+            <option value="short" selected>Short</option>
+            <option value="long">Long</option>
+          </select>
+        </label>
+        <label>Variation <input id="variation" type="range" min="0" max="1" step="0.1" value="0.6" /></label>
       </section>
       <section class="transport">
         <button id="go" class="play" type="button">Compose and play</button>
@@ -57,6 +64,8 @@
       <p class="info">
         Composed bar by bar by five players (drums, bass, chords, hook, pad) from the style’s recipe: its tempo,
         swing, keys and modes, chord progressions, sections and sounds. Builds roll and drops land on their own.
+        <strong>Variation</strong> is the random sheet applied to sound: at 0 every hit is an identical copy; higher,
+        each hit and note drifts a little in tone, length and level, as a player’s touch does.
       </p>
     </main>
     <script type="module" src="./sketch.ts"></script>

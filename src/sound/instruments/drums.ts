@@ -1,6 +1,6 @@
 // Synthesised drums in the 808/909 tradition. One instrument per piece, so each gets its own mixer channel.
 
-import { midiToHz, noiseSource, saturationCurve, velocityGain, type Instrument, type Note } from './types.ts';
+import { midiToHz, noiseSource, saturationCurve, variation, velocityGain, type Instrument, type Note } from './types.ts';
 
 /** House kick: a sine falling fast in pitch, a noise click, and gentle saturation. Tuned by `tail` Hz. */
 export class Kick implements Instrument {
@@ -18,18 +18,21 @@ export class Kick implements Instrument {
     this.shaper.connect(this.output);
   }
 
-  play({ time: t, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, velocity } = note;
     const ctx = this.ctx;
-    const v = velocityGain(velocity);
+    const vr = variation(note);
+    const v = velocityGain(velocity) * (1 + 0.15 * vr.level);
+    const tail = this.tail * (1 + 0.015 * vr.tone);
     const body = ctx.createOscillator();
-    body.frequency.setValueAtTime(240, t);
-    body.frequency.exponentialRampToValueAtTime(this.tail * 1.25, t + 0.035);
-    body.frequency.exponentialRampToValueAtTime(this.tail, t + 0.14);
+    body.frequency.setValueAtTime(240 * (1 + 0.04 * vr.tone), t);
+    body.frequency.exponentialRampToValueAtTime(tail * 1.25, t + 0.035);
+    body.frequency.exponentialRampToValueAtTime(tail, t + 0.14);
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(0.95 * v, t + 0.002);
     amp.gain.setValueAtTime(0.95 * v, t + 0.03);
-    amp.gain.setTargetAtTime(0, t + 0.03, 0.075);
+    amp.gain.setTargetAtTime(0, t + 0.03, 0.075 * (1 + 0.12 * vr.decay));
     body.connect(amp).connect(this.shaper);
     body.start(t);
     body.stop(t + 0.9);
@@ -39,7 +42,7 @@ export class Kick implements Instrument {
     hp.type = 'highpass';
     hp.frequency.value = 1800;
     const clickAmp = ctx.createGain();
-    clickAmp.gain.setValueAtTime(0.35 * v, t);
+    clickAmp.gain.setValueAtTime(0.35 * v * (1 + 0.25 * vr.tone), t);
     clickAmp.gain.exponentialRampToValueAtTime(0.001, t + 0.007);
     click.connect(hp).connect(clickAmp).connect(this.shaper);
   }
@@ -62,20 +65,29 @@ export class Clap implements Instrument {
     this.filter.connect(hp).connect(this.output);
   }
 
-  play({ time: t, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, velocity } = note;
     const ctx = this.ctx;
-    const v = 1.6 * velocityGain(velocity);
+    const vr = variation(note);
+    const v = 1.6 * velocityGain(velocity) * (1 + 0.1 * vr.level);
     const src = noiseSource(ctx, t, 0.5);
+    // Each clap's own filter, so its colour can vary from hit to hit.
+    const colour = ctx.createBiquadFilter();
+    colour.type = 'peaking';
+    colour.frequency.value = 1150 * (1 + 0.15 * vr.tone);
+    colour.gain.value = 3 * vr.tone;
     const amp = ctx.createGain();
     const g = amp.gain;
     g.setValueAtTime(0, t);
-    for (const offset of [0, 0.011, 0.023]) {
+    // The bursts are hands, never perfectly evenly spaced.
+    const spread = 1 + 0.15 * vr.decay;
+    for (const offset of [0, 0.011 * spread, 0.023 * spread]) {
       g.setValueAtTime(v, t + offset);
       g.exponentialRampToValueAtTime(0.08 * v, t + offset + 0.009);
     }
-    g.setValueAtTime(0.75 * v, t + 0.034);
-    g.setTargetAtTime(0, t + 0.035, 0.055);
-    src.connect(amp).connect(this.filter);
+    g.setValueAtTime(0.75 * v, t + 0.034 * spread);
+    g.setTargetAtTime(0, t + 0.035 * spread, 0.055 * (1 + 0.2 * vr.decay));
+    src.connect(colour).connect(amp).connect(this.filter);
   }
 }
 
@@ -101,11 +113,14 @@ export class HiHat implements Instrument {
     this.input.connect(bp).connect(hp).connect(this.output);
   }
 
-  play({ time: t, pitch, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity } = note;
     const ctx = this.ctx;
+    const vr = variation(note);
     const isOpen = pitch === 46;
-    const v = velocityGain(velocity) * (isOpen ? 0.7 : 0.9);
-    const decay = isOpen ? 0.14 : 0.016;
+    const v = velocityGain(velocity) * (isOpen ? 0.7 : 0.9) * (1 + 0.12 * vr.level);
+    // Where a hat is struck and how tightly it's closed change its length and brightness from hit to hit.
+    const decay = (isOpen ? 0.14 : 0.016) * (1 + 0.35 * vr.decay);
     const length = isOpen ? 1 : 0.15;
 
     if (this.open && !isOpen) this.open.gain.setTargetAtTime(0, t, 0.004);
@@ -118,14 +133,14 @@ export class HiHat implements Instrument {
     for (const f of METAL) {
       const osc = ctx.createOscillator();
       osc.type = 'square';
-      osc.frequency.value = f;
+      osc.frequency.value = f * (1 + 0.012 * vr.tone);
       osc.connect(metal);
       osc.start(t);
       osc.stop(t + length);
     }
     const noise = noiseSource(ctx, t, length);
     const noiseGain = ctx.createGain();
-    noiseGain.gain.value = 0.6;
+    noiseGain.gain.value = 0.6 * (1 + 0.25 * vr.tone);
     noise.connect(noiseGain).connect(amp);
     metal.connect(amp).connect(this.input);
     if (isOpen) this.open = amp;
@@ -146,15 +161,21 @@ export class Shaker implements Instrument {
     this.filter.connect(this.output);
   }
 
-  play({ time: t, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, velocity } = note;
     const ctx = this.ctx;
-    const v = velocityGain(velocity);
+    const vr = variation(note);
+    const v = velocityGain(velocity) * (1 + 0.15 * vr.level);
     const src = noiseSource(ctx, t, 0.2);
+    const colour = ctx.createBiquadFilter();
+    colour.type = 'peaking';
+    colour.frequency.value = 6000 * (1 + 0.2 * vr.tone);
+    colour.gain.value = 4 * vr.tone;
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
-    amp.gain.linearRampToValueAtTime(v, t + 0.012);
-    amp.gain.setTargetAtTime(0, t + 0.014, 0.022);
-    src.connect(amp).connect(this.filter);
+    amp.gain.linearRampToValueAtTime(v, t + 0.012 * (1 + 0.3 * vr.decay));
+    amp.gain.setTargetAtTime(0, t + 0.014, 0.022 * (1 + 0.35 * vr.decay));
+    src.connect(colour).connect(amp).connect(this.filter);
   }
 }
 
@@ -166,17 +187,19 @@ export class Conga implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity } = note;
     const ctx = this.ctx;
-    const f = midiToHz(pitch);
-    const v = velocityGain(velocity);
+    const vr = variation(note);
+    const f = midiToHz(pitch) * (1 + 0.012 * vr.tone);
+    const v = velocityGain(velocity) * (1 + 0.1 * vr.level);
     const osc = ctx.createOscillator();
     osc.frequency.setValueAtTime(f * 1.35, t);
     osc.frequency.exponentialRampToValueAtTime(f, t + 0.025);
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(0.8 * v, t + 0.002);
-    amp.gain.setTargetAtTime(0, t + 0.01, 0.07);
+    amp.gain.setTargetAtTime(0, t + 0.01, 0.07 * (1 + 0.2 * vr.decay));
     osc.connect(amp).connect(this.output);
     osc.start(t);
     osc.stop(t + 0.6);
@@ -200,15 +223,18 @@ export class Snare implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, velocity }: Note): void {
+  play(note: Note): void {
+    const { time: t, velocity } = note;
     const ctx = this.ctx;
-    const v = velocityGain(velocity);
-    for (const [f, level] of [
+    const vr = variation(note);
+    const v = velocityGain(velocity) * (1 + 0.08 * vr.level);
+    for (const [f0, level] of [
       [185, 0.5],
       [330, 0.3],
     ] as const) {
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
+      const f = f0 * (1 + 0.02 * vr.tone);
       osc.frequency.setValueAtTime(f * 1.15, t);
       osc.frequency.exponentialRampToValueAtTime(f, t + 0.02);
       const amp = ctx.createGain();
@@ -228,7 +254,7 @@ export class Snare implements Instrument {
     bp.gain.value = 4;
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0.7 * v, t);
-    amp.gain.setTargetAtTime(0, t + 0.004, 0.06);
+    amp.gain.setTargetAtTime(0, t + 0.004, 0.06 * (1 + 0.2 * vr.decay));
     noise.connect(hp).connect(bp).connect(amp).connect(this.output);
   }
 }

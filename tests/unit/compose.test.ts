@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
 import { chordAt, sectionAt } from '../../src/compose/plan.ts';
+import { fullHook } from '../../src/compose/players.ts';
 import { hashString } from '../../src/core/rng.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
@@ -58,7 +59,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
   });
 
   it('plays the same hook every time it comes round, and the answer resolves', () => {
-    const hookSections = c.sketch.sections.filter((s) => s.roles.includes('hook'));
+    const hookSections = c.sketch.sections.filter((s) => s.roles.includes('hook') && fullHook(s));
     const shape = (s: (typeof hookSections)[number]) =>
       events.filter((e) => e.role === 'hook' && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
     for (const s of hookSections.slice(1)) expect(shape(s)).toEqual(shape(hookSections[0]!));
@@ -89,6 +90,27 @@ describe.each(cases)('$label', ({ f, seed }) => {
       expect(e.velocity).toBeGreaterThan(0);
       expect(e.velocity).toBeLessThanOrEqual(1);
       expect(e.length).toBeGreaterThanOrEqual(STEP / 2);
+    }
+  });
+
+  it('catches the ear early: a short intro with a taste of the hook at once, and the full hook within 40 seconds', () => {
+    const intro = c.sketch.sections[0]!;
+    expect(intro.kind).toBe('intro');
+    expect(intro.bars).toBe(Math.min(...f.sections[intro.template]!.bars));
+    const firstHook = events.find((e) => e.role === 'hook')!;
+    const seconds = (firstHook.tick / PPQ) * (60 / c.sketch.bpm);
+    expect(seconds).toBeLessThan(1);
+    const fullStart = c.sketch.sections.find(fullHook)!.startBar * BAR;
+    expect((fullStart / PPQ) * (60 / c.sketch.bpm)).toBeLessThan(40);
+  });
+
+  it('never repeats a whole bar exactly for long: drums vary within each eight bars', () => {
+    for (const s of c.sketch.sections.filter((x) => x.roles.includes('drums') && x.bars >= 8 && x.kind !== 'build')) {
+      const bars = new Set<string>();
+      for (let b = s.startBar; b < s.startBar + 8; b++) {
+        bars.add(JSON.stringify(events.filter((e) => e.role === 'drums' && Math.floor(e.tick / BAR) === b).map((e) => [e.tick % BAR, e.voice, e.velocity])));
+      }
+      expect(bars.size, s.id).toBeGreaterThanOrEqual(3);
     }
   });
 

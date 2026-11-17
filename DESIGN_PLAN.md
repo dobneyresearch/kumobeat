@@ -242,6 +242,7 @@ the best, with a deliberate share of surprises.
 | Surprise in the right place | Surprise follows predictability, and predictability follows uncertainty (Cheung et al., 2019) |
 | Clean low end | Kick and bass don't clash. The mix holds up at low volume and on small speakers |
 | Contrast of colour | The hook has its own sound, apart from the chords (listening test, 17 Nov 2026: a piano hook over piano chords lost 3 to 0) |
+| A catch in the first seconds | The intro is short and opens with a taste of the hook; sections before the first full hook take their shortest length, so it arrives within about 40 seconds (the author: "the intro is a catch and if it's dull you give up") |
 
 ### The fundamentals library
 
@@ -269,6 +270,15 @@ spans **time × player** and is read at several scales.
 | Note choice | Chord tones on strong beats → passing notes, tensions, chromatic approaches |
 | Repetition | Exact repeats → varied repeats |
 | Sound | Static → filters, saturation and pitch drift |
+
+**The order map in sound (added 17 November 2026).** Listening tests found timing deviations of a few milliseconds
+inaudible to the author, but the sameness of identical hits very audible ("almost like the sound sample itself needs a
+little bit of noise or variation so it's not quite the same uniform bit with the same end point all the time"). So the
+field also drives each note's **tone** (brightness, a few cents of pitch), **decay** (where it ends) and **level**,
+smoothly per player, as a player's touch drifts. At 0 every hit is an exact copy; at the default 0.6 they differ by a
+few tenths of a decibel and several to tens of milliseconds in length (measured dry). The players also vary bar to bar:
+fills at every phrase end, changing hats and ghost notes, a different chord rhythm every fourth bar, approach notes
+into chord changes.
 
 Phase 1 shows the order map as the texture of the mood blocks and doesn't expose its controls. They arrive with
 **loose / tight** in Phase 2.

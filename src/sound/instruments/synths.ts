@@ -1,6 +1,6 @@
 // Pitched synthesisers: deep house bass, FM electric piano, pad and pluck.
 
-import { midiToHz, velocityGain, type Instrument, type Note } from './types.ts';
+import { midiToHz, variation, velocityGain, type Instrument, type Note } from './types.ts';
 
 /** Deep house bass: a sine sub under a filtered saw, with a short filter envelope. Monophonic by use. */
 export class Bass implements Instrument {
@@ -10,7 +10,11 @@ export class Bass implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    // Where the note ends varies a little, as a player's release does.
+    const duration = note.duration * (1 + 0.12 * vr.decay);
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -26,8 +30,8 @@ export class Bass implements Instrument {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.Q.value = 3;
-    lp.frequency.setValueAtTime(220 + 1100 * v, t);
-    lp.frequency.setTargetAtTime(f * 3.5, t + 0.005, 0.07);
+    lp.frequency.setValueAtTime((220 + 1100 * v) * (1 + 0.2 * vr.tone), t);
+    lp.frequency.setTargetAtTime(f * 3.5 * (1 + 0.1 * vr.tone), t + 0.005, 0.07);
     const sawGain = ctx.createGain();
     sawGain.gain.value = 0.42;
 
@@ -59,7 +63,11 @@ export class ElectricPiano implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    // Where the note ends varies a little, as a player's release does.
+    const duration = note.duration * (1 + 0.12 * vr.decay);
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -71,7 +79,7 @@ export class ElectricPiano implements Instrument {
     const mod = ctx.createOscillator();
     mod.frequency.value = f;
     const index = ctx.createGain();
-    index.gain.setValueAtTime(f * (0.6 + 2.2 * v), t);
+    index.gain.setValueAtTime(f * (0.6 + 2.2 * v) * (1 + 0.15 * vr.tone), t);
     index.gain.setTargetAtTime(f * 0.35, t + 0.005, 0.35);
     mod.connect(index).connect(carrier.frequency);
 
@@ -114,7 +122,11 @@ export class Pad implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    // Where the note ends varies a little, as a player's release does.
+    const duration = note.duration * (1 + 0.12 * vr.decay);
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -156,7 +168,11 @@ export class Pluck implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
+  play(note: Note): void {
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    // Where the note ends varies a little, as a player's release does.
+    const duration = note.duration * (1 + 0.12 * vr.decay);
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -164,8 +180,8 @@ export class Pluck implements Instrument {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.Q.value = 2.5;
-    lp.frequency.setValueAtTime(900 + 3800 * v, t);
-    lp.frequency.setTargetAtTime(f * 1.8, t + 0.003, 0.09);
+    lp.frequency.setValueAtTime((900 + 3800 * v) * (1 + 0.2 * vr.tone), t);
+    lp.frequency.setTargetAtTime(f * 1.8, t + 0.003, 0.09 * (1 + 0.2 * vr.decay));
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(0.2 * v, t + 0.003);

@@ -71,15 +71,31 @@ interface Rendered {
   pre: { peak: number; lufs: number };
 }
 
-async function renderSketch(f: Family, seed: number): Promise<Rendered> {
-  const composition = compose(f, seed);
+interface SketchOptions {
+  intro: 'short' | 'long';
+  /** How much each hit and note varies, 0–1. */
+  variation: number;
+}
+
+const DEFAULTS: SketchOptions = { intro: 'short', variation: 0.6 };
+
+async function renderSketch(f: Family, seed: number, options: SketchOptions = DEFAULTS): Promise<Rendered> {
+  const composition = compose(f, seed, { intro: options.intro });
   const { sketch } = composition;
   const { style, sound } = soundFor(f);
   const sixteenth = 60 / sketch.bpm / 4;
   const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
   const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const sets = await loadSets({ loop: { style }, sound });
-  const session = buildSession(offline, offline.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm });
+  const session = buildSession(offline, offline.destination, {
+    realtime: false,
+    style,
+    sound,
+    sets,
+    bpm: sketch.bpm,
+    variation: options.variation,
+    seed,
+  });
   for (const e of composition.all()) {
     const target = partOf(e, style);
     if (!target) continue;
@@ -215,7 +231,10 @@ async function composeAndPlay(): Promise<void> {
   $('#phase').textContent = 'Composing…';
   $('#status').textContent = `Composing and rendering ${f.name}, seed ${seed}…`;
   const t0 = performance.now();
-  current = await renderSketch(f, seed);
+  current = await renderSketch(f, seed, {
+    intro: $<HTMLSelectElement>('#intro').value as SketchOptions['intro'],
+    variation: Number($<HTMLInputElement>('#variation').value),
+  });
   $('#status').textContent = `${describe(current)} · rendered in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
   button.disabled = false;
   await play(current);

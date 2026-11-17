@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **The order map drives the sound of each hit (tone, length, level), on by default at 0.6 in composed pieces**, as well as bar-to-bar variation | The author couldn't hear timing deviations but did hear identical hits as "too much of the same" |
+| 17 Nov 2026 | **Intros are short and open with the hook; the full hook arrives within 40 seconds** | "The intro is a catch and if it's dull you give up" |
+| 17 Nov 2026 | **Warm mixes saturate gently (master 1.3, music bus 1.0)** | The author heard the hip-hop low end clipping; measured as low-end crest 8.7 dB against 11 in house |
 | 17 Nov 2026 | **Presses are quantised and counted in; a tap does the whole build; drops land on the next beat by default** | Step 0.8: the author couldn't time the start and found the drop late. Timing is the system's job |
 | 17 Nov 2026 | **Each family keeps the sources that suit it**: house keeps synthesised percussion; boom-bap defaults to the recorded kit (undecided) | Test 3: synthesised house percussion won 3–0; the boom-bap kit result was explained by a side habit |
 | 17 Nov 2026 | **The order-map groove stays in the engine but off by default**, and is retested with other listeners | No consistent preference across three tests and five comparisons |

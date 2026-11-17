@@ -11,7 +11,24 @@ export interface Note {
   duration: number;
   /** Pitch deviation in cents: analogue drift. */
   detune?: number;
+  /**
+   * How this hit differs from the last: each −1 to 1, scaled by the instrument. No two real hits are identical; these
+   * come from the order map's smooth noise, so they drift as a player's touch does rather than jittering.
+   */
+  vary?: Variation;
 }
+
+export interface Variation {
+  /** Brighter or darker, and very slightly higher or lower. */
+  tone: number;
+  /** Longer or shorter: where the sound ends. */
+  decay: number;
+  /** Louder or softer. */
+  level: number;
+}
+
+const NONE: Variation = { tone: 0, decay: 0, level: 0 };
+export const variation = (n: Note): Variation => n.vary ?? NONE;
 
 export interface Instrument {
   readonly output: AudioNode;

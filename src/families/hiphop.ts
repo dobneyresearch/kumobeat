@@ -1,7 +1,7 @@
 import type { Family } from './types.ts';
 
 const hiphopSections: Family['sections'] = {
-  intro: { bars: [4], intent: { energy: [0.3, 0.35] }, roles: ['chords'] },
+  intro: { bars: [2, 4], intent: { energy: [0.3, 0.35] }, roles: ['chords', 'hook'], kind: 'intro' },
   verse: { bars: [8, 16], intent: { energy: [0.55, 0.6], density: [0.45, 0.5] }, roles: ['drums', 'bass', 'chords'] },
   hook: { bars: [8], intent: { energy: [0.7, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
   break: { bars: [4], intent: { energy: [0.35, 0.4] }, roles: ['chords', 'hook'], kind: 'break' },

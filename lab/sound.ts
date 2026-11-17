@@ -359,10 +359,15 @@ if (params.get('auto') === 'soak') {
     const t0 = performance.now();
     const samples: { minute: number; events: number; drift: number }[] = [];
     for (let m = 1; m <= minutes; m++) {
-      await new Promise((r) => setTimeout(r, 60_000));
+      const due = t0 + m * 60_000;
+      // Short waits, so a slowed timer can't stretch a minute into many.
+      while (performance.now() < due) await new Promise((r) => setTimeout(r, 1000));
       // Drift between the audio clock and the page clock shows whether audio is running smoothly.
       const drift = (ctx!.currentTime - audioStart) - (performance.now() - t0) / 1000;
       samples.push({ minute: m, events: liveStats.events, drift });
+      // Progress every minute, so a run that stalls still leaves evidence.
+      const body = JSON.stringify({ samples, liveStats, wallMinutes: (performance.now() - t0) / 60_000 });
+      await fetch(`http://127.0.0.1:${port}/file/long-play-progress.json`, { method: 'POST', body, mode: 'no-cors' }).catch(() => undefined);
     }
     (stopLive as (() => void) | null)?.();
     const audioSeconds = ctx!.currentTime - audioStart;
@@ -381,5 +386,71 @@ if (params.get('auto') === 'soak') {
       })(),
     ];
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data: { samples, liveStats } }), mode: 'no-cors' });
+  })();
+}
+
+// Variation check: 32 identical notes at variation 0 and 0.6, for the deterministic kick and the sampled piano.
+// At 0 each hit is an exact copy; at 0.6 they should differ in level and length (the random sheet applied to sound).
+// (Synthesised hats already differ hit to hit, because each uses a different stretch of noise.)
+if (params.get('auto') === 'vary') {
+  void (async () => {
+    const { loadSets } = await import('./render.ts');
+    const port = params.get('report') ?? '8772';
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const sets = await loadSets({});
+    const { Kick } = await import('../src/sound/instruments/drums.ts');
+    const { Sampler } = await import('../src/sound/instruments/sampler.ts');
+    // Dry: the instrument straight to the output, so no reverb or delay tail spills into the next note's window.
+    const measure = async (part: Part, pitch: number, amount: number) => {
+      const fs = 48000;
+      const gap = 1.2;
+      const off = new OfflineAudioContext(1, Math.round(fs * (32 * gap + 1)), fs);
+      const scratch = new OfflineAudioContext(1, 1, fs);
+      const session = buildSession(scratch, scratch.destination, {
+        realtime: false, style: 'house', sound: {}, sets, variation: amount, seed: 3,
+      });
+      const instrument = part === 'kick' ? new Kick(off, 55) : new Sampler(off, sets.piano!);
+      instrument.output.connect(off.destination);
+      for (let i = 0; i < 32; i++) {
+        const time = 0.05 + i * gap;
+        instrument.play({ time, pitch, velocity: 0.75, duration: 0.25, vary: session.variationAt(part, i * gap) as never });
+      }
+      const data = (await off.startRendering()).getChannelData(0);
+      const energies: number[] = [];
+      const lengths: number[] = [];
+      for (let i = 0; i < 32; i++) {
+        const a = Math.round((0.05 + i * gap) * fs);
+        const b = Math.round((0.05 + (i + 1) * gap) * fs) - 1;
+        let e = 0;
+        let peak = 0;
+        for (let k = a; k < b; k++) {
+          e += data[k]! * data[k]!;
+          peak = Math.max(peak, Math.abs(data[k]!));
+        }
+        let last = a;
+        for (let k = a; k < b; k++) if (Math.abs(data[k]!) > peak * 0.05) last = k;
+        energies.push(10 * Math.log10(e + 1e-12));
+        lengths.push(((last - a) / fs) * 1000);
+      }
+      const sd = (v: number[]) => {
+        const m = v.reduce((x, y) => x + y, 0) / v.length;
+        return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / v.length);
+      };
+      return { energySd: sd(energies), lengthSd: sd(lengths) };
+    };
+    try {
+      for (const [part, pitch, label] of [['kick', 36, 'kick'], ['keys', 60, 'piano note']] as const) {
+        const none = await measure(part, pitch, 0);
+        const some = await measure(part, pitch, 0.6);
+        results.push({
+          name: `Dry, a ${label} is an exact copy at variation 0 and differs at 0.6`,
+          ok: none.lengthSd < 1 && none.energySd < 0.05 && some.lengthSd > 3 && some.energySd > 0.2,
+          detail: `at 0: level spread ${none.energySd.toFixed(2)} dB, length spread ${none.lengthSd.toFixed(1)} ms; at 0.6: ${some.energySd.toFixed(2)} dB, ${some.lengthSd.toFixed(1)} ms`,
+        });
+      }
+    } catch (e) {
+      results.push({ name: 'variation check completed', ok: false, detail: String(e) });
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();
 }

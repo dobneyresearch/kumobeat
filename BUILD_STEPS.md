@@ -26,8 +26,11 @@ at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-b
 Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
 done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
 Phase 1 steps 1 (core), 2 (theory) and 5 (planner) are done; family recipes and players are written and tested but not
-yet heard by the author. The sketch lab (http://localhost:5180/lab/sketch.html) composes and plays a whole piece in any
-family. **Next: the author listens; then the real-time engine (step 6).**
+heard by the author: house grooves "didn't grab", the Euro house intro was dull, hip-hop bass clipped, and sounds felt
+too uniform. Changes: short intros that open on the hook; a lighter hook in grooves and verses; the full hook within 40
+seconds; bar-to-bar variation; per-hit variation of tone, length and level from the order map (measured dry); less
+saturation in warm mixes (low-end crest back from 8.7 to 10.2 dB); mastering in a worker. **Next: the author listens
+again; then the real-time engine (step 6).**
 
 ## Using and building it
 

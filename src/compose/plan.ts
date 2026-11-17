@@ -17,6 +17,8 @@ export interface PlanOptions {
   mood?: number;
   /** Prefer simple progressions (default) or allow rich ones as often as their weights say. */
   colour?: 'simple' | 'any';
+  /** A short intro (the default: get to the music quickly) or the longest the family allows. */
+  intro?: 'short' | 'long';
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -42,9 +44,14 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const form = rng.pick(family.forms);
   const sections: PlannedSection[] = [];
   let bar = 0;
+  // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
+  const firstHook = form.findIndex((n) => family.sections[n]!.kind === 'drop' || n === 'hook');
   form.forEach((name, i) => {
     const t = family.sections[name]!;
-    const bars = rng.pick(t.bars);
+    const pick = rng.pick(t.bars);
+    const shortest = Math.min(...t.bars);
+    const bars =
+      t.kind === 'intro' ? (options.intro === 'long' ? Math.max(...t.bars) : shortest) : i < firstHook ? shortest : pick;
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles] });
     bar += bars;
   });

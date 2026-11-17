@@ -26,8 +26,11 @@ export interface SectionTemplate {
   intent: Partial<Record<Dimension, [number, number]>>;
   /** Who plays. */
   roles: Role[];
-  /** Special behaviour the players read, e.g. 'build' (roll and filter), 'drop' (impact on bar 1). */
-  kind?: 'build' | 'drop' | 'break';
+  /**
+   * Special behaviour the players read: 'intro' (a short taste of the hook, so the first seconds catch), 'build'
+   * (roll and filter), 'drop' (impact on bar 1), 'break'.
+   */
+  kind?: 'intro' | 'build' | 'drop' | 'break';
 }
 
 export interface Palette {

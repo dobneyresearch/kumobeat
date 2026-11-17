@@ -5,6 +5,8 @@ import { Sampler, type SampleSet } from '../src/sound/instruments/sampler.ts';
 import { Bass, ElectricPiano, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import type { Instrument, Note } from '../src/sound/instruments/types.ts';
 import { Mixer, type ChannelSettings } from '../src/sound/mix/mixer.ts';
+import { makeOrderField } from '../src/core/order.ts';
+import { PPQ } from '../src/core/time.ts';
 import { eventTime, loopInfo, type LoopEvent, type Part, type Style } from './proof-loop.ts';
 
 export interface SoundOptions {
@@ -144,6 +146,8 @@ export const PARTS: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'bass', 
 export interface Session {
   mixer: Mixer;
   play(event: LoopEvent, loopStart: number): void;
+  /** The variation a part's note at a time would get (for checking it). */
+  variationAt(part: Part, time: number): ReturnType<typeof Object> | undefined;
 }
 
 export function buildSession(
@@ -157,6 +161,10 @@ export function buildSession(
     sets?: Partial<Record<SetName, SampleSet>>;
     /** Tempo, when the music sets its own (composed sketches); otherwise the style's proof-loop tempo. */
     bpm?: number;
+    /** How much each hit and note varies in tone, length and level, 0–1. Default 0 (proof loops stay as tested). */
+    variation?: number;
+    /** Seed for the variation, so a piece always varies the same way. */
+    seed?: number;
   },
 ): Session {
   const style = options.style ?? 'house';
@@ -204,8 +212,19 @@ export function buildSession(
     instruments[part].output.connect(channel.input);
     if (options.solo && options.solo !== part) channel.output.gain.value = 0;
   }
+  // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
+  const amount = options.variation ?? 0;
+  const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
+  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8 };
+  const vary = (part: Part, time: number) => {
+    if (amount <= 0) return undefined;
+    const tick = (time * info.bpm * PPQ) / 60;
+    const d = (channel: string) => Math.max(-1, Math.min(1, 2.5 * field.drift(tick, PLAYER[part], channel))) * amount;
+    return { tone: d('tone'), decay: d('decay'), level: d('level') };
+  };
   return {
     mixer,
+    variationAt: (part, time) => vary(part, time),
     play(event, loopStart) {
       const time = loopStart + eventTime(event);
       if (event.part === 'kick' && style === 'house') mixer.duck(time);
@@ -215,6 +234,7 @@ export function buildSession(
         velocity: event.velocity,
         duration: event.length * info.sixteenth * 0.95,
         detune: event.detune,
+        vary: vary(event.part, eventTime(event)),
       });
     },
   };

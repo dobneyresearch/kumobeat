@@ -88,10 +88,18 @@ export function drums(ctx: BarContext): NoteEvent[] {
     return out;
   }
 
-  out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
+  const phraseEnd = ctx.inSection % 4 === 3 && !lastBar;
+  const vary = ctx.rng('variation');
+  const kicks = kickPattern(ctx);
+  // Before every eighth bar, the kick sometimes drops out for the last beat: a breath before the new phrase.
+  if (ctx.inSection % 8 === 7 && !lastBar && vary.chance(0.5)) kicks[12] = 0;
+  out.push(...hitsFrom(ctx, kicks, 'kick', 36));
   if (isHouse(ctx.family)) {
     if (intent.energy > 0.45) out.push(...hitsFrom(ctx, GRAMMARS.backbeat(), 'clap', 39));
     const hats = GRAMMARS.houseHats(ctx.rng('hats'), intent.density);
+    // Hats vary from bar to bar: an extra ghost here, a missing hit there.
+    if (vary.chance(0.4)) hats[vary.pick([1, 5, 9, 13, 15])] = 0.3;
+    if (vary.chance(0.2)) hats[vary.pick([2, 6, 10])] = 0;
     const drop = section.kind === 'drop';
     hats.forEach((v, step) => {
       if (!v) return;
@@ -110,12 +118,23 @@ export function drums(ctx: BarContext): NoteEvent[] {
       if (ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
     }
   } else {
-    out.push(...hitsFrom(ctx, GRAMMARS.boombapSnare(ctx.rng(`snare/pair/${Math.floor(ctx.inSection / 2)}`), intent.density), 'snare', 38));
+    // Ghost notes change every bar; the backbeat never does.
+    out.push(...hitsFrom(ctx, GRAMMARS.boombapSnare(ctx.rng('snare'), intent.density), 'snare', 38));
     const second = ctx.inSection % 2 === 1;
+    const openAt = vary.chance(0.7) ? 14 : 6;
     for (let step = 0; step < 16; step += 2) {
-      const open = second && step === 14;
+      const open = second && step === openAt;
       out.push({ tick: at(ctx, step), length: STEP, pitch: open ? 46 : 42, velocity: step % 4 === 2 ? 0.75 : 0.5, role: 'drums', voice: open ? 'openhat' : 'hat' });
+      // Now and then a quick double on the hat.
+      if (!open && vary.chance(0.12)) out.push({ tick: at(ctx, step + 1), length: STEP, pitch: 42, velocity: 0.3, role: 'drums', voice: 'hat' });
     }
+  }
+  // A small fill at the end of every four-bar phrase: something different to lead the ear on.
+  if (phraseEnd) {
+    const voice = isHouse(ctx.family) ? 'clap' : 'snare';
+    const pitch = isHouse(ctx.family) ? 39 : 38;
+    const fill = vary.pick([[14, 15], [13, 15], [12, 14, 15], [15]]);
+    for (const step of fill) out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: 0.35 + 0.1 * (step - 12), role: 'drums', voice });
   }
 
   // A fill on the last beat of a section that leads somewhere new.
@@ -161,6 +180,12 @@ export function bass(ctx: BarContext): NoteEvent[] {
       const octave = i === 2 && ctx.intent.energy > 0.5 ? 12 : 0;
       out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + octave, velocity: ctx.section.template === 'intro' ? 0.7 : 0.92, role: 'bass' });
     });
+    // Into a chord change, sometimes an approach note a semitone below the next root.
+    const nextBar = ctx.bar + 1;
+    const next = nextBar < ctx.section.startBar + ctx.section.bars ? chordAt(ctx.sketch, nextBar) : null;
+    if (next && next.root !== ctx.chord.root && !best.includes(15) && ctx.rng('bass/approach').chance(0.5)) {
+      out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch: bassRoot(next) - 1, velocity: 0.7, role: 'bass' });
+    }
   } else {
     // Boom-bap: locked to the kick, each note held towards the next but never more than a beat and a half, so the
     // low end breathes between hits.
@@ -199,8 +224,10 @@ export function chords(ctx: BarContext): NoteEvent[] {
   if (ctx.section.kind === 'break') {
     add(0, 16, 0.6);
   } else if (isHouse(ctx.family)) {
-    const rhythm = STAB_RHYTHMS[makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1)]!;
-    rhythm.forEach(([step, length], i) => add(step, length, i === 0 ? 0.8 : 0.68));
+    // One rhythm for the piece; on the fourth bar of each phrase, a different one, so the loop never quite repeats.
+    const main = makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1);
+    const which = ctx.inSection % 4 === 3 ? (main + 1 + ctx.rng('chords/variant').int(0, STAB_RHYTHMS.length - 2)) % STAB_RHYTHMS.length : main;
+    STAB_RHYTHMS[which]!.forEach(([step, length], i) => add(step, length, i === 0 ? 0.8 : 0.68));
   } else {
     // Hip-hop: a left-hand root, a held chord on 1 and a lazy stab on the and-of-2.
     out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord) + 12, velocity: 0.65, role: 'chords' });
@@ -310,16 +337,24 @@ export function planMotif(sketch: Sketch): Motif {
   return { segments, a, b };
 }
 
+/** Whether a section plays the hook in full (drops and hook sections) or a lighter version of it. */
+export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook';
+
 export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (!ctx.section.roles.includes('hook')) return [];
   // Each pair of bars plays its phrase of the cycle: the call first, the answer last.
   const cycle = motif.segments.length * 2;
   const inCycle = ctx.inSection % cycle;
-  const phrase = motif.segments[Math.floor(inCycle / 2)]!;
+  const segment = Math.floor(inCycle / 2);
+  const full = fullHook(ctx.section);
+  // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space.
+  if (!full && segment !== 0) return [];
+  const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;
+  const phrase = motif.segments[segment]!;
   const half = inCycle % 2;
   return phrase
     .filter((n) => Math.floor(n.step / 16) === half)
-    .map((n) => ({ tick: at(ctx, n.step - half * 16), length: n.length * STEP, pitch: n.pitch, velocity: 0.8, role: 'hook' as const }));
+    .map((n) => ({ tick: at(ctx, n.step - half * 16), length: n.length * STEP, pitch: n.pitch, velocity, role: 'hook' as const }));
 }
 
 // ---- Texture -----------------------------------------------------------------------------------------------

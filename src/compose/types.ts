@@ -21,7 +21,7 @@ export interface NoteEvent {
 export interface PlannedSection {
   id: string;
   template: string;
-  kind?: 'build' | 'drop' | 'break';
+  kind?: 'intro' | 'build' | 'drop' | 'break';
   startBar: number;
   bars: number;
   roles: Role[];
