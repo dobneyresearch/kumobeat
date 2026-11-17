@@ -65,8 +65,34 @@ draws a spectrogram, and these become automated checks for every style family in
 - `python3 -I tools/analyse-audio.py file.wav [--png out.png]`: loudness (via ffmpeg), peak-to-loudness ratio,
   octave spectrum, stereo width, and a spectrogram.
 
+## First listening (17 November 2026)
+
+The author's reaction: **"very bright"**, the bass **"a touch too loud where there is only bass"**, and otherwise OK
+but **"a little bit like telephone music"**: competent, clean and generic, with nothing that jumps out.
+
+Changes made straight away:
+- **Darker baseline:** master high shelf −6 dB at 7 kHz (was −4 at 8 kHz), hats low-passed at 9 kHz and 3 dB quieter,
+  shaker 2 dB quieter. 8 kHz now sits at −12 re 1 kHz (was −9), close to typical.
+- **Bass in bars 1–2** plays 25% softer, where nothing else covers it.
+
+"Telephone music" could come from four places: sterile sounds, generic music, the bright top, or rigid timing. Rather
+than ask for a critique, a **blind A/B listening test** (http://localhost:5180/lab/listen.html) changes one thing per
+question and asks only which version is preferred, at equal loudness:
+
+| Question | The change |
+|---|---|
+| Warmth | Tape saturation and wow, slight analogue pitch drift, a room on the percussion, softer keys, a faint hiss bed |
+| Harmony | Am9–Dm9–Fmaj9–E7♭9 (a minor cadence with a dominant pulling home) instead of Am–F–C–G |
+| Keys | A syncopated broken-chord piano riff instead of block chords |
+| Groove | The order map loosens timing and dynamics (the kick stays exact; keys sit slightly behind the beat) |
+| Darker | An even darker top end |
+| Combined | Everything the listener preferred, against the original |
+
+Results save to `docs/feasibility/listening/`. This is also the first try of Kumobeat's own idea: people respond
+better than they describe.
+
 ## Verdict
 
-**Pending the author's listening test.** If it fails, the next steps are: better kick and clap synthesis (layered
+**Pending the listening test.** If it fails, the next steps are: better kick and clap synthesis (layered
 transients), a sampled piano or electric piano from a free library (step 0.4), and a convolution reverb from a real
 room impulse response.

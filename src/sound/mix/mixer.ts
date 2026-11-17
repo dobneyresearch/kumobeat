@@ -31,6 +31,8 @@ export interface ChannelSettings {
   /** Send levels, linear, post-fader. */
   reverb?: number;
   delay?: number;
+  /** Send to a short room reverb, linear, post-fader. */
+  room?: number;
   bus: 'drums' | 'music';
 }
 
@@ -50,9 +52,37 @@ export interface MixerOptions {
   master?: number;
   /** Reverb length, seconds. */
   reverbSeconds?: number;
+  /** Master high shelf at 7 kHz, dB. Synthesised noise is harsher than recorded cymbals. */
+  air?: number;
+  /**
+   * Tape-like warmth, 0 to 1: more saturation, a softer top, slow pitch wow, a faint hiss bed and bus drive.
+   * 0 is the clean mix.
+   */
+  warmth?: number;
 }
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+
+const hissBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+/** Three seconds of fixed noise for the hiss bed. */
+function reverbNoise(ctx: BaseAudioContext): AudioBuffer {
+  let b = hissBuffers.get(ctx);
+  if (!b) {
+    b = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      let s = 0x9e3779b9 ^ (ch * 7919);
+      for (let i = 0; i < d.length; i++) {
+        s ^= s << 13;
+        s ^= s >>> 17;
+        s ^= s << 5;
+        d[i] = ((s >>> 0) / 0xffffffff) * 2 - 1;
+      }
+    }
+    hissBuffers.set(ctx, b);
+  }
+  return b;
+}
 
 export class Mixer {
   readonly output: GainNode;
@@ -62,6 +92,7 @@ export class Mixer {
   private readonly reverb;
   private readonly delay;
   private readonly reverbReturn: GainNode;
+  private readonly room;
   private readonly duckCurves = new Map<number, Float32Array<ArrayBuffer>>();
   private lastDuck = -Infinity;
 
@@ -86,17 +117,52 @@ export class Mixer {
     highShelf.Q.value = 0.8;
     highShelf.gain.value = 1.5;
     const sat = ctx.createWaveShaper();
-    sat.curve = saturationCurve(0.9);
     sat.oversample = '4x';
     const fader = ctx.createGain();
     fader.gain.value = dbToGain(options.master ?? -6);
     // The fader comes before the saturator, so the saturator is fed at a sensible level and only rounds peaks.
+    const warmth = options.warmth ?? 0;
     // Synthesised noise is harsher than recorded cymbals, so the master softens the very top.
     const air = ctx.createBiquadFilter();
     air.type = 'highshelf';
-    air.frequency.value = 8000;
-    air.gain.value = -4;
-    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(fader).connect(sat);
+    air.frequency.value = 7000;
+    air.gain.value = options.air ?? -6;
+    // Tape: a softer top end and slow wow from a gently modulated delay.
+    const tapeTop = ctx.createBiquadFilter();
+    tapeTop.type = 'lowpass';
+    tapeTop.frequency.value = 20000 - 8000 * warmth;
+    tapeTop.Q.value = 0.5;
+    const wow = ctx.createDelay(0.02);
+    wow.delayTime.value = 0.004;
+    if (warmth > 0) {
+      for (const [rate, depth] of [
+        [0.45, 0.00018],
+        [5.8, 0.00002],
+      ] as const) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = rate;
+        const d = ctx.createGain();
+        d.gain.value = depth * warmth;
+        lfo.connect(d).connect(wow.delayTime);
+        lfo.start();
+      }
+      // A faint hiss bed, about 60 dB down.
+      const hiss = ctx.createBufferSource();
+      hiss.buffer = reverbNoise(ctx);
+      hiss.loop = true;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 400;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 6000;
+      const level = ctx.createGain();
+      level.gain.value = dbToGain(-58) * warmth;
+      hiss.connect(hp).connect(lp).connect(level).connect(master);
+      hiss.start();
+    }
+    sat.curve = saturationCurve(0.9 + 1.1 * warmth);
+    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(sat);
 
     if (options.realtime) {
       const limiter = ctx.createDynamicsCompressor();
@@ -126,18 +192,26 @@ export class Mixer {
     this.drumBus.connect(drumComp).connect(drumMakeup).connect(master);
 
     this.musicBus = ctx.createGain();
+    const musicDrive = ctx.createWaveShaper();
+    musicDrive.curve = saturationCurve(0.5 + 1.2 * warmth);
+    musicDrive.oversample = '4x';
     const musicComp = ctx.createDynamicsCompressor();
     musicComp.threshold.value = -18;
     musicComp.ratio.value = 1.8;
     musicComp.knee.value = 12;
     musicComp.attack.value = 0.02;
     musicComp.release.value = 0.3;
-    this.musicBus.connect(musicComp).connect(master);
+    this.musicBus.connect(musicDrive).connect(musicComp).connect(master);
 
     this.reverb = createReverb(ctx, options.reverbSeconds ?? 1.8);
     this.reverbReturn = ctx.createGain();
     this.reverbReturn.gain.value = dbToGain(0);
     this.reverb.output.connect(this.reverbReturn).connect(this.musicBus);
+
+    this.room = createReverb(ctx, 0.45, 0.004, 99);
+    const roomReturn = ctx.createGain();
+    roomReturn.gain.value = dbToGain(-2);
+    this.room.output.connect(roomReturn).connect(this.drumBus);
 
     const beat = 60 / options.bpm;
     this.delay = createPingPong(ctx, beat * 0.75);
@@ -200,6 +274,11 @@ export class Mixer {
       const send = ctx.createGain();
       send.gain.value = settings.reverb;
       output.connect(send).connect(this.reverb.input);
+    }
+    if (settings.room) {
+      const send = ctx.createGain();
+      send.gain.value = settings.room;
+      output.connect(send).connect(this.room.input);
     }
     if (settings.delay) {
       const send = ctx.createGain();

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Listening Test</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .ab {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .ab button {
+        min-width: 120px;
+      }
+      .choice {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .listening[aria-pressed='true'] {
+        outline: 3px solid var(--beat);
+        outline-offset: 2px;
+      }
+      .reveal {
+        min-height: 1.5em;
+      }
+      kbd {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0 4px;
+        font-size: 0.8em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="brand">
+        <h1>Which do you prefer?</h1>
+        <p class="tagline">Kumobeat · listening test · no right answers, no need to explain</p>
+      </header>
+
+      <p id="progress" class="info">Press Start. Each question plays two versions of the same loop.</p>
+
+      <section class="transport">
+        <button id="start" class="play" type="button">Start</button>
+      </section>
+
+      <section id="question" hidden>
+        <div class="ab">
+          <button id="hearA" class="secondary listening" type="button" aria-pressed="false">Hear A <kbd>A</kbd></button>
+          <button id="hearB" class="secondary listening" type="button" aria-pressed="false">Hear B <kbd>B</kbd></button>
+        </div>
+        <p class="info">Flip between them as often as you like; they stay in time with each other.</p>
+        <div class="choice">
+          <button id="pickA" class="play" type="button">I prefer A</button>
+          <button id="pickB" class="play" type="button">I prefer B</button>
+          <button id="pickNone" class="secondary" type="button">Can't tell</button>
+        </div>
+        <p id="reveal" class="info reveal"></p>
+      </section>
+
+      <section id="done" hidden>
+        <table class="stats" id="summary"></table>
+        <p id="saved" class="info"></p>
+      </section>
+    </main>
+    <script type="module" src="./listen.ts"></script>
+  </body>
+</html>

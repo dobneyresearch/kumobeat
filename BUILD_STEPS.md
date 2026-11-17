@@ -14,7 +14,9 @@ Step 0.1 done. Step 0.2 automated measurements done: sample-accurate timing, a c
 uses a worker timer with a 250ms lookahead ([docs/feasibility/timing.md](docs/feasibility/timing.md)). Waiting on the
 author's listening test and background-tab check to close 0.2. Step 0.3 built and measured: an all-synthesised house
 loop that meets the loudness, peak, balance and spectrum targets ([docs/feasibility/sound.md](docs/feasibility/sound.md)).
-**Waiting on the author's listening test against Stromae tracks, which decides whether Phase 0 continues.**
+First listening: "very bright" and "a little like telephone music". The top end is darker now, and a blind A/B
+listening test (lab/listen.html) finds which of warmth, harmony, keys part, groove and brightness matters most.
+**Waiting on the author's A/B results.**
 
 ## Using and building it
 
@@ -31,7 +33,8 @@ loop that meets the loudness, peak, balance and spectrum targets ([docs/feasibil
 | `npm run build` | Static production build in `dist/` |
 | `python3 -I tools/analyse-audio.py x.wav --png out.png` | Loudness, peak-to-loudness, spectrum, width and spectrogram of a WAV |
 
-Lab pages (with `npm run dev` running): http://localhost:5180/lab/timing.html and http://localhost:5180/lab/sound.html.
+Lab pages (with `npm run dev` running): http://localhost:5180/lab/timing.html, http://localhost:5180/lab/sound.html and
+http://localhost:5180/lab/listen.html (blind A/B test; results save to `docs/feasibility/listening/`).
 
 The browser check follows BackgroundGenerator's pattern: real Firefox (the snap), a throwaway profile under
 `~/snap/firefox/common`, sound muted, and the page posting its results to a small local listener

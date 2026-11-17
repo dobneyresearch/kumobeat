@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Sound is judged by blind A/B choices at equal loudness, not by asking for critique** | The author said "I'm not good at critiquing the sound". Choosing between two is easy and reliable, and it is Kumobeat's own premise |
 | 17 Nov 2026 | **"Classic house" becomes "Euro house"**, and the sound proof is judged against Stromae tracks | The author listens to Stromae and European music rather than house, and is the first test user. Euro house shares house's foundations, so the engine work is the same |
 | 17 Nov 2026 | **Mastering is an offline TypeScript pass; ducking uses gain curves** | Step 0.3: the loudness meter matches ffmpeg, mastering is fast, and both are deterministic and testable in Node |
 | 17 Nov 2026 | **Worker timer, 250ms lookahead; no AudioWorklet scheduler** | Step 0.2: timing is sample-accurate whenever sounds are handed over in time, and only page stalls longer than the lookahead cause errors. The audio-thread clock is bursty in Firefox. Responsiveness comes from audio parameters, not a short lookahead |

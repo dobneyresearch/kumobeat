@@ -35,11 +35,11 @@ export interface Reverb {
   output: GainNode;
 }
 
-export function createReverb(ctx: BaseAudioContext, seconds = 1.8): Reverb {
+export function createReverb(ctx: BaseAudioContext, seconds = 1.8, preDelay = 0.02, seed = 7): Reverb {
   const input = ctx.createGain();
   const convolver = ctx.createConvolver();
   convolver.normalize = false;
-  convolver.buffer = reverbImpulse(ctx, seconds);
+  convolver.buffer = reverbImpulse(ctx, seconds, preDelay, seed);
   // Keep the low end out of the reverb, so it never muddies the kick and bass.
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';

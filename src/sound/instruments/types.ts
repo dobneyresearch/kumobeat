@@ -9,6 +9,8 @@ export interface Note {
   velocity: number;
   /** Seconds until release. */
   duration: number;
+  /** Pitch deviation in cents: analogue drift. */
+  detune?: number;
 }
 
 export interface Instrument {

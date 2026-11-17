@@ -174,3 +174,38 @@ if (params.get('auto') === 'render') {
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data }), mode: 'no-cors' });
   })();
 }
+
+// Automated check of the listening-test variants: each renders, meets the targets, and is posted as a WAV.
+if (params.get('auto') === 'variants') {
+  void (async () => {
+    const { renderVariant } = await import('./render.ts');
+    const port = params.get('report') ?? '8772';
+    const variants: Record<string, import('./render.ts').Variant> = {
+      base: {},
+      warmth: { sound: { warm: true }, loop: { drift: 6 } },
+      harmony: { loop: { harmony: 'rich' } },
+      keys: { loop: { keys: 'riff' } },
+      groove: { loop: { groove: 1 } },
+      darker: { sound: { air: -10, hatTop: 7000 } },
+    };
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    for (const [name, v] of Object.entries(variants)) {
+      try {
+        const { channels, report } = await renderVariant(v, 2);
+        await fetch(`http://127.0.0.1:${port}/file/variant-${name}.wav`, {
+          method: 'POST',
+          body: encodeWav(channels, SAMPLE_RATE, 24) as BlobPart,
+          mode: 'no-cors',
+        });
+        results.push({
+          name: `variant ${name} renders at target`,
+          ok: Math.abs(report.outputLufs + 14) < 0.3 && report.outputTruePeak <= -1,
+          detail: `${fmt(report.outputLufs, 2)} LUFS, ${fmt(report.outputTruePeak, 2)} dBTP, limiter ${fmt(report.maxReductionDb, 2)} dB`,
+        });
+      } catch (e) {
+        results.push({ name: `variant ${name} renders`, ok: false, detail: String(e) });
+      }
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data: {} }), mode: 'no-cors' });
+  })();
+}

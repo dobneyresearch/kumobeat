@@ -10,7 +10,7 @@ export class Bass implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration }: Note): void {
+  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -41,6 +41,7 @@ export class Bass implements Instrument {
     saw.connect(lp).connect(sawGain).connect(amp);
     amp.connect(this.output);
     for (const o of [sub, saw]) {
+      o.detune.value = detune;
       o.start(t);
       o.stop(off + 0.15);
     }
@@ -58,7 +59,7 @@ export class ElectricPiano implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration }: Note): void {
+  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -98,6 +99,7 @@ export class ElectricPiano implements Instrument {
     tine.connect(tineGain).connect(amp);
     amp.connect(this.output);
     for (const o of [carrier, mod, tine, tineMod]) {
+      o.detune.value = detune;
       o.start(t);
       o.stop(end);
     }
@@ -112,7 +114,7 @@ export class Pad implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration }: Note): void {
+  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -136,7 +138,7 @@ export class Pad implements Instrument {
       const osc = ctx.createOscillator();
       osc.type = 'sawtooth';
       osc.frequency.value = f;
-      osc.detune.value = cents;
+      osc.detune.value = cents + detune;
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
       osc.connect(p).connect(lp);
@@ -154,7 +156,7 @@ export class Pluck implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play({ time: t, pitch, velocity, duration }: Note): void {
+  play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
     const ctx = this.ctx;
     const f = midiToHz(pitch);
     const v = velocityGain(velocity);
@@ -177,7 +179,7 @@ export class Pluck implements Instrument {
       const osc = ctx.createOscillator();
       osc.type = type;
       osc.frequency.value = f;
-      osc.detune.value = cents;
+      osc.detune.value = cents + detune;
       const g = ctx.createGain();
       g.gain.value = level;
       osc.connect(g).connect(lp);
