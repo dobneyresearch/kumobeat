@@ -1,0 +1,92 @@
+{
+ "name": "listen-drums-2026-11-17T20-55-25-273Z",
+ "set": "drums",
+ "summary": [
+  {
+   "id": "house-perc",
+   "change": "Euro house: recorded clap, shaker and congas instead of synthesised ones",
+   "choseChange": 0,
+   "choseOriginal": 3,
+   "of": 3
+  },
+  {
+   "id": "hiphop-kit",
+   "change": "boom-bap: the recorded drum kit instead of a synthesised 808-style kit",
+   "choseChange": 2,
+   "choseOriginal": 1,
+   "of": 3
+  },
+  {
+   "id": "hiphop-groove",
+   "change": "boom-bap: a lazy, human groove (snare and keys behind the beat) instead of the grid",
+   "choseChange": 1,
+   "choseOriginal": 1,
+   "of": 3
+  }
+ ],
+ "answers": [
+  {
+   "id": "hiphop-groove",
+   "preferredChange": true,
+   "changeWasA": true,
+   "secondsOnA": 42.751000000000005,
+   "secondsOnB": 13.833
+  },
+  {
+   "id": "house-perc",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 13.757,
+   "secondsOnB": 9.961
+  },
+  {
+   "id": "hiphop-kit",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 20.819000000000003,
+   "secondsOnB": 14.633
+  },
+  {
+   "id": "house-perc",
+   "preferredChange": false,
+   "changeWasA": true,
+   "secondsOnA": 14.357,
+   "secondsOnB": 9.614
+  },
+  {
+   "id": "hiphop-kit",
+   "preferredChange": true,
+   "changeWasA": true,
+   "secondsOnA": 13.708,
+   "secondsOnB": 12.951
+  },
+  {
+   "id": "hiphop-groove",
+   "preferredChange": null,
+   "changeWasA": false,
+   "secondsOnA": 23.357,
+   "secondsOnB": 17.387
+  },
+  {
+   "id": "house-perc",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 10.133,
+   "secondsOnB": 3.9
+  },
+  {
+   "id": "hiphop-kit",
+   "preferredChange": true,
+   "changeWasA": true,
+   "secondsOnA": 11.985,
+   "secondsOnB": 10.562
+  },
+  {
+   "id": "hiphop-groove",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 15.953,
+   "secondsOnB": 9.295
+  }
+ ]
+}

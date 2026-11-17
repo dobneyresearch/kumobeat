@@ -226,4 +226,25 @@ recorded kick is quieter, not thinner: its energy peaks at 63 Hz).
 | Boom-bap drum kit | Synthesised 808-style kick, snare, hats | The recorded acoustic kit |
 | Boom-bap groove | Recorded kit on the grid | A lazy, human groove: snare 16 ms and keys 20 ms behind the beat, hats wandering |
 
-**Results:** pending.
+**Results (17 November 2026):**
+
+| Comparison | Chose the change | Chose the original | Reading |
+|---|---|---|---|
+| Euro house: recorded percussion | 0 | **3** | Clear: the synthesised clap, shaker and congas suit house better |
+| Boom-bap: recorded drum kit | 2 | 1 | Inconclusive: explained entirely by a habit of picking A (below) |
+| Boom-bap: lazy groove | 1 | 1 (and 1 can't tell) | No preference, for the third test running |
+
+**A side habit.** Side A was chosen in 7 of the 8 answers, and A was always the version heard first. The boom-bap kit
+result follows that habit exactly (the change was on A twice and chosen; on B once and not chosen), so it says nothing
+about the kit. The house percussion result goes *against* the habit once, so it stands. From now on each question
+starts on a random side, and the side heard first is recorded.
+
+**What it means:**
+- **Recorded instruments aren't automatically better.** The piano won because it replaced a weak synth; in house the
+  synthesised percussion won, because electronic percussion is part of the style. Each family keeps the sources that
+  suit it.
+- **The groove is not a lever for this listener.** Across three tests and five comparisons it has never been
+  preferred consistently. It stays in the engine (it costs nothing and the order map is central to the design), off by
+  default, and will be tried with other listeners and at larger amounts before anyone relies on it.
+- **The boom-bap kit is undecided.** It defaults to the recorded kit, as boom-bap traditionally uses sampled acoustic
+  drums, and goes into the next round of tests with other listeners.

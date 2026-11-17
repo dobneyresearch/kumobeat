@@ -56,6 +56,7 @@ const SETS: Record<string, { comparisons: Comparison[]; repeats: number }> = {
 interface Trial {
   comparison: Comparison;
   changeIsA: boolean;
+  firstHeard?: 'A' | 'B';
 }
 
 interface Answer {
@@ -63,6 +64,7 @@ interface Answer {
   /** true: preferred the change; false: preferred the original; null: couldn't tell. */
   preferredChange: boolean | null;
   changeWasA: boolean;
+  firstHeard: 'A' | 'B';
   secondsOnA: number;
   secondsOnB: number;
 }
@@ -173,7 +175,9 @@ async function ask(): Promise<void> {
     void toBuffer(next.comparison.changed);
   }
   playing = playPair(bufA, bufB, loopInfo(original.loop).seconds);
-  playing.select('A');
+  // Start on a random side: in test 3, A (always heard first) was picked 7 times out of 8.
+  trial.firstHeard = rng.chance(0.5) ? 'A' : 'B';
+  playing.select(trial.firstHeard);
   $('#progress').textContent = `Question ${index + 1} of ${trials.length} · listen to both, then pick`;
   setChoicesEnabled(true);
 }
@@ -188,6 +192,7 @@ async function pick(side: 'A' | 'B' | null): Promise<void> {
     id: trial.comparison.id,
     preferredChange: side === null ? null : (side === 'A') === trial.changeIsA,
     changeWasA: trial.changeIsA,
+    firstHeard: trial.firstHeard ?? 'A',
     secondsOnA,
     secondsOnB,
   });

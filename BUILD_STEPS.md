@@ -22,7 +22,8 @@ sampled grand piano (Salamander, CC-BY) is in, level-matched, with a sturdier A/
 A recorded sound library followed (drum kit, hand percussion, upright piano, vibraphone, kalimba), auditionable at
 lab/sounds.html. Listening test 2 settled the keys (recorded piano 3–0). A boom-bap proof loop was added, and a third test compares
 synthesised and recorded drums in both styles and retries the groove in boom-bap. Step 0.8's build and drop is playable
-at lab/drop.html. **Waiting on the author's third listening test and a try of the drop.**
+at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-bap kit and the groove are undecided.
+**Waiting on the author's try of the drop; a one-hour play test is running.**
 
 ## Using and building it
 
@@ -64,7 +65,7 @@ Prove the risky parts before committing to the architecture. Results go into the
 | 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ◐ Library in: grand and upright piano, acoustic drum kit, 37 hand-percussion voices, vibraphone, kalimba; all credited (`public/sounds/CREDITS.md`). Gaps: electric piano, real rooms, strings. Piano listening test pending |
 | 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☑ Under 1 ms per bar; never dry even at 1000× the work ([composer.md](docs/feasibility/composer.md)) |
 | 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ◐ Two independent readers pass ([midi.md](docs/feasibility/midi.md)); opening in LMMS is by hand (it hangs without a screen) |
-| 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ☐ |
+| 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ◐ One listener, three tests: no consistent preference. Needs other listeners (and a white-noise comparison) |
 | 0.8 | **Ear test: build and drop.** Hold-to-build and release-to-drop on the 0.3 loop | The drop always lands on a downbeat and feels satisfying to the user | ◐ Built and checked: on the downbeat to the sample ([drop.md](docs/feasibility/drop.md)); the feel is the author's to judge |
 | 0.9 | **Decide.** Fill the tested-constraints table; confirm or change the technology choices | ARCHITECTURE sections 2 and 3 updated; DECISIONS updated | ☐ |
 

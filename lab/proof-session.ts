@@ -32,7 +32,7 @@ export const DEFAULT_SOUND: SoundOptions = {
 /** What each style sounds like unless told otherwise. */
 export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
   house: {},
-  boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3 },
+  boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
 };
 
 export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes';

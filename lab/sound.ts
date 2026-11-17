@@ -35,14 +35,17 @@ const SAMPLE_RATE = 48000;
 
 let ctx: AudioContext | null = null;
 let stopLive: (() => void) | null = null;
+/** Live playback statistics, for the long-play soak. */
+const liveStats = { events: 0, late: 0, minMargin: Infinity, loops: 0 };
 
-async function playLive(): Promise<void> {
+async function playLive(override?: Variant, muted = false): Promise<void> {
   ctx ??= new AudioContext({ latencyHint: 'interactive' });
   if (ctx.state !== 'running') await ctx.resume();
   const audio = ctx;
   const out = audio.createGain();
+  out.gain.value = muted ? 0 : 1;
   out.connect(audio.destination);
-  const variant = chosenVariant();
+  const variant = override ?? chosenVariant();
   const sets = await loadSets(variant);
   const style = variant.loop?.style ?? 'house';
   const info = loopInfo(variant.loop);
@@ -68,7 +71,14 @@ async function playLive(): Promise<void> {
       }
       return out.sort((a, b) => a.tick - b.tick);
     },
-    play: ({ tick, event }) => session.play(event, startTime + Math.floor(tick / loopTicks) * info.seconds),
+    play: ({ tick, event }, time) => {
+      const margin = time - audio.currentTime;
+      liveStats.events += 1;
+      liveStats.minMargin = Math.min(liveStats.minMargin, margin);
+      if (margin < 0) liveStats.late += 1;
+      liveStats.loops = Math.floor(tick / loopTicks);
+      session.play(event, startTime + Math.floor(tick / loopTicks) * info.seconds);
+    },
     setTimer: (fn, ms) => {
       timer.start(fn, ms);
       return timer;
@@ -333,5 +343,43 @@ if (params.get('auto') === 'calibrate') {
       results.push({ name: 'calibration completed', ok: false, detail: String(e) });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data }), mode: 'no-cors' });
+  })();
+}
+
+// Long-play soak: the full house mix (recorded piano and percussion) played live, muted, for ?minutes=N.
+if (params.get('auto') === 'soak') {
+  void (async () => {
+    const port = params.get('report') ?? '8772';
+    const minutes = Number(params.get('minutes') ?? 60);
+    const errors: string[] = [];
+    window.addEventListener('error', (e) => errors.push(e.message));
+    window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+    await playLive({ sound: { perc: 'recorded' } }, true);
+    const audioStart = ctx!.currentTime;
+    const t0 = performance.now();
+    const samples: { minute: number; events: number; drift: number }[] = [];
+    for (let m = 1; m <= minutes; m++) {
+      await new Promise((r) => setTimeout(r, 60_000));
+      // Drift between the audio clock and the page clock shows whether audio is running smoothly.
+      const drift = (ctx!.currentTime - audioStart) - (performance.now() - t0) / 1000;
+      samples.push({ minute: m, events: liveStats.events, drift });
+    }
+    (stopLive as (() => void) | null)?.();
+    const audioSeconds = ctx!.currentTime - audioStart;
+    const results = [
+      { name: `Played ${minutes} minutes without errors`, ok: errors.length === 0, detail: errors.slice(0, 3).join(' | ') || `${liveStats.loops} loops, ${liveStats.events} events` },
+      { name: 'No sound handed over late', ok: liveStats.late === 0, detail: `${liveStats.late} late; smallest margin ${(liveStats.minMargin * 1000).toFixed(1)} ms` },
+      { name: 'Audio clock kept pace with real time', ok: Math.abs(samples[samples.length - 1]!.drift) < 0.5, detail: `audio ${audioSeconds.toFixed(1)} s; drift ${samples[samples.length - 1]!.drift.toFixed(3)} s` },
+      (() => {
+        const perMinute = samples.map((s, i) => s.events - (samples[i - 1]?.events ?? 0));
+        const typical = [...perMinute].sort((a, b) => a - b)[Math.floor(perMinute.length / 2)]!;
+        return {
+          name: 'Event rate steady minute by minute (within 5%)',
+          ok: perMinute.every((n) => Math.abs(n - typical) <= typical * 0.05),
+          detail: perMinute.join(', '),
+        };
+      })(),
+    ];
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data: { samples, liveStats } }), mode: 'no-cors' });
   })();
 }

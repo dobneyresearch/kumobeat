@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Each family keeps the sources that suit it**: house keeps synthesised percussion; boom-bap defaults to the recorded kit (undecided) | Test 3: synthesised house percussion won 3–0; the boom-bap kit result was explained by a side habit |
+| 17 Nov 2026 | **The order-map groove stays in the engine but off by default**, and is retested with other listeners | No consistent preference across three tests and five comparisons |
+| 17 Nov 2026 | **Listening questions start on a random side** | Test 3: the side always heard first (A) was chosen 7 times out of 8 |
 | 17 Nov 2026 | **A second proof loop in boom-bap**, and recorded parts level-matched to the synths they replace (kicks by energy, the rest by loudness) | Hip-hop is half of Phase 1, and drums are where it lives; listening tests are only fair at matched levels |
 | 17 Nov 2026 | **TypeScript composer in a worker confirmed; no Rust or WebAssembly for speed** | Step 0.5: over a thousandfold headroom |
 | 17 Nov 2026 | **Recorded instruments for chords; the hook keeps a contrasting sound** | Listening test 2: grand piano beat the FM electric piano 3–0; a piano hook over piano chords lost 3–0 to the synth pluck |
