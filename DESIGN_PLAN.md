@@ -202,7 +202,7 @@ rules and hit-craft weights. The gallery of proposals samples a family with diff
 | Family | Tempo | Character |
 |---|---|---|
 | **Deep house** | 118–124 | Four-on-the-floor, swung off-beat hats, minor 7th and 9th chords, warm sub bass, soft stabs, long builds |
-| **Classic house** | 120–126 | Piano or organ stabs, disco-derived bass lines, claps, uplifting major and Dorian colour, bigger drops |
+| **Euro house** | 118–126 | Minor-key melancholy over a dance beat, piano and synth stabs, deep bass, Afro-Caribbean percussion touches: the space Stromae works in |
 | **Boom-bap** | 84–96 | Swung, behind-the-beat drums, dusty "sampled" jazz and soul chords, round bass, sparse hook |
 | **Lo-fi hip-hop** | 70–88 | Lazy swing, extended chords, tape and vinyl surface, soft keys, gentle melodic hooks |
 

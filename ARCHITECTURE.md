@@ -56,9 +56,9 @@ short. Mobile is measured later as a secondary platform.
 | Scheduling jitter with a lookahead scheduler | Sample-accurate (sd 0.006ms) when handed over in time; late only when the page stalls longer than the lookahead. Audio-thread clock worse (bursty, p99 32ms). See [docs/feasibility/timing.md](docs/feasibility/timing.md) | Worker timer, 250ms lookahead; no worklet scheduler; the page must never block for more than about 200ms |
 | AudioWorklet custom voice: CPU per voice | | How many synthesised voices the mix can afford |
 | Composer in a worker: time to compose one bar of five players | | Horizon size; whether WASM is needed |
-| `OfflineAudioContext` render of 3 minutes with the full mix | | Export time |
+| `OfflineAudioContext` render of 3 minutes with the full mix | 31.5 s of the full 9-part mix in 3.5 s (9× real time); 3 minutes ≈ 20 s (step 0.3) | Export is quick enough; show progress |
 | Sample library: size and decode time | | Download strategy |
-| Loudness measurement (LUFS, true peak) in a worklet | | Mastering approach |
+| Loudness measurement (LUFS, true peak) | In TypeScript on rendered audio, matches ffmpeg to 0.1 LU; mastering 31.5 s takes 0.9 s (step 0.3) | Mastering is an offline pass after rendering; no worklet needed |
 | Standard MIDI file with markers and CC lanes into the user's DAW | | MIDI layout |
 | Web MIDI output on Linux in Firefox | | Live DAW link (Phase 6) |
 | One hour of continuous play: glitches, memory | | Release readiness |
@@ -283,7 +283,7 @@ export default {
   type: 'drums.house',
   role: 'drums',
   label: 'House drums',
-  families: ['deep-house', 'classic-house'],
+  families: ['deep-house', 'euro-house'],
   params: {
     swing:  { kind: 'ratio', min: 0.5, max: 0.66, default: 0.54 },
     ghosts: { kind: 'amount', min: 0, max: 1, default: 0.3 },
@@ -353,8 +353,9 @@ export default {
 
 ### Instruments
 
-The instrument contract: `noteOn(time, pitch, velocity, articulation)`, `noteOff(time)`, `control(time, name, value)`,
-and a declared output. Instruments know nothing about theory.
+The instrument contract (step 0.3): `play({ time, pitch, velocity, duration })` and a declared `output`. Notes carry
+their duration because the composer always knows it. Live playing (Phase 6) will add `noteOn` and `noteOff`, and
+articulations and controls follow when players need them. Instruments know nothing about theory.
 
 | Instrument | Approach | Used by |
 |---|---|---|
@@ -380,6 +381,13 @@ size.
  master: EQ → glue compressor → saturation → limiter → loudness meter ─┘
 ```
 
+- **Mastering is a separate offline pass** (`sound/master/`): the real-time chain shapes the sound, and exports are then
+  brought to the loudness target with a lookahead true-peak limiter. Real-time playback has a simple safety limiter.
+- **Ducking** is written as precomputed gain curves at each kick rather than a compressor keyed from the kick: exact,
+  deterministic and cheap.
+- **Mix checks** (step 0.3): loudness and true peak are easy to meet with a bad mix, so renders are also checked for
+  balance between parts, peak-to-loudness ratio (8–12 dB), octave-band spectrum against typical dance spectra, and
+  stereo width with a mono low end.
 - **Mix rules per family** set channel EQ slots, sidechain depth, bus compression and target loudness, as palette rules
   guarantee contrast in BackgroundGenerator.
 - **"Found" chain** (tape wow and flutter, saturation, vinyl, band limiting, room) can be applied per channel or bus.

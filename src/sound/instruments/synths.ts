@@ -1,0 +1,188 @@
+// Pitched synthesisers: deep house bass, FM electric piano, pad and pluck.
+
+import { midiToHz, velocityGain, type Instrument, type Note } from './types.ts';
+
+/** Deep house bass: a sine sub under a filtered saw, with a short filter envelope. Monophonic by use. */
+export class Bass implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play({ time: t, pitch, velocity, duration }: Note): void {
+    const ctx = this.ctx;
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + duration;
+
+    const sub = ctx.createOscillator();
+    sub.frequency.value = f;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.6;
+    const saw = ctx.createOscillator();
+    saw.type = 'sawtooth';
+    saw.frequency.value = f;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 3;
+    lp.frequency.setValueAtTime(220 + 1100 * v, t);
+    lp.frequency.setTargetAtTime(f * 3.5, t + 0.005, 0.07);
+    const sawGain = ctx.createGain();
+    sawGain.gain.value = 0.42;
+
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(v, t + 0.004);
+    amp.gain.setValueAtTime(v, off);
+    amp.gain.setTargetAtTime(0, off, 0.015);
+
+    sub.connect(subGain).connect(amp);
+    saw.connect(lp).connect(sawGain).connect(amp);
+    amp.connect(this.output);
+    for (const o of [sub, saw]) {
+      o.start(t);
+      o.stop(off + 0.15);
+    }
+  }
+}
+
+/**
+ * FM electric piano: a 1:1 pair for the warm body, whose brightness falls as the note decays, and a 1:14 pair
+ * for the bell-like tine at the attack.
+ */
+export class ElectricPiano implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play({ time: t, pitch, velocity, duration }: Note): void {
+    const ctx = this.ctx;
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + duration;
+    const end = off + 0.6;
+
+    const carrier = ctx.createOscillator();
+    carrier.frequency.value = f;
+    const mod = ctx.createOscillator();
+    mod.frequency.value = f;
+    const index = ctx.createGain();
+    index.gain.setValueAtTime(f * (0.6 + 2.2 * v), t);
+    index.gain.setTargetAtTime(f * 0.35, t + 0.005, 0.35);
+    mod.connect(index).connect(carrier.frequency);
+
+    const tine = ctx.createOscillator();
+    tine.frequency.value = f;
+    const tineMod = ctx.createOscillator();
+    tineMod.frequency.value = f * 14;
+    const tineIndex = ctx.createGain();
+    tineIndex.gain.setValueAtTime(f * 1.4 * v, t);
+    tineIndex.gain.setTargetAtTime(0, t + 0.002, 0.03);
+    tineMod.connect(tineIndex).connect(tine.frequency);
+    const tineGain = ctx.createGain();
+    tineGain.gain.setValueAtTime(0.22, t);
+    tineGain.gain.setTargetAtTime(0, t + 0.002, 0.08);
+
+    // Lower notes are a little louder, as on a real instrument.
+    const level = 0.26 * v * Math.min(1.3, Math.max(0.7, 1.2 - (pitch - 60) / 60));
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.003);
+    amp.gain.setTargetAtTime(level * 0.35, t + 0.01, 0.9);
+    amp.gain.setTargetAtTime(0, off, 0.09);
+
+    carrier.connect(amp);
+    tine.connect(tineGain).connect(amp);
+    amp.connect(this.output);
+    for (const o of [carrier, mod, tine, tineMod]) {
+      o.start(t);
+      o.stop(end);
+    }
+  }
+}
+
+/** Pad: three detuned saws spread across the stereo field, softly filtered, slow in and out. */
+export class Pad implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play({ time: t, pitch, velocity, duration }: Note): void {
+    const ctx = this.ctx;
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + duration;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.5;
+    lp.frequency.setValueAtTime(600, t);
+    lp.frequency.linearRampToValueAtTime(1600, t + 0.8);
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(0.11 * v, t + 0.45);
+    amp.gain.setValueAtTime(0.11 * v, off);
+    amp.gain.setTargetAtTime(0, off, 0.35);
+    lp.connect(amp).connect(this.output);
+    for (const [cents, pan] of [
+      [-9, -0.7],
+      [0, 0],
+      [9, 0.7],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = f;
+      osc.detune.value = cents;
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      osc.connect(p).connect(lp);
+      osc.start(t);
+      osc.stop(off + 2);
+    }
+  }
+}
+
+/** Pluck: saw and square through a resonant low-pass that snaps shut. For hooks and riffs. */
+export class Pluck implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play({ time: t, pitch, velocity, duration }: Note): void {
+    const ctx = this.ctx;
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + duration;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(900 + 3800 * v, t);
+    lp.frequency.setTargetAtTime(f * 1.8, t + 0.003, 0.09);
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(0.2 * v, t + 0.003);
+    amp.gain.setTargetAtTime(0.06 * v, t + 0.005, 0.22);
+    amp.gain.setTargetAtTime(0, off, 0.05);
+    lp.connect(amp).connect(this.output);
+    for (const [type, cents, level] of [
+      ['sawtooth', 0, 0.6],
+      ['square', 6, 0.4],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = f;
+      osc.detune.value = cents;
+      const g = ctx.createGain();
+      g.gain.value = level;
+      osc.connect(g).connect(lp);
+      osc.start(t);
+      osc.stop(off + 0.4);
+    }
+  }
+}

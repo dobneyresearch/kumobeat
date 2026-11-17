@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **"Classic house" becomes "Euro house"**, and the sound proof is judged against Stromae tracks | The author listens to Stromae and European music rather than house, and is the first test user. Euro house shares house's foundations, so the engine work is the same |
+| 17 Nov 2026 | **Mastering is an offline TypeScript pass; ducking uses gain curves** | Step 0.3: the loudness meter matches ffmpeg, mastering is fast, and both are deterministic and testable in Node |
 | 17 Nov 2026 | **Worker timer, 250ms lookahead; no AudioWorklet scheduler** | Step 0.2: timing is sample-accurate whenever sounds are handed over in time, and only page stalls longer than the lookahead cause errors. The audio-thread clock is bursty in Firefox. Responsiveness comes from audio parameters, not a short lookahead |
 | 17 Nov 2026 | **Firefox is the development browser.** Chromium only for a fundamental audio benefit, and only once the feature is proven in Firefox. Chrome not used | The author's preference, as in BackgroundGenerator |
 | 17 Nov 2026 | **Browser checks use real headless Firefox, not Playwright** | Same approach as BackgroundGenerator; tests the browser actually used, with no extra browser download |
@@ -14,7 +16,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 | 17 Nov 2026 | **Dig and strip becomes its own phase (2)**, before conductor and landscape | Sampling-as-reduction is central to hip-hop and to the complexity ↔ simplicity idea, and it builds directly on Phase 1 |
 | 17 Nov 2026 | **Desktop is the primary device; mobile is secondary** | The user develops, tests and validates on desktop. Mobile matters from Phase 5 (moving) and Phase 7 (devices together) |
 | 17 Nov 2026 | **A served web app, not a single local file** | AudioWorklets and samples must be fetched. Any static host works, and a PWA follows for mobile |
-| 17 Nov 2026 | **First style families: house (deep, classic) and hip-hop (boom-bap, lo-fi)** | Loop-based and structurally simple, groove-led so the order map is audible, and the traditions of the target users |
+| 17 Nov 2026 | **First style families: house (deep, Euro) and hip-hop (boom-bap, lo-fi)** | Loop-based and structurally simple, groove-led so the order map is audible, and the traditions of the target users |
 | 17 Nov 2026 | **The toy comes first** | Proves the core loop before the DJ or adaptive running modes, which both build on it |
 | 17 Nov 2026 | **The computer proposes first; the user responds** | A blank page asks non-musicians to draw. A toy that's already playing teaches them to respond, which is how hit factories work (writing camp and A&R). The user leads later (Phase 6) |
 | 17 Nov 2026 | **One intent bus for every input** | Levers, maps, sensors, the DJ, taste and other devices all write the same curves, so new controls are adapters, not redesigns |

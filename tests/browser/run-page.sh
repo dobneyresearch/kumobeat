@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens a page from the Vite dev server in headless Firefox and waits for it to post its results.
-# Usage: run-page.sh <path-and-query> [timeout-seconds] [file-to-save-data]
+# Usage: run-page.sh <path-and-query> [timeout-seconds] [file-to-save-data] [directory-for-posted-files]
 # The page posts either [{name, ok, detail}] or {results: [...], data: any}. Exits non-zero if any result fails.
 # Firefox is the development browser (see DECISIONS.md).
 set -uo pipefail
@@ -39,16 +39,28 @@ curl -sf "http://localhost:$app_port/" >/dev/null || { echo "Dev server did not 
 
 sep='?'; [[ "$page" == *\?* ]] && sep='&'
 results="$work/results.json"
+files_dir="${4:-$work/files}"
+mkdir -p "$files_dir"
+# The page may POST files to /file/<name> (saved in files_dir), then its results to / (which ends the run).
 python3 -I -c '
-import http.server, sys
+import http.server, os, sys
+done = False
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
+        global done
         body = self.rfile.read(int(self.headers["content-length"]))
-        open(sys.argv[1], "wb").write(body)
+        if self.path.startswith("/file/"):
+            name = os.path.basename(self.path[len("/file/"):])
+            open(os.path.join(sys.argv[4], name), "wb").write(body)
+        else:
+            open(sys.argv[1], "wb").write(body)
+            done = True
         self.send_response(200); self.end_headers()
     def log_message(self, *a): pass
-s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = int(sys.argv[3]); s.handle_request()
-' "$results" "$report_port" "$limit" &
+s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = int(sys.argv[3])
+while not done:
+    s.handle_request()
+' "$results" "$report_port" "$limit" "$files_dir" &
 listener=$!
 timeout "$limit" firefox --headless --no-remote --profile "$work/profile" \
   "http://localhost:$app_port/$page${sep}report=$report_port" >/dev/null 2>&1 &

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sound Lab</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Sound lab</h1>
+        <p class="tagline">Kumobeat · step 0.3 · an 8-bar house loop, all synthesised, A minor at 122 BPM</p>
+      </header>
+
+      <section class="transport">
+        <button id="play" class="play" type="button" aria-pressed="false">Play loop</button>
+        <button id="render" class="secondary" type="button">Render, master and download WAV</button>
+      </section>
+
+      <p id="status" class="info"></p>
+      <section class="stats-scroll" aria-label="Render report">
+        <table class="stats report" id="report"></table>
+      </section>
+
+      <p class="info">
+        Bars 1–2: kick, hats, shaker, bass. Bars 3–4: clap and electric piano join. Bars 5–8: pad, hook, congas and open
+        hats. The download is mastered to −14 LUFS, the level streaming services play at, so it can be compared fairly
+        with a track on Spotify or YouTube.
+      </p>
+    </main>
+    <script type="module" src="./sound.ts"></script>
+  </body>
+</html>
