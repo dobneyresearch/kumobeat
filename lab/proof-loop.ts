@@ -9,7 +9,8 @@ import { makeOrderField } from '../src/core/order.ts';
 import { makeRng } from '../src/core/rng.ts';
 import { PPQ } from '../src/core/time.ts';
 
-export type Part = 'kick' | 'clap' | 'hat' | 'shaker' | 'conga' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook';
+export type { Part } from '../src/sound/session.ts';
+import type { Part } from '../src/sound/session.ts';
 export type Style = 'house' | 'boombap';
 
 export interface LoopEvent {

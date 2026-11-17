@@ -198,7 +198,9 @@ if (params.get('auto') === 'render') {
       });
       results.push({ name: 'Offline render faster than real time', ok: r.renderMs / 1000 < loopInfo().seconds * 2, detail: `${fmt(r.renderMs, 0)} ms for ${fmt(loopInfo().seconds * 2)} s` });
       const stems: Record<string, unknown> = {};
-      for (const part of PARTS) {
+      // Only the parts the proof loop plays (the percussion-section channel, for instance, it doesn't use).
+      const played = new Set(proofLoop().map((e) => e.part));
+      for (const part of PARTS.filter((p) => played.has(p))) {
         const stem = await render(part, 1);
         await send(`stem-${part}.wav`, encodeWav(stem, SAMPLE_RATE, 24));
         stems[part] = { lufs: loudness(stem, SAMPLE_RATE).integrated, peak: samplePeak(stem), truePeak: truePeak(stem) };

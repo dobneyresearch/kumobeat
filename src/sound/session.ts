@@ -1,0 +1,266 @@
+// The sound session: instruments and mix for a style, built on an audio context (live or offline), playing notes
+// by part. Everything Kumobeat plays goes through here: the toy, the composed sketches and the lab's proof loops.
+
+import { makeOrderField } from '../core/order.ts';
+import { PPQ } from '../core/time.ts';
+import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
+import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
+import { Bass, ElectricPiano, Pad, Pluck } from './instruments/synths.ts';
+import type { Instrument, Note } from './instruments/types.ts';
+import { Mixer, type ChannelSettings } from './mix/mixer.ts';
+
+/** The instruments a session has, one mixer channel each. */
+export type Part = 'kick' | 'clap' | 'hat' | 'shaker' | 'conga' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook';
+
+/** How the mix is built: house (pumping, bright) or boom-bap (no pumping, dusty, the snare in a room). */
+export type Style = 'house' | 'boombap';
+
+export interface SoundOptions {
+  /** Tape-like warmth, a room on the percussion, and softer keys. */
+  warm: boolean;
+  /** Master high shelf at 7 kHz, dB. */
+  air: number;
+  /** Hi-hat low-pass, Hz. */
+  hatTop: number;
+  /** What plays the chords. */
+  keys: 'epiano' | 'piano' | 'upright';
+  /** What plays the hook. */
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba';
+  /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
+  drums: 'synth' | 'recorded';
+  /** House clap, shaker and congas: synthesised or recorded hand percussion. */
+  perc: 'synth' | 'recorded';
+}
+
+/** After listening tests 1 and 2: a darker top, and grand piano chords with the synth pluck hook. */
+export const DEFAULT_SOUND: SoundOptions = {
+  warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck', drums: 'synth', perc: 'synth',
+};
+
+/** What each style sounds like unless told otherwise. */
+export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
+  house: {},
+  boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
+};
+
+export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba';
+
+/** The recorded sample sets a sound needs, so they can be loaded before building a session. */
+export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
+  const sets = new Set<SetName>();
+  if (sound.keys === 'piano' || sound.hook === 'piano') sets.add('piano');
+  if (sound.keys === 'upright') sets.add('upright');
+  if (sound.hook === 'vibes') sets.add('vibes');
+  if (sound.hook === 'kalimba') sets.add('kalimba');
+  if (sound.hook === 'marimba') sets.add('marimba');
+  if (sound.drums === 'recorded') sets.add('drumkit');
+  if (sound.perc === 'recorded' && style === 'house') sets.add('percussion');
+  return [...sets];
+}
+
+export function resolveSound(style: Style, sound: Partial<SoundOptions> = {}): SoundOptions {
+  return { ...DEFAULT_SOUND, ...STYLE_SOUND[style], ...sound };
+}
+
+/**
+ * Channel trims (dB) for recorded instruments, measured so each matches the loudness in the mix of the synth it
+ * replaces (stems, ±1 LU), which keeps listening tests fair. See `?auto=calibrate` in the sound lab.
+ */
+export const RECORDED_TRIM: Record<Style, Partial<Record<Part, number>>> = {
+  house: { kick: 10.6, hat: -3.7, clap: 6.3, shaker: -2.8, conga: -2.7 },
+  boombap: { kick: 8.1, hat: -7.8, clap: -6.3 },
+};
+
+/** Channel levels that put sampled keys and hooks at the loudness of the synths they replace. */
+export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
+
+/**
+ * House hook levels by instrument, measured so every hook sits about 1 LU under the piano chords (stems, 17 Nov):
+ * the grand-piano hook had been 7 LU under, the kalimba 10.
+ */
+export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6 };
+
+function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
+  const warm = sound.warm;
+  return {
+    kick: { fader: -1, bus: 'drums', eq: [{ type: 'peaking', frequency: 3500, gain: 2, q: 1 }] },
+    clap: { fader: -2, bus: 'drums', highpass: 300, reverb: 0.22, room: warm ? 0.35 : 0 },
+    hat: { fader: -15, bus: 'drums', pan: 0.25, highpass: 6000, lowpass: sound.hatTop, room: warm ? 0.15 : 0 },
+    shaker: { fader: -21, bus: 'drums', pan: -0.45, highpass: 3000, room: warm ? 0.25 : 0 },
+    conga: { fader: -9, bus: 'drums', pan: -0.35, reverb: 0.12, highpass: 120, room: warm ? 0.3 : 0 },
+    // The Afro percussion section: congas, bongos, claves and agogo from the recorded set, in a small room.
+    perc: { fader: -10, bus: 'drums', pan: 0.25, reverb: 0.1, room: 0.25, highpass: 90 },
+    bass: { fader: -8, bus: 'music', highpass: 32, lowpass: 2500, drive: warm ? 1.2 : 0.8, duck: 0.55 },
+    keys:
+      sound.keys === 'epiano'
+        ? {
+            fader: -5, bus: 'music', highpass: 140, duck: 0.35, chorus: 0.7, reverb: 0.2, delay: 0.08,
+            lowpass: warm ? 4500 : undefined, drive: warm ? 1 : undefined, room: warm ? 0.2 : 0,
+            eq: [{ type: 'peaking', frequency: 350, gain: -2.5, q: 1 }, { type: 'peaking', frequency: 2500, gain: 2, q: 1 }],
+          }
+        : {
+            fader: PIANO_LEVELS.keys, bus: 'music', highpass: 90, duck: 0.3, reverb: 0.25, delay: 0.06,
+            room: warm ? 0.2 : 0, lowpass: warm ? 7000 : undefined,
+            eq: [{ type: 'peaking', frequency: 300, gain: -2, q: 1 }],
+          },
+    pad: { fader: -12, bus: 'music', highpass: 220, duck: 0.6, chorus: 0.8, reverb: 0.35, lowpass: warm ? 5000 : undefined },
+    hook:
+      sound.hook === 'pluck'
+        ? {
+            fader: HOUSE_HOOK_FADER.pluck, bus: 'music', highpass: 250, pan: 0.08, duck: 0.2, chorus: 0.3, reverb: 0.18, delay: 0.22,
+            eq: [{ type: 'peaking', frequency: 3000, gain: 2, q: 1 }], lowpass: warm ? 6000 : undefined,
+          }
+        : { fader: HOUSE_HOOK_FADER[sound.hook], bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: sound.hook === 'piano' ? 0.25 : 0.3, delay: 0.18 },
+  };
+}
+
+/** Boom-bap: no pumping, a dusty top, the snare in a room, the keys soft and low-passed like a sample. */
+function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
+  return {
+    // High-passed at 40 Hz: below that is felt more than heard, and it made headphones distort (author, 17 Nov).
+    kick: {
+      fader: -4, bus: 'drums', highpass: 42,
+      // A second high-pass makes it steep (24 dB per octave), so almost nothing below 35 Hz gets through.
+      eq: [{ type: 'highpass', frequency: 42, q: 0.7 }, { type: 'peaking', frequency: 60, gain: 2, q: 1 }],
+    },
+    clap: { fader: -3, bus: 'drums', highpass: 120, room: 0.35, reverb: 0.1 },
+    hat: { fader: -12, bus: 'drums', pan: 0.2, highpass: 4000, lowpass: 11000 },
+    shaker: { fader: -40, bus: 'drums' },
+    conga: { fader: -40, bus: 'drums' },
+    perc: { fader: -10, bus: 'drums', pan: 0.25, room: 0.25, highpass: 90 },
+    // The bass was the loudest part by 11 dB, and loudness matching kept putting it back: it sits well under now.
+    bass: { fader: -13, bus: 'music', highpass: 42, lowpass: 900, drive: 0.8, eq: [{ type: 'highpass', frequency: 42, q: 0.7 }] },
+    // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
+    keys: { fader: PIANO_LEVELS.keys + 6, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
+    pad: { fader: -40, bus: 'music' },
+    hook:
+      sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
+        ? { fader: sound.hook === 'vibes' ? -18 : -12, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
+        : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
+  };
+}
+
+export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record<Part, ChannelSettings> {
+  const mix = style === 'boombap' ? boombapMix(sound) : houseMix(sound);
+  const trims = RECORDED_TRIM[style];
+  for (const part of Object.keys(trims) as Part[]) {
+    const recorded = part === 'kick' || part === 'hat' || (style === 'boombap' && part === 'clap') ? sound.drums : sound.perc;
+    if (recorded === 'recorded') mix[part] = { ...mix[part], fader: mix[part].fader + (trims[part] ?? 0) };
+  }
+  return mix;
+}
+
+/** Plays a kit voice for each part, mapping the loop's pitches to the set's drum numbers. */
+class KitPart implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly sampler: Sampler,
+    private readonly map: (pitch: number) => number,
+    /** Retune the sample, in cents (a producer tuning a sampled kick). */
+    private readonly tune = 0,
+  ) {
+    this.output = sampler.output;
+  }
+  play(note: Note): void {
+    this.sampler.play({ ...note, pitch: this.map(note.pitch), detune: (note.detune ?? 0) + this.tune });
+  }
+}
+
+export const PARTS: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'perc', 'bass', 'keys', 'pad', 'hook'];
+
+export interface Session {
+  mixer: Mixer;
+  /** The session's tempo (sets delay times and ducking). */
+  bpm: number;
+  /** Play a note on a part. Kicks also duck the music in house mixes. Variation is added from the order map. */
+  playNote(part: Part, note: Note): void;
+  /** The variation a part's note at a time would get (for checking it). */
+  variationAt(part: Part, time: number): Note['vary'];
+}
+
+export function buildSession(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  options: {
+    realtime: boolean;
+    style?: Style;
+    solo?: Part | null;
+    sound?: Partial<SoundOptions>;
+    sets?: Partial<Record<SetName, SampleSet>>;
+    /** Tempo: sets delay times, ducking length and the speed of the variation field. Default 120. */
+    bpm?: number;
+    /** How much each hit and note varies in tone, length and level, 0–1. Default 0 (proof loops stay as tested). */
+    variation?: number;
+    /** Seed for the variation, so a piece always varies the same way. */
+    seed?: number;
+  },
+): Session {
+  const style = options.style ?? 'house';
+  const sound = resolveSound(style, options.sound);
+  const bpm = options.bpm ?? 120;
+  const set = (name: SetName) => {
+    const s = options.sets?.[name];
+    if (!s) throw new Error(`The ${name} samples must be loaded before building this session`);
+    return s;
+  };
+  const sampler = (name: SetName) => new Sampler(ctx, set(name));
+  const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
+    new KitPart(new Sampler(ctx, set(name), opts), map, tune);
+  const mixer = new Mixer(ctx, {
+    bpm,
+    realtime: options.realtime,
+    master: -6,
+    air: sound.air,
+    warmth: sound.warm ? 1 : 0,
+  });
+  mixer.output.connect(destination);
+  const recordedDrums = sound.drums === 'recorded';
+  const recordedPerc = sound.perc === 'recorded' && style === 'house';
+  const instruments: Record<Part, Instrument> = {
+    // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
+    // semitones (to about 52 Hz), as producers tune sampled kicks.
+    // Its tail is damped from 80 ms: it rang for 300–600 ms into the bass, a "boom ring" (author, 17 Nov).
+    kick: recordedDrums ? kit('drumkit', () => 36, 300, { damp: { after: 0.08, tau: 0.04 } }) : new Kick(ctx, style === 'boombap' ? 50 : 55),
+    clap:
+      style === 'boombap'
+        ? recordedDrums
+          ? kit('drumkit', () => 38)
+          : new Snare(ctx)
+        : recordedPerc
+          ? kit('percussion', () => 39)
+          : new Clap(ctx),
+    hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
+    shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
+    conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
+    perc: recordedPerc ? kit('percussion') : new Conga(ctx),
+    bass: new Bass(ctx),
+    keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
+    pad: new Pad(ctx),
+    hook: sound.hook === 'pluck' ? new Pluck(ctx) : sampler(sound.hook),
+  };
+  const settings = mixSettings(sound, style);
+  for (const part of PARTS) {
+    const channel = mixer.channel(part, settings[part]);
+    instruments[part].output.connect(channel.input);
+    if (options.solo && options.solo !== part) channel.output.gain.value = 0;
+  }
+  // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
+  const amount = options.variation ?? 0;
+  const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
+  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9 };
+  const vary = (part: Part, time: number) => {
+    if (amount <= 0) return undefined;
+    const tick = (time * bpm * PPQ) / 60;
+    const d = (channel: string) => Math.max(-1, Math.min(1, 2.5 * field.drift(tick, PLAYER[part], channel))) * amount;
+    return { tone: d('tone'), decay: d('decay'), level: d('level') };
+  };
+  return {
+    mixer,
+    bpm,
+    variationAt: (part, time) => vary(part, time),
+    playNote(part, note) {
+      if (part === 'kick' && style === 'house') mixer.duck(note.time);
+      instruments[part].play({ ...note, vary: note.vary ?? vary(part, note.time) });
+    },
+  };
+}
