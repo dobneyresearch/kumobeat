@@ -87,6 +87,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
     for (const e of events) {
       if (e.role === 'bass') expect(e.pitch).toBeLessThanOrEqual(52);
       if (e.role === 'hook') expect(e.pitch).toBeGreaterThanOrEqual(60);
+      if (e.role === 'hook') expect(e.pitch).toBeLessThanOrEqual(81);
       expect(e.velocity).toBeGreaterThan(0);
       expect(e.velocity).toBeLessThanOrEqual(1);
       expect(e.length).toBeGreaterThanOrEqual(STEP / 2);

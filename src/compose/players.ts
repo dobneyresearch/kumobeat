@@ -149,15 +149,19 @@ export function drums(ctx: BarContext): NoteEvent[] {
 
 // ---- Bass --------------------------------------------------------------------------------------------------
 
-/** The bass note: the chord's root in the low register. */
-function bassRoot(chord: Chord): number {
+/**
+ * The bass note: the chord's root in the low register. House sits from E1 (28) to D♯2; hip-hop a little higher, from
+ * G♯1 (32) to G2, clear of its deep sampled kick (they collided at 43 and 49 Hz).
+ */
+function bassRoot(chord: Chord, lowest = 28): number {
   const r = pc(chord.root);
-  return 28 + ((r - 4 + 12) % 12); // E1 (28) to D#2 (39)
+  return lowest + ((r - pc(lowest) + 12) % 12);
 }
+const bassLowest = (f: Family) => (f.grammar.kick === 'houseKick' ? 28 : 32);
 
 export function bass(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('bass')) return [];
-  const root = bassRoot(ctx.chord);
+  const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const kick = kickPattern(ctx);
   const out: NoteEvent[] = [];
   if (isHouse(ctx.family)) {
@@ -184,7 +188,7 @@ export function bass(ctx: BarContext): NoteEvent[] {
     const nextBar = ctx.bar + 1;
     const next = nextBar < ctx.section.startBar + ctx.section.bars ? chordAt(ctx.sketch, nextBar) : null;
     if (next && next.root !== ctx.chord.root && !best.includes(15) && ctx.rng('bass/approach').chance(0.5)) {
-      out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch: bassRoot(next) - 1, velocity: 0.7, role: 'bass' });
+      out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch: bassRoot(next, bassLowest(ctx.family)) - 1, velocity: 0.7, role: 'bass' });
     }
   } else {
     // Boom-bap: locked to the kick, each note held towards the next but never more than a beat and a half, so the
@@ -230,7 +234,7 @@ export function chords(ctx: BarContext): NoteEvent[] {
     STAB_RHYTHMS[which]!.forEach(([step, length], i) => add(step, length, i === 0 ? 0.8 : 0.68));
   } else {
     // Hip-hop: a left-hand root, a held chord on 1 and a lazy stab on the and-of-2.
-    out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord) + 12, velocity: 0.65, role: 'chords' });
+    out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord, bassLowest(ctx.family)) + 12, velocity: 0.65, role: 'chords' });
     add(0, 6, 0.75);
     add(6, 3, 0.6);
   }
@@ -282,7 +286,8 @@ export function planMotif(sketch: Sketch): Motif {
   const rhythm = HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
   const scale = sketch.scale;
   const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
-  const inRange = tones.filter((n) => n >= 67 && n <= 84);
+  // G4 down to D4 at the bottom, up to A5: lower than at first, out of the tinkly top register.
+  const inRange = tones.filter((n) => n >= 62 && n <= 81);
   /** The chord under a step of the phrase that starts `offsetBars` into the four-bar cycle. */
   const chordFor = (step: number, offsetBars = 0) => {
     const bar = Math.floor(step / 16) + offsetBars;
@@ -364,6 +369,6 @@ export function texture(ctx: BarContext): NoteEvent[] {
   if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break')) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
   const v = voicingAt(ctx);
-  const notes = [bassRoot(ctx.chord) + 24, ...v.slice(1)];
+  const notes = [bassRoot(ctx.chord, bassLowest(ctx.family)) + 24, ...v.slice(1)];
   return notes.map((pitch) => ({ tick: at(ctx, 0), length: 16 * STEP, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));
 }

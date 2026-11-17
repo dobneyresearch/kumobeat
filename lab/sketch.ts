@@ -73,16 +73,19 @@ interface Rendered {
 
 interface SketchOptions {
   intro: 'short' | 'long';
+  /** The hook's instrument, or the family's own. */
+  hook?: SoundOptions['hook'];
   /** How much each hit and note varies, 0–1. */
   variation: number;
 }
 
 const DEFAULTS: SketchOptions = { intro: 'short', variation: 0.6 };
 
-async function renderSketch(f: Family, seed: number, options: SketchOptions = DEFAULTS): Promise<Rendered> {
+async function renderSketch(f: Family, seed: number, options: SketchOptions = DEFAULTS, solo: Part | null = null): Promise<Rendered> {
   const composition = compose(f, seed, { intro: options.intro });
   const { sketch } = composition;
-  const { style, sound } = soundFor(f);
+  const { style, sound: familySound } = soundFor(f);
+  const sound = options.hook ? { ...familySound, hook: options.hook } : familySound;
   const sixteenth = 60 / sketch.bpm / 4;
   const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
   const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
@@ -95,6 +98,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     bpm: sketch.bpm,
     variation: options.variation,
     seed,
+    solo,
   });
   for (const e of composition.all()) {
     const target = partOf(e, style);
@@ -233,6 +237,7 @@ async function composeAndPlay(): Promise<void> {
   const t0 = performance.now();
   current = await renderSketch(f, seed, {
     intro: $<HTMLSelectElement>('#intro').value as SketchOptions['intro'],
+    hook: ($<HTMLSelectElement>('#hook').value || undefined) as SketchOptions['hook'],
     variation: Number($<HTMLInputElement>('#variation').value),
   });
   $('#status').textContent = `${describe(current)} · rendered in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
@@ -281,6 +286,50 @@ if (params.get('auto') === '1' && port) {
       } catch (e) {
         results.push({ name: `${f.name}: composes and renders`, ok: false, detail: String(e) });
       }
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  })();
+}
+
+// Stems: each part of one piece alone (unmastered), with its deep-bass content, to find where low end comes from.
+if (params.get('auto') === 'stems' && port) {
+  void (async () => {
+    const f = getFamily(params.get('family') ?? 'boom-bap');
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const parts: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'bass', 'keys', 'pad', 'hook'];
+    for (const part of parts) {
+      const composition = compose(f, 1);
+      const { sketch } = composition;
+      const { style, sound } = soundFor(f);
+      const sixteenth = 60 / sketch.bpm / 4;
+      const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
+      const off = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
+      const sets = await loadSets({ loop: { style }, sound });
+      const session = buildSession(off, off.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm, variation: 0.6, seed: 1, solo: part });
+      for (const e of composition.all()) {
+        const target = partOf(e, style);
+        if (!target) continue;
+        const step = e.tick / STEP;
+        const swing = Math.round(step) % 2 === 1 ? sketch.swing : 0;
+        session.play({ bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth }, LEAD_IN);
+      }
+      const buf = await off.startRendering();
+      const x = buf.getChannelData(0);
+      await fetch(`http://127.0.0.1:${port}/file/stem-${f.id}-${part}.wav`, { method: 'POST', body: encodeWav([buf.getChannelData(0), buf.getChannelData(1)], SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
+      // Energy below 100 Hz (two-pole low-pass) and in total.
+      let lowSum = 0;
+      let allSum = 0;
+      let y1 = 0;
+      let y2 = 0;
+      const a = Math.exp((-2 * Math.PI * 100) / SAMPLE_RATE);
+      for (const v of x) {
+        y1 = (1 - a) * v + a * y1;
+        y2 = (1 - a) * y1 + a * y2;
+        lowSum += y2 * y2;
+        allSum += v * v;
+      }
+      const db = (s: number) => (10 * Math.log10(s / x.length + 1e-20)).toFixed(1);
+      results.push({ name: `${f.name} ${part}`, ok: true, detail: `below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();

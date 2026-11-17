@@ -160,7 +160,10 @@ export class Pad implements Instrument {
   }
 }
 
-/** Pluck: saw and square through a resonant low-pass that snaps shut. For hooks and riffs. */
+/**
+ * Pluck: saw and square through a gently resonant low-pass that closes over a moment, with some body held after the
+ * attack. Softened after the author found the first one "plinky".
+ */
 export class Pluck implements Instrument {
   readonly output: GainNode;
 
@@ -179,13 +182,13 @@ export class Pluck implements Instrument {
     const off = t + duration;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.Q.value = 2.5;
-    lp.frequency.setValueAtTime((900 + 3800 * v) * (1 + 0.2 * vr.tone), t);
-    lp.frequency.setTargetAtTime(f * 1.8, t + 0.003, 0.09 * (1 + 0.2 * vr.decay));
+    lp.Q.value = 1.1;
+    lp.frequency.setValueAtTime((700 + 2200 * v) * (1 + 0.2 * vr.tone), t);
+    lp.frequency.setTargetAtTime(f * 2.4, t + 0.004, 0.16 * (1 + 0.2 * vr.decay));
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
-    amp.gain.linearRampToValueAtTime(0.2 * v, t + 0.003);
-    amp.gain.setTargetAtTime(0.06 * v, t + 0.005, 0.22);
+    amp.gain.linearRampToValueAtTime(0.2 * v, t + 0.006);
+    amp.gain.setTargetAtTime(0.1 * v, t + 0.008, 0.3);
     amp.gain.setTargetAtTime(0, off, 0.05);
     lp.connect(amp).connect(this.output);
     for (const [type, cents, level] of [

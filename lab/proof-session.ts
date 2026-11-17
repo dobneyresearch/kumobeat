@@ -95,20 +95,29 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
             fader: -1, bus: 'music', highpass: 250, pan: 0.08, duck: 0.2, chorus: 0.3, reverb: 0.18, delay: 0.22,
             eq: [{ type: 'peaking', frequency: 3000, gain: 2, q: 1 }], lowpass: warm ? 6000 : undefined,
           }
-        : { fader: PIANO_LEVELS.hook, bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: 0.25, delay: 0.18 },
+        : sound.hook === 'piano'
+          ? { fader: PIANO_LEVELS.hook, bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: 0.25, delay: 0.18 }
+          : { fader: sound.hook === 'kalimba' ? -9 : -14, bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: 0.3, delay: 0.18 },
   };
 }
 
 /** Boom-bap: no pumping, a dusty top, the snare in a room, the keys soft and low-passed like a sample. */
 function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   return {
-    kick: { fader: 0, bus: 'drums', highpass: 30, eq: [{ type: 'peaking', frequency: 60, gain: 2, q: 1 }] },
+    // High-passed at 40 Hz: below that is felt more than heard, and it made headphones distort (author, 17 Nov).
+    kick: {
+      fader: -4, bus: 'drums', highpass: 42,
+      // A second high-pass makes it steep (24 dB per octave), so almost nothing below 35 Hz gets through.
+      eq: [{ type: 'highpass', frequency: 42, q: 0.7 }, { type: 'peaking', frequency: 60, gain: 2, q: 1 }],
+    },
     clap: { fader: -3, bus: 'drums', highpass: 120, room: 0.35, reverb: 0.1 },
     hat: { fader: -12, bus: 'drums', pan: 0.2, highpass: 4000, lowpass: 11000 },
     shaker: { fader: -40, bus: 'drums' },
     conga: { fader: -40, bus: 'drums' },
-    bass: { fader: -6, bus: 'music', highpass: 30, lowpass: 900, drive: 1.1 },
-    keys: { fader: PIANO_LEVELS.keys + 1, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
+    // The bass was the loudest part by 11 dB, and loudness matching kept putting it back: it sits well under now.
+    bass: { fader: -13, bus: 'music', highpass: 42, lowpass: 900, drive: 0.8, eq: [{ type: 'highpass', frequency: 42, q: 0.7 }] },
+    // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
+    keys: { fader: PIANO_LEVELS.keys + 6, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
       sound.hook === 'vibes' || sound.hook === 'kalimba'
@@ -133,11 +142,13 @@ class KitPart implements Instrument {
   constructor(
     private readonly sampler: Sampler,
     private readonly map: (pitch: number) => number,
+    /** Retune the sample, in cents (a producer tuning a sampled kick). */
+    private readonly tune = 0,
   ) {
     this.output = sampler.output;
   }
   play(note: Note): void {
-    this.sampler.play({ ...note, pitch: this.map(note.pitch) });
+    this.sampler.play({ ...note, pitch: this.map(note.pitch), detune: (note.detune ?? 0) + this.tune });
   }
 }
 
@@ -177,7 +188,7 @@ export function buildSession(
     return s;
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
-  const kit = (name: SetName, map: (p: number) => number = (p) => p) => new KitPart(new Sampler(ctx, set(name)), map);
+  const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0) => new KitPart(new Sampler(ctx, set(name)), map, tune);
   const mixer = new Mixer(ctx, {
     bpm: info.bpm,
     realtime: options.realtime,
@@ -189,7 +200,9 @@ export function buildSession(
   const recordedDrums = sound.drums === 'recorded';
   const recordedPerc = sound.perc === 'recorded' && style === 'house';
   const instruments: Record<Part, Instrument> = {
-    kick: recordedDrums ? kit('drumkit', () => 36) : new Kick(ctx, style === 'boombap' ? 50 : 55),
+    // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
+    // semitones (to about 52 Hz), as producers tune sampled kicks.
+    kick: recordedDrums ? kit('drumkit', () => 36, 300) : new Kick(ctx, style === 'boombap' ? 50 : 55),
     clap:
       style === 'boombap'
         ? recordedDrums

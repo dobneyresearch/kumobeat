@@ -29,8 +29,10 @@ Phase 1 steps 1 (core), 2 (theory) and 5 (planner) are done; family recipes and 
 heard by the author: house grooves "didn't grab", the Euro house intro was dull, hip-hop bass clipped, and sounds felt
 too uniform. Changes: short intros that open on the hook; a lighter hook in grooves and verses; the full hook within 40
 seconds; bar-to-bar variation; per-hit variation of tone, length and level from the order map (measured dry); less
-saturation in warm mixes (low-end crest back from 8.7 to 10.2 dB); mastering in a worker. **Next: the author listens
-again; then the real-time engine (step 6).**
+saturation in warm mixes (low-end crest back from 8.7 to 10.2 dB); mastering in a worker. Second listen: *"way way better… much more natural and flowing… a more organic feel… starting to sound like real
+music and not telephone music"*; still hip-hop bass clipping and a "plinky" hook. Fixed by measurement (kick and bass
+collided in the sub; the bass was 11 dB too loud relative to the rest) and by a softer, lower pluck with a hook-sound
+choice. **Next: the author listens again; then the real-time engine (step 6).**
 
 ## Using and building it
 

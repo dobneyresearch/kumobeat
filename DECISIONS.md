@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Hip-hop low end: the sampled kick tuned up three semitones (43 → 50 Hz), the bass range raised (G♯1–G2), steep 42 Hz high-passes, the bass well under the piano** | The author still heard clipping. Per-part measurement found the bass 11 dB louder than anything else and the kick and bass colliding at 43 and 49 Hz; loudness matching kept pushing the sub back up. Now 20 dB less below 44 Hz, and more punch than house |
+| 17 Nov 2026 | **Softer pluck, hooks a fourth lower, and a hook-sound choice in the sketch lab** | "The plinky piano gets to me a bit" |
 | 17 Nov 2026 | **The order map drives the sound of each hit (tone, length, level), on by default at 0.6 in composed pieces**, as well as bar-to-bar variation | The author couldn't hear timing deviations but did hear identical hits as "too much of the same" |
 | 17 Nov 2026 | **Intros are short and open with the hook; the full hook arrives within 40 seconds** | "The intro is a catch and if it's dull you give up" |
 | 17 Nov 2026 | **Warm mixes saturate gently (master 1.3, music bus 1.0)** | The author heard the hip-hop low end clipping; measured as low-end crest 8.7 dB against 11 in house |
