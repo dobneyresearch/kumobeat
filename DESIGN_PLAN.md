@@ -230,6 +230,7 @@ the best, with a deliberate share of surprises.
 | Lift | Energy or tension rises into the hook or drop |
 | Surprise in the right place | Surprise follows predictability, and predictability follows uncertainty (Cheung et al., 2019) |
 | Clean low end | Kick and bass don't clash. The mix holds up at low volume and on small speakers |
+| Contrast of colour | The hook has its own sound, apart from the chords (listening test, 17 Nov 2026: a piano hook over piano chords lost 3 to 0) |
 
 ### The fundamentals library
 

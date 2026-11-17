@@ -23,7 +23,6 @@ function chosenVariant(): Variant {
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const SAMPLE_RATE = 48000;
-const TAIL = 2.5;
 
 let ctx: AudioContext | null = null;
 let stopLive: (() => void) | null = null;
@@ -76,18 +75,10 @@ async function playLive(): Promise<void> {
   };
 }
 
-/** Render the loop (or one part) offline, unmastered. */
+/** Render the default loop (or one part) offline, unmastered. */
 async function render(solo: Part | null = null, loops = 1): Promise<Float32Array[]> {
-  const seconds = LOOP_SECONDS * loops + TAIL;
-  const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
-  const session = buildSession(offline, offline.destination, { realtime: false, solo });
-  const events = proofLoop().sort((a, b) => a.bar * 16 + a.step - (b.bar * 16 + b.step));
-  for (let loop = 0; loop < loops; loop++) {
-    // Ducking needs time order across loops, so kicks are played in order with everything else.
-    for (const e of events) session.play(e, 0.05 + loop * LOOP_SECONDS);
-  }
-  const buffer = await offline.startRendering();
-  return [buffer.getChannelData(0), buffer.getChannelData(1)];
+  const { renderRaw } = await import('./render.ts');
+  return renderRaw({}, loops, solo);
 }
 
 function download(bytes: Uint8Array, name: string): void {
@@ -239,7 +230,7 @@ if (params.get('auto') === 'piano') {
       const set = await loadSampleSet(PIANO_URL);
       results.push({ name: 'Piano samples load and decode', ok: set.samples.length === 100, detail: `${set.samples.length} samples in ${fmt(performance.now() - t0, 0)} ms` });
       const lufs = async (v: import('./render.ts').Variant, part: Part) => loudness(await renderRaw(v, 1, part), SAMPLE_RATE).integrated;
-      const keysEp = await lufs({}, 'keys');
+      const keysEp = await lufs({ sound: { keys: 'epiano' } }, 'keys');
       const keysPiano = await lufs({ sound: { keys: 'piano' } }, 'keys');
       const hookPluck = await lufs({}, 'hook');
       const hookPiano = await lufs({ sound: { keys: 'piano', hook: 'piano' } }, 'hook');

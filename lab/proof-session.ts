@@ -21,7 +21,7 @@ export interface SoundOptions {
 }
 
 /** After the first listening test ("very bright"): a darker top than the measured version. */
-export const DEFAULT_SOUND: SoundOptions = { warm: false, air: -6, hatTop: 9000, keys: 'epiano', hook: 'pluck' };
+export const DEFAULT_SOUND: SoundOptions = { warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck' };
 
 /** Channel levels that put the sampled piano at the same loudness in the mix as the synth it replaces. */
 export const PIANO_LEVELS = { keys: -11, hook: -13.9 };

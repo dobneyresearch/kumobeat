@@ -1,0 +1,120 @@
+{
+ "name": "listen-piano-2026-11-17T20-16-15-118Z",
+ "set": "piano",
+ "summary": [
+  {
+   "id": "piano-keys",
+   "change": "chords on the sampled grand piano instead of the synthesised electric piano",
+   "choseChange": 3,
+   "choseOriginal": 0,
+   "of": 3
+  },
+  {
+   "id": "piano-hook",
+   "change": "the hook on the grand piano instead of the synth pluck (chords on piano in both)",
+   "choseChange": 0,
+   "choseOriginal": 3,
+   "of": 3
+  },
+  {
+   "id": "piano-riff",
+   "change": "a syncopated piano riff instead of block chords (piano in both)",
+   "choseChange": 0,
+   "choseOriginal": 3,
+   "of": 3
+  },
+  {
+   "id": "groove",
+   "change": "the order-map groove: looser timing and dynamics (piano in both)",
+   "choseChange": 1,
+   "choseOriginal": 2,
+   "of": 3
+  }
+ ],
+ "answers": [
+  {
+   "id": "piano-riff",
+   "preferredChange": false,
+   "changeWasA": true,
+   "secondsOnA": 30.333000000000002,
+   "secondsOnB": 26.231
+  },
+  {
+   "id": "piano-keys",
+   "preferredChange": true,
+   "changeWasA": false,
+   "secondsOnA": 17.752,
+   "secondsOnB": 12.292
+  },
+  {
+   "id": "piano-hook",
+   "preferredChange": false,
+   "changeWasA": true,
+   "secondsOnA": 27.394,
+   "secondsOnB": 15.762
+  },
+  {
+   "id": "piano-riff",
+   "preferredChange": false,
+   "changeWasA": true,
+   "secondsOnA": 12.652,
+   "secondsOnB": 13.744
+  },
+  {
+   "id": "piano-keys",
+   "preferredChange": true,
+   "changeWasA": false,
+   "secondsOnA": 16.8,
+   "secondsOnB": 11.81
+  },
+  {
+   "id": "groove",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 17.392,
+   "secondsOnB": 7.1
+  },
+  {
+   "id": "piano-hook",
+   "preferredChange": false,
+   "changeWasA": true,
+   "secondsOnA": 11.428,
+   "secondsOnB": 3.625
+  },
+  {
+   "id": "piano-riff",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 22.537,
+   "secondsOnB": 16.528
+  },
+  {
+   "id": "piano-keys",
+   "preferredChange": true,
+   "changeWasA": false,
+   "secondsOnA": 12.006,
+   "secondsOnB": 3.516
+  },
+  {
+   "id": "groove",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 14.479,
+   "secondsOnB": 9.643
+  },
+  {
+   "id": "piano-hook",
+   "preferredChange": false,
+   "changeWasA": false,
+   "secondsOnA": 9.136,
+   "secondsOnB": 5.833
+  },
+  {
+   "id": "groove",
+   "preferredChange": true,
+   "changeWasA": true,
+   "secondsOnA": 10.115,
+   "secondsOnB": 3.976
+  }
+ ]
+}

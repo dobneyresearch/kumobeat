@@ -17,12 +17,14 @@ interface Comparison {
 }
 
 const PIANO: Variant = { sound: { keys: 'piano' } };
+/** The first test was run with the FM electric piano, before the grand piano became the default. */
+const EP: Variant = { sound: { keys: 'epiano' } };
 
 const SETS: Record<string, { comparisons: Comparison[]; repeats: number }> = {
   piano: {
     repeats: 3,
     comparisons: [
-      { id: 'piano-keys', change: 'chords on the sampled grand piano instead of the synthesised electric piano', original: {}, changed: PIANO },
+      { id: 'piano-keys', change: 'chords on the sampled grand piano instead of the synthesised electric piano', original: { sound: { keys: 'epiano' } }, changed: PIANO },
       { id: 'piano-hook', change: 'the hook on the grand piano instead of the synth pluck (chords on piano in both)', original: PIANO, changed: { sound: { keys: 'piano', hook: 'piano' } } },
       { id: 'piano-riff', change: 'a syncopated piano riff instead of block chords (piano in both)', original: PIANO, changed: { ...PIANO, loop: { keys: 'riff' } } },
       { id: 'groove', change: 'the order-map groove: looser timing and dynamics (piano in both)', original: PIANO, changed: { ...PIANO, loop: { groove: 1 } } },
@@ -31,11 +33,11 @@ const SETS: Record<string, { comparisons: Comparison[]; repeats: number }> = {
   first: {
     repeats: 1,
     comparisons: [
-      { id: 'warmth', change: 'warmth: tape, drift, room, softer keys', original: {}, changed: { sound: { warm: true }, loop: { drift: 6 } } },
-      { id: 'harmony', change: 'chords: Am9–Dm9–Fmaj9–E7♭9', original: {}, changed: { loop: { harmony: 'rich' } } },
-      { id: 'keys', change: 'keys: a syncopated riff', original: {}, changed: { loop: { keys: 'riff' } } },
-      { id: 'groove', change: 'groove: the order map', original: {}, changed: { loop: { groove: 1 } } },
-      { id: 'darker', change: 'a darker top end', original: {}, changed: { sound: { air: -10, hatTop: 7000 } } },
+      { id: 'warmth', change: 'warmth: tape, drift, room, softer keys', original: EP, changed: { sound: { keys: 'epiano', warm: true }, loop: { drift: 6 } } },
+      { id: 'harmony', change: 'chords: Am9–Dm9–Fmaj9–E7♭9', original: EP, changed: { ...EP, loop: { harmony: 'rich' } } },
+      { id: 'keys', change: 'keys: a syncopated riff', original: EP, changed: { ...EP, loop: { keys: 'riff' } } },
+      { id: 'groove', change: 'groove: the order map', original: EP, changed: { ...EP, loop: { groove: 1 } } },
+      { id: 'darker', change: 'a darker top end', original: EP, changed: { sound: { keys: 'epiano', air: -10, hatTop: 7000 } } },
     ],
   },
 };

@@ -18,7 +18,7 @@ export interface Variant {
 export const PIANO_URL = '/sounds/piano';
 
 /** Whether a variant needs the sampled piano. */
-export const needsPiano = (v: Variant) => v.sound?.keys === 'piano' || v.sound?.hook === 'piano';
+export const needsPiano = (v: Variant) => v.sound?.keys !== 'epiano' || v.sound?.hook === 'piano';
 
 /** Render unmastered: the raw mix, or one part alone. */
 export async function renderRaw(variant: Variant, loops = 2, solo: Part | null = null): Promise<Float32Array[]> {

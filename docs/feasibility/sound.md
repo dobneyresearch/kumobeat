@@ -145,7 +145,29 @@ order with sides swapped at random, and nothing revealed until the end. 3 of 3 i
 
 The sound lab (http://localhost:5180/lab/sound.html) now has the same choices as checkboxes, for playing freely.
 
-**Results:** pending.
+**Results (17 November 2026, three passes each, sides randomised):**
+
+| Comparison | Chose the change | Chose the original | Reading |
+|---|---|---|---|
+| Grand piano chords instead of the FM electric piano | **3** | 0 | Clear preference for the recorded piano |
+| Hook on the piano instead of the synth pluck | 0 | **3** | Clear preference for the pluck: the hook wants its own sound, apart from the chords |
+| Piano riff instead of block chords | 0 | **3** | Clear preference for block chords, as in the first test |
+| Order-map groove | 1 | 2 | No clear preference (with the first test: 2 for, 2 against or unsure) |
+
+(The piano-chords change happened to fall on side B all three times, so side and change can't be fully separated for
+that row; across all twelve answers B was chosen 7 times and A 5, so there is no strong side habit.)
+
+**What it means:**
+- **Recorded sounds matter.** The one thing that consistently beat the original was replacing a synthesised
+  instrument with a recording. "Telephone music" was largely the synthesised keys.
+- **Contrast between parts matters.** Piano chords with a piano hook lost every time to piano chords with a synth hook.
+  A hook needs its own colour, which becomes a hit-craft rule.
+- **The author's taste is direct:** simple progressions and block chords beat richer harmony and busier riffs, twice
+  each. That is the first real data for the taste model.
+- **The groove is too subtle to judge yet** at house's tight settings (at most 14 ms). It is tried again where feel
+  matters more: hip-hop swing and lazy timing, and at larger amounts.
+
+**Changes:** the proof loop's chords are now the grand piano by default; the hook stays on the pluck.
 
 ## Step 0.4 continued: the sound library
 
