@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **The live engine composes each bar just in time on the page, not in a worker** | A bar takes under 1 ms to compose (step 0.5); a worker would add messaging for no gain. Revisit if composition grows heavier |
+| 18 Nov 2026 | **A piece at a new tempo starts a new run on the bar line** | A scheduler runs at one tempo; handing over at a bar line keeps tempo changes seamless |
 | 17 Nov 2026 | **Three more styles: Euro pop (Andalusian cadence with a borrowed major V), Afro house (a recorded percussion section on the son clave, pad chords, marimba hook) and nu-disco (octave bass, off-beat stabs)**, with playing styles for bass, chords and percussion, and borrowed chords in progressions | The author asked to extend the musical range before the toy; Euro pop is closest to what they listen to |
 | 17 Nov 2026 | **Sound variation defaults to 0.7** | The author: "the variation up a notch from your default is a bit more pleasing to the ear". First entry for the taste model |
 | 17 Nov 2026 | **The sampled kick is damped from 80 ms; hip-hop bass notes are at most three 16ths and ease off as they hold** | "A boom ring on that bass": the kick rang for 300–625 ms into the bass; now about 175 ms |

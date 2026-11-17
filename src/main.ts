@@ -1,139 +1,348 @@
-// Kumobeat app shell: an audio unlock button and a click track (steps 0.1 and 0.2).
+// Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
+// timeline at once (show the future); every response is remembered for the taste model.
 
-import { PPQ, TempoMap, toBarBeat } from './core/time.ts';
-import { clickSource, type ClickEvent } from './engine/clicktrack.ts';
-import { Scheduler } from './engine/scheduler.ts';
-import { workerTimer, type TimerSource } from './engine/timers.ts';
-import { playClick } from './sound/click.ts';
+import { BAR, LivePlayer, type Piece, type Steering } from './engine/live.ts';
+import { fullHook } from './compose/players.ts';
+import { BEAT, type Phase } from './engine/build-drop.ts';
+import { FAMILIES, family as getFamily } from './families/index.ts';
+import { keep, library, respond, forget, type Kept, type ResponseKind } from './app/store.ts';
+import type { SoundOptions } from './sound/session.ts';
+import { drawTimeline } from './ui/timeline.ts';
 
-const playButton = document.querySelector<HTMLButtonElement>('#play')!;
-const bpmInput = document.querySelector<HTMLInputElement>('#bpm')!;
-const dots = [...document.querySelectorAll<HTMLElement>('#dots .dot')];
-const position = document.querySelector<HTMLOutputElement>('#position')!;
-const audioInfo = document.querySelector<HTMLElement>('#audio-info')!;
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+const MODE_NAMES: Record<string, string> = {
+  ionian: 'major',
+  aeolian: 'minor',
+  dorian: 'dorian',
+  phrygian: 'phrygian',
+  mixolydian: 'mixolydian',
+  lydian: 'lydian',
+  locrian: 'locrian',
+  harmonicMinor: 'harmonic minor',
+  melodicMinor: 'melodic minor',
+};
+const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const SECTION_NAMES: Record<string, string> = {
+  intro: 'Intro',
+  groove: 'Groove',
+  build: 'Build',
+  drop: 'Drop',
+  break: 'Break',
+  outro: 'Outro',
+  verse: 'Verse',
+  pre: 'Pre-chorus',
+  chorus: 'Chorus',
+  hook: 'Hook',
+};
 
 let ctx: AudioContext | null = null;
-let scheduler: Scheduler<ClickEvent> | null = null;
-let timer: TimerSource | null = null;
-/** Each run plays through its own gain, so Stop can silence sounds already handed to the audio clock. */
-let runOutput: GainNode | null = null;
-let clicksScheduled = 0;
+let player: LivePlayer | null = null;
+let familyId = 'euro-pop';
+let seed = newSeed();
+/** Changes asked for and not yet reached, shown on the timeline. */
+let pending: { tick: number; text: string }[] = [];
+let build: { buildFrom: number; drop: number } | null = null;
 
-function readBpm(): number {
-  const bpm = Math.round(Number(bpmInput.value));
-  return Math.min(180, Math.max(60, Number.isFinite(bpm) ? bpm : 120));
+function newSeed(): number {
+  // The seed picks the piece; choosing it at random is the one place randomness isn't from the composer.
+  return 1 + Math.floor(Math.random() * 99999);
 }
 
-/** Browsers only allow audio after a user gesture, so the context is created on the first press. */
-async function ensureAudio(): Promise<AudioContext> {
-  if (!ctx) ctx = new AudioContext({ latencyHint: 'interactive' });
-  if (ctx.state !== 'running') await ctx.resume();
-  // Firefox reports baseLatency as 0, so only the output latency is shown.
-  const output = ((ctx.outputLatency || 0) * 1000).toFixed(1);
-  audioInfo.textContent = `Audio running · ${ctx.sampleRate} Hz · output latency ${output} ms`;
-  return ctx;
+function steering(): Steering {
+  const follow = $<HTMLInputElement>('#follow').checked;
+  return {
+    energy: follow ? null : Number($<HTMLInputElement>('#energy').value),
+    mood: Number($<HTMLInputElement>('#mood').value),
+    variation: Number($<HTMLInputElement>('#variation').value),
+    hook: ($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined,
+  };
 }
 
-/** Settings from the step 0.2 timing study (docs/feasibility/timing.md). */
-const LOOKAHEAD = 0.25;
-const INTERVAL = 0.025;
+const piece = (): Piece => ({ family: getFamily(familyId), seed });
 
-function stopClick(): void {
-  scheduler?.stop();
-  scheduler = null;
-  if (ctx && runOutput) {
-    const out = runOutput;
-    out.gain.setTargetAtTime(0, ctx.currentTime, 0.005);
-    setTimeout(() => out.disconnect(), 100);
-  }
-  runOutput = null;
+function log(kind: ResponseKind): void {
+  const pos = player?.position();
+  respond({ kind, familyId, seed, steering: steering(), section: pos?.section.template, pieceBar: pos?.pieceBar });
 }
 
-function startClick(audio: AudioContext): void {
-  stopClick();
-  timer ??= workerTimer();
-  const t = timer;
-  const out = audio.createGain();
-  out.connect(audio.destination);
-  runOutput = out;
-  scheduler = new Scheduler<ClickEvent>({
-    now: () => audio.currentTime,
-    tempo: TempoMap.constant(readBpm()),
-    source: clickSource(),
-    lookahead: LOOKAHEAD,
-    interval: INTERVAL,
-    play: (event, time) => {
-      playClick(audio, out, time, event.accent);
-      clicksScheduled += 1;
-    },
-    setTimer: (fn, ms) => {
-      t.start(fn, ms);
-      return t;
-    },
-    clearTimer: () => t.stop(),
-  });
-  scheduler.start();
+function mark(tick: number, text: string): void {
+  pending = [...pending.filter((p) => p.text !== text), { tick, text }];
 }
 
-async function toggle(): Promise<void> {
-  if (scheduler?.running) {
-    stopClick();
-    playButton.textContent = 'Start';
-    playButton.setAttribute('aria-pressed', 'false');
+function setPlaying(on: boolean): void {
+  const play = $<HTMLButtonElement>('#play');
+  play.innerHTML = on ? 'Stop <kbd>Space</kbd>' : 'Play <kbd>Space</kbd>';
+  play.setAttribute('aria-pressed', String(on));
+  for (const id of ['#next', '#keep', '#again', '#thatbit', '#build']) $<HTMLButtonElement>(id).disabled = !on;
+}
+
+async function playPause(): Promise<void> {
+  ctx ??= new AudioContext({ latencyHint: 'interactive' });
+  await ctx.resume();
+  player ??= new LivePlayer(ctx);
+  if (player.playing) {
+    player.stop();
+    pending = [];
+    build = null;
+    setPlaying(false);
+    $('#now').textContent = 'Stopped. Press Play to carry on with a new piece.';
+    drawIdle();
     return;
   }
-  const audio = await ensureAudio();
-  startClick(audio);
-  playButton.textContent = 'Stop';
-  playButton.setAttribute('aria-pressed', 'true');
-}
-
-playButton.addEventListener('click', () => void toggle());
-
-bpmInput.addEventListener('change', () => {
-  bpmInput.value = String(readBpm());
-  if (ctx && scheduler?.running) startClick(ctx);
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && e.target === document.body) {
-    e.preventDefault();
-    void toggle();
-  }
-});
-
-/** Show what is being heard: the clock minus the output latency. */
-function draw(): void {
-  if (ctx && scheduler?.running) {
-    const heard = ctx.currentTime - (ctx.outputLatency || 0);
-    const tick = scheduler.positionTicks(heard);
-    if (tick >= 0) {
-      const { bar, beat } = toBarBeat(tick);
-      const inBeat = (tick % PPQ) / PPQ;
-      dots.forEach((dot, i) => {
-        dot.classList.toggle('on', i === beat - 1 && inBeat < 0.5);
-        dot.classList.toggle('downbeat', i === 0);
-      });
-      position.textContent = `${bar} . ${beat}`;
-    }
-  } else {
-    dots.forEach((dot) => dot.classList.remove('on'));
-  }
+  $('#now').textContent = 'Composing…';
+  await player.start(piece(), steering());
+  log('play');
+  setPlaying(true);
   requestAnimationFrame(draw);
 }
-requestAnimationFrame(draw);
 
-// A small read-only handle for the browser checks.
+/** A new piece (a new seed, or a new style) from the next bar line. */
+async function switchPiece(kind: ResponseKind | null, label: string): Promise<void> {
+  if (!player?.playing) return;
+  if (kind) log(kind);
+  seed = newSeed();
+  const tick = await player.switchTo(piece(), steering());
+  pending = [];
+  build = null;
+  mark(tick, label);
+}
+
+async function steerChanged(label: string): Promise<void> {
+  if (!player?.playing) return;
+  const tick = await player.steer(steering());
+  mark(tick, label);
+}
+
+let steerTimer: ReturnType<typeof setTimeout> | null = null;
+function steerSoon(label: string): void {
+  if (steerTimer) clearTimeout(steerTimer);
+  steerTimer = setTimeout(() => void steerChanged(label), 200);
+}
+
+function flash(id: string): void {
+  const b = $<HTMLButtonElement>(id);
+  b.classList.add('flash');
+  setTimeout(() => b.classList.remove('flash'), 400);
+}
+
+// ---- Drawing --------------------------------------------------------------------------------------------------
+
+function describeNow(): string {
+  const pos = player?.position();
+  if (!pos) return '';
+  const { sketch } = pos.segment.composition;
+  const fam = pos.segment.piece.family;
+  const key = `${NOTE_NAMES[sketch.scale.tonic]} ${MODE_NAMES[sketch.scale.mode] ?? sketch.scale.mode}`;
+  const section = pos.building ? 'Building…' : (SECTION_NAMES[pos.section.template] ?? pos.section.template);
+  const inSection = pos.pieceBar - pos.section.startBar + 1;
+  return `${fam.name} · ${key} · ${sketch.bpm} BPM · ${section}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
+}
+
+function draw(): void {
+  if (!player?.playing) return;
+  const pos = player.position();
+  if (!pos) {
+    requestAnimationFrame(draw);
+    return;
+  }
+  const tick = pos.tick;
+  pending = pending.filter((p) => p.tick > tick - BEAT);
+  if (build && tick > build.drop + 2 * BAR) build = null;
+  const plan = (t: number) => player!.planAt(Math.max(0, t));
+  const phaseAt = (t: number): Phase => {
+    const p = plan(t);
+    if (!p) return 'groove';
+    if (p.building) return 'build';
+    return p.section.kind === 'drop' || fullHook(p.section) ? 'drop' : p.section.kind === 'build' ? 'build' : 'groove';
+  };
+  const labels: { tick: number; text: string }[] = [];
+  const firstBar = Math.max(0, Math.floor(tick / BAR) - 1);
+  let previous = plan(firstBar * BAR - 1)?.section.id;
+  for (let bar = firstBar; bar < firstBar + 8; bar++) {
+    const p = plan(bar * BAR);
+    if (p && (p.section.id !== previous || bar === 0)) labels.push({ tick: bar * BAR, text: SECTION_NAMES[p.section.template] ?? p.section.template });
+    previous = p?.section.id;
+  }
+  for (const p of pending) labels.push({ tick: p.tick, text: `▸ ${p.text}` });
+  drawTimeline($<HTMLCanvasElement>('#timeline'), {
+    tick,
+    phaseAt,
+    progressAt: (t) => {
+      const p = plan(t);
+      if (!p) return 0;
+      if (p.building && p.segment.build) return (Math.floor(t / BAR) - p.segment.build.from + (t % BAR) / BAR) / p.segment.build.bars;
+      return (p.pieceBar - p.section.startBar + (t % BAR) / BAR) / p.section.bars;
+    },
+    originAt: (t) => {
+      const p = plan(t);
+      return p ? (Math.floor(t / BAR) - (p.pieceBar - p.section.startBar)) * BAR : 0;
+    },
+    isIntro: () => false,
+    buildStart: build?.buildFrom ?? null,
+    drop: build?.drop ?? null,
+    energyAt: (t) => {
+      const p = plan(t);
+      return p ? p.segment.composition.intent.at(p.pieceBar * BAR + (t % BAR), 'energy') : 0.5;
+    },
+    labels,
+  });
+  $('#now').textContent = describeNow();
+  const next = pending[0];
+  $('#hint').textContent = next ? `Coming up: ${next.text.toLowerCase()} on the next bar line` : '';
+  requestAnimationFrame(draw);
+}
+
+// ---- Styles and library --------------------------------------------------------------------------------------
+
+function renderStyles(): void {
+  const box = $('#styles');
+  box.innerHTML = '';
+  const chip = (id: string, label: string) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = label;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(id === familyId));
+    b.addEventListener('click', () => {
+      familyId = id === 'surprise' ? pickOther() : id;
+      $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+      renderStyles();
+      void switchPiece(null, getFamily(familyId).name.toUpperCase());
+    });
+    box.append(b);
+  };
+  for (const f of Object.values(FAMILIES)) chip(f.id, f.name);
+  chip('surprise', 'Surprise me');
+}
+
+function pickOther(): string {
+  const ids = Object.keys(FAMILIES).filter((id) => id !== familyId);
+  return ids[Math.floor(Math.random() * ids.length)]!;
+}
+
+function renderLibrary(): void {
+  const items = library();
+  const list = $('#library');
+  list.innerHTML = '';
+  $('#empty').hidden = items.length > 0;
+  for (const k of items) {
+    const li = document.createElement('li');
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'kept-play';
+    play.textContent = `${getFamily(k.familyId).name} #${k.seed}`;
+    play.title = `Kept ${new Date(k.keptAt).toLocaleString()}`;
+    play.addEventListener('click', () => void playKept(k));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'kept-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Remove ${play.textContent}`);
+    remove.addEventListener('click', () => {
+      forget(k.id);
+      renderLibrary();
+    });
+    li.append(play, remove);
+    list.append(li);
+  }
+}
+
+async function playKept(k: Kept): Promise<void> {
+  familyId = k.familyId;
+  seed = k.seed;
+  $<HTMLInputElement>('#mood').value = String(k.steering.mood);
+  $<HTMLInputElement>('#variation').value = String(k.steering.variation);
+  $<HTMLInputElement>('#follow').checked = k.steering.energy === null;
+  $<HTMLInputElement>('#energy').disabled = k.steering.energy === null;
+  if (k.steering.energy !== null) $<HTMLInputElement>('#energy').value = String(k.steering.energy);
+  $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
+  renderStyles();
+  if (player?.playing) {
+    const tick = await player.switchTo(piece(), steering());
+    pending = [];
+    mark(tick, 'KEPT PIECE');
+  } else {
+    await playPause();
+  }
+}
+
+// ---- Wiring ---------------------------------------------------------------------------------------------------
+
+$<HTMLButtonElement>('#play').addEventListener('click', () => void playPause());
+$<HTMLButtonElement>('#next').addEventListener('click', () => void switchPiece('skip', 'NEXT PIECE'));
+$<HTMLButtonElement>('#keep').addEventListener('click', () => {
+  keep(familyId, seed, steering());
+  log('keep');
+  flash('#keep');
+  renderLibrary();
+});
+$<HTMLButtonElement>('#again').addEventListener('click', () => {
+  if (!player?.playing) return;
+  log('again');
+  mark(player.again(), 'AGAIN');
+});
+$<HTMLButtonElement>('#thatbit').addEventListener('click', () => {
+  log('that-bit');
+  flash('#thatbit');
+});
+$<HTMLButtonElement>('#build').addEventListener('click', () => {
+  if (!player?.playing) return;
+  log('build');
+  build = player.buildAndDrop(2);
+  pending = [];
+});
+$<HTMLInputElement>('#follow').addEventListener('change', (e) => {
+  $<HTMLInputElement>('#energy').disabled = (e.currentTarget as HTMLInputElement).checked;
+  steerSoon('ENERGY');
+});
+$<HTMLInputElement>('#energy').addEventListener('input', () => steerSoon('ENERGY'));
+$<HTMLInputElement>('#mood').addEventListener('input', () => steerSoon('MOOD'));
+$<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
+$<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));
+document.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.repeat) return;
+  const click = (id: string) => {
+    e.preventDefault();
+    const b = $<HTMLButtonElement>(id);
+    if (!b.disabled) b.click();
+  };
+  if (e.code === 'Space') click('#play');
+  else if (e.key === 'n' || e.key === 'N') click('#next');
+  else if (e.key === 'k' || e.key === 'K') click('#keep');
+  else if (e.key === 'a' || e.key === 'A') click('#again');
+  else if (e.key === 't' || e.key === 'T') click('#thatbit');
+  else if (e.key === 'b' || e.key === 'B') click('#build');
+});
+
+/** Before anything plays, the timeline invites a press rather than sitting empty. */
+function drawIdle(): void {
+  const canvas = $<HTMLCanvasElement>('#timeline');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(canvas.clientWidth * dpr);
+  canvas.height = Math.round(canvas.clientHeight * dpr);
+  const g = canvas.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement);
+  g.fillStyle = css.getPropertyValue('--muted').trim() || '#888';
+  g.font = '600 15px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('Press Play, and the music appears here as it’s made: one block per beat, height for energy.', canvas.clientWidth / 2, canvas.clientHeight / 2);
+}
+
+renderStyles();
+renderLibrary();
+$<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+drawIdle();
+
+// A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => { running: boolean; contextState: string; clicksScheduled: number; bpm: number } };
+    kumobeat?: { state: () => unknown; player: () => LivePlayer | null };
   }
 }
 window.kumobeat = {
-  state: () => ({
-    running: scheduler?.running ?? false,
-    contextState: ctx?.state ?? 'none',
-    clicksScheduled,
-    bpm: readBpm(),
-  }),
+  player: () => player,
+  state: () => ({ playing: player?.playing ?? false, familyId, seed, pending, build, now: describeNow() }),
 };

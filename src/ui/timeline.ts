@@ -2,7 +2,7 @@
 // Height is energy; colour moves from cool (groove) through warm (build) to hot (drop). The playhead stays put and
 // the music flows past it, so what's coming (a build that has been asked for, the drop) is visible before it's heard.
 
-import { BAR, BEAT, type Phase } from '../src/engine/build-drop.ts';
+import { BAR, BEAT, type Phase } from '../engine/build-drop.ts';
 
 export interface TimelineState {
   /** The position being heard, in ticks. */

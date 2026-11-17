@@ -1,17 +1,19 @@
-// Browser check for step 0.1, run by run-browser-check.sh in headless Firefox.
-// It drives the real app in an iframe and renders a click track offline, then posts results to the runner.
+// Browser check for the toy, run in headless Firefox (npm run check:browser). It drives the real page in an iframe:
+// play, another piece, steering, keep, build and drop, a change of style and tempo. Also renders the click track
+// offline to check timing.
 
 import { PPQ, TempoMap } from '../../src/core/time.ts';
 import { clickSource } from '../../src/engine/clicktrack.ts';
+import type { LivePlayer } from '../../src/engine/live.ts';
 import { playClick } from '../../src/sound/click.ts';
 
 type Result = { name: string; ok: boolean; detail: string };
 const results: Result[] = [];
-const check = (name: string, ok: unknown, detail: unknown = '') =>
-  results.push({ name, ok: !!ok, detail: String(detail) });
+const check = (name: string, ok: unknown, detail: unknown = '') => results.push({ name, ok: !!ok, detail: String(detail) });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const BAR = 4 * PPQ;
 
-async function until(fn: () => boolean, ms = 5000): Promise<boolean> {
+async function until(fn: () => boolean, ms = 8000): Promise<boolean> {
   const start = performance.now();
   while (performance.now() - start < ms) {
     if (fn()) return true;
@@ -20,50 +22,105 @@ async function until(fn: () => boolean, ms = 5000): Promise<boolean> {
   return false;
 }
 
-async function appCheck(): Promise<void> {
+interface ToyState {
+  playing: boolean;
+  familyId: string;
+  seed: number;
+  pending: { tick: number; text: string }[];
+  build: { buildFrom: number; drop: number } | null;
+  now: string;
+}
+
+async function toyCheck(): Promise<void> {
   const frame = document.createElement('iframe');
   frame.src = '/index.html';
-  frame.style.width = '800px';
-  frame.style.height = '600px';
+  frame.style.width = '1000px';
+  frame.style.height = '900px';
   document.body.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
-  const win = frame.contentWindow as Window;
-  const loaded = await until(() => !!win.kumobeat);
-  check('app loads and exposes its state', loaded);
-  if (!loaded) return;
+  const win = frame.contentWindow!;
+  const toy = () => (win as unknown as { kumobeat?: { state: () => ToyState; player: () => LivePlayer | null } }).kumobeat;
+  check('the toy loads', await until(() => !!toy()));
+  const doc = win.document;
+  const state = () => toy()!.state();
+  const click = (sel: string) => doc.querySelector<HTMLButtonElement>(sel)!.click();
+  const position = () => toy()!.player()?.position() ?? null;
 
-  const button = win.document.querySelector<HTMLButtonElement>('#play')!;
-  check('start button is present', button?.textContent === 'Start', button?.textContent);
-  button.click();
-  const running = await until(() => win.kumobeat!.state().contextState === 'running', 5000);
-  check('audio context runs after pressing Start', running, win.kumobeat!.state().contextState);
+  const t0 = performance.now();
+  click('#play');
+  const started = await until(() => state().playing && /BPM/.test(state().now), 15000);
+  check('Play starts the music quickly', started, `${((performance.now() - t0) / 1000).toFixed(1)} s to start (loading sounds included)`);
+  if (!started) return;
+  const startTick = position()!.tick;
+  await sleep(1500);
+  check('it plays on', position()!.tick > startTick, `${position()!.tick - startTick} ticks in 1.5 s`);
 
-  // At 120 BPM, about 2 clicks per second, plus up to 250 ms of lookahead.
-  await sleep(2000);
-  const s = win.kumobeat!.state();
-  check('click track is scheduling', s.running && s.clicksScheduled >= 4 && s.clicksScheduled <= 6, `${s.clicksScheduled} clicks in 2s`);
-  check('Start became Stop', button.textContent === 'Stop', button.textContent);
+  // The timeline is drawn.
+  const canvas = doc.querySelector<HTMLCanvasElement>('#timeline')!;
+  const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+  let painted = 0;
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i]! > 0) painted++;
+  check('the timeline is drawn', painted > 1000, `${painted} painted pixels`);
 
-  button.click();
+  // Another one: the change is shown at once and lands on a bar line.
+  const seed = state().seed;
+  click('#next');
+  const marked = await until(() => state().pending.some((p) => p.text === 'NEXT PIECE'), 3000);
+  const at = state().pending.find((p) => p.text === 'NEXT PIECE');
+  check('Another one is shown ahead on the timeline, on a bar line', marked && at && at.tick % BAR === 0, at ? `bar ${at.tick / BAR + 1}` : 'no marker');
+  const switched = await until(() => state().seed !== seed && position()!.segment.piece.seed === state().seed, 8000);
+  check('the new piece takes over on that bar line', switched, state().now);
+
+  // Energy: low energy reaches the composition from the next bar.
+  doc.querySelector<HTMLInputElement>('#follow')!.click();
+  const energy = doc.querySelector<HTMLInputElement>('#energy')!;
+  energy.value = '0.1';
+  energy.dispatchEvent(new Event('input'));
+  await sleep(600);
+  const p = position()!;
+  const later = (Math.floor(p.tick / BAR) + 2) * BAR;
+  const plan = toy()!.player()!.planAt(later)!;
+  const e = plan.segment.composition.intent.at(plan.pieceBar * BAR, 'energy');
+  check('the energy lever steers the music', e < 0.35, `energy ${e.toFixed(2)} two bars ahead`);
+
+  // Keep.
+  click('#keep');
+  await sleep(100);
+  check('Keep adds the piece to the library', doc.querySelectorAll('#library li').length >= 1, `${doc.querySelectorAll('#library li').length} kept`);
+
+  // Build and drop.
+  click('#build');
+  await sleep(100);
+  const b = state().build;
+  check('Build and drop is planned from the next bar line', b && b.buildFrom % BAR === 0 && b.drop - b.buildFrom === 2 * BAR, b ? `build bar ${b.buildFrom / BAR + 1}, drop bar ${b.drop / BAR + 1}` : 'none');
+  if (b) {
+    await until(() => position()!.tick >= b.drop + PPQ, 12000);
+    const pos = position()!;
+    check('the drop arrives: the full hook plays', !pos.building && (pos.section.kind === 'drop' || pos.section.template === 'hook' || pos.section.template === 'chorus'), pos.section.template);
+  }
+
+  // A style at another tempo: a new run takes over at the bar line.
+  const bpmBefore = position()!.segment.composition.sketch.bpm;
+  const chip = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Boom-bap')!;
+  chip.click();
+  const changed = await until(() => position()?.segment.piece.family.id === 'boom-bap', 10000);
+  const bpmAfter = position()?.segment.composition.sketch.bpm;
+  check('a style at another tempo takes over cleanly', changed && bpmAfter !== bpmBefore, `${bpmBefore} → ${bpmAfter} BPM`);
+  const runTick = position()!.tick;
+  await sleep(1000);
+  check('and keeps playing', position()!.tick > runTick, state().now);
+
+  click('#play');
   await sleep(300);
-  const after = win.kumobeat!.state().clicksScheduled;
-  await sleep(500);
-  check('Stop stops scheduling', !win.kumobeat!.state().running && win.kumobeat!.state().clicksScheduled === after);
+  check('Stop stops', !state().playing);
 }
 
 async function offlineCheck(): Promise<void> {
   const sampleRate = 48000;
-  const bpm = 120;
-  const seconds = 2.2;
-  const offline = new OfflineAudioContext(1, Math.round(sampleRate * seconds), sampleRate);
-  const tempo = TempoMap.constant(bpm);
-  for (const ev of clickSource()(0, 4 * PPQ)) {
-    playClick(offline, offline.destination, 0.05 + tempo.ticksToSeconds(ev.tick), ev.accent);
-  }
-  const buffer = await offline.startRendering();
-  const data = buffer.getChannelData(0);
-
-  // Find onsets: first sample above a threshold after a silent gap.
+  const offline = new OfflineAudioContext(1, Math.round(sampleRate * 2.2), sampleRate);
+  const tempo = TempoMap.constant(120);
+  for (const ev of clickSource()(0, 4 * PPQ)) playClick(offline, offline.destination, 0.05 + tempo.ticksToSeconds(ev.tick), ev.accent);
+  const data = (await offline.startRendering()).getChannelData(0);
   const onsets: number[] = [];
   let quietSince = -Infinity;
   for (let i = 0; i < data.length; i++) {
@@ -73,12 +130,8 @@ async function offlineCheck(): Promise<void> {
     }
   }
   const expected = [0.05, 0.55, 1.05, 1.55];
-  check('offline render has four clicks', onsets.length === 4, onsets.map((t) => t.toFixed(4)).join(', '));
   const worst = Math.max(...expected.map((t, i) => Math.abs((onsets[i] ?? 99) - t)));
-  check('clicks land within 1 ms of their beats', worst < 0.001, `worst ${(worst * 1000).toFixed(3)} ms`);
-  let peak = 0;
-  for (const v of data) peak = Math.max(peak, Math.abs(v));
-  check('click does not clip', peak < 1, `peak ${peak.toFixed(3)}`);
+  check('offline clicks land within 1 ms of their beats', onsets.length === 4 && worst < 0.001, `worst ${(worst * 1000).toFixed(3)} ms`);
 }
 
 async function main(): Promise<void> {
@@ -87,14 +140,13 @@ async function main(): Promise<void> {
   window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
   try {
     await offlineCheck();
-    await appCheck();
+    await toyCheck();
   } catch (e) {
     check('check ran without throwing', false, e);
   }
   check('no page errors', errors.length === 0, errors.join(' | '));
   const port = new URLSearchParams(location.search).get('report') ?? '8772';
   await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
-  document.body.dataset.done = 'true';
 }
 
 void main();

@@ -29,8 +29,15 @@ export interface BarContext {
   rng(purpose: string): Rng;
 }
 
-export function barContext(sketch: Sketch, family: Family, bar: number, intent: Record<Dimension, number>): BarContext {
-  const section = sectionAt(sketch, bar);
+export function barContext(
+  sketch: Sketch,
+  family: Family,
+  bar: number,
+  intent: Record<Dimension, number>,
+  /** Play the bar as part of this section instead of the sketch's own (a live build). */
+  sectionOverride?: PlannedSection,
+): BarContext {
+  const section = sectionOverride ?? sectionAt(sketch, bar);
   return {
     sketch,
     family,

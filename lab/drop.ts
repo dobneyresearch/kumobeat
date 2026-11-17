@@ -16,7 +16,7 @@ import { TempoMap } from '../src/core/time.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { noiseBuffer } from '../src/sound/instruments/types.ts';
 import { loopInfo, proofLoop, type LoopEvent } from './proof-loop.ts';
-import { drawTimeline } from './drop-view.ts';
+import { drawTimeline } from '../src/ui/timeline.ts';
 import { buildSession } from './proof-session.ts';
 import { loadSets } from './render.ts';
 

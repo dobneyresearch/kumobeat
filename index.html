@@ -7,29 +7,66 @@
     <link rel="stylesheet" href="/src/ui/app.css" />
   </head>
   <body>
-    <main class="shell">
+    <main class="toy">
       <header class="brand">
         <h1>Kumobeat</h1>
-        <p class="tagline">Step 0.1 · click track</p>
+        <p class="tagline">It plays. You steer, keep what you love, and skip what you don’t.</p>
       </header>
 
-      <section class="transport" aria-label="Transport">
-        <button id="play" class="play" type="button" aria-pressed="false">Start</button>
-        <label class="tempo">
-          <span>Tempo</span>
-          <input id="bpm" type="number" min="60" max="180" step="1" value="120" />
-          <span class="unit">BPM</span>
+      <section class="stage" aria-label="What’s playing">
+        <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop"></canvas>
+        <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
+        <p id="hint" class="hint"></p>
+      </section>
+
+      <section class="transport" aria-label="Play and respond">
+        <button id="play" class="play" type="button" aria-pressed="false">Play <kbd>Space</kbd></button>
+        <button id="next" class="respond" type="button" disabled>Another one <kbd>N</kbd></button>
+        <button id="keep" class="respond keep" type="button" disabled>♥ Keep <kbd>K</kbd></button>
+        <button id="again" class="respond" type="button" disabled>↺ Again! <kbd>A</kbd></button>
+        <button id="thatbit" class="respond" type="button" disabled>★ That bit! <kbd>T</kbd></button>
+        <button id="build" class="respond build" type="button" disabled>Build &amp; drop <kbd>B</kbd></button>
+      </section>
+
+      <section class="styles" aria-label="Style">
+        <div id="styles" class="chips" role="radiogroup" aria-label="Style"></div>
+      </section>
+
+      <section class="steer" aria-label="Steer">
+        <label class="lever">
+          <span class="lever-name">Energy</span>
+          <input id="energy" type="range" min="0" max="1" step="0.05" value="0.6" disabled />
+          <span class="lever-ends"><span>calm</span><span>intense</span></span>
+          <span class="check"><input id="follow" type="checkbox" checked /> follow the piece</span>
+        </label>
+        <label class="lever">
+          <span class="lever-name">Mood</span>
+          <input id="mood" type="range" min="0" max="1" step="0.05" value="0.4" />
+          <span class="lever-ends"><span>dark</span><span>bright</span></span>
+        </label>
+        <label class="lever">
+          <span class="lever-name">Variation</span>
+          <input id="variation" type="range" min="0" max="1" step="0.1" value="0.7" />
+          <span class="lever-ends"><span>exact</span><span>loose</span></span>
+        </label>
+        <label class="lever small">
+          <span class="lever-name">Hook sound</span>
+          <select id="hook">
+            <option value="" selected>The style’s own</option>
+            <option value="pluck">Soft pluck</option>
+            <option value="vibes">Vibraphone</option>
+            <option value="kalimba">Kalimba</option>
+            <option value="marimba">Marimba</option>
+            <option value="piano">Grand piano</option>
+          </select>
         </label>
       </section>
 
-      <section class="beats" aria-label="Beat">
-        <div class="dots" id="dots">
-          <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        </div>
-        <output id="position" class="position">1 . 1</output>
+      <section class="library" aria-label="Kept pieces">
+        <h2>Kept</h2>
+        <ul id="library" class="kept"></ul>
+        <p id="empty" class="hint">Pieces you keep appear here. Click one to play it again.</p>
       </section>
-
-      <p id="audio-info" class="info">Audio not started</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

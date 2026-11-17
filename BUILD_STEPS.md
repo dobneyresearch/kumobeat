@@ -34,7 +34,9 @@ music and not telephone music"*; still hip-hop bass clipping and a "plinky" hook
 collided in the sub; the bass was 11 dB too loud relative to the rest) and by a softer, lower pluck with a hook-sound
 choice. Then three more styles (Euro pop, Afro house, nu-disco) and a marimba, for the author to play with while the
 toy is built. The long-play soak's engine was clean for the 8 minutes it ran; the harness starts very late in long
-headless runs, still to explain. **Next: the toy (steps 6–11).**
+headless runs, still to explain. **The toy's first version is in: `npm run dev` and open http://localhost:5180/.**
+The browser check drives it end to end (15 checks). **Next: the author plays with it; then demonstrations, hold to
+build, the hit-craft critic and the taste model.**
 
 ## Using and building it
 
@@ -99,19 +101,19 @@ tests rather than being rewritten.
 | 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ☑ `src/core/`: curves, intent bus (base, add, nudge, override, lead), project model with per-player seeds, re-roll and migration; 66 unit tests |
 | 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing | Unit tests; voice-leading moves by small steps; chord tones on strong beats | ☑ `src/theory/`: modes ordered by brightness for the mood control, chords stacked in the scale with readable symbols, voice-leading that always picks the smoothest voicing (proved by test), syncopation measure, family grammars, four galant schemata with chromatic notes |
 | 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ☑ Recipes for Euro house, deep house, boom-bap and lo-fi with 25 tests; every family's composed sketch meets the mix checks (−14 LUFS, peak-to-loudness 9–12 dB, spectral slope −3.9 to −4.7 dB per octave) |
-| 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ◐ `src/compose/players.ts`: drums (grammars, builds that roll, drops that crash, fills), bass (dodges the kick in house, locks to it in boom-bap), chords (voice-led stabs or held chords), hook (one motif for the whole song, every strong beat a chord tone, phrases fitted to each pair of bars across the chord cycle, the last resolving), texture (pad). Tests and snapshots for every family and three seeds. Not yet heard |
+| 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ☑ Five players in seven styles, with playing styles for bass, chords and percussion; heard and refined over four listening rounds |
 | 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☑ `src/compose/plan.ts`: key, mode from mood, tempo, swing, progression (simple first), form and section intent ramps, from a family and a seed |
-| 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ☐ |
-| 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ☐ |
+| 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ◐ `src/engine/live.ts`: composes each bar just in time (under 1 ms a bar, so on the page rather than in a worker), plays through the app's sound session, changes on bar lines, new tempos hand over between runs on a bar line. Starts in about 1 s. The one-hour test is still owed (the harness starts late in long headless runs) |
+| 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ◐ A two-bar build from the next bar line, then the piece's drop or chorus, shown on the timeline. Hold-to-build and the riser from the lab still to move in |
 
 ### Milestone B: the toy face
 
 | # | Step | Check | Status |
 |---|---|---|---|
-| 8 | **The timeline.** The scrolling energy blocks as the main view: height for energy, colour for mood, sections labelled, the future painted in as soon as it's known | Screenshot checks for each state; blocks match what plays | ☐ |
-| 9 | **Levers.** Energy and mood as large controls, each counted in, shown ahead on the timeline, demonstrated on first use | A change is heard on the next bar line and seen at once | ☐ |
+| 8 | **The timeline.** The scrolling energy blocks as the main view: height for energy, colour for mood, sections labelled, the future painted in as soon as it's known | Screenshot checks for each state; blocks match what plays | ◐ The main view: blocks per beat with the piece's own energy, section names, and every pending change marked ahead |
+| 9 | **Levers.** Energy and mood as large controls, each counted in, shown ahead on the timeline, demonstrated on first use | A change is heard on the next bar line and seen at once | ◐ Energy (or follow the piece), mood, variation and hook sound, each landing on the next bar line and marked ahead. Demonstrations still to add |
 | 10 | **Player lanes.** Lock and re-roll per player, shown beside the timeline | Re-rolling one player changes only that player | ☐ |
-| 11 | **Proposals and responses.** The computer proposes; keep, skip, again, that bit, more like this, something else, pick one; a library of kept sketches | Every response recorded with time and sketch; kept sketches reopen exactly | ☐ |
+| 11 | **Proposals and responses.** The computer proposes; keep, skip, again, that bit, more like this, something else, pick one; a library of kept sketches | Every response recorded with time and sketch; kept sketches reopen exactly | ◐ Another one, Keep (a library you can replay), Again!, That bit!, Build & drop; every response stored with its piece, section and bar |
 | 12 | **Hit-craft critic.** Candidates scored (including contrast of colour); an exploration share | Critic scores agree with blind preferences more often than chance | ☐ |
 | 13 | **Taste model v1.** Starts from what the listening tests found; learns from responses; visible and clearable | The fifth proposal is judged closer to taste than the first | ☐ |
 

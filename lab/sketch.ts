@@ -12,7 +12,7 @@ import { FAMILIES, family as getFamily, type Family } from '../src/families/inde
 import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts';
 import type { MasterReport } from '../src/sound/master/master.ts';
 import { masterInWorker } from '../src/sound/master/master-async.ts';
-import { drawTimeline } from './drop-view.ts';
+import { drawTimeline } from '../src/ui/timeline.ts';
 import type { LoopEvent, Part, Style } from './proof-loop.ts';
 import { buildSession, type SoundOptions } from './proof-session.ts';
 import { loadSets, SAMPLE_RATE } from './render.ts';
