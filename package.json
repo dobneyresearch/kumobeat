@@ -16,7 +16,8 @@
     "check:sounds": "bash tests/browser/run-page.sh \"lab/sounds.html?auto=1\" 280",
     "check:listen": "bash tests/browser/run-page.sh \"lab/listen.html?auto=1\" 280",
     "check:piano": "bash tests/browser/run-page.sh \"lab/sound.html?auto=piano\" 300 docs/feasibility/piano-check.json docs/feasibility/audio",
-    "check:all": "npm run typecheck && npm test && npm run check:browser && npm run check:sounds && npm run check:piano && npm run check:listen && npm run render:proof"
+    "check:all": "npm run typecheck && npm test && npm run check:browser && npm run check:sounds && npm run check:piano && npm run check:listen && npm run render:proof",
+    "check:composer": "bash tests/browser/run-page.sh \"lab/composer.html?auto=1\" 380 docs/feasibility/composer-study.json"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

@@ -55,7 +55,7 @@ short. Mobile is measured later as a secondary platform.
 | Output latency (`AudioContext.outputLatency`, `baseLatency`) | 19ms output; `baseLatency` reported as 0 (step 0.2) | Within a beat comfortably; show output latency only |
 | Scheduling jitter with a lookahead scheduler | Sample-accurate (sd 0.006ms) when handed over in time; late only when the page stalls longer than the lookahead. Audio-thread clock worse (bursty, p99 32ms). See [docs/feasibility/timing.md](docs/feasibility/timing.md) | Worker timer, 250ms lookahead; no worklet scheduler; the page must never block for more than about 200ms |
 | AudioWorklet custom voice: CPU per voice | | How many synthesised voices the mix can afford |
-| Composer in a worker: time to compose one bar of five players | | Horizon size; whether WASM is needed |
+| Composer in a worker: time to compose one bar of five players | Under 1 ms (stand-in composer); at 1000× the work, 92 ms and never ran dry (step 0.5) | Horizon of 2 bars; no WASM needed |
 | `OfflineAudioContext` render of 3 minutes with the full mix | 31.5 s of the full 9-part mix in 3.5 s (9× real time); 3 minutes ≈ 20 s (step 0.3) | Export is quick enough; show progress |
 | Sample library: size and decode time | Grand piano, 100 Opus samples, 17 MB, decoded in 0.9 s in Firefox (step 0.4) | Opus works; load per instrument, in parallel |
 | Loudness measurement (LUFS, true peak) | In TypeScript on rendered audio, matches ffmpeg to 0.1 LU; mastering 31.5 s takes 0.9 s (step 0.3) | Mastering is an offline pass after rendering; no worklet needed |

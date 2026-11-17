@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Composer Lab</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Composer lab</h1>
+        <p class="tagline">Kumobeat · step 0.5 · can composing keep ahead of playback?</p>
+      </header>
+      <section class="transport">
+        <button id="run" class="play" type="button">Run the study (about 1 minute, silent)</button>
+      </section>
+      <p id="status" class="info"></p>
+      <section class="stats-scroll"><table class="stats" id="results"></table></section>
+    </main>
+    <script type="module" src="./composer.ts"></script>
+  </body>
+</html>
