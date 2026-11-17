@@ -1,0 +1,800 @@
+{
+ "name": "Salamander Drumkit (subset)",
+ "author": "Alexander Holm",
+ "license": "CC-BY-SA-3.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+ "source": "https://github.com/studiorack/salamander-drumkit (from https://archive.org/details/SalamanderDrumkit)",
+ "kind": "kit",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per velocity layer; Opus.",
+ "names": {
+  "35": "kick 2",
+  "36": "kick",
+  "37": "side stick",
+  "38": "snare",
+  "40": "snare 2",
+  "42": "closed hi-hat",
+  "44": "pedal hi-hat",
+  "45": "low tom",
+  "46": "open hi-hat",
+  "49": "crash",
+  "50": "high tom",
+  "51": "ride",
+  "53": "ride bell",
+  "92": "half-open hi-hat"
+ },
+ "chokes": {
+  "42": [
+   46,
+   92
+  ],
+  "44": [
+   46,
+   92
+  ]
+ },
+ "samples": [
+  {
+   "file": "35-v40-rr1.ogg",
+   "pitch": 35,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "kick2_OH_P_1.flac"
+  },
+  {
+   "file": "35-v40-rr2.ogg",
+   "pitch": 35,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "kick2_OH_P_2.flac"
+  },
+  {
+   "file": "35-v40-rr3.ogg",
+   "pitch": 35,
+   "velocity": 0.4,
+   "rr": 3,
+   "source": "kick2_OH_P_3.flac"
+  },
+  {
+   "file": "35-v40-rr4.ogg",
+   "pitch": 35,
+   "velocity": 0.4,
+   "rr": 4,
+   "source": "kick2_OH_P_4.flac"
+  },
+  {
+   "file": "35-v80-rr1.ogg",
+   "pitch": 35,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "kick2_OH_F_1.flac"
+  },
+  {
+   "file": "35-v80-rr2.ogg",
+   "pitch": 35,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "kick2_OH_F_2.flac"
+  },
+  {
+   "file": "35-v80-rr3.ogg",
+   "pitch": 35,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "kick2_OH_F_3.flac"
+  },
+  {
+   "file": "35-v80-rr4.ogg",
+   "pitch": 35,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "kick2_OH_F_4.flac"
+  },
+  {
+   "file": "35-v100-rr1.ogg",
+   "pitch": 35,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "kick2_OH_FF_1.flac"
+  },
+  {
+   "file": "35-v100-rr2.ogg",
+   "pitch": 35,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "kick2_OH_FF_2.flac"
+  },
+  {
+   "file": "35-v100-rr3.ogg",
+   "pitch": 35,
+   "velocity": 1.0,
+   "rr": 3,
+   "source": "kick2_OH_FF_3.flac"
+  },
+  {
+   "file": "35-v100-rr4.ogg",
+   "pitch": 35,
+   "velocity": 1.0,
+   "rr": 4,
+   "source": "kick2_OH_FF_4.flac"
+  },
+  {
+   "file": "36-v40-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "kick_OH_P_1.flac"
+  },
+  {
+   "file": "36-v40-rr2.ogg",
+   "pitch": 36,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "kick_OH_P_2.flac"
+  },
+  {
+   "file": "36-v40-rr3.ogg",
+   "pitch": 36,
+   "velocity": 0.4,
+   "rr": 3,
+   "source": "kick_OH_P_3.flac"
+  },
+  {
+   "file": "36-v40-rr4.ogg",
+   "pitch": 36,
+   "velocity": 0.4,
+   "rr": 4,
+   "source": "kick_OH_P_4.flac"
+  },
+  {
+   "file": "36-v80-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "kick_OH_F_1.flac"
+  },
+  {
+   "file": "36-v80-rr2.ogg",
+   "pitch": 36,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "kick_OH_F_2.flac"
+  },
+  {
+   "file": "36-v80-rr3.ogg",
+   "pitch": 36,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "kick_OH_F_3.flac"
+  },
+  {
+   "file": "36-v80-rr4.ogg",
+   "pitch": 36,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "kick_OH_F_4.flac"
+  },
+  {
+   "file": "36-v100-rr1.ogg",
+   "pitch": 36,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "kick_OH_FF_1.flac"
+  },
+  {
+   "file": "36-v100-rr2.ogg",
+   "pitch": 36,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "kick_OH_FF_2.flac"
+  },
+  {
+   "file": "36-v100-rr3.ogg",
+   "pitch": 36,
+   "velocity": 1.0,
+   "rr": 3,
+   "source": "kick_OH_FF_3.flac"
+  },
+  {
+   "file": "36-v100-rr4.ogg",
+   "pitch": 36,
+   "velocity": 1.0,
+   "rr": 4,
+   "source": "kick_OH_FF_4.flac"
+  },
+  {
+   "file": "37-v80-rr1.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "snareStick_OH_F_1.flac"
+  },
+  {
+   "file": "37-v80-rr2.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "snareStick_OH_F_2.flac"
+  },
+  {
+   "file": "37-v80-rr3.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "snareStick_OH_F_3.flac"
+  },
+  {
+   "file": "37-v80-rr4.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "snareStick_OH_F_4.flac"
+  },
+  {
+   "file": "38-v15-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.15,
+   "rr": 1,
+   "source": "snare_OH_Ghost_1.flac"
+  },
+  {
+   "file": "38-v15-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.15,
+   "rr": 2,
+   "source": "snare_OH_Ghost_2.flac"
+  },
+  {
+   "file": "38-v15-rr3.ogg",
+   "pitch": 38,
+   "velocity": 0.15,
+   "rr": 3,
+   "source": "snare_OH_Ghost_3.flac"
+  },
+  {
+   "file": "38-v15-rr4.ogg",
+   "pitch": 38,
+   "velocity": 0.15,
+   "rr": 4,
+   "source": "snare_OH_Ghost_4.flac"
+  },
+  {
+   "file": "38-v60-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "snare_OH_MP_1.flac"
+  },
+  {
+   "file": "38-v60-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "snare_OH_MP_2.flac"
+  },
+  {
+   "file": "38-v60-rr3.ogg",
+   "pitch": 38,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "snare_OH_MP_3.flac"
+  },
+  {
+   "file": "38-v60-rr4.ogg",
+   "pitch": 38,
+   "velocity": 0.6,
+   "rr": 4,
+   "source": "snare_OH_MP_4.flac"
+  },
+  {
+   "file": "38-v80-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "snare_OH_F_1.flac"
+  },
+  {
+   "file": "38-v80-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "snare_OH_F_2.flac"
+  },
+  {
+   "file": "38-v80-rr3.ogg",
+   "pitch": 38,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "snare_OH_F_3.flac"
+  },
+  {
+   "file": "38-v80-rr4.ogg",
+   "pitch": 38,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "snare_OH_F_4.flac"
+  },
+  {
+   "file": "38-v100-rr1.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "snare_OH_FF_1.flac"
+  },
+  {
+   "file": "38-v100-rr2.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "snare_OH_FF_2.flac"
+  },
+  {
+   "file": "38-v100-rr3.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 3,
+   "source": "snare_OH_FF_3.flac"
+  },
+  {
+   "file": "38-v100-rr4.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 4,
+   "source": "snare_OH_FF_4.flac"
+  },
+  {
+   "file": "40-v15-rr1.ogg",
+   "pitch": 40,
+   "velocity": 0.15,
+   "rr": 1,
+   "source": "snare2_OH_Ghost_1.flac"
+  },
+  {
+   "file": "40-v15-rr2.ogg",
+   "pitch": 40,
+   "velocity": 0.15,
+   "rr": 2,
+   "source": "snare2_OH_Ghost_2.flac"
+  },
+  {
+   "file": "40-v15-rr3.ogg",
+   "pitch": 40,
+   "velocity": 0.15,
+   "rr": 3,
+   "source": "snare2_OH_Ghost_3.flac"
+  },
+  {
+   "file": "40-v15-rr4.ogg",
+   "pitch": 40,
+   "velocity": 0.15,
+   "rr": 4,
+   "source": "snare2_OH_Ghost_4.flac"
+  },
+  {
+   "file": "40-v60-rr1.ogg",
+   "pitch": 40,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "snare2_OH_MP_1.flac"
+  },
+  {
+   "file": "40-v60-rr2.ogg",
+   "pitch": 40,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "snare2_OH_MP_2.flac"
+  },
+  {
+   "file": "40-v60-rr3.ogg",
+   "pitch": 40,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "snare2_OH_MP_3.flac"
+  },
+  {
+   "file": "40-v60-rr4.ogg",
+   "pitch": 40,
+   "velocity": 0.6,
+   "rr": 4,
+   "source": "snare2_OH_MP_4.flac"
+  },
+  {
+   "file": "40-v80-rr1.ogg",
+   "pitch": 40,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "snare2_OH_F_1.flac"
+  },
+  {
+   "file": "40-v80-rr2.ogg",
+   "pitch": 40,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "snare2_OH_F_2.flac"
+  },
+  {
+   "file": "40-v80-rr3.ogg",
+   "pitch": 40,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "snare2_OH_F_3.flac"
+  },
+  {
+   "file": "40-v80-rr4.ogg",
+   "pitch": 40,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "snare2_OH_F_4.flac"
+  },
+  {
+   "file": "40-v100-rr1.ogg",
+   "pitch": 40,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "snare2_OH_FF_1.flac"
+  },
+  {
+   "file": "40-v100-rr2.ogg",
+   "pitch": 40,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "snare2_OH_FF_2.flac"
+  },
+  {
+   "file": "40-v100-rr3.ogg",
+   "pitch": 40,
+   "velocity": 1.0,
+   "rr": 3,
+   "source": "snare2_OH_FF_3.flac"
+  },
+  {
+   "file": "40-v100-rr4.ogg",
+   "pitch": 40,
+   "velocity": 1.0,
+   "rr": 4,
+   "source": "snare2_OH_FF_4.flac"
+  },
+  {
+   "file": "42-v40-rr1.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "hihatClosed_OH_P_1.flac"
+  },
+  {
+   "file": "42-v40-rr2.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "hihatClosed_OH_P_2.flac"
+  },
+  {
+   "file": "42-v40-rr3.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 3,
+   "source": "hihatClosed_OH_P_3.flac"
+  },
+  {
+   "file": "42-v40-rr4.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 4,
+   "source": "hihatClosed_OH_P_4.flac"
+  },
+  {
+   "file": "42-v40-rr5.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 5,
+   "source": "hihatClosed_OH_P_5.flac"
+  },
+  {
+   "file": "42-v40-rr6.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 6,
+   "source": "hihatClosed_OH_P_6.flac"
+  },
+  {
+   "file": "42-v40-rr7.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 7,
+   "source": "hihatClosed_OH_P_7.flac"
+  },
+  {
+   "file": "42-v40-rr8.ogg",
+   "pitch": 42,
+   "velocity": 0.4,
+   "rr": 8,
+   "source": "hihatClosed_OH_P_8.flac"
+  },
+  {
+   "file": "42-v80-rr1.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "hihatClosed_OH_F_1.flac"
+  },
+  {
+   "file": "42-v80-rr2.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "hihatClosed_OH_F_2.flac"
+  },
+  {
+   "file": "42-v80-rr3.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "hihatClosed_OH_F_3.flac"
+  },
+  {
+   "file": "42-v80-rr4.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "hihatClosed_OH_F_4.flac"
+  },
+  {
+   "file": "42-v80-rr5.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 5,
+   "source": "hihatClosed_OH_F_5.flac"
+  },
+  {
+   "file": "42-v80-rr6.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 6,
+   "source": "hihatClosed_OH_F_6.flac"
+  },
+  {
+   "file": "42-v80-rr7.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 7,
+   "source": "hihatClosed_OH_F_7.flac"
+  },
+  {
+   "file": "42-v80-rr8.ogg",
+   "pitch": 42,
+   "velocity": 0.8,
+   "rr": 8,
+   "source": "hihatClosed_OH_F_8.flac"
+  },
+  {
+   "file": "44-v60-rr1.ogg",
+   "pitch": 44,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "hihatFoot_OH_MP_1.flac"
+  },
+  {
+   "file": "44-v60-rr2.ogg",
+   "pitch": 44,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "hihatFoot_OH_MP_2.flac"
+  },
+  {
+   "file": "44-v60-rr3.ogg",
+   "pitch": 44,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "hihatFoot_OH_MP_3.flac"
+  },
+  {
+   "file": "44-v60-rr4.ogg",
+   "pitch": 44,
+   "velocity": 0.6,
+   "rr": 4,
+   "source": "hihatFoot_OH_MP_4.flac"
+  },
+  {
+   "file": "45-v60-rr1.ogg",
+   "pitch": 45,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "loTom_OH_MP_1.flac"
+  },
+  {
+   "file": "45-v60-rr2.ogg",
+   "pitch": 45,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "loTom_OH_MP_2.flac"
+  },
+  {
+   "file": "45-v60-rr3.ogg",
+   "pitch": 45,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "loTom_OH_MP_3.flac"
+  },
+  {
+   "file": "46-v40-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "hihatOpen_OH_P_1.flac"
+  },
+  {
+   "file": "46-v40-rr2.ogg",
+   "pitch": 46,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "hihatOpen_OH_P_2.flac"
+  },
+  {
+   "file": "46-v40-rr3.ogg",
+   "pitch": 46,
+   "velocity": 0.4,
+   "rr": 3,
+   "source": "hihatOpen_OH_P_3.flac"
+  },
+  {
+   "file": "46-v80-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "hihatOpen_OH_F_1.flac"
+  },
+  {
+   "file": "46-v80-rr2.ogg",
+   "pitch": 46,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "hihatOpen_OH_F_2.flac"
+  },
+  {
+   "file": "46-v80-rr3.ogg",
+   "pitch": 46,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "hihatOpen_OH_F_3.flac"
+  },
+  {
+   "file": "49-v40-rr1.ogg",
+   "pitch": 49,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "crash1_OH_P_1.flac"
+  },
+  {
+   "file": "49-v40-rr2.ogg",
+   "pitch": 49,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "crash1_OH_P_2.flac"
+  },
+  {
+   "file": "49-v100-rr1.ogg",
+   "pitch": 49,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "crash1_OH_FF_1.flac"
+  },
+  {
+   "file": "49-v100-rr2.ogg",
+   "pitch": 49,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "crash1_OH_FF_2.flac"
+  },
+  {
+   "file": "50-v80-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "hiTom_OH_F_1.flac"
+  },
+  {
+   "file": "50-v80-rr2.ogg",
+   "pitch": 50,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "hiTom_OH_F_2.flac"
+  },
+  {
+   "file": "50-v80-rr3.ogg",
+   "pitch": 50,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "hiTom_OH_F_3.flac"
+  },
+  {
+   "file": "51-v60-rr1.ogg",
+   "pitch": 51,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "ride1_OH_MP_1.flac"
+  },
+  {
+   "file": "51-v60-rr2.ogg",
+   "pitch": 51,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "ride1_OH_MP_2.flac"
+  },
+  {
+   "file": "51-v60-rr3.ogg",
+   "pitch": 51,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "ride1_OH_MP_3.flac"
+  },
+  {
+   "file": "51-v60-rr4.ogg",
+   "pitch": 51,
+   "velocity": 0.6,
+   "rr": 4,
+   "source": "ride1_OH_MP_4.flac"
+  },
+  {
+   "file": "53-v80-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "ride1Bell_OH_F_1.flac"
+  },
+  {
+   "file": "53-v80-rr2.ogg",
+   "pitch": 53,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "ride1Bell_OH_F_2.flac"
+  },
+  {
+   "file": "53-v80-rr3.ogg",
+   "pitch": 53,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "ride1Bell_OH_F_3.flac"
+  },
+  {
+   "file": "92-v40-rr1.ogg",
+   "pitch": 92,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "hihatSemiOpen3_OH_P_1.flac"
+  },
+  {
+   "file": "92-v40-rr2.ogg",
+   "pitch": 92,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "hihatSemiOpen3_OH_P_2.flac"
+  },
+  {
+   "file": "92-v40-rr3.ogg",
+   "pitch": 92,
+   "velocity": 0.4,
+   "rr": 3,
+   "source": "hihatSemiOpen3_OH_P_3.flac"
+  },
+  {
+   "file": "92-v80-rr1.ogg",
+   "pitch": 92,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "hihatSemiOpen3_OH_F_1.flac"
+  },
+  {
+   "file": "92-v80-rr2.ogg",
+   "pitch": 92,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "hihatSemiOpen3_OH_F_2.flac"
+  },
+  {
+   "file": "92-v80-rr3.ogg",
+   "pitch": 92,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "hihatSemiOpen3_OH_F_3.flac"
+  }
+ ]
+}

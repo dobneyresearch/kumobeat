@@ -1,0 +1,277 @@
+{
+ "name": "VCSL Yamaha upright piano (subset)",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "12-v30-rr1.ogg",
+   "pitch": 12,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C0_vl1_rr1.wav"
+  },
+  {
+   "file": "12-v60-rr1.ogg",
+   "pitch": 12,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C0_vl2_rr1.wav"
+  },
+  {
+   "file": "12-v90-rr1.ogg",
+   "pitch": 12,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C0_vl3_rr1.wav"
+  },
+  {
+   "file": "19-v30-rr1.ogg",
+   "pitch": 19,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G0_vl1_rr1.wav"
+  },
+  {
+   "file": "19-v60-rr1.ogg",
+   "pitch": 19,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G0_vl2_rr1.wav"
+  },
+  {
+   "file": "19-v90-rr1.ogg",
+   "pitch": 19,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G0_vl3_rr1.wav"
+  },
+  {
+   "file": "24-v30-rr1.ogg",
+   "pitch": 24,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C1_vl1_rr1.wav"
+  },
+  {
+   "file": "24-v60-rr1.ogg",
+   "pitch": 24,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C1_vl2_rr1.wav"
+  },
+  {
+   "file": "24-v90-rr1.ogg",
+   "pitch": 24,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C1_vl3_rr1.wav"
+  },
+  {
+   "file": "31-v30-rr1.ogg",
+   "pitch": 31,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G1_vl1_rr1.wav"
+  },
+  {
+   "file": "31-v60-rr1.ogg",
+   "pitch": 31,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G1_vl2_rr1.wav"
+  },
+  {
+   "file": "31-v90-rr1.ogg",
+   "pitch": 31,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G1_vl3_rr1.wav"
+  },
+  {
+   "file": "36-v30-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C2_vl1_rr1.wav"
+  },
+  {
+   "file": "36-v60-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C2_vl2_rr1.wav"
+  },
+  {
+   "file": "36-v90-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C2_vl3_rr1.wav"
+  },
+  {
+   "file": "43-v30-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G2_vl1_rr1.wav"
+  },
+  {
+   "file": "43-v60-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G2_vl2_rr1.wav"
+  },
+  {
+   "file": "43-v90-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G2_vl3_rr1.wav"
+  },
+  {
+   "file": "48-v30-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C3_vl1_rr1.wav"
+  },
+  {
+   "file": "48-v60-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C3_vl2_rr1.wav"
+  },
+  {
+   "file": "48-v90-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C3_vl3_rr1.wav"
+  },
+  {
+   "file": "55-v30-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G3_vl1_rr1.wav"
+  },
+  {
+   "file": "55-v60-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G3_vl2_rr1.wav"
+  },
+  {
+   "file": "55-v90-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G3_vl3_rr1.wav"
+  },
+  {
+   "file": "60-v30-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C4_vl1_rr1.wav"
+  },
+  {
+   "file": "60-v60-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C4_vl2_rr1.wav"
+  },
+  {
+   "file": "60-v90-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C4_vl3_rr1.wav"
+  },
+  {
+   "file": "67-v30-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G4_vl1_rr1.wav"
+  },
+  {
+   "file": "67-v60-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G4_vl2_rr1.wav"
+  },
+  {
+   "file": "67-v90-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G4_vl3_rr1.wav"
+  },
+  {
+   "file": "72-v30-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_C5_vl1_rr1.wav"
+  },
+  {
+   "file": "72-v60-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C5_vl2_rr1.wav"
+  },
+  {
+   "file": "72-v90-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C5_vl3_rr1.wav"
+  },
+  {
+   "file": "79-v30-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.3,
+   "rr": 1,
+   "source": "Upright1_Sus_G5_vl1_rr1.wav"
+  },
+  {
+   "file": "79-v60-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_G5_vl2_rr1.wav"
+  },
+  {
+   "file": "79-v90-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_G5_vl3_rr1.wav"
+  },
+  {
+   "file": "84-v60-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Upright1_Sus_C6_vl2_rr1.wav"
+  },
+  {
+   "file": "84-v90-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "Upright1_Sus_C6_vl3_rr1.wav"
+  }
+ ]
+}

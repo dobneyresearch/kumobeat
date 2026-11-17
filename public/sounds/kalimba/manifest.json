@@ -1,0 +1,116 @@
+{
+ "name": "VCSL kalimba (Kenya)",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "47-v80-rr1.ogg",
+   "pitch": 47,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_B2_k8_vl3_rr2.wav"
+  },
+  {
+   "file": "49-v80-rr1.ogg",
+   "pitch": 49,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_C#3_k7_vl3_rr2.wav"
+  },
+  {
+   "file": "51-v80-rr1.ogg",
+   "pitch": 51,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_D#3_k6_vl3_rr2.wav"
+  },
+  {
+   "file": "51-v80-rr2.ogg",
+   "pitch": 51,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mbira6_Normal_MainSpirit_D#3_k9_vl3_rr2.wav"
+  },
+  {
+   "file": "54-v80-rr1.ogg",
+   "pitch": 54,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_F#3_k10_vl3_rr2.wav"
+  },
+  {
+   "file": "54-v80-rr2.ogg",
+   "pitch": 54,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mbira6_Normal_MainSpirit_F#3_k5_vl3_rr2.wav"
+  },
+  {
+   "file": "56-v80-rr1.ogg",
+   "pitch": 56,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_G#3_k11_vl3_rr2.wav"
+  },
+  {
+   "file": "56-v80-rr2.ogg",
+   "pitch": 56,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mbira6_Normal_MainSpirit_G#3_k4_vl3_rr2.wav"
+  },
+  {
+   "file": "59-v80-rr1.ogg",
+   "pitch": 59,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_B3_k12_vl3_rr2.wav"
+  },
+  {
+   "file": "59-v80-rr2.ogg",
+   "pitch": 59,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mbira6_Normal_MainSpirit_B3_k3_vl3_rr2.wav"
+  },
+  {
+   "file": "61-v80-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_C#4_k2_vl3_rr2.wav"
+  },
+  {
+   "file": "63-v80-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_D#4_k13_vl3_rr2.wav"
+  },
+  {
+   "file": "66-v80-rr1.ogg",
+   "pitch": 66,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_F#4_k14_vl3_rr2.wav"
+  },
+  {
+   "file": "69-v80-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_A4_k1_vl3_rr2.wav"
+  },
+  {
+   "file": "71-v80-rr1.ogg",
+   "pitch": 71,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mbira6_Normal_MainSpirit_B4_k15_vl3_rr2.wav"
+  }
+ ]
+}

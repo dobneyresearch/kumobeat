@@ -1,0 +1,165 @@
+{
+ "name": "VCSL vibraphone, soft mallets",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "41-v40-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_F2_v1_rr1_Main.wav"
+  },
+  {
+   "file": "41-v80-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_F2_v2_rr1_Main.wav"
+  },
+  {
+   "file": "45-v40-rr1.ogg",
+   "pitch": 45,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_A2_v1_rr1_Main.wav"
+  },
+  {
+   "file": "45-v80-rr1.ogg",
+   "pitch": 45,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_A2_v2_rr1_Main.wav"
+  },
+  {
+   "file": "48-v40-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_C3_v1_rr2_Main.wav"
+  },
+  {
+   "file": "48-v80-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_C3_v2_rr1_Main.wav"
+  },
+  {
+   "file": "52-v40-rr1.ogg",
+   "pitch": 52,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_E3_v1_rr2_Main.wav"
+  },
+  {
+   "file": "52-v80-rr1.ogg",
+   "pitch": 52,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_E3_v2_rr1_Main.wav"
+  },
+  {
+   "file": "55-v40-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_G3_v1_rr1_Main.wav"
+  },
+  {
+   "file": "55-v80-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_G3_v2_rr1_Main.wav"
+  },
+  {
+   "file": "59-v40-rr1.ogg",
+   "pitch": 59,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_B3_v1_rr1_Main.wav"
+  },
+  {
+   "file": "59-v80-rr1.ogg",
+   "pitch": 59,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_B3_v2_rr1_Main.wav"
+  },
+  {
+   "file": "62-v40-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_D4_v1_rr1_Main.wav"
+  },
+  {
+   "file": "62-v80-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_D4_v2_rr1_Main.wav"
+  },
+  {
+   "file": "65-v40-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_F4_v1_rr1_Main.wav"
+  },
+  {
+   "file": "65-v80-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_F4_v2_rr1_Main.wav"
+  },
+  {
+   "file": "69-v40-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_A4_v1_rr1_Main.wav"
+  },
+  {
+   "file": "69-v80-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_A4_v2_rr1_Main.wav"
+  },
+  {
+   "file": "72-v40-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_C5_v1_rr1_Main.wav"
+  },
+  {
+   "file": "72-v80-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_C5_v2_rr1_Main.wav"
+  },
+  {
+   "file": "76-v40-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Vibes_soft_E5_v1_rr1_Main.wav"
+  },
+  {
+   "file": "76-v80-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Vibes_soft_E5_v2_rr1_Main.wav"
+  }
+ ]
+}

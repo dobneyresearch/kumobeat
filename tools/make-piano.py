@@ -42,9 +42,10 @@ def main():
         midi = 12 * (octave + 1) + NOTE_INDEX[note]
         data = decode(os.path.join(SRC, name))
         peak = np.abs(data).max()
-        # The attack: first sample above 1% of the peak, keeping 2 ms before it.
-        onset = int(np.argmax(np.abs(data).max(axis=1) > peak * 0.01))
-        start = max(0, onset - int(0.002 * RATE))
+        # The audible attack: first sample above 10% of the peak, keeping 3 ms before it. (Low notes build up over
+        # about 10 ms above a faint noise floor, so a lower threshold would start them late.)
+        onset = int(np.argmax(np.abs(data).max(axis=1) > peak * 0.1))
+        start = max(0, onset - int(0.003 * RATE))
         data = data[start:start + int(MAX_SECONDS * RATE)]
         fade = min(len(data), int(FADE * RATE))
         data[-fade:] *= np.linspace(1, 0, fade)[:, None] ** 2

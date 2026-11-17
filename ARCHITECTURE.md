@@ -399,6 +399,9 @@ size.
 - Sample sets live in `public/sounds/<set>/` with a `manifest.json` (pitch and velocity per file, author, licence) and
   are credited in `public/sounds/CREDITS.md`. They are decoded once at 48 kHz and shared by live playback and offline
   renders. The `Sampler` instrument plays them (nearest velocity layer, nearest pitch, damper release).
+- Kits (`kind: "kit"`) play exact General MIDI drum numbers (extra voices are named in the manifest) and never retune.
+  Every set rotates through recorded takes ("round-robin"); `chokes` let one voice silence another (closed hi-hat
+  over open). A hit is never louder than its hardest recording.
 - Samples are encoded as Opus. Firefox decodes it natively; mobile Safari support must be checked in Phase 5.
 - A manifest lists every sample with its source, licence and attribution.
 - Only sounds whose licence allows redistribution inside an application are included. The licence audit is a Phase 0

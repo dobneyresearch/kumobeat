@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Recorded library: Salamander Drumkit (CC-BY-SA), VCSL percussion, upright, vibraphone and kalimba (CC0)**, 32 MB in all with the piano, committed and credited | All free to redistribute. The drum kit's share-alike covers only its samples, never music made with them |
+| 17 Nov 2026 | **No non-commercial or unverifiable sounds** | jRhodes3d (non-commercial) and OpenAIR (expired certificate) were left out; commercial drum-machine recordings too, as their rights are unclear |
 | 17 Nov 2026 | **The Salamander Grand Piano (CC-BY 3.0) is the first sampled instrument**, a 17 MB subset committed to the repository and credited | Free to redistribute with credit; recorded properly (Yamaha C5, 16 velocities); fetched per file, so no gigabyte download. Repeatable with `tools/fetch-piano.sh` |
 | 17 Nov 2026 | **Listening tests repeat each comparison three times, blind, revealed at the end** | One pass per question couldn't tell a preference from a guess (first test) |
 | 17 Nov 2026 | **Sound is judged by blind A/B choices at equal loudness, not by asking for critique** | The author said "I'm not good at critiquing the sound". Choosing between two is easy and reliable, and it is Kumobeat's own premise |

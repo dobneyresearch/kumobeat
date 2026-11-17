@@ -12,7 +12,11 @@
     "check:browser": "bash tests/browser/run-page.sh tests/browser/check.html 120",
     "study:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=study\" 400 docs/feasibility/timing-study.json",
     "soak:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=soak&seconds=600\" 700 docs/feasibility/timing-soak.json",
-    "render:proof": "bash tests/browser/run-page.sh \"lab/sound.html?auto=render\" 300 docs/feasibility/sound-proof.json docs/feasibility/audio"
+    "render:proof": "bash tests/browser/run-page.sh \"lab/sound.html?auto=render\" 300 docs/feasibility/sound-proof.json docs/feasibility/audio",
+    "check:sounds": "bash tests/browser/run-page.sh \"lab/sounds.html?auto=1\" 280",
+    "check:listen": "bash tests/browser/run-page.sh \"lab/listen.html?auto=1\" 280",
+    "check:piano": "bash tests/browser/run-page.sh \"lab/sound.html?auto=piano\" 300 docs/feasibility/piano-check.json docs/feasibility/audio",
+    "check:all": "npm run typecheck && npm test && npm run check:browser && npm run check:sounds && npm run check:piano && npm run check:listen && npm run render:proof"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

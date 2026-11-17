@@ -29,7 +29,13 @@ user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 PREFS
 
-npx vite --port "$app_port" --strictPort --logLevel error >"$work/vite.log" 2>&1 &
+# A server left on the port would serve stale files, so refuse to run rather than test against it.
+if curl -s -o /dev/null "http://localhost:$app_port/"; then
+  echo "Port $app_port is already in use (a leftover dev server?). Stop it and try again." >&2
+  exit 2
+fi
+# Start Vite itself, not through npx, so stopping $server really stops the server.
+node node_modules/vite/bin/vite.js --port "$app_port" --strictPort --logLevel error >"$work/vite.log" 2>&1 &
 server=$!
 for _ in $(seq 1 100); do
   curl -sf "http://localhost:$app_port/" >/dev/null && break

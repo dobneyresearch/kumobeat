@@ -1,7 +1,20 @@
 # Sound credits
 
-| Sounds | Source | Author | Licence | Changes |
-|---|---|---|---|---|
-| `piano/` | Salamander Grand Piano V3 (Yamaha C5), https://archive.org/details/SalamanderGrandPianoV3, via https://github.com/sfzinstruments/SalamanderGrandPiano | Alexander Holm | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) (`piano/LICENSE-CC-BY-3.0.txt`) | Subset of notes and velocity layers; trimmed to the attack; cut to 8 s with a fade; Opus 160 kbps |
+Everything not listed here is synthesised in code.
 
-Everything else in Kumobeat is synthesised in code.
+| Folder | Sounds | Source | Author | Licence |
+|---|---|---|---|---|
+| `piano/` | Grand piano (Yamaha C5), 100 recordings | [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3), via [sfzinstruments](https://github.com/sfzinstruments/SalamanderGrandPiano) | Alexander Holm | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `drumkit/` | Acoustic drum kit: two kicks, two snares, side stick, hi-hats (closed, pedal, half-open, open), ride, ride bell, crash, two toms; 109 recordings | [Salamander Drumkit](https://archive.org/details/SalamanderDrumkit), via [studiorack](https://github.com/studiorack/salamander-drumkit) | Alexander Holm | [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (share-alike applies to these samples, not to music made with them) |
+| `percussion/` | Congas, quinto, tumba, bongos, claps, shakers, tambourine, cowbells, claves, cabasa, cajon, agogo, guiro, woodblocks, snare; 164 recordings | [VCSL](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain) |
+| `upright/` | Yamaha upright piano, 38 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `vibes/` | Vibraphone, soft mallets, 22 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `kalimba/` | Kalimba (Kenya), 15 recordings | VCSL | Versilian Studios and contributors | CC0 |
+
+**Changes made to all of them:** a subset of notes, layers and takes; trimmed to the attack; cut to length with a fade;
+resampled to 48 kHz; levels set (per velocity layer for the drum kit, per voice for percussion, per set for pitched
+instruments); encoded as Opus. Each folder has its `manifest.json` (with the original file name of every sample) and its
+licence text.
+
+**Rebuilding:** `tools/fetch-piano.sh` and `python3 -I tools/fetch-sounds.py` download the originals into
+`.cache/downloads/`; `python3 -I tools/make-piano.py` and `python3 -I tools/make-samples.py` rebuild these folders.

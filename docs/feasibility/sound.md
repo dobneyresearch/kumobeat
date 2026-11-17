@@ -145,6 +145,38 @@ order with sides swapped at random, and nothing revealed until the end. 3 of 3 i
 
 The sound lab (http://localhost:5180/lab/sound.html) now has the same choices as checkboxes, for playing freely.
 
-**Results:** pending. If it fails, the next steps are: better kick and clap synthesis (layered
+**Results:** pending.
+
+## Step 0.4 continued: the sound library
+
+Found, licence-checked, downloaded per file, converted and checked on 17 November 2026. Audition everything at
+http://localhost:5180/lab/sound.html's sister page, **http://localhost:5180/lab/sounds.html** (pads for every drum, a
+groove per kit, chords and arpeggios for the pitched sets). Credits: `public/sounds/CREDITS.md`.
+
+| Set | What | Licence | Size |
+|---|---|---|---|
+| Drum kit | Salamander Drumkit: 14 voices with several takes each (20 closed hi-hats per layer in the original) | CC-BY-SA 3.0 | 3.0 MB |
+| Hand percussion | VCSL: 37 voices: congas, quinto, tumba, bongos, claps, shakers, tambourine, cowbell, claves, cabasa, cajon, agogo, guiro, woodblock, snare | CC0 | 2.5 MB |
+| Grand piano | Salamander (above) | CC-BY 3.0 | 17 MB |
+| Upright piano | VCSL Yamaha upright: the classic lo-fi hip-hop sound | CC0 | 5.7 MB |
+| Vibraphone | VCSL, soft mallets: house and lo-fi colour | CC0 | 2.7 MB |
+| Kalimba | VCSL, Kenya: an Afro-Caribbean and lo-fi colour | CC0 | 1.0 MB |
+
+**The sampler** now rotates through recorded takes so repeated hits never sound identical, plays drums only at their
+exact pitch (General MIDI numbers, with named extra voices), lets a closed or pedal hi-hat choke an open one, and never
+plays louder than the hardest recording. Pitched sets are trimmed at the audible attack (low notes build up over about
+10 ms above a faint noise floor); drums at their first transient.
+
+**Looked for and not found (yet):**
+
+| Wanted | Why not | For now |
+|---|---|---|
+| Electric piano (Rhodes, Wurlitzer) | The best free one, jRhodes3d, is licensed non-commercial only | The synthesised FM electric piano |
+| Real room reverbs | OpenAIR (CC-BY) has music spaces, but its site's security certificate has expired, so downloads couldn't be verified; other CC-BY sets are offices recorded for speech research | The generated reverb |
+| Strings | VSCO 2 (CC0) has them, but only as a 1.9 GB download | Synth pads |
+| Electronic drum machines (808, 909 recordings) | Recordings of commercial machines have unclear rights | The synthesised 808/909-style drums, which stay the house and trap kit |
+
+**Check:** `npm run check:sounds` loads every set in Firefox and confirms every drum and percussion voice and a range
+of pitched notes render, start within 5 ms and don't clip. If it fails, the next steps are: better kick and clap synthesis (layered
 transients), a sampled piano or electric piano from a free library (step 0.4), and a convolution reverb from a real
 room impulse response.

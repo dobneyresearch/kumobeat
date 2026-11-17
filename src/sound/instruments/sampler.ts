@@ -1,4 +1,6 @@
-// A multisampled instrument: recorded notes at several pitches and velocities, retuned to the nearest sample.
+// A multisampled instrument: recorded notes at several pitches, velocities and takes.
+// Pitched sets retune the nearest recorded note; kits play only exact matches (a drum is never retuned to fill a
+// gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { velocityGain, type Instrument, type Note } from './types.ts';
 
@@ -6,12 +8,20 @@ export interface Sample {
   pitch: number;
   /** The velocity this layer was recorded at, 0–1. */
   velocity: number;
+  /** Take number within its pitch and velocity, from 1. */
+  rr: number;
   buffer: AudioBuffer;
 }
 
 export interface SampleSet {
   name: string;
+  /** pitched: retune the nearest note. kit: exact pitches only (General MIDI drum numbers). */
+  kind: 'pitched' | 'kit';
   samples: Sample[];
+  /** Pitches that silence other pitches when played, e.g. a closed hi-hat stopping an open one. */
+  chokes: Record<number, number[]>;
+  /** Names of kit voices by pitch. */
+  names: Record<number, string>;
   /** Licence and credit, for the about page and exports. */
   credit: string;
 }
@@ -20,7 +30,10 @@ interface Manifest {
   name: string;
   author: string;
   license: string;
-  samples: { file: string; pitch: number; velocity: number }[];
+  kind?: 'pitched' | 'kit';
+  chokes?: Record<string, number[]>;
+  names?: Record<string, string>;
+  samples: { file: string; pitch: number; velocity: number; rr?: number }[];
 }
 
 const cache = new Map<string, Promise<SampleSet>>();
@@ -33,15 +46,28 @@ export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
   let set = cache.get(baseUrl);
   if (!set) {
     set = (async () => {
-      const manifest = (await (await fetch(`${baseUrl}/manifest.json`)).json()) as Manifest;
+      const response = await fetch(`${baseUrl}/manifest.json`);
+      if (!response.ok) throw new Error(`${baseUrl}/manifest.json: HTTP ${response.status}`);
+      const manifest = (await response.json()) as Manifest;
       const decoder = new OfflineAudioContext(2, 1, 48000);
       const samples = await Promise.all(
         manifest.samples.map(async (s) => {
-          const data = await (await fetch(`${baseUrl}/${s.file}`)).arrayBuffer();
-          return { pitch: s.pitch, velocity: s.velocity, buffer: await decoder.decodeAudioData(data) };
+          const r = await fetch(`${baseUrl}/${s.file}`);
+          if (!r.ok) throw new Error(`${baseUrl}/${s.file}: HTTP ${r.status}`);
+          const data = await r.arrayBuffer();
+          return { pitch: s.pitch, velocity: s.velocity, rr: s.rr ?? 1, buffer: await decoder.decodeAudioData(data) };
         }),
       );
-      return { name: manifest.name, samples, credit: `${manifest.name} by ${manifest.author}, ${manifest.license}` };
+      const numberKeys = <T>(o: Record<string, T> = {}) =>
+        Object.fromEntries(Object.entries(o).map(([k, v]) => [Number(k), v])) as Record<number, T>;
+      return {
+        name: manifest.name,
+        kind: manifest.kind ?? 'pitched',
+        samples,
+        chokes: numberKeys(manifest.chokes),
+        names: numberKeys(manifest.names),
+        credit: `${manifest.name} by ${manifest.author}, ${manifest.license}`,
+      };
     })();
     cache.set(baseUrl, set);
   }
@@ -49,7 +75,7 @@ export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
 }
 
 export interface SamplerOptions {
-  /** Damper release time constant, seconds. */
+  /** Damper release time constant, seconds (pitched sets). Kits let hits ring out. */
   release?: number;
   /** Overall level. */
   level?: number;
@@ -57,7 +83,12 @@ export interface SamplerOptions {
 
 export class Sampler implements Instrument {
   readonly output: GainNode;
-  private readonly layers: number[];
+  /** Velocity layers per pitch, ascending. */
+  private readonly layersByPitch = new Map<number, number[]>();
+  private readonly pitches: number[];
+  private readonly turn = new Map<string, number>();
+  /** Gains of sounding notes per pitch, for choking. */
+  private readonly sounding = new Map<number, GainNode[]>();
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -65,34 +96,73 @@ export class Sampler implements Instrument {
     private readonly options: SamplerOptions = {},
   ) {
     this.output = ctx.createGain();
-    this.layers = [...new Set(set.samples.map((s) => s.velocity))].sort((a, b) => a - b);
+    for (const s of set.samples) {
+      const layers = this.layersByPitch.get(s.pitch) ?? [];
+      if (!layers.includes(s.velocity)) layers.push(s.velocity);
+      this.layersByPitch.set(s.pitch, layers.sort((a, b) => a - b));
+    }
+    this.pitches = [...this.layersByPitch.keys()].sort((a, b) => a - b);
   }
 
-  /** The recorded layer nearest the velocity, then the nearest recorded pitch in that layer. */
-  choose(pitch: number, velocity: number): Sample {
-    const layer = this.layers.reduce((best, l) => (Math.abs(l - velocity) < Math.abs(best - velocity) ? l : best));
-    let best: Sample | null = null;
-    for (const s of this.set.samples) {
-      if (s.velocity !== layer) continue;
-      if (!best || Math.abs(s.pitch - pitch) < Math.abs(best.pitch - pitch)) best = s;
+  /** The pitches this set can play. */
+  get voices(): number[] {
+    return this.pitches;
+  }
+
+  /**
+   * The sample for a note: the recorded pitch (exact for kits, nearest otherwise), the velocity layer nearest the
+   * note's velocity, and the next take in rotation. Undefined if a kit has no such pitch.
+   */
+  choose(pitch: number, velocity: number): Sample | undefined {
+    let source = pitch;
+    if (this.set.kind === 'kit') {
+      if (!this.layersByPitch.has(pitch)) return undefined;
+    } else {
+      source = this.pitches.reduce((best, p) => (Math.abs(p - pitch) < Math.abs(best - pitch) ? p : best));
     }
-    return best!;
+    const layers = this.layersByPitch.get(source)!;
+    const layer = layers.reduce((best, l) => (Math.abs(l - velocity) < Math.abs(best - velocity) ? l : best));
+    const takes = this.set.samples.filter((s) => s.pitch === source && s.velocity === layer);
+    const key = `${source}/${layer}`;
+    const n = this.turn.get(key) ?? 0;
+    this.turn.set(key, n + 1);
+    return takes[n % takes.length];
   }
 
   play({ time: t, pitch, velocity, duration, detune = 0 }: Note): void {
     const ctx = this.ctx;
     const sample = this.choose(pitch, velocity);
+    if (!sample) return;
+
+    for (const choked of this.set.chokes[pitch] ?? []) {
+      for (const g of this.sounding.get(choked) ?? []) g.gain.setTargetAtTime(0, t, 0.006);
+      this.sounding.set(choked, []);
+    }
+
     const src = ctx.createBufferSource();
     src.buffer = sample.buffer;
     src.detune.value = (pitch - sample.pitch) * 100 + detune;
-    // Smooth between layers: scale by how far the velocity is from the layer it was recorded at.
-    const level = (this.options.level ?? 1) * Math.min(1.6, velocityGain(velocity) / velocityGain(sample.velocity));
+    // Smooth between layers: softer than the recorded layer scales down; never louder than the recording, as a real
+    // instrument can't be played louder than its hardest take.
+    const level = (this.options.level ?? 1) * Math.min(1, velocityGain(velocity) / velocityGain(sample.velocity));
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(level, t);
-    const off = t + duration;
-    amp.gain.setTargetAtTime(0, off, this.options.release ?? 0.12);
+    const rate = 2 ** ((pitch - sample.pitch + detune / 100) / 12);
+    const natural = t + sample.buffer.duration / rate;
+    let end = natural;
+    if (this.set.kind === 'pitched') {
+      const off = t + duration;
+      amp.gain.setTargetAtTime(0, off, this.options.release ?? 0.12);
+      end = Math.min(off + 1.5, natural);
+    }
     src.connect(amp).connect(this.output);
     src.start(t);
-    src.stop(Math.min(off + 1.5, t + sample.buffer.duration / Math.max(0.25, 2 ** ((pitch - sample.pitch) / 12))));
+    src.stop(end);
+
+    if (Object.values(this.set.chokes).some((list) => list.includes(pitch))) {
+      const list = this.sounding.get(pitch) ?? [];
+      list.push(amp);
+      this.sounding.set(pitch, list.slice(-4));
+    }
   }
 }

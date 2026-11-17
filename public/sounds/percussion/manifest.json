@@ -1,0 +1,1198 @@
+{
+ "name": "VCSL hand percussion (subset)",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "kit",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per voice; Opus.",
+ "names": {
+  "37": "snare side stick",
+  "38": "snare",
+  "39": "claps (group)",
+  "54": "tambourine",
+  "56": "cowbell",
+  "60": "bongo high",
+  "61": "bongo low",
+  "62": "quinto muted",
+  "63": "quinto open",
+  "64": "conga open",
+  "67": "agogo high",
+  "68": "agogo low",
+  "69": "cabasa",
+  "70": "shaker high",
+  "73": "guiro",
+  "75": "claves",
+  "76": "woodblock high",
+  "77": "woodblock low",
+  "84": "conga muted",
+  "85": "tumba open",
+  "86": "tumba muted",
+  "87": "bongo high muted",
+  "88": "bongo low muted",
+  "89": "single clap",
+  "90": "shaker low",
+  "91": "shaker double",
+  "92": "shaker slap",
+  "93": "large shaker hit",
+  "94": "large shaker shake",
+  "95": "tambourine shake",
+  "96": "cajon bass",
+  "97": "cajon slap",
+  "98": "cajon tone",
+  "101": "cowbell 2",
+  "102": "claves 2",
+  "103": "cabasa rub",
+  "104": "snare, snares off"
+ },
+ "samples": [
+  {
+   "file": "37-v80-rr1.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Snare2_stick_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "37-v80-rr2.ogg",
+   "pitch": 37,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Snare2_stick_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "38-v33-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.33,
+   "rr": 1,
+   "source": "Snare2_HitSN_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "38-v33-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.33,
+   "rr": 2,
+   "source": "Snare2_HitSN_v3_rr2_Mid.wav"
+  },
+  {
+   "file": "38-v56-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.56,
+   "rr": 1,
+   "source": "Snare2_HitSN_v5_rr1_Mid.wav"
+  },
+  {
+   "file": "38-v56-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.56,
+   "rr": 2,
+   "source": "Snare2_HitSN_v5_rr2_Mid.wav"
+  },
+  {
+   "file": "38-v67-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.67,
+   "rr": 1,
+   "source": "Snare2_HitSN_v6_rr1_Mid.wav"
+  },
+  {
+   "file": "38-v67-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.67,
+   "rr": 2,
+   "source": "Snare2_HitSN_v6_rr2_Mid.wav"
+  },
+  {
+   "file": "38-v78-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.78,
+   "rr": 1,
+   "source": "Snare2_HitSN_v7_rr1_Mid.wav"
+  },
+  {
+   "file": "38-v78-rr2.ogg",
+   "pitch": 38,
+   "velocity": 0.78,
+   "rr": 2,
+   "source": "Snare2_HitSN_v7_rr2_Mid.wav"
+  },
+  {
+   "file": "38-v100-rr1.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "Snare2_HitSN_v9_rr1_Mid.wav"
+  },
+  {
+   "file": "38-v100-rr2.ogg",
+   "pitch": 38,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "Snare2_HitSN_v9_rr2_Mid.wav"
+  },
+  {
+   "file": "39-v80-rr1.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Clap_rr1.wav"
+  },
+  {
+   "file": "39-v80-rr2.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Clap_rr2.wav"
+  },
+  {
+   "file": "39-v80-rr3.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 3,
+   "source": "Clap_rr3.wav"
+  },
+  {
+   "file": "39-v80-rr4.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 4,
+   "source": "Clap_rr4.wav"
+  },
+  {
+   "file": "39-v80-rr5.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 5,
+   "source": "Clap_rr5.wav"
+  },
+  {
+   "file": "39-v80-rr6.ogg",
+   "pitch": 39,
+   "velocity": 0.8,
+   "rr": 6,
+   "source": "Clap_rr6.wav"
+  },
+  {
+   "file": "54-v35-rr1.ogg",
+   "pitch": 54,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Tamb1_Hit_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "54-v60-rr1.ogg",
+   "pitch": 54,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Tamb1_Hit_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "56-v60-rr1.ogg",
+   "pitch": 56,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Cowbell1_Hit_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "56-v80-rr1.ogg",
+   "pitch": 56,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Cowbell1_Hit_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "56-v100-rr1.ogg",
+   "pitch": 56,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "Cowbell1_Hit_v4_rr1_Mid.wav"
+  },
+  {
+   "file": "60-v35-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "BongoH_Hit1_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "60-v35-rr2.ogg",
+   "pitch": 60,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "BongoH_Hit1_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "60-v60-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "BongoH_Hit1_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "60-v60-rr2.ogg",
+   "pitch": 60,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "BongoH_Hit1_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "60-v80-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "BongoH_Hit1_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "60-v80-rr2.ogg",
+   "pitch": 60,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "BongoH_Hit1_v3_rr2_Mid.wav"
+  },
+  {
+   "file": "61-v35-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "BongoL_Hit1_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "61-v35-rr2.ogg",
+   "pitch": 61,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "BongoL_Hit1_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "61-v60-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "BongoL_Hit1_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "61-v60-rr2.ogg",
+   "pitch": 61,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "BongoL_Hit1_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "61-v80-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "BongoL_Hit1_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "61-v80-rr2.ogg",
+   "pitch": 61,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "BongoL_Hit1_v3_rr2_Mid.wav"
+  },
+  {
+   "file": "62-v35-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Quinto_HitFM1_v1_rr1_Sum.wav"
+  },
+  {
+   "file": "62-v35-rr2.ogg",
+   "pitch": 62,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Quinto_HitFM1_v1_rr2_Sum.wav"
+  },
+  {
+   "file": "62-v60-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Quinto_HitFM1_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "62-v60-rr2.ogg",
+   "pitch": 62,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Quinto_HitFM1_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "63-v35-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Quinto_HitN_v1_rr1_Sum.wav"
+  },
+  {
+   "file": "63-v35-rr2.ogg",
+   "pitch": 63,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Quinto_HitN_v1_rr2_Sum.wav"
+  },
+  {
+   "file": "63-v60-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Quinto_HitN_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "63-v60-rr2.ogg",
+   "pitch": 63,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Quinto_HitN_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "63-v80-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Quinto_HitN_v3_rr1_Sum.wav"
+  },
+  {
+   "file": "63-v80-rr2.ogg",
+   "pitch": 63,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Quinto_HitN_v3_rr2_Sum.wav"
+  },
+  {
+   "file": "64-v35-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Conga_HitN_v1_rr1_Sum.wav"
+  },
+  {
+   "file": "64-v35-rr2.ogg",
+   "pitch": 64,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Conga_HitN_v1_rr2_Sum.wav"
+  },
+  {
+   "file": "64-v60-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Conga_HitN_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "64-v60-rr2.ogg",
+   "pitch": 64,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Conga_HitN_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "64-v80-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Conga_HitN_v3_rr1_Sum.wav"
+  },
+  {
+   "file": "64-v80-rr2.ogg",
+   "pitch": 64,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Conga_HitN_v3_rr2_Sum.wav"
+  },
+  {
+   "file": "67-v35-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Agogo_High_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "67-v60-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Agogo_High_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "67-v80-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Agogo_High_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "68-v35-rr1.ogg",
+   "pitch": 68,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Agogo_Low_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "68-v60-rr1.ogg",
+   "pitch": 68,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Agogo_Low_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "69-v70-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Cabasa1_Hit_rr1_Mid.wav"
+  },
+  {
+   "file": "69-v70-rr2.ogg",
+   "pitch": 69,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Cabasa1_Hit_rr2_Mid.wav"
+  },
+  {
+   "file": "70-v40-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Mid_ShakerHighFaster_Up_rr1.wav"
+  },
+  {
+   "file": "70-v40-rr2.ogg",
+   "pitch": 70,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "Mid_ShakerHighFaster_Up_rr2.wav"
+  },
+  {
+   "file": "70-v80-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mid_ShakerHighFaster_Down_rr1.wav"
+  },
+  {
+   "file": "70-v80-rr2.ogg",
+   "pitch": 70,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mid_ShakerHighFaster_Down_rr2.wav"
+  },
+  {
+   "file": "73-v70-rr1.ogg",
+   "pitch": 73,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Guiro_Hit_rr1_Mid.wav"
+  },
+  {
+   "file": "73-v70-rr2.ogg",
+   "pitch": 73,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Guiro_Hit_rr2_Mid.wav"
+  },
+  {
+   "file": "75-v35-rr1.ogg",
+   "pitch": 75,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Claves1_Hit_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "75-v60-rr1.ogg",
+   "pitch": 75,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Claves1_Hit_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "75-v80-rr1.ogg",
+   "pitch": 75,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Claves1_Hit_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "76-v20-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.2,
+   "rr": 1,
+   "source": "wood_click_pp_rr1.wav"
+  },
+  {
+   "file": "76-v20-rr2.ogg",
+   "pitch": 76,
+   "velocity": 0.2,
+   "rr": 2,
+   "source": "wood_click_pp_rr2.wav"
+  },
+  {
+   "file": "76-v20-rr3.ogg",
+   "pitch": 76,
+   "velocity": 0.2,
+   "rr": 3,
+   "source": "wood_click_pp_rr3.wav"
+  },
+  {
+   "file": "76-v50-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "wood_click_mp.wav"
+  },
+  {
+   "file": "76-v80-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "wood_click_f_rr1.wav"
+  },
+  {
+   "file": "76-v80-rr2.ogg",
+   "pitch": 76,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "wood_click_f_rr2.wav"
+  },
+  {
+   "file": "76-v100-rr1.ogg",
+   "pitch": 76,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "wood_click_ff.wav"
+  },
+  {
+   "file": "77-v60-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "wood_click2_mp.wav"
+  },
+  {
+   "file": "77-v60-rr2.ogg",
+   "pitch": 77,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "wood_click3_vl1.wav"
+  },
+  {
+   "file": "77-v60-rr3.ogg",
+   "pitch": 77,
+   "velocity": 0.6,
+   "rr": 3,
+   "source": "wood_click3_vl2.wav"
+  },
+  {
+   "file": "84-v35-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Conga_HitFM_v1_rr1_Sum.wav"
+  },
+  {
+   "file": "84-v35-rr2.ogg",
+   "pitch": 84,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Conga_HitFM_v1_rr2_Sum.wav"
+  },
+  {
+   "file": "84-v60-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Conga_HitFM_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "84-v60-rr2.ogg",
+   "pitch": 84,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Conga_HitFM_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "85-v35-rr1.ogg",
+   "pitch": 85,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Tumba_HitN_v1_rr1_Sum.wav"
+  },
+  {
+   "file": "85-v35-rr2.ogg",
+   "pitch": 85,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Tumba_HitN_v1_rr2_Sum.wav"
+  },
+  {
+   "file": "85-v60-rr1.ogg",
+   "pitch": 85,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Tumba_HitN_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "85-v60-rr2.ogg",
+   "pitch": 85,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Tumba_HitN_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "85-v80-rr1.ogg",
+   "pitch": 85,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Tumba_HitN_v3_rr1_Sum.wav"
+  },
+  {
+   "file": "85-v80-rr2.ogg",
+   "pitch": 85,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Tumba_HitN_v3_rr2_Sum.wav"
+  },
+  {
+   "file": "85-v100-rr1.ogg",
+   "pitch": 85,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "Tumba_HitN_v4_rr1_Sum.wav"
+  },
+  {
+   "file": "85-v100-rr2.ogg",
+   "pitch": 85,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "Tumba_HitN_v4_rr2_Sum.wav"
+  },
+  {
+   "file": "86-v60-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Tumba_HitFM_v2_rr1_Sum.wav"
+  },
+  {
+   "file": "86-v60-rr2.ogg",
+   "pitch": 86,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Tumba_HitFM_v2_rr2_Sum.wav"
+  },
+  {
+   "file": "86-v80-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Tumba_HitFM_v3_rr1_Sum.wav"
+  },
+  {
+   "file": "86-v80-rr2.ogg",
+   "pitch": 86,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Tumba_HitFM_v3_rr2_Sum.wav"
+  },
+  {
+   "file": "86-v100-rr1.ogg",
+   "pitch": 86,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "Tumba_HitFM_v4_rr1_Sum.wav"
+  },
+  {
+   "file": "86-v100-rr2.ogg",
+   "pitch": 86,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "Tumba_HitFM_v4_rr2_Sum.wav"
+  },
+  {
+   "file": "87-v35-rr1.ogg",
+   "pitch": 87,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "BongoH_HitMuted1_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "87-v35-rr2.ogg",
+   "pitch": 87,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "BongoH_HitMuted1_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "87-v60-rr1.ogg",
+   "pitch": 87,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "BongoH_HitMuted1_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "87-v60-rr2.ogg",
+   "pitch": 87,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "BongoH_HitMuted1_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "87-v80-rr1.ogg",
+   "pitch": 87,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "BongoH_HitMuted1_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "87-v80-rr2.ogg",
+   "pitch": 87,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "BongoH_HitMuted1_v3_rr2_Mid.wav"
+  },
+  {
+   "file": "88-v35-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "BongoL_HitMuted2_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "88-v35-rr2.ogg",
+   "pitch": 88,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "BongoL_HitMuted2_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "88-v60-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "BongoL_HitMuted2_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "88-v60-rr2.ogg",
+   "pitch": 88,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "BongoL_HitMuted2_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "88-v80-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "BongoL_HitMuted2_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "88-v80-rr2.ogg",
+   "pitch": 88,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "BongoL_HitMuted2_v3_rr2_Mid.wav"
+  },
+  {
+   "file": "89-v25-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.25,
+   "rr": 1,
+   "source": "SoloClap_vl1.wav"
+  },
+  {
+   "file": "89-v50-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "SoloClap_vl2.wav"
+  },
+  {
+   "file": "89-v75-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.75,
+   "rr": 1,
+   "source": "SoloClap_vl3.wav"
+  },
+  {
+   "file": "89-v100-rr1.ogg",
+   "pitch": 89,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "SoloClap_vl4.wav"
+  },
+  {
+   "file": "90-v40-rr1.ogg",
+   "pitch": 90,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Mid_ShakerLowFaster_Up_rr1.wav"
+  },
+  {
+   "file": "90-v40-rr2.ogg",
+   "pitch": 90,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "Mid_ShakerLowFaster_Up_rr2.wav"
+  },
+  {
+   "file": "90-v80-rr1.ogg",
+   "pitch": 90,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mid_ShakerLowFaster_Down_rr1.wav"
+  },
+  {
+   "file": "90-v80-rr2.ogg",
+   "pitch": 90,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mid_ShakerLowFaster_Down_rr2.wav"
+  },
+  {
+   "file": "91-v40-rr1.ogg",
+   "pitch": 91,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "Mid_ShakerDouble_Up_rr1.wav"
+  },
+  {
+   "file": "91-v40-rr2.ogg",
+   "pitch": 91,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "Mid_ShakerDouble_Up_rr2.wav"
+  },
+  {
+   "file": "91-v80-rr1.ogg",
+   "pitch": 91,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mid_ShakerDouble_Down_rr1.wav"
+  },
+  {
+   "file": "91-v80-rr2.ogg",
+   "pitch": 91,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mid_ShakerDouble_Down_rr2.wav"
+  },
+  {
+   "file": "92-v80-rr1.ogg",
+   "pitch": 92,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Mid_Shaker_Slap_rr1.wav"
+  },
+  {
+   "file": "92-v80-rr2.ogg",
+   "pitch": 92,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Mid_Shaker_Slap_rr2.wav"
+  },
+  {
+   "file": "93-v80-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "LShaker_Hit_rr1_Mid.wav"
+  },
+  {
+   "file": "93-v80-rr2.ogg",
+   "pitch": 93,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "LShaker_Hit_rr2_Mid.wav"
+  },
+  {
+   "file": "94-v40-rr1.ogg",
+   "pitch": 94,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "LShaker_Shake1U_rr1_Mid.wav"
+  },
+  {
+   "file": "94-v40-rr2.ogg",
+   "pitch": 94,
+   "velocity": 0.4,
+   "rr": 2,
+   "source": "LShaker_Shake1U_rr4_Mid.wav"
+  },
+  {
+   "file": "94-v80-rr1.ogg",
+   "pitch": 94,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "LShaker_Shake1D_rr2_Mid.wav"
+  },
+  {
+   "file": "94-v80-rr2.ogg",
+   "pitch": 94,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "LShaker_Shake1D_rr3_Mid.wav"
+  },
+  {
+   "file": "95-v70-rr1.ogg",
+   "pitch": 95,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Tamb1_Shake_rr1_Mid.wav"
+  },
+  {
+   "file": "95-v70-rr2.ogg",
+   "pitch": 95,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Tamb1_Shake_rr2_Mid.wav"
+  },
+  {
+   "file": "96-v50-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "Cajon_hit1_mp_rr1.wav"
+  },
+  {
+   "file": "96-v50-rr2.ogg",
+   "pitch": 96,
+   "velocity": 0.5,
+   "rr": 2,
+   "source": "Cajon_hit1_mp_rr2.wav"
+  },
+  {
+   "file": "96-v80-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Cajon_hit1_f_rr1.wav"
+  },
+  {
+   "file": "96-v80-rr2.ogg",
+   "pitch": 96,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Cajon_hit1_f_rr2.wav"
+  },
+  {
+   "file": "96-v100-rr1.ogg",
+   "pitch": 96,
+   "velocity": 1.0,
+   "rr": 1,
+   "source": "Cajon_hit1_fff_rr1.wav"
+  },
+  {
+   "file": "96-v100-rr2.ogg",
+   "pitch": 96,
+   "velocity": 1.0,
+   "rr": 2,
+   "source": "Cajon_hit1_fff_rr2.wav"
+  },
+  {
+   "file": "97-v20-rr1.ogg",
+   "pitch": 97,
+   "velocity": 0.2,
+   "rr": 1,
+   "source": "Cajon_hit2_pp_rr1.wav"
+  },
+  {
+   "file": "97-v20-rr2.ogg",
+   "pitch": 97,
+   "velocity": 0.2,
+   "rr": 2,
+   "source": "Cajon_hit2_pp_rr2.wav"
+  },
+  {
+   "file": "97-v50-rr1.ogg",
+   "pitch": 97,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "Cajon_hit2_mp_rr1.wav"
+  },
+  {
+   "file": "97-v50-rr2.ogg",
+   "pitch": 97,
+   "velocity": 0.5,
+   "rr": 2,
+   "source": "Cajon_hit2_mp_rr2.wav"
+  },
+  {
+   "file": "97-v80-rr1.ogg",
+   "pitch": 97,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Cajon_hit2_f_rr1.wav"
+  },
+  {
+   "file": "97-v80-rr2.ogg",
+   "pitch": 97,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Cajon_hit2_f_rr2.wav"
+  },
+  {
+   "file": "98-v35-rr1.ogg",
+   "pitch": 98,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Cajon_hit3_p_rr1.wav"
+  },
+  {
+   "file": "98-v35-rr2.ogg",
+   "pitch": 98,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Cajon_hit3_p_rr2.wav"
+  },
+  {
+   "file": "98-v50-rr1.ogg",
+   "pitch": 98,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "Cajon_hit3_mp_rr1.wav"
+  },
+  {
+   "file": "98-v50-rr2.ogg",
+   "pitch": 98,
+   "velocity": 0.5,
+   "rr": 2,
+   "source": "Cajon_hit3_mp_rr2.wav"
+  },
+  {
+   "file": "98-v80-rr1.ogg",
+   "pitch": 98,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Cajon_hit3_f_rr1.wav"
+  },
+  {
+   "file": "98-v80-rr2.ogg",
+   "pitch": 98,
+   "velocity": 0.8,
+   "rr": 2,
+   "source": "Cajon_hit3_f_rr2.wav"
+  },
+  {
+   "file": "101-v60-rr1.ogg",
+   "pitch": 101,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Cowbell2_Normal_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "101-v80-rr1.ogg",
+   "pitch": 101,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Cowbell2_Normal_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "102-v35-rr1.ogg",
+   "pitch": 102,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Claves2_Hit_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "102-v60-rr1.ogg",
+   "pitch": 102,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Claves2_Hit_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "102-v80-rr1.ogg",
+   "pitch": 102,
+   "velocity": 0.8,
+   "rr": 1,
+   "source": "Claves2_Hit_v3_rr1_Mid.wav"
+  },
+  {
+   "file": "103-v35-rr1.ogg",
+   "pitch": 103,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Cabasa1_Rub_v1_rr1_Mid.wav"
+  },
+  {
+   "file": "103-v35-rr2.ogg",
+   "pitch": 103,
+   "velocity": 0.35,
+   "rr": 2,
+   "source": "Cabasa1_Rub_v1_rr2_Mid.wav"
+  },
+  {
+   "file": "103-v60-rr1.ogg",
+   "pitch": 103,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "Cabasa1_Rub_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "103-v60-rr2.ogg",
+   "pitch": 103,
+   "velocity": 0.6,
+   "rr": 2,
+   "source": "Cabasa1_Rub_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "104-v22-rr1.ogg",
+   "pitch": 104,
+   "velocity": 0.22,
+   "rr": 1,
+   "source": "Snare2_HitNS_v2_rr1_Mid.wav"
+  },
+  {
+   "file": "104-v22-rr2.ogg",
+   "pitch": 104,
+   "velocity": 0.22,
+   "rr": 2,
+   "source": "Snare2_HitNS_v2_rr2_Mid.wav"
+  },
+  {
+   "file": "104-v44-rr1.ogg",
+   "pitch": 104,
+   "velocity": 0.44,
+   "rr": 1,
+   "source": "Snare2_HitNS_v4_rr1_Mid.wav"
+  },
+  {
+   "file": "104-v44-rr2.ogg",
+   "pitch": 104,
+   "velocity": 0.44,
+   "rr": 2,
+   "source": "Snare2_HitNS_v4_rr2_Mid.wav"
+  },
+  {
+   "file": "104-v56-rr1.ogg",
+   "pitch": 104,
+   "velocity": 0.56,
+   "rr": 1,
+   "source": "Snare2_HitNS_v5_rr1_Mid.wav"
+  },
+  {
+   "file": "104-v56-rr2.ogg",
+   "pitch": 104,
+   "velocity": 0.56,
+   "rr": 2,
+   "source": "Snare2_HitNS_v5_rr2_Mid.wav"
+  },
+  {
+   "file": "104-v67-rr1.ogg",
+   "pitch": 104,
+   "velocity": 0.67,
+   "rr": 1,
+   "source": "Snare2_HitNS_v6_rr1_Mid.wav"
+  },
+  {
+   "file": "104-v67-rr2.ogg",
+   "pitch": 104,
+   "velocity": 0.67,
+   "rr": 2,
+   "source": "Snare2_HitNS_v6_rr2_Mid.wav"
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sound Library</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .set {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .set h2 {
+        margin: 0;
+        font-size: 1.125rem;
+      }
+      .pads {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pads button {
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      .pads button.demo {
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .credit {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Sound library</h1>
+        <p class="tagline">Kumobeat · step 0.4 · every recorded sound, to audition</p>
+      </header>
+      <section class="controls">
+        <label>Strength <input id="velocity" type="range" min="0.1" max="1" step="0.05" value="0.8" /></label>
+      </section>
+      <p id="status" class="info">Loading…</p>
+      <div id="sets" style="display: grid; gap: 16px"></div>
+    </main>
+    <script type="module" src="./sounds.ts"></script>
+  </body>
+</html>
