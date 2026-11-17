@@ -15,9 +15,17 @@
       </header>
 
       <section class="controls" aria-label="Variations">
-        <label class="check"><input id="opt-piano" type="checkbox" checked /> Grand piano chords</label>
-        <label class="check"><input id="opt-hook" type="checkbox" /> Grand piano hook</label>
-        <label class="check"><input id="opt-riff" type="checkbox" /> Piano riff</label>
+        <label>Style
+          <select id="opt-style">
+            <option value="house">Euro house, 122 BPM</option>
+            <option value="boombap">Boom-bap, 90 BPM</option>
+          </select>
+        </label>
+        <label class="check"><input id="opt-drums" type="checkbox" /> Recorded drum kit</label>
+        <label class="check"><input id="opt-perc" type="checkbox" /> Recorded percussion (house)</label>
+        <label class="check"><input id="opt-piano" type="checkbox" checked /> Grand piano chords (house)</label>
+        <label class="check"><input id="opt-hook" type="checkbox" /> Grand piano hook (house)</label>
+        <label class="check"><input id="opt-riff" type="checkbox" /> Piano riff (house)</label>
         <label class="check"><input id="opt-groove" type="checkbox" /> Groove</label>
       </section>
 

@@ -202,3 +202,28 @@ plays louder than the hardest recording. Pitched sets are trimmed at the audible
 of pitched notes render, start within 5 ms and don't clip. If it fails, the next steps are: better kick and clap synthesis (layered
 transients), a sampled piano or electric piano from a free library (step 0.4), and a convolution reverb from a real
 room impulse response.
+
+## Listening test 3: recorded drums, and a hip-hop loop
+
+**A second proof loop: boom-bap.** 90 BPM, heavy swing (20% of a 16th), A minor with two bars per chord, the upright
+piano (left-hand root, held chord, lazy stab), a low bass under the kick, a quiet vibraphone hook in bars 5–8, and the
+warm mix with no sidechain pumping. Its first render was thin and muffled (63 Hz only 5 dB over 1 kHz, the vibraphone
+dominating); after moving the bass down an octave, pulling the vibraphone back and easing the filters, it measures
+63 Hz +14.5, peak-to-loudness 10 dB, with the dark top lo-fi is known for. Both styles are in the sound lab
+(http://localhost:5180/lab/sound.html): pick the style, and tick the recorded kit or percussion.
+
+**Fair levels.** Each recorded part is trimmed to the loudness, in the mix, of the synth it replaces (soloed stems,
+within 1 LU; `?auto=calibrate` in the sound lab measures and reports the trims, which needed three passes because the
+drum-bus compressor responds to level). Kicks are matched by plain energy rather than loudness, because loudness
+deliberately discounts the low boom that makes up most of a kick; both methods asked for about the same boost (the
+recorded kick is quieter, not thinner: its energy peaks at 63 Hz).
+
+**The test** (http://localhost:5180/lab/listen.html, nine questions):
+
+| Comparison | Original | Change |
+|---|---|---|
+| Euro house percussion | Synthesised clap, shaker, congas | Recorded clap, shaker, congas |
+| Boom-bap drum kit | Synthesised 808-style kick, snare, hats | The recorded acoustic kit |
+| Boom-bap groove | Recorded kit on the grid | A lazy, human groove: snare 16 ms and keys 20 ms behind the beat, hats wandering |
+
+**Results:** pending.

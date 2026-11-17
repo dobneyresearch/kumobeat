@@ -191,3 +191,44 @@ export class Conga implements Instrument {
     slap.connect(bp).connect(slapAmp).connect(this.output);
   }
 }
+
+/** 808-style snare: two tuned tones under a burst of band-passed noise. */
+export class Snare implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play({ time: t, velocity }: Note): void {
+    const ctx = this.ctx;
+    const v = velocityGain(velocity);
+    for (const [f, level] of [
+      [185, 0.5],
+      [330, 0.3],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f * 1.15, t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.02);
+      const amp = ctx.createGain();
+      amp.gain.setValueAtTime(level * v, t);
+      amp.gain.setTargetAtTime(0, t + 0.005, 0.04);
+      osc.connect(amp).connect(this.output);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    }
+    const noise = noiseSource(ctx, t, 0.4);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1200;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'peaking';
+    bp.frequency.value = 5000;
+    bp.gain.value = 4;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.7 * v, t);
+    amp.gain.setTargetAtTime(0, t + 0.004, 0.06);
+    noise.connect(hp).connect(bp).connect(amp).connect(this.output);
+  }
+}

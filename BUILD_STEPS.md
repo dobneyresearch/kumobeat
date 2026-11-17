@@ -20,7 +20,9 @@ listening test (lab/listen.html) finds which of warmth, harmony, keys part, groo
 First A/B (one pass each) pointed away from mix polish and towards the sounds themselves. Step 0.4 has begun: a
 sampled grand piano (Salamander, CC-BY) is in, level-matched, with a sturdier A/B test (each comparison three times).
 A recorded sound library followed (drum kit, hand percussion, upright piano, vibraphone, kalimba), auditionable at
-lab/sounds.html. **Waiting on the author's second listening test.**
+lab/sounds.html. Listening test 2 settled the keys (recorded piano 3–0). A boom-bap proof loop was added, and a third test compares
+synthesised and recorded drums in both styles and retries the groove in boom-bap. **Waiting on the author's third
+listening test.**
 
 ## Using and building it
 

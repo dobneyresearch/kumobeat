@@ -1,9 +1,9 @@
 // Blind A/B listening test. Each comparison changes one thing and is asked several times in shuffled order,
 // with sides swapped at random, so a real preference (3 of 3) can be told from a guess. Nothing is revealed
-// until the end. ?set=first replays the first test (one pass each).
+// until the end. The current test is ?set=drums (the default); ?set=piano and ?set=first replay earlier ones.
 
 import { makeRng } from '../src/core/rng.ts';
-import { LOOP_SECONDS } from './proof-loop.ts';
+import { loopInfo } from './proof-loop.ts';
 import { LEAD_IN, renderVariant, SAMPLE_RATE, type Variant } from './render.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -20,7 +20,18 @@ const PIANO: Variant = { sound: { keys: 'piano' } };
 /** The first test was run with the FM electric piano, before the grand piano became the default. */
 const EP: Variant = { sound: { keys: 'epiano' } };
 
+const BOOMBAP: Variant = { loop: { style: 'boombap' } };
+const BOOMBAP_KIT: Variant = { loop: { style: 'boombap' }, sound: { drums: 'recorded' } };
+
 const SETS: Record<string, { comparisons: Comparison[]; repeats: number }> = {
+  drums: {
+    repeats: 3,
+    comparisons: [
+      { id: 'house-perc', change: 'Euro house: recorded clap, shaker and congas instead of synthesised ones', original: {}, changed: { sound: { perc: 'recorded' } } },
+      { id: 'hiphop-kit', change: 'boom-bap: the recorded drum kit instead of a synthesised 808-style kit', original: BOOMBAP, changed: BOOMBAP_KIT },
+      { id: 'hiphop-groove', change: 'boom-bap: a lazy, human groove (snare and keys behind the beat) instead of the grid', original: BOOMBAP_KIT, changed: { ...BOOMBAP_KIT, loop: { style: 'boombap', groove: 1 } } },
+    ],
+  },
   piano: {
     repeats: 3,
     comparisons: [
@@ -56,8 +67,8 @@ interface Answer {
   secondsOnB: number;
 }
 
-const setName = new URLSearchParams(location.search).get('set') ?? 'piano';
-const set = SETS[setName] ?? SETS.piano!;
+const setName = new URLSearchParams(location.search).get('set') ?? 'drums';
+const set = SETS[setName] ?? SETS.drums!;
 const rng = makeRng(Date.now(), 'listening-order');
 
 /** Every comparison `repeats` times, shuffled, never the same comparison twice in a row where avoidable. */
@@ -99,14 +110,14 @@ function toBuffer(variant: Variant): Promise<AudioBuffer> {
 }
 
 /** Play two buffers in sync, looping the second pass of the loop (so reverb tails carry over), one audible. */
-function playPair(a: AudioBuffer, b: AudioBuffer) {
+function playPair(a: AudioBuffer, b: AudioBuffer, loopSeconds: number) {
   const start = ctx.currentTime + 0.1;
   const gains = [a, b].map((buffer, i) => {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    src.loopStart = LEAD_IN + LOOP_SECONDS;
-    src.loopEnd = LEAD_IN + 2 * LOOP_SECONDS;
+    src.loopStart = LEAD_IN + loopSeconds;
+    src.loopEnd = LEAD_IN + 2 * loopSeconds;
     const g = ctx.createGain();
     g.gain.value = i === 0 ? 1 : 0;
     src.connect(g).connect(ctx.destination);
@@ -161,7 +172,7 @@ async function ask(): Promise<void> {
     void toBuffer(next.comparison.original);
     void toBuffer(next.comparison.changed);
   }
-  playing = playPair(bufA, bufB);
+  playing = playPair(bufA, bufB, loopInfo(original.loop).seconds);
   playing.select('A');
   $('#progress').textContent = `Question ${index + 1} of ${trials.length} · listen to both, then pick`;
   setChoicesEnabled(true);

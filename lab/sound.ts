@@ -7,17 +7,26 @@ import { workerTimer } from '../src/engine/timers.ts';
 import { encodeWav } from '../src/export/wav.ts';
 import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts';
 import { master, STREAMING } from '../src/sound/master/master.ts';
-import { BARS, BPM, LOOP_SECONDS, proofLoop, type LoopEvent, type Part } from './proof-loop.ts';
+import { BARS, loopInfo, proofLoop, type LoopEvent, type Part, type Style } from './proof-loop.ts';
 import { buildSession, PARTS } from './proof-session.ts';
-import { loadSampleSet } from '../src/sound/instruments/sampler.ts';
-import type { Variant } from './render.ts';
+import { loadSets, type Variant } from './render.ts';
 
-/** The variation chosen with the checkboxes. */
+/** The variation chosen on the page. */
 function chosenVariant(): Variant {
   const on = (id: string) => document.querySelector<HTMLInputElement>(id)?.checked ?? false;
+  const style = (document.querySelector<HTMLSelectElement>('#opt-style')?.value ?? 'house') as Style;
+  const recorded = on('#opt-drums') ? 'recorded' : 'synth';
+  if (style === 'boombap') {
+    return { loop: { style, groove: on('#opt-groove') ? 1 : 0 }, sound: { drums: recorded } };
+  }
   return {
-    sound: { keys: on('#opt-piano') ? 'piano' : 'epiano', hook: on('#opt-hook') ? 'piano' : 'pluck' },
-    loop: { keys: on('#opt-riff') ? 'riff' : 'stabs', groove: on('#opt-groove') ? 1 : 0 },
+    sound: {
+      keys: on('#opt-piano') ? 'piano' : 'epiano',
+      hook: on('#opt-hook') ? 'piano' : 'pluck',
+      drums: recorded,
+      perc: on('#opt-perc') ? 'recorded' : 'synth',
+    },
+    loop: { style, keys: on('#opt-riff') ? 'riff' : 'stabs', groove: on('#opt-groove') ? 1 : 0 },
   };
 }
 
@@ -34,9 +43,10 @@ async function playLive(): Promise<void> {
   const out = audio.createGain();
   out.connect(audio.destination);
   const variant = chosenVariant();
-  const needsPiano = variant.sound?.keys === 'piano' || variant.sound?.hook === 'piano';
-  const piano = needsPiano ? await loadSampleSet('/sounds/piano') : undefined;
-  const session = buildSession(audio, out, { realtime: true, sound: variant.sound, piano });
+  const sets = await loadSets(variant);
+  const style = variant.loop?.style ?? 'house';
+  const info = loopInfo(variant.loop);
+  const session = buildSession(audio, out, { realtime: true, style, sound: variant.sound, sets });
   const events = proofLoop(variant.loop);
   const loopTicks = BARS * 4 * PPQ;
   const tickOf = (e: LoopEvent) => (e.bar * 16 + e.step) * (PPQ / 4);
@@ -45,7 +55,7 @@ async function playLive(): Promise<void> {
   // The scheduler hands over events by grid position; the session adds swing when it plays them.
   const scheduler = new Scheduler<{ tick: number; event: LoopEvent }>({
     now: () => audio.currentTime,
-    tempo: TempoMap.constant(BPM),
+    tempo: TempoMap.constant(info.bpm),
     lookahead: 0.25,
     interval: 0.025,
     source: (from, to) => {
@@ -58,7 +68,7 @@ async function playLive(): Promise<void> {
       }
       return out.sort((a, b) => a.tick - b.tick);
     },
-    play: ({ tick, event }) => session.play(event, startTime + Math.floor(tick / loopTicks) * LOOP_SECONDS),
+    play: ({ tick, event }) => session.play(event, startTime + Math.floor(tick / loopTicks) * info.seconds),
     setTimer: (fn, ms) => {
       timer.start(fn, ms);
       return timer;
@@ -139,7 +149,7 @@ $<HTMLButtonElement>('#render').addEventListener('click', async (e) => {
   $('#status').textContent = 'Rendering…';
   const r = await renderMastered(2);
   reportTable([
-    ['Length', `${fmt(r.output[0]!.length / SAMPLE_RATE)} s (8 bars twice, at ${BPM} BPM)`],
+    ['Length', `${fmt(r.output[0]!.length / SAMPLE_RATE)} s (8 bars twice, at ${loopInfo(chosenVariant().loop).bpm} BPM)`],
     ['Mix before mastering', `${fmt(r.pre.loudness.integrated)} LUFS, peak ${fmt(r.pre.peak)} dBFS`],
     ['Mastered loudness', `${fmt(r.report.outputLufs)} LUFS (target ${STREAMING.lufs})`],
     ['True peak', `${fmt(r.report.outputTruePeak)} dBTP (ceiling ${STREAMING.ceiling})`],
@@ -176,7 +186,7 @@ if (params.get('auto') === 'render') {
         ok: r.report.maxReductionDb < 4,
         detail: `${fmt(r.report.maxReductionDb, 2)} dB`,
       });
-      results.push({ name: 'Offline render faster than real time', ok: r.renderMs / 1000 < LOOP_SECONDS * 2, detail: `${fmt(r.renderMs, 0)} ms for ${fmt(LOOP_SECONDS * 2)} s` });
+      results.push({ name: 'Offline render faster than real time', ok: r.renderMs / 1000 < loopInfo().seconds * 2, detail: `${fmt(r.renderMs, 0)} ms for ${fmt(loopInfo().seconds * 2)} s` });
       const stems: Record<string, unknown> = {};
       for (const part of PARTS) {
         const stem = await render(part, 1);
@@ -204,6 +214,10 @@ if (params.get('auto') === 'variants') {
       keys: { loop: { keys: 'riff' } },
       groove: { loop: { groove: 1 } },
       darker: { sound: { air: -10, hatTop: 7000 } },
+      'house-perc': { sound: { perc: 'recorded' } },
+      boombap: { loop: { style: 'boombap' } },
+      'boombap-kit': { loop: { style: 'boombap' }, sound: { drums: 'recorded' } },
+      'boombap-kit-groove': { loop: { style: 'boombap', groove: 1 }, sound: { drums: 'recorded' } },
     };
     const results: { name: string; ok: boolean; detail: string }[] = [];
     for (const [name, v] of Object.entries(variants)) {
@@ -231,14 +245,14 @@ if (params.get('auto') === 'variants') {
 // listening-test variants render at target.
 if (params.get('auto') === 'piano') {
   void (async () => {
-    const { renderRaw, renderVariant, PIANO_URL } = await import('./render.ts');
+    const { renderRaw, renderVariant } = await import('./render.ts');
     const { loadSampleSet } = await import('../src/sound/instruments/sampler.ts');
     const port = params.get('report') ?? '8772';
     const results: { name: string; ok: boolean; detail: string }[] = [];
     const data: Record<string, unknown> = {};
     try {
       const t0 = performance.now();
-      const set = await loadSampleSet(PIANO_URL);
+      const set = await loadSampleSet('/sounds/piano');
       results.push({ name: 'Piano samples load and decode', ok: set.samples.length === 100, detail: `${set.samples.length} samples in ${fmt(performance.now() - t0, 0)} ms` });
       const lufs = async (v: import('./render.ts').Variant, part: Part) => loudness(await renderRaw(v, 1, part), SAMPLE_RATE).integrated;
       const keysEp = await lufs({ sound: { keys: 'epiano' } }, 'keys');
@@ -279,5 +293,45 @@ if (params.get('auto') === 'midi') {
       results.push({ name: `${name} written`, ok: bytes.length > 1000, detail: `${bytes.length} bytes` });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  })();
+}
+
+// Level calibration for recorded drums: each recorded part, soloed, against the synth it replaces. Reports the trim
+// (dB) that would match them, and passes when every part already matches within 1 LU.
+if (params.get('auto') === 'calibrate') {
+  void (async () => {
+    const { renderRaw } = await import('./render.ts');
+    const { RECORDED_TRIM } = await import('./proof-session.ts');
+    const port = params.get('report') ?? '8772';
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const data: Record<string, Record<string, number>> = {};
+    try {
+      for (const style of ['house', 'boombap'] as const) {
+        data[style] = {};
+        for (const part of Object.keys(RECORDED_TRIM[style]) as Part[]) {
+          // Kicks are mostly low boom, which loudness (LUFS) deliberately discounts, so they are matched by plain
+          // energy (RMS, dominated by the low end) instead; everything else by loudness.
+          const level = (ch: Float32Array[]) => {
+            if (part !== 'kick') return loudness(ch, SAMPLE_RATE).integrated;
+            let sum = 0;
+            for (const c of ch) for (const v of c) sum += v * v;
+            return 10 * Math.log10(sum / (ch.length * ch[0]!.length));
+          };
+          const synth = level(await renderRaw({ loop: { style } }, 1, part));
+          const rec = level(await renderRaw({ loop: { style }, sound: { drums: 'recorded', perc: 'recorded' } }, 1, part));
+          const trimNow = RECORDED_TRIM[style][part] ?? 0;
+          const suggested = Math.round((trimNow + synth - rec) * 10) / 10;
+          data[style][part] = suggested;
+          results.push({
+            name: `${style} ${part}: recorded matches synth (±1 LU)`,
+            ok: Math.abs(synth - rec) < 1,
+            detail: `synth ${fmt(synth)} vs recorded ${fmt(rec)} ${part === 'kick' ? 'dB RMS' : 'LUFS'}; trim ${fmt(suggested)} dB`,
+          });
+        }
+      }
+    } catch (e) {
+      results.push({ name: 'calibration completed', ok: false, detail: String(e) });
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data }), mode: 'no-cors' });
   })();
 }

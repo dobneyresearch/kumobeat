@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **A second proof loop in boom-bap**, and recorded parts level-matched to the synths they replace (kicks by energy, the rest by loudness) | Hip-hop is half of Phase 1, and drums are where it lives; listening tests are only fair at matched levels |
 | 17 Nov 2026 | **TypeScript composer in a worker confirmed; no Rust or WebAssembly for speed** | Step 0.5: over a thousandfold headroom |
 | 17 Nov 2026 | **Recorded instruments for chords; the hook keeps a contrasting sound** | Listening test 2: grand piano beat the FM electric piano 3–0; a piano hook over piano chords lost 3–0 to the synth pluck |
 | 17 Nov 2026 | **Recorded library: Salamander Drumkit (CC-BY-SA), VCSL percussion, upright, vibraphone and kalimba (CC0)**, 32 MB in all with the piano, committed and credited | All free to redistribute. The drum kit's share-alike covers only its samples, never music made with them |

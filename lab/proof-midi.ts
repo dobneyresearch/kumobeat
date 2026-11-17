@@ -2,7 +2,7 @@
 
 import { PPQ, TempoMap } from '../src/core/time.ts';
 import { curveToControls, encodeMidi, INTENT_CC, type MidiTrack } from '../src/export/midi.ts';
-import { BARS, BPM, eventTime, proofLoop, type LoopOptions, type Part } from './proof-loop.ts';
+import { BARS, eventTime, loopInfo, proofLoop, type LoopOptions, type Part } from './proof-loop.ts';
 
 const STEP = PPQ / 4;
 const BAR = 4 * PPQ;
@@ -51,7 +51,8 @@ function intent(name: keyof typeof INTENT_CC, tick: number, groove: number): num
  */
 export function proofMidi(options: Partial<LoopOptions> = {}, asPlayed = true): Uint8Array {
   const events = proofLoop(options);
-  const tempo = TempoMap.constant(BPM);
+  const { bpm } = loopInfo(options);
+  const tempo = TempoMap.constant(bpm);
   const tracks: MidiTrack[] = TRACKS.map(({ part, name, channel, program }) => ({
     name,
     channel,
@@ -76,7 +77,7 @@ export function proofMidi(options: Partial<LoopOptions> = {}, asPlayed = true): 
   });
   return encodeMidi({
     ppq: PPQ,
-    tempo: [{ tick: 0, bpm: BPM }],
+    tempo: [{ tick: 0, bpm }],
     meter: [4, 4],
     key: { sharps: 0, minor: true },
     markers: [

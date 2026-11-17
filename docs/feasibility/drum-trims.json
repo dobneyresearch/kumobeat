@@ -1,0 +1,14 @@
+{
+ "house": {
+  "kick": 10,
+  "hat": -3.7,
+  "clap": 6.5,
+  "shaker": -2.8,
+  "conga": -2.8
+ },
+ "boombap": {
+  "kick": 7.3,
+  "hat": -7.8,
+  "clap": -6.5
+ }
+}
