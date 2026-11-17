@@ -23,7 +23,9 @@ A recorded sound library followed (drum kit, hand percussion, upright piano, vib
 lab/sounds.html. Listening test 2 settled the keys (recorded piano 3–0). A boom-bap proof loop was added, and a third test compares
 synthesised and recorded drums in both styles and retries the groove in boom-bap. Step 0.8's build and drop is playable
 at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-bap kit and the groove are undecided.
-**Waiting on the author's try of the drop; a one-hour play test is running.**
+Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
+done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
+**Next: Phase 1, step 1.**
 
 ## Using and building it
 
@@ -61,48 +63,56 @@ Prove the risky parts before committing to the architecture. Results go into the
 |---|---|---|---|
 | 0.1 | **Skeleton.** Vite and TypeScript, Vitest, a headless Firefox browser check, an app shell with an audio unlock button, tempo map, lookahead scheduler and click track | A click track plays in Firefox; unit tests and browser checks pass | ☑ |
 | 0.2 | **Timing.** Lookahead scheduler on the audio clock; measure output latency and jitter; try a worklet scheduler | Jitter and latency numbers recorded; a 16th-note hat pattern sounds steady for 10 minutes | ◐ Measured and soaked; the author's listening test remains |
-| 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, keys (FM electric piano, synthesised for now), channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against Stromae tracks at equal loudness (−14 LUFS); LUFS and true peak measured | ◐ Built and measured; the author's listening test remains |
-| 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ◐ Library in: grand and upright piano, acoustic drum kit, 37 hand-percussion voices, vibraphone, kalimba; all credited (`public/sounds/CREDITS.md`). Gaps: electric piano, real rooms, strings. Piano listening test pending |
+| 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, keys (FM electric piano, synthesised for now), channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against Stromae tracks at equal loudness (−14 LUFS); LUFS and true peak measured | ☑ Mix chain meets targets; listening tests settled the sound per family ([sound.md](docs/feasibility/sound.md)) |
+| 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ☑ Library in and credited; gaps: electric piano, real rooms, strings |
 | 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☑ Under 1 ms per bar; never dry even at 1000× the work ([composer.md](docs/feasibility/composer.md)) |
 | 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ◐ Two independent readers pass ([midi.md](docs/feasibility/midi.md)); opening in LMMS is by hand (it hangs without a screen) |
 | 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ◐ One listener, three tests: no consistent preference. Needs other listeners (and a white-noise comparison) |
-| 0.8 | **Ear test: build and drop.** Hold-to-build and release-to-drop on the 0.3 loop | The drop always lands on a downbeat and feels satisfying to the user | ◐ Built and checked: on the downbeat to the sample ([drop.md](docs/feasibility/drop.md)); the feel is the author's to judge |
+| 0.8 | **Ear test: build and drop.** Hold-to-build and release-to-drop on the 0.3 loop | The drop always lands on a downbeat and feels satisfying to the user | ☑ After three rounds of feedback: "that works better" ([drop.md](docs/feasibility/drop.md)) |
 | 0.9 | **Decide.** Fill the tested-constraints table; confirm or change the technology choices | ARCHITECTURE sections 2 and 3 updated; DECISIONS updated | ☐ |
 
 If 0.3 fails, stop and fix sound quality before anything else. It is the project's biggest risk.
 
 ## Phase 1: the toy
 
-### Milestone A: it plays and listens to levers
+Rewritten after Phase 0 ([docs/feasibility/README.md](docs/feasibility/README.md)). Three changes from the first plan:
+the **timeline of energy blocks is the main view from the start** (the author is visual, and it was the single thing
+that made build and drop make sense); **build and drop is already proven**, so it moves into the first milestone; and
+**every control follows the four design rules** (intent not timing, show the future, demonstrate then narrate, build
+don't cut). Much of the lab code (mixer, sampler, sessions, scheduler, build and drop, timeline) moves into `src/` with
+tests rather than being rewritten.
+
+### Milestone A: the engine plays real composed music
 
 | # | Step | Check | Status |
 |---|---|---|---|
-| 1 | **Core.** RNG, noise, curves, ticks and tempo map, project model, intent bus with layers, order field | Unit tests: determinism, curve interpolation, layer resolution, order field range and smoothness | ☐ |
-| 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing, three schemata | Unit tests; voice-leading moves by small steps; chord tones fall on strong beats at order 1 | ☐ |
-| 3 | **House players.** Drums, bass, chords, hook, texture for deep house and Euro house | Contract tests pass; golden MIDI for three seeds; sounds like house in the lab | ☐ |
-| 4 | **Hip-hop players.** The same roles for boom-bap and lo-fi | As step 3, for hip-hop | ☐ |
-| 5 | **Form and harmony planners.** Section templates; chord timelines from family vocabulary, mood and tension | A sketch of four to six blocks generated from one seed; determinism tests pass | ☐ |
-| 6 | **Sound engine v1.** All Phase 1 instruments, mix rules per family, "found" chain for hip-hop | Each family renders a sketch that holds up against reference tracks in the lab | ☐ |
-| 7 | **Real-time engine.** Composer worker, horizon, commit, scheduler; energy and mood levers live | Lever changes heard within one beat; no glitches in a one-hour run | ☐ |
+| 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ◐ |
+| 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing | Unit tests; voice-leading moves by small steps; chord tones on strong beats | ☐ |
+| 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ☐ |
+| 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ☐ |
+| 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☐ |
+| 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ☐ |
+| 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ☐ |
 
-### Milestone B: the toy loop
+### Milestone B: the toy face
 
 | # | Step | Check | Status |
 |---|---|---|---|
-| 8 | **Build / drop.** Hold to build, release to drop | Drop lands on the next downbeat every time; effects start immediately on hold | ☐ |
-| 9 | **Mood blocks and player lanes.** Blocks drawn from intent and events; lock and re-roll per player; reorder and duplicate blocks | Re-rolling one player changes only that player; block colours track energy and mood | ☐ |
-| 10 | **Responses.** Keep, skip, again, that bit, tap along, more like this, something else, pick one; the library of kept sketches | Every response is recorded with tick and sketch hash; kept sketches reopen exactly | ☐ |
-| 11 | **Hit-craft critic and selection.** Candidates, scoring, exploration budget | Critic scores agree with the user's blind preference more often than chance in the lab | ☐ |
-| 12 | **Taste model v1.** Feature vectors, updates from responses, visible summary, clear | In a test session the fifth proposal is judged closer to taste than the first | ☐ |
+| 8 | **The timeline.** The scrolling energy blocks as the main view: height for energy, colour for mood, sections labelled, the future painted in as soon as it's known | Screenshot checks for each state; blocks match what plays | ☐ |
+| 9 | **Levers.** Energy and mood as large controls, each counted in, shown ahead on the timeline, demonstrated on first use | A change is heard on the next bar line and seen at once | ☐ |
+| 10 | **Player lanes.** Lock and re-roll per player, shown beside the timeline | Re-rolling one player changes only that player | ☐ |
+| 11 | **Proposals and responses.** The computer proposes; keep, skip, again, that bit, more like this, something else, pick one; a library of kept sketches | Every response recorded with time and sketch; kept sketches reopen exactly | ☐ |
+| 12 | **Hit-craft critic.** Candidates scored (including contrast of colour); an exploration share | Critic scores agree with blind preferences more often than chance | ☐ |
+| 13 | **Taste model v1.** Starts from what the listening tests found; learns from responses; visible and clearable | The fifth proposal is judged closer to taste than the first | ☐ |
 
 ### Milestone C: release
 
 | # | Step | Check | Status |
 |---|---|---|---|
-| 13 | **Under the lid.** Read-only step grid per block | Grid matches what plays, including humanised timing shown as offsets | ☐ |
-| 14 | **Export.** WAV mix, stems, MIDI, at the loudness targets | Exports open in Ardour or LMMS; stems sum to the mix; loudness and true peak within target | ☐ |
-| 15 | **Projects.** Save and open, autosave, undo and redo, version migration | A saved project renders identical audio after reload | ☐ |
-| 16 | **Acceptance.** Non-musician test sessions and final ear tests | DESIGN_PLAN section 7 acceptance criteria met | ☐ |
+| 14 | **Under the lid.** Read-only step grid per section | Grid matches what plays | ☐ |
+| 15 | **Export.** WAV mix, stems, MIDI, at the loudness targets | Two independent MIDI readers; stems sum to the mix; loudness and true peak within target | ☐ |
+| 16 | **Projects.** Save and open, autosave, undo and redo, version migration | A saved project renders identical audio after reload | ☐ |
+| 17 | **Acceptance.** The author first; then sessions with people in their early twenties | DESIGN_PLAN section 7 acceptance criteria met | ☐ |
 
 ## Later phases (outline)
 
