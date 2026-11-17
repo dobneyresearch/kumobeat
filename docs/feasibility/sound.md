@@ -115,8 +115,36 @@ evidence; the groove result not repeating in the last question shows exactly tha
 asks the same A/B question, synthesised against sampled. Later tests will repeat each pair several times, so a
 preference can be told from a guess.
 
-## Verdict
+## Verdict on synthesis
 
-**Synthesis and mixing are workable but not yet convincing.** The quality question moves to step 0.4. If it fails, the next steps are: better kick and clap synthesis (layered
+**Synthesis and mixing are workable but not yet convincing.** The quality question moves to step 0.4.
+
+## Step 0.4: a sampled grand piano
+
+**The sounds.** The Salamander Grand Piano V3 (a Yamaha C5, recorded by Alexander Holm, CC-BY 3.0): 100 samples, C1 to
+C7 in minor thirds at 4 of its 16 velocity layers. `tools/fetch-piano.sh` downloads them; `tools/make-piano.py` finds
+each note's attack (4–11 ms in), cuts to 8 seconds with a fade and encodes Opus at 160 kbps: 17 MB in
+`public/sounds/piano/`, credited in `public/sounds/CREDITS.md`. Velocity layers keep their natural loudness.
+
+**The sampler** (`src/sound/instruments/sampler.ts`) picks the nearest velocity layer and the nearest recorded pitch
+(retuned by at most a semitone and a half), smooths level between layers, and releases like a damper. In Firefox all
+100 samples load and decode in 0.9 s.
+
+**A fair comparison.** The piano is level-matched in the mix to the synth it replaces (within 0.2 LU, measured on
+stems), and every variant is mastered to −14 LUFS.
+
+**Listening test 2** (http://localhost:5180/lab/listen.html): four comparisons, each asked **three times** in shuffled
+order with sides swapped at random, and nothing revealed until the end. 3 of 3 is a real preference; 2 of 3 is a lean.
+
+| Comparison | Original | Change |
+|---|---|---|
+| Piano chords | FM electric piano | Grand piano |
+| Piano hook | Synth pluck (piano chords) | Grand piano (piano chords) |
+| Piano riff | Piano block chords | Piano broken-chord riff |
+| Groove | Piano, on the grid | Piano, with the order-map groove |
+
+The sound lab (http://localhost:5180/lab/sound.html) now has the same choices as checkboxes, for playing freely.
+
+**Results:** pending. If it fails, the next steps are: better kick and clap synthesis (layered
 transients), a sampled piano or electric piano from a free library (step 0.4), and a convolution reverb from a real
 room impulse response.

@@ -1,0 +1,710 @@
+{
+ "name": "Salamander Grand Piano V3 (subset)",
+ "author": "Alexander Holm",
+ "license": "CC-BY-3.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+ "source": "https://github.com/sfzinstruments/SalamanderGrandPiano (from https://archive.org/details/SalamanderGrandPianoV3)",
+ "changes": "Subset (C1\u2013C7, minor thirds, velocity layers 4, 8, 12, 16 of 16); trimmed to the attack, cut to 8 s with a fade, encoded as Opus 160 kbps.",
+ "samples": [
+  {
+   "file": "33-v12.ogg",
+   "pitch": 33,
+   "velocity": 0.75,
+   "peakDb": -5.56,
+   "trimmedMs": 2.1
+  },
+  {
+   "file": "33-v16.ogg",
+   "pitch": 33,
+   "velocity": 1.0,
+   "peakDb": -1.55,
+   "trimmedMs": 2.5
+  },
+  {
+   "file": "33-v4.ogg",
+   "pitch": 33,
+   "velocity": 0.25,
+   "peakDb": -11.46,
+   "trimmedMs": 0.9
+  },
+  {
+   "file": "33-v8.ogg",
+   "pitch": 33,
+   "velocity": 0.5,
+   "peakDb": -8.64,
+   "trimmedMs": 2.4
+  },
+  {
+   "file": "45-v12.ogg",
+   "pitch": 45,
+   "velocity": 0.75,
+   "peakDb": -7.08,
+   "trimmedMs": 4.0
+  },
+  {
+   "file": "45-v16.ogg",
+   "pitch": 45,
+   "velocity": 1.0,
+   "peakDb": -1.54,
+   "trimmedMs": 6.7
+  },
+  {
+   "file": "45-v4.ogg",
+   "pitch": 45,
+   "velocity": 0.25,
+   "peakDb": -12.79,
+   "trimmedMs": 4.9
+  },
+  {
+   "file": "45-v8.ogg",
+   "pitch": 45,
+   "velocity": 0.5,
+   "peakDb": -9.88,
+   "trimmedMs": 6.9
+  },
+  {
+   "file": "57-v12.ogg",
+   "pitch": 57,
+   "velocity": 0.75,
+   "peakDb": -6.93,
+   "trimmedMs": 7.5
+  },
+  {
+   "file": "57-v16.ogg",
+   "pitch": 57,
+   "velocity": 1.0,
+   "peakDb": -1.48,
+   "trimmedMs": 10.4
+  },
+  {
+   "file": "57-v4.ogg",
+   "pitch": 57,
+   "velocity": 0.25,
+   "peakDb": -16.79,
+   "trimmedMs": 2.3
+  },
+  {
+   "file": "57-v8.ogg",
+   "pitch": 57,
+   "velocity": 0.5,
+   "peakDb": -11.64,
+   "trimmedMs": 6.4
+  },
+  {
+   "file": "69-v12.ogg",
+   "pitch": 69,
+   "velocity": 0.75,
+   "peakDb": -6.81,
+   "trimmedMs": 8.3
+  },
+  {
+   "file": "69-v16.ogg",
+   "pitch": 69,
+   "velocity": 1.0,
+   "peakDb": -1.54,
+   "trimmedMs": 9.8
+  },
+  {
+   "file": "69-v4.ogg",
+   "pitch": 69,
+   "velocity": 0.25,
+   "peakDb": -15.2,
+   "trimmedMs": 7.5
+  },
+  {
+   "file": "69-v8.ogg",
+   "pitch": 69,
+   "velocity": 0.5,
+   "peakDb": -10.22,
+   "trimmedMs": 9.9
+  },
+  {
+   "file": "81-v12.ogg",
+   "pitch": 81,
+   "velocity": 0.75,
+   "peakDb": -7.54,
+   "trimmedMs": 7.9
+  },
+  {
+   "file": "81-v16.ogg",
+   "pitch": 81,
+   "velocity": 1.0,
+   "peakDb": -1.54,
+   "trimmedMs": 24.8
+  },
+  {
+   "file": "81-v4.ogg",
+   "pitch": 81,
+   "velocity": 0.25,
+   "peakDb": -17.73,
+   "trimmedMs": 3.8
+  },
+  {
+   "file": "81-v8.ogg",
+   "pitch": 81,
+   "velocity": 0.5,
+   "peakDb": -11.25,
+   "trimmedMs": 8.2
+  },
+  {
+   "file": "93-v12.ogg",
+   "pitch": 93,
+   "velocity": 0.75,
+   "peakDb": -8.38,
+   "trimmedMs": 9.1
+  },
+  {
+   "file": "93-v16.ogg",
+   "pitch": 93,
+   "velocity": 1.0,
+   "peakDb": -1.52,
+   "trimmedMs": 9.9
+  },
+  {
+   "file": "93-v4.ogg",
+   "pitch": 93,
+   "velocity": 0.25,
+   "peakDb": -18.4,
+   "trimmedMs": 5.3
+  },
+  {
+   "file": "93-v8.ogg",
+   "pitch": 93,
+   "velocity": 0.5,
+   "peakDb": -14.21,
+   "trimmedMs": 9.3
+  },
+  {
+   "file": "24-v12.ogg",
+   "pitch": 24,
+   "velocity": 0.75,
+   "peakDb": -5.21,
+   "trimmedMs": 12.1
+  },
+  {
+   "file": "24-v16.ogg",
+   "pitch": 24,
+   "velocity": 1.0,
+   "peakDb": -1.49,
+   "trimmedMs": 20.6
+  },
+  {
+   "file": "24-v4.ogg",
+   "pitch": 24,
+   "velocity": 0.25,
+   "peakDb": -9.57,
+   "trimmedMs": 15.4
+  },
+  {
+   "file": "24-v8.ogg",
+   "pitch": 24,
+   "velocity": 0.5,
+   "peakDb": -7.82,
+   "trimmedMs": 19.6
+  },
+  {
+   "file": "36-v12.ogg",
+   "pitch": 36,
+   "velocity": 0.75,
+   "peakDb": -5.34,
+   "trimmedMs": 1.8
+  },
+  {
+   "file": "36-v16.ogg",
+   "pitch": 36,
+   "velocity": 1.0,
+   "peakDb": -1.55,
+   "trimmedMs": 5.4
+  },
+  {
+   "file": "36-v4.ogg",
+   "pitch": 36,
+   "velocity": 0.25,
+   "peakDb": -11.23,
+   "trimmedMs": 6.9
+  },
+  {
+   "file": "36-v8.ogg",
+   "pitch": 36,
+   "velocity": 0.5,
+   "peakDb": -8.18,
+   "trimmedMs": 4.8
+  },
+  {
+   "file": "48-v12.ogg",
+   "pitch": 48,
+   "velocity": 0.75,
+   "peakDb": -6.55,
+   "trimmedMs": 8.2
+  },
+  {
+   "file": "48-v16.ogg",
+   "pitch": 48,
+   "velocity": 1.0,
+   "peakDb": -1.57,
+   "trimmedMs": 9.3
+  },
+  {
+   "file": "48-v4.ogg",
+   "pitch": 48,
+   "velocity": 0.25,
+   "peakDb": -12.4,
+   "trimmedMs": 7.9
+  },
+  {
+   "file": "48-v8.ogg",
+   "pitch": 48,
+   "velocity": 0.5,
+   "peakDb": -9.0,
+   "trimmedMs": 6.9
+  },
+  {
+   "file": "60-v12.ogg",
+   "pitch": 60,
+   "velocity": 0.75,
+   "peakDb": -3.7,
+   "trimmedMs": 10.4
+  },
+  {
+   "file": "60-v16.ogg",
+   "pitch": 60,
+   "velocity": 1.0,
+   "peakDb": -1.53,
+   "trimmedMs": 10.9
+  },
+  {
+   "file": "60-v4.ogg",
+   "pitch": 60,
+   "velocity": 0.25,
+   "peakDb": -11.69,
+   "trimmedMs": 10.6
+  },
+  {
+   "file": "60-v8.ogg",
+   "pitch": 60,
+   "velocity": 0.5,
+   "peakDb": -8.11,
+   "trimmedMs": 11.0
+  },
+  {
+   "file": "72-v12.ogg",
+   "pitch": 72,
+   "velocity": 0.75,
+   "peakDb": -6.97,
+   "trimmedMs": 12.4
+  },
+  {
+   "file": "72-v16.ogg",
+   "pitch": 72,
+   "velocity": 1.0,
+   "peakDb": -1.54,
+   "trimmedMs": 9.3
+  },
+  {
+   "file": "72-v4.ogg",
+   "pitch": 72,
+   "velocity": 0.25,
+   "peakDb": -14.22,
+   "trimmedMs": 8.7
+  },
+  {
+   "file": "72-v8.ogg",
+   "pitch": 72,
+   "velocity": 0.5,
+   "peakDb": -11.12,
+   "trimmedMs": 7.1
+  },
+  {
+   "file": "84-v12.ogg",
+   "pitch": 84,
+   "velocity": 0.75,
+   "peakDb": -5.76,
+   "trimmedMs": 8.8
+  },
+  {
+   "file": "84-v16.ogg",
+   "pitch": 84,
+   "velocity": 1.0,
+   "peakDb": -1.5,
+   "trimmedMs": 8.4
+  },
+  {
+   "file": "84-v4.ogg",
+   "pitch": 84,
+   "velocity": 0.25,
+   "peakDb": -15.19,
+   "trimmedMs": 3.5
+  },
+  {
+   "file": "84-v8.ogg",
+   "pitch": 84,
+   "velocity": 0.5,
+   "peakDb": -10.64,
+   "trimmedMs": 6.0
+  },
+  {
+   "file": "96-v12.ogg",
+   "pitch": 96,
+   "velocity": 0.75,
+   "peakDb": -8.99,
+   "trimmedMs": 9.1
+  },
+  {
+   "file": "96-v16.ogg",
+   "pitch": 96,
+   "velocity": 1.0,
+   "peakDb": -1.52,
+   "trimmedMs": 8.4
+  },
+  {
+   "file": "96-v4.ogg",
+   "pitch": 96,
+   "velocity": 0.25,
+   "peakDb": -20.72,
+   "trimmedMs": 5.8
+  },
+  {
+   "file": "96-v8.ogg",
+   "pitch": 96,
+   "velocity": 0.5,
+   "peakDb": -13.76,
+   "trimmedMs": 5.9
+  },
+  {
+   "file": "27-v12.ogg",
+   "pitch": 27,
+   "velocity": 0.75,
+   "peakDb": -5.33,
+   "trimmedMs": 5.7
+  },
+  {
+   "file": "27-v16.ogg",
+   "pitch": 27,
+   "velocity": 1.0,
+   "peakDb": -1.55,
+   "trimmedMs": 8.1
+  },
+  {
+   "file": "27-v4.ogg",
+   "pitch": 27,
+   "velocity": 0.25,
+   "peakDb": -11.08,
+   "trimmedMs": 10.4
+  },
+  {
+   "file": "27-v8.ogg",
+   "pitch": 27,
+   "velocity": 0.5,
+   "peakDb": -7.52,
+   "trimmedMs": 6.3
+  },
+  {
+   "file": "39-v12.ogg",
+   "pitch": 39,
+   "velocity": 0.75,
+   "peakDb": -6.44,
+   "trimmedMs": 3.2
+  },
+  {
+   "file": "39-v16.ogg",
+   "pitch": 39,
+   "velocity": 1.0,
+   "peakDb": -1.52,
+   "trimmedMs": 6.5
+  },
+  {
+   "file": "39-v4.ogg",
+   "pitch": 39,
+   "velocity": 0.25,
+   "peakDb": -10.73,
+   "trimmedMs": 2.2
+  },
+  {
+   "file": "39-v8.ogg",
+   "pitch": 39,
+   "velocity": 0.5,
+   "peakDb": -8.55,
+   "trimmedMs": 4.8
+  },
+  {
+   "file": "51-v12.ogg",
+   "pitch": 51,
+   "velocity": 0.75,
+   "peakDb": -6.79,
+   "trimmedMs": 8.5
+  },
+  {
+   "file": "51-v16.ogg",
+   "pitch": 51,
+   "velocity": 1.0,
+   "peakDb": -1.57,
+   "trimmedMs": 7.6
+  },
+  {
+   "file": "51-v4.ogg",
+   "pitch": 51,
+   "velocity": 0.25,
+   "peakDb": -10.87,
+   "trimmedMs": 10.4
+  },
+  {
+   "file": "51-v8.ogg",
+   "pitch": 51,
+   "velocity": 0.5,
+   "peakDb": -8.82,
+   "trimmedMs": 9.3
+  },
+  {
+   "file": "63-v12.ogg",
+   "pitch": 63,
+   "velocity": 0.75,
+   "peakDb": -6.23,
+   "trimmedMs": 8.5
+  },
+  {
+   "file": "63-v16.ogg",
+   "pitch": 63,
+   "velocity": 1.0,
+   "peakDb": -1.5,
+   "trimmedMs": 8.9
+  },
+  {
+   "file": "63-v4.ogg",
+   "pitch": 63,
+   "velocity": 0.25,
+   "peakDb": -13.2,
+   "trimmedMs": 11.1
+  },
+  {
+   "file": "63-v8.ogg",
+   "pitch": 63,
+   "velocity": 0.5,
+   "peakDb": -8.77,
+   "trimmedMs": 8.8
+  },
+  {
+   "file": "75-v12.ogg",
+   "pitch": 75,
+   "velocity": 0.75,
+   "peakDb": -8.27,
+   "trimmedMs": 8.3
+  },
+  {
+   "file": "75-v16.ogg",
+   "pitch": 75,
+   "velocity": 1.0,
+   "peakDb": -1.55,
+   "trimmedMs": 4.2
+  },
+  {
+   "file": "75-v4.ogg",
+   "pitch": 75,
+   "velocity": 0.25,
+   "peakDb": -14.88,
+   "trimmedMs": 7.7
+  },
+  {
+   "file": "75-v8.ogg",
+   "pitch": 75,
+   "velocity": 0.5,
+   "peakDb": -12.14,
+   "trimmedMs": 12.4
+  },
+  {
+   "file": "87-v12.ogg",
+   "pitch": 87,
+   "velocity": 0.75,
+   "peakDb": -6.65,
+   "trimmedMs": 5.5
+  },
+  {
+   "file": "87-v16.ogg",
+   "pitch": 87,
+   "velocity": 1.0,
+   "peakDb": -1.48,
+   "trimmedMs": 6.0
+  },
+  {
+   "file": "87-v4.ogg",
+   "pitch": 87,
+   "velocity": 0.25,
+   "peakDb": -16.21,
+   "trimmedMs": 1.8
+  },
+  {
+   "file": "87-v8.ogg",
+   "pitch": 87,
+   "velocity": 0.5,
+   "peakDb": -9.24,
+   "trimmedMs": 5.7
+  },
+  {
+   "file": "30-v12.ogg",
+   "pitch": 30,
+   "velocity": 0.75,
+   "peakDb": -5.14,
+   "trimmedMs": 9.0
+  },
+  {
+   "file": "30-v16.ogg",
+   "pitch": 30,
+   "velocity": 1.0,
+   "peakDb": -1.57,
+   "trimmedMs": 9.5
+  },
+  {
+   "file": "30-v4.ogg",
+   "pitch": 30,
+   "velocity": 0.25,
+   "peakDb": -10.86,
+   "trimmedMs": 5.6
+  },
+  {
+   "file": "30-v8.ogg",
+   "pitch": 30,
+   "velocity": 0.5,
+   "peakDb": -7.03,
+   "trimmedMs": 9.0
+  },
+  {
+   "file": "42-v12.ogg",
+   "pitch": 42,
+   "velocity": 0.75,
+   "peakDb": -6.15,
+   "trimmedMs": 7.4
+  },
+  {
+   "file": "42-v16.ogg",
+   "pitch": 42,
+   "velocity": 1.0,
+   "peakDb": -1.48,
+   "trimmedMs": 5.5
+  },
+  {
+   "file": "42-v4.ogg",
+   "pitch": 42,
+   "velocity": 0.25,
+   "peakDb": -11.94,
+   "trimmedMs": 6.8
+  },
+  {
+   "file": "42-v8.ogg",
+   "pitch": 42,
+   "velocity": 0.5,
+   "peakDb": -8.43,
+   "trimmedMs": 2.2
+  },
+  {
+   "file": "54-v12.ogg",
+   "pitch": 54,
+   "velocity": 0.75,
+   "peakDb": -7.25,
+   "trimmedMs": 8.8
+  },
+  {
+   "file": "54-v16.ogg",
+   "pitch": 54,
+   "velocity": 1.0,
+   "peakDb": -1.53,
+   "trimmedMs": 8.8
+  },
+  {
+   "file": "54-v4.ogg",
+   "pitch": 54,
+   "velocity": 0.25,
+   "peakDb": -14.51,
+   "trimmedMs": 6.0
+  },
+  {
+   "file": "54-v8.ogg",
+   "pitch": 54,
+   "velocity": 0.5,
+   "peakDb": -9.89,
+   "trimmedMs": 4.6
+  },
+  {
+   "file": "66-v12.ogg",
+   "pitch": 66,
+   "velocity": 0.75,
+   "peakDb": -7.9,
+   "trimmedMs": 7.1
+  },
+  {
+   "file": "66-v16.ogg",
+   "pitch": 66,
+   "velocity": 1.0,
+   "peakDb": -1.54,
+   "trimmedMs": 6.7
+  },
+  {
+   "file": "66-v4.ogg",
+   "pitch": 66,
+   "velocity": 0.25,
+   "peakDb": -15.5,
+   "trimmedMs": 6.4
+  },
+  {
+   "file": "66-v8.ogg",
+   "pitch": 66,
+   "velocity": 0.5,
+   "peakDb": -11.32,
+   "trimmedMs": 11.9
+  },
+  {
+   "file": "78-v12.ogg",
+   "pitch": 78,
+   "velocity": 0.75,
+   "peakDb": -7.46,
+   "trimmedMs": 10.2
+  },
+  {
+   "file": "78-v16.ogg",
+   "pitch": 78,
+   "velocity": 1.0,
+   "peakDb": -1.52,
+   "trimmedMs": 11.4
+  },
+  {
+   "file": "78-v4.ogg",
+   "pitch": 78,
+   "velocity": 0.25,
+   "peakDb": -14.68,
+   "trimmedMs": 11.4
+  },
+  {
+   "file": "78-v8.ogg",
+   "pitch": 78,
+   "velocity": 0.5,
+   "peakDb": -11.17,
+   "trimmedMs": 10.2
+  },
+  {
+   "file": "90-v12.ogg",
+   "pitch": 90,
+   "velocity": 0.75,
+   "peakDb": -7.04,
+   "trimmedMs": 8.4
+  },
+  {
+   "file": "90-v16.ogg",
+   "pitch": 90,
+   "velocity": 1.0,
+   "peakDb": -1.51,
+   "trimmedMs": 8.0
+  },
+  {
+   "file": "90-v4.ogg",
+   "pitch": 90,
+   "velocity": 0.25,
+   "peakDb": -18.13,
+   "trimmedMs": 3.8
+  },
+  {
+   "file": "90-v8.ogg",
+   "pitch": 90,
+   "velocity": 0.5,
+   "peakDb": -12.36,
+   "trimmedMs": 6.1
+  }
+ ]
+}

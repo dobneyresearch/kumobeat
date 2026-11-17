@@ -9,6 +9,17 @@ import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts'
 import { master, STREAMING } from '../src/sound/master/master.ts';
 import { BARS, BPM, LOOP_SECONDS, proofLoop, type LoopEvent, type Part } from './proof-loop.ts';
 import { buildSession, PARTS } from './proof-session.ts';
+import { loadSampleSet } from '../src/sound/instruments/sampler.ts';
+import type { Variant } from './render.ts';
+
+/** The variation chosen with the checkboxes. */
+function chosenVariant(): Variant {
+  const on = (id: string) => document.querySelector<HTMLInputElement>(id)?.checked ?? false;
+  return {
+    sound: { keys: on('#opt-piano') ? 'piano' : 'epiano', hook: on('#opt-hook') ? 'piano' : 'pluck' },
+    loop: { keys: on('#opt-riff') ? 'riff' : 'stabs', groove: on('#opt-groove') ? 1 : 0 },
+  };
+}
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const SAMPLE_RATE = 48000;
@@ -23,8 +34,11 @@ async function playLive(): Promise<void> {
   const audio = ctx;
   const out = audio.createGain();
   out.connect(audio.destination);
-  const session = buildSession(audio, out, { realtime: true });
-  const events = proofLoop();
+  const variant = chosenVariant();
+  const needsPiano = variant.sound?.keys === 'piano' || variant.sound?.hook === 'piano';
+  const piano = needsPiano ? await loadSampleSet('/sounds/piano') : undefined;
+  const session = buildSession(audio, out, { realtime: true, sound: variant.sound, piano });
+  const events = proofLoop(variant.loop);
   const loopTicks = BARS * 4 * PPQ;
   const tickOf = (e: LoopEvent) => (e.bar * 16 + e.step) * (PPQ / 4);
   const timer = workerTimer();
@@ -93,7 +107,8 @@ function reportTable(rows: [string, string][]): void {
 
 async function renderMastered(loops = 2) {
   const t0 = performance.now();
-  const mix = await render(null, loops);
+  const { renderRaw } = await import('./render.ts');
+  const mix = await renderRaw(chosenVariant(), loops);
   const renderMs = performance.now() - t0;
   const pre = { peak: samplePeak(mix), loudness: loudness(mix, SAMPLE_RATE) };
   const t1 = performance.now();
@@ -207,5 +222,43 @@ if (params.get('auto') === 'variants') {
       }
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data: {} }), mode: 'no-cors' });
+  })();
+}
+
+// Automated piano check: the samples load, the piano is level-matched with the synth it replaces, and the
+// listening-test variants render at target.
+if (params.get('auto') === 'piano') {
+  void (async () => {
+    const { renderRaw, renderVariant, PIANO_URL } = await import('./render.ts');
+    const { loadSampleSet } = await import('../src/sound/instruments/sampler.ts');
+    const port = params.get('report') ?? '8772';
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const data: Record<string, unknown> = {};
+    try {
+      const t0 = performance.now();
+      const set = await loadSampleSet(PIANO_URL);
+      results.push({ name: 'Piano samples load and decode', ok: set.samples.length === 100, detail: `${set.samples.length} samples in ${fmt(performance.now() - t0, 0)} ms` });
+      const lufs = async (v: import('./render.ts').Variant, part: Part) => loudness(await renderRaw(v, 1, part), SAMPLE_RATE).integrated;
+      const keysEp = await lufs({}, 'keys');
+      const keysPiano = await lufs({ sound: { keys: 'piano' } }, 'keys');
+      const hookPluck = await lufs({}, 'hook');
+      const hookPiano = await lufs({ sound: { keys: 'piano', hook: 'piano' } }, 'hook');
+      data.levels = { keysEp, keysPiano, hookPluck, hookPiano };
+      results.push({ name: 'Piano keys level-matched to the electric piano (±1 LU)', ok: Math.abs(keysPiano - keysEp) < 1, detail: `piano ${fmt(keysPiano)} vs EP ${fmt(keysEp)} LUFS` });
+      results.push({ name: 'Piano hook level-matched to the pluck (±1 LU)', ok: Math.abs(hookPiano - hookPluck) < 1, detail: `piano ${fmt(hookPiano)} vs pluck ${fmt(hookPluck)} LUFS` });
+      const variants: Record<string, import('./render.ts').Variant> = {
+        'piano-keys': { sound: { keys: 'piano' } },
+        'piano-hook': { sound: { keys: 'piano', hook: 'piano' } },
+        'piano-riff': { sound: { keys: 'piano' }, loop: { keys: 'riff' } },
+      };
+      for (const [name, v] of Object.entries(variants)) {
+        const { channels, report } = await renderVariant(v, 2);
+        await fetch(`http://127.0.0.1:${port}/file/variant-${name}.wav`, { method: 'POST', body: encodeWav(channels, SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
+        results.push({ name: `variant ${name} renders at target`, ok: Math.abs(report.outputLufs + 14) < 0.3 && report.outputTruePeak <= -1, detail: `${fmt(report.outputLufs, 2)} LUFS, ${fmt(report.outputTruePeak, 2)} dBTP` });
+      }
+    } catch (e) {
+      results.push({ name: 'piano check completed', ok: false, detail: String(e) });
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data }), mode: 'no-cors' });
   })();
 }

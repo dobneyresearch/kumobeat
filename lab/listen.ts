@@ -1,52 +1,99 @@
-// Blind A/B listening test: each question changes one thing. The listener just picks; the page records which
-// change they preferred, and the last question combines every change they chose.
+// Blind A/B listening test. Each comparison changes one thing and is asked several times in shuffled order,
+// with sides swapped at random, so a real preference (3 of 3) can be told from a guess. Nothing is revealed
+// until the end. ?set=first replays the first test (one pass each).
 
+import { makeRng } from '../src/core/rng.ts';
 import { LOOP_SECONDS } from './proof-loop.ts';
 import { LEAD_IN, renderVariant, SAMPLE_RATE, type Variant } from './render.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-interface Question {
+interface Comparison {
   id: string;
-  /** Shown after the choice. */
+  /** What changes, shown at the end. */
   change: string;
-  variant: Variant;
+  original: Variant;
+  changed: Variant;
 }
 
-const QUESTIONS: Question[] = [
-  { id: 'warmth', change: 'warmth: tape saturation, slight pitch drift, a room on the percussion, softer keys', variant: { sound: { warm: true }, loop: { drift: 6 } } },
-  { id: 'harmony', change: 'chords: Am9–Dm9–Fmaj9–E7♭9 instead of Am–F–C–G', variant: { loop: { harmony: 'rich' } } },
-  { id: 'keys', change: 'keys: a syncopated piano riff instead of block chords', variant: { loop: { keys: 'riff' } } },
-  { id: 'groove', change: 'groove: the order map loosens timing and dynamics; keys sit behind the beat', variant: { loop: { groove: 1 } } },
-  { id: 'darker', change: 'a darker top end', variant: { sound: { air: -10, hatTop: 7000 } } },
-];
+const PIANO: Variant = { sound: { keys: 'piano' } };
 
-const BASE: Variant = {};
+const SETS: Record<string, { comparisons: Comparison[]; repeats: number }> = {
+  piano: {
+    repeats: 3,
+    comparisons: [
+      { id: 'piano-keys', change: 'chords on the sampled grand piano instead of the synthesised electric piano', original: {}, changed: PIANO },
+      { id: 'piano-hook', change: 'the hook on the grand piano instead of the synth pluck (chords on piano in both)', original: PIANO, changed: { sound: { keys: 'piano', hook: 'piano' } } },
+      { id: 'piano-riff', change: 'a syncopated piano riff instead of block chords (piano in both)', original: PIANO, changed: { ...PIANO, loop: { keys: 'riff' } } },
+      { id: 'groove', change: 'the order-map groove: looser timing and dynamics (piano in both)', original: PIANO, changed: { ...PIANO, loop: { groove: 1 } } },
+    ],
+  },
+  first: {
+    repeats: 1,
+    comparisons: [
+      { id: 'warmth', change: 'warmth: tape, drift, room, softer keys', original: {}, changed: { sound: { warm: true }, loop: { drift: 6 } } },
+      { id: 'harmony', change: 'chords: Am9–Dm9–Fmaj9–E7♭9', original: {}, changed: { loop: { harmony: 'rich' } } },
+      { id: 'keys', change: 'keys: a syncopated riff', original: {}, changed: { loop: { keys: 'riff' } } },
+      { id: 'groove', change: 'groove: the order map', original: {}, changed: { loop: { groove: 1 } } },
+      { id: 'darker', change: 'a darker top end', original: {}, changed: { sound: { air: -10, hatTop: 7000 } } },
+    ],
+  },
+};
+
+interface Trial {
+  comparison: Comparison;
+  changeIsA: boolean;
+}
 
 interface Answer {
   id: string;
-  change: string;
   /** true: preferred the change; false: preferred the original; null: couldn't tell. */
   preferredChange: boolean | null;
+  changeWasA: boolean;
   secondsOnA: number;
   secondsOnB: number;
 }
 
-let ctx: AudioContext;
-let index = 0;
-const answers: Answer[] = [];
-let current: { a: Variant; b: Variant; changeIsA: boolean; question: Question } | null = null;
-let playing: { stop: () => void; select: (side: 'A' | 'B') => void; times: () => [number, number] } | null = null;
+const setName = new URLSearchParams(location.search).get('set') ?? 'piano';
+const set = SETS[setName] ?? SETS.piano!;
+const rng = makeRng(Date.now(), 'listening-order');
 
-function merge(...vs: Variant[]): Variant {
-  return vs.reduce<Variant>((acc, v) => ({ loop: { ...acc.loop, ...v.loop }, sound: { ...acc.sound, ...v.sound } }), {});
+/** Every comparison `repeats` times, shuffled, never the same comparison twice in a row where avoidable. */
+function makeTrials(): Trial[] {
+  const pool: Trial[] = [];
+  for (const comparison of set.comparisons) {
+    for (let r = 0; r < set.repeats; r++) pool.push({ comparison, changeIsA: rng.chance(0.5) });
+  }
+  for (let attempt = 0; attempt < 50; attempt++) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    if (pool.every((t, i) => i === 0 || t.comparison.id !== pool[i - 1]!.comparison.id)) break;
+  }
+  return pool;
 }
 
-async function toBuffer(variant: Variant): Promise<AudioBuffer> {
-  const { channels } = await renderVariant(variant, 2);
-  const buffer = ctx.createBuffer(2, channels[0]!.length, SAMPLE_RATE);
-  channels.forEach((c, i) => buffer.copyToChannel(c as Float32Array<ArrayBuffer>, i));
-  return buffer;
+let ctx: AudioContext;
+const trials = makeTrials();
+let index = 0;
+const answers: Answer[] = [];
+let playing: ReturnType<typeof playPair> | null = null;
+const buffers = new Map<string, Promise<AudioBuffer>>();
+
+/** Render each distinct variant once. */
+function toBuffer(variant: Variant): Promise<AudioBuffer> {
+  const key = JSON.stringify(variant);
+  let b = buffers.get(key);
+  if (!b) {
+    b = renderVariant(variant, 2).then(({ channels }) => {
+      const buffer = ctx.createBuffer(2, channels[0]!.length, SAMPLE_RATE);
+      channels.forEach((c, i) => buffer.copyToChannel(c as Float32Array<ArrayBuffer>, i));
+      return buffer;
+    });
+    buffers.set(key, b);
+  }
+  return b;
 }
 
 /** Play two buffers in sync, looping the second pass of the loop (so reverb tails carry over), one audible. */
@@ -101,67 +148,71 @@ function setChoicesEnabled(on: boolean): void {
 }
 
 async function ask(): Promise<void> {
-  const total = QUESTIONS.length + 1;
-  let question: Question;
-  if (index < QUESTIONS.length) {
-    question = QUESTIONS[index]!;
-  } else {
-    // The final question: everything the listener preferred, against the original.
-    const chosen = answers.filter((a) => a.preferredChange).map((a) => QUESTIONS.find((q) => q.id === a.id)!);
-    const parts = chosen.length ? chosen : QUESTIONS;
-    question = {
-      id: 'combined',
-      change: chosen.length
-        ? `everything you preferred together: ${chosen.map((q) => q.id).join(', ')}`
-        : 'every change together (you preferred none of them alone)',
-      variant: merge(...parts.map((q) => q.variant)),
-    };
-  }
-  $('#progress').textContent = `Question ${index + 1} of ${total} · preparing both versions…`;
-  $('#reveal').textContent = '';
+  const trial = trials[index]!;
+  $('#progress').textContent = `Question ${index + 1} of ${trials.length} · preparing…`;
   setChoicesEnabled(false);
-  const changeIsA = ((index * 7 + 3) % 5) % 2 === 0;
-  const a = changeIsA ? question.variant : BASE;
-  const b = changeIsA ? BASE : question.variant;
-  const [bufA, bufB] = await Promise.all([toBuffer(a), toBuffer(b)]);
-  current = { a, b, changeIsA, question };
+  const { original, changed } = trial.comparison;
+  const [bufA, bufB] = await Promise.all([toBuffer(trial.changeIsA ? changed : original), toBuffer(trial.changeIsA ? original : changed)]);
+  // Prepare the next question's sounds while this one plays.
+  const next = trials[index + 1];
+  if (next) {
+    void toBuffer(next.comparison.original);
+    void toBuffer(next.comparison.changed);
+  }
   playing = playPair(bufA, bufB);
   playing.select('A');
-  $('#progress').textContent = `Question ${index + 1} of ${total} · listen to both, then pick`;
+  $('#progress').textContent = `Question ${index + 1} of ${trials.length} · listen to both, then pick`;
   setChoicesEnabled(true);
 }
 
 async function pick(side: 'A' | 'B' | null): Promise<void> {
-  if (!current || !playing) return;
+  if (!playing) return;
+  const trial = trials[index]!;
   const [secondsOnA, secondsOnB] = playing.times();
   playing.stop();
   playing = null;
-  const preferredChange = side === null ? null : (side === 'A') === current.changeIsA;
-  answers.push({ id: current.question.id, change: current.question.change, preferredChange, secondsOnA, secondsOnB });
-  const changedSide = current.changeIsA ? 'A' : 'B';
-  $('#reveal').textContent = `${changedSide} had the change: ${current.question.change}.`;
-  current = null;
+  answers.push({
+    id: trial.comparison.id,
+    preferredChange: side === null ? null : (side === 'A') === trial.changeIsA,
+    changeWasA: trial.changeIsA,
+    secondsOnA,
+    secondsOnB,
+  });
   index += 1;
-  if (index <= QUESTIONS.length) {
-    setTimeout(() => void ask(), 1800);
-  } else {
-    await finish();
-  }
+  if (index < trials.length) await ask();
+  else await finish();
+}
+
+function verdict(changed: number, original: number, total: number): string {
+  if (total === 1) return changed ? 'The change' : original ? 'The original' : "Couldn't tell";
+  if (changed === total) return 'The change, every time';
+  if (original === total) return 'The original, every time';
+  if (changed > original) return 'Leaning to the change';
+  if (original > changed) return 'Leaning to the original';
+  return 'No preference';
 }
 
 async function finish(): Promise<void> {
   $('#question').hidden = true;
   $('#done').hidden = false;
   $('#progress').textContent = 'Finished. Thank you.';
+  const rows = set.comparisons.map((c) => {
+    const mine = answers.filter((a) => a.id === c.id);
+    const changed = mine.filter((a) => a.preferredChange === true).length;
+    const original = mine.filter((a) => a.preferredChange === false).length;
+    return { c, changed, original, total: mine.length };
+  });
   $('#summary').innerHTML =
-    '<thead><tr><th>Change</th><th>You preferred</th></tr></thead><tbody>' +
-    answers
-      .map((a) => `<tr><td>${a.change}</td><td>${a.preferredChange === null ? "Couldn't tell" : a.preferredChange ? 'The change' : 'The original'}</td></tr>`)
+    '<thead><tr><th>Change</th><th>Chose change</th><th>Chose original</th><th>Overall</th></tr></thead><tbody>' +
+    rows
+      .map((r) => `<tr><td>${r.c.change}</td><td>${r.changed}</td><td>${r.original}</td><td>${verdict(r.changed, r.original, r.total)}</td></tr>`)
       .join('') +
     '</tbody>';
-  const name = `listen-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const auto = new URLSearchParams(location.search).get('auto') === '1';
+  const name = `listen-${auto ? 'auto-check' : setName}-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  const summary = rows.map((r) => ({ id: r.c.id, change: r.c.change, choseChange: r.changed, choseOriginal: r.original, of: r.total }));
   try {
-    const res = await fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name, answers }) });
+    const res = await fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name, set: setName, summary, answers }) });
     $('#saved').textContent = res.ok ? `Saved as docs/feasibility/listening/${name}.json` : 'Could not save the results.';
   } catch {
     $('#saved').textContent = 'Could not save the results (is the dev server running?).';
@@ -184,3 +235,31 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'a' || e.key === 'A') playing?.select('A');
   if (e.key === 'b' || e.key === 'B') playing?.select('B');
 });
+
+// Automated run-through for the browser check: answers every question, then reports. Its saved file is named
+// listen-auto-check-… and can be deleted.
+const autoPort = new URLSearchParams(location.search).get('report');
+if (new URLSearchParams(location.search).get('auto') === '1' && autoPort) {
+  void (async () => {
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const t0 = performance.now();
+    try {
+      $<HTMLButtonElement>('#start').click();
+      while ($<HTMLElement>("#done").hidden) {
+        await new Promise((r) => setTimeout(r, 50));
+        if (!$<HTMLButtonElement>('#pickA').disabled && playing) {
+          await new Promise((r) => setTimeout(r, 300));
+          $<HTMLButtonElement>(rng.chance(0.5) ? '#pickA' : '#pickB').click();
+        }
+        if (performance.now() - t0 > 240000) throw new Error('timed out');
+      }
+      await new Promise((r) => setTimeout(r, 500));
+      results.push({ name: 'Listening test runs through every question', ok: answers.length === trials.length, detail: `${answers.length} of ${trials.length} in ${(performance.now() - t0) / 1000 | 0} s` });
+      results.push({ name: 'Each comparison asked the set number of times', ok: set.comparisons.every((c) => answers.filter((a) => a.id === c.id).length === set.repeats), detail: `${set.repeats} each` });
+      results.push({ name: 'Results saved', ok: $('#saved').textContent?.startsWith('Saved') ?? false, detail: $('#saved').textContent ?? '' });
+    } catch (e) {
+      results.push({ name: 'listening run-through completed', ok: false, detail: String(e) });
+    }
+    await fetch(`http://127.0.0.1:${autoPort}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  })();
+}

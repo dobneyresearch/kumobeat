@@ -57,7 +57,7 @@ short. Mobile is measured later as a secondary platform.
 | AudioWorklet custom voice: CPU per voice | | How many synthesised voices the mix can afford |
 | Composer in a worker: time to compose one bar of five players | | Horizon size; whether WASM is needed |
 | `OfflineAudioContext` render of 3 minutes with the full mix | 31.5 s of the full 9-part mix in 3.5 s (9× real time); 3 minutes ≈ 20 s (step 0.3) | Export is quick enough; show progress |
-| Sample library: size and decode time | | Download strategy |
+| Sample library: size and decode time | Grand piano, 100 Opus samples, 17 MB, decoded in 0.9 s in Firefox (step 0.4) | Opus works; load per instrument, in parallel |
 | Loudness measurement (LUFS, true peak) | In TypeScript on rendered audio, matches ffmpeg to 0.1 LU; mastering 31.5 s takes 0.9 s (step 0.3) | Mastering is an offline pass after rendering; no worklet needed |
 | Standard MIDI file with markers and CC lanes into the user's DAW | | MIDI layout |
 | Web MIDI output on Linux in Firefox | | Live DAW link (Phase 6) |
@@ -396,6 +396,10 @@ size.
 
 ### Sound library
 
+- Sample sets live in `public/sounds/<set>/` with a `manifest.json` (pitch and velocity per file, author, licence) and
+  are credited in `public/sounds/CREDITS.md`. They are decoded once at 48 kHz and shared by live playback and offline
+  renders. The `Sampler` instrument plays them (nearest velocity layer, nearest pitch, damper release).
+- Samples are encoded as Opus. Firefox decodes it natively; mobile Safari support must be checked in Phase 5.
 - A manifest lists every sample with its source, licence and attribution.
 - Only sounds whose licence allows redistribution inside an application are included. The licence audit is a Phase 0
   step.

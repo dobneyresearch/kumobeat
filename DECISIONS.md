@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **The Salamander Grand Piano (CC-BY 3.0) is the first sampled instrument**, a 17 MB subset committed to the repository and credited | Free to redistribute with credit; recorded properly (Yamaha C5, 16 velocities); fetched per file, so no gigabyte download. Repeatable with `tools/fetch-piano.sh` |
+| 17 Nov 2026 | **Listening tests repeat each comparison three times, blind, revealed at the end** | One pass per question couldn't tell a preference from a guess (first test) |
 | 17 Nov 2026 | **Sound is judged by blind A/B choices at equal loudness, not by asking for critique** | The author said "I'm not good at critiquing the sound". Choosing between two is easy and reliable, and it is Kumobeat's own premise |
 | 17 Nov 2026 | **"Classic house" becomes "Euro house"**, and the sound proof is judged against Stromae tracks | The author listens to Stromae and European music rather than house, and is the first test user. Euro house shares house's foundations, so the engine work is the same |
 | 17 Nov 2026 | **Mastering is an offline TypeScript pass; ducking uses gain curves** | Step 0.3: the loudness meter matches ffmpeg, mastering is fast, and both are deterministic and testable in Node |

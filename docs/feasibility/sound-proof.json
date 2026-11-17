@@ -10,10 +10,10 @@
    "loudness": {
     "integrated": -14.138324031579376,
     "momentaryMax": -12.96041637733189,
-    "range": 0.6127069469446127
+    "range": 0.726362248768547
    }
   },
-  "renderMs": 3567,
+  "renderMs": 3596,
   "masterMs": 857
  },
  "stems": {

@@ -16,7 +16,9 @@ author's listening test and background-tab check to close 0.2. Step 0.3 built an
 loop that meets the loudness, peak, balance and spectrum targets ([docs/feasibility/sound.md](docs/feasibility/sound.md)).
 First listening: "very bright" and "a little like telephone music". The top end is darker now, and a blind A/B
 listening test (lab/listen.html) finds which of warmth, harmony, keys part, groove and brightness matters most.
-**Waiting on the author's A/B results.**
+First A/B (one pass each) pointed away from mix polish and towards the sounds themselves. Step 0.4 has begun: a
+sampled grand piano (Salamander, CC-BY) is in, level-matched, with a sturdier A/B test (each comparison three times).
+**Waiting on the author's second listening test.**
 
 ## Using and building it
 
@@ -29,6 +31,7 @@ listening test (lab/listen.html) finds which of warmth, harmony, keys part, groo
 | `npm run check:browser` | Browser check: starts a dev server on port 5181, runs `tests/browser/check.html` in headless Firefox and prints results |
 | `npm run study:timing` | Timing study (step 0.2), about 3 minutes, saved to `docs/feasibility/timing-study.json` |
 | `npm run soak:timing` | 10-minute timing soak, saved to `docs/feasibility/timing-soak.json` |
+| `tools/fetch-piano.sh`, then `python3 -I tools/make-piano.py` | Download the piano samples and rebuild `public/sounds/piano/` |
 | `npm run render:proof` | Render and master the sound proof (step 0.3); WAVs go to `docs/feasibility/audio/` (not committed) |
 | `npm run build` | Static production build in `dist/` |
 | `python3 -I tools/analyse-audio.py x.wav --png out.png` | Loudness, peak-to-loudness, spectrum, width and spectrogram of a WAV |
@@ -50,7 +53,7 @@ Prove the risky parts before committing to the architecture. Results go into the
 | 0.1 | **Skeleton.** Vite and TypeScript, Vitest, a headless Firefox browser check, an app shell with an audio unlock button, tempo map, lookahead scheduler and click track | A click track plays in Firefox; unit tests and browser checks pass | ☑ |
 | 0.2 | **Timing.** Lookahead scheduler on the audio clock; measure output latency and jitter; try a worklet scheduler | Jitter and latency numbers recorded; a 16th-note hat pattern sounds steady for 10 minutes | ◐ Measured and soaked; the author's listening test remains |
 | 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, keys (FM electric piano, synthesised for now), channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against Stromae tracks at equal loudness (−14 LUFS); LUFS and true peak measured | ◐ Built and measured; the author's listening test remains |
-| 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ☐ |
+| 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ◐ Grand piano in (Salamander, CC-BY 3.0, credited); listening test pending; drums next if the piano helps |
 | 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☐ |
 | 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ☐ |
 | 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ☐ |
