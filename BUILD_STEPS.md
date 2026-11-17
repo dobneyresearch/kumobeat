@@ -10,7 +10,9 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 ## Where we are
 
 17 November 2026: design plan, architecture and build steps written. Git repository created (local only, branch `main`).
-Step 0.1 done: 10 unit tests and 10 browser checks pass in headless Firefox. **Next: step 0.2 (timing).**
+Step 0.1 done. Step 0.2 automated measurements done: sample-accurate timing, a clean 10-minute soak, and the app now
+uses a worker timer with a 250ms lookahead ([docs/feasibility/timing.md](docs/feasibility/timing.md)). Waiting on the
+author's listening test and background-tab check to close 0.2. **Next: step 0.3 (sound proof).**
 
 ## Using and building it
 
@@ -21,10 +23,15 @@ Step 0.1 done: 10 unit tests and 10 browser checks pass in headless Firefox. **N
 | `npm test` | Unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run check:browser` | Browser check: starts a dev server on port 5181, runs `tests/browser/check.html` in headless Firefox and prints results |
+| `npm run study:timing` | Timing study (step 0.2), about 3 minutes, saved to `docs/feasibility/timing-study.json` |
+| `npm run soak:timing` | 10-minute timing soak, saved to `docs/feasibility/timing-soak.json` |
 | `npm run build` | Static production build in `dist/` |
 
+Lab pages (with `npm run dev` running): http://localhost:5180/lab/timing.html.
+
 The browser check follows BackgroundGenerator's pattern: real Firefox (the snap), a throwaway profile under
-`~/snap/firefox/common`, and the page posting its results to a small local listener.
+`~/snap/firefox/common`, sound muted, and the page posting its results to a small local listener
+(`tests/browser/run-page.sh`).
 
 ## Phase 0: proofs
 
@@ -34,7 +41,7 @@ Prove the risky parts before committing to the architecture. Results go into the
 | # | Step | Check | Status |
 |---|---|---|---|
 | 0.1 | **Skeleton.** Vite and TypeScript, Vitest, a headless Firefox browser check, an app shell with an audio unlock button, tempo map, lookahead scheduler and click track | A click track plays in Firefox; unit tests and browser checks pass | ☑ |
-| 0.2 | **Timing.** Lookahead scheduler on the audio clock; measure output latency and jitter; try a worklet scheduler | Jitter and latency numbers recorded; a 16th-note hat pattern sounds steady for 10 minutes | ☐ |
+| 0.2 | **Timing.** Lookahead scheduler on the audio clock; measure output latency and jitter; try a worklet scheduler | Jitter and latency numbers recorded; a 16th-note hat pattern sounds steady for 10 minutes | ◐ Measured and soaked; the author's listening test remains |
 | 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, one sampled keys instrument, channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against two reference tracks at equal loudness; LUFS and true peak measured | ☐ |
 | 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ☐ |
 | 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☐ |

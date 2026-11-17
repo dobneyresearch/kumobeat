@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:browser": "bash tests/browser/run-browser-check.sh"
+    "check:browser": "bash tests/browser/run-page.sh tests/browser/check.html 120",
+    "study:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=study\" 400 docs/feasibility/timing-study.json",
+    "soak:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=soak&seconds=600\" 700 docs/feasibility/timing-soak.json"
   },
   "devDependencies": {
     "typescript": "5.9.3",

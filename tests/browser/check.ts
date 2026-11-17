@@ -38,7 +38,7 @@ async function appCheck(): Promise<void> {
   const running = await until(() => win.kumobeat!.state().contextState === 'running', 5000);
   check('audio context runs after pressing Start', running, win.kumobeat!.state().contextState);
 
-  // At 120 BPM, about 2 clicks per second (plus the lookahead).
+  // At 120 BPM, about 2 clicks per second, plus up to 250 ms of lookahead.
   await sleep(2000);
   const s = win.kumobeat!.state();
   check('click track is scheduling', s.running && s.clicksScheduled >= 4 && s.clicksScheduled <= 6, `${s.clicksScheduled} clicks in 2s`);

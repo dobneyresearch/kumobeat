@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timing Lab</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Timing lab</h1>
+        <p class="tagline">Kumobeat · step 0.2 · does a 16th-note hi-hat stay steady?</p>
+      </header>
+
+      <section class="controls" aria-label="Settings">
+        <label>Wake-up
+          <select id="timer">
+            <option value="main">Page timer</option>
+            <option value="worker">Worker timer</option>
+            <option value="worklet">Audio-thread clock</option>
+          </select>
+        </label>
+        <label>Lookahead
+          <select id="lookahead">
+            <option value="0.05">50 ms</option>
+            <option value="0.1" selected>100 ms</option>
+            <option value="0.25">250 ms</option>
+          </select>
+        </label>
+        <label>Stress the page
+          <select id="stall">
+            <option value="">None</option>
+            <option value="50,1">50 ms stall every 1 s</option>
+            <option value="150,2">150 ms stall every 2 s</option>
+            <option value="300,3">300 ms stall every 3 s</option>
+          </select>
+        </label>
+        <label>Tempo <input id="bpm" type="number" min="60" max="180" value="124" /></label>
+        <label class="check"><input id="kick" type="checkbox" checked /> Kick</label>
+      </section>
+
+      <section class="transport">
+        <button id="play" class="play" type="button" aria-pressed="false">Start</button>
+        <button id="study" class="secondary" type="button">Run full study (3 min, muted)</button>
+      </section>
+
+      <section aria-label="Live measurements" class="stats-scroll">
+        <table class="stats" id="live"></table>
+      </section>
+
+      <section aria-label="Study results" class="stats-scroll">
+        <p id="study-status" class="info"></p>
+        <table class="stats" id="results"></table>
+      </section>
+
+      <p class="info">
+        Listen for flams, stumbles or gaps. "Late" counts sounds handed to the audio clock after their time had
+        passed; "offset" is where each hat was really heard compared with where it was meant to be.
+      </p>
+    </main>
+    <script type="module" src="./timing.ts"></script>
+  </body>
+</html>

@@ -52,8 +52,8 @@ short. Mobile is measured later as a secondary platform.
 | Test | Result | Consequence |
 |---|---|---|
 | Offline render of a click track (step 0.1) | Clicks land within 0.1ms of their beats; Firefox, 17 Nov 2026 | The tempo map and offline route are sound |
-| Output latency (`AudioContext.outputLatency`, `baseLatency`) | | Sets the lever response budget |
-| Scheduling jitter with a lookahead scheduler | | Whether a worklet scheduler is needed |
+| Output latency (`AudioContext.outputLatency`, `baseLatency`) | 19ms output; `baseLatency` reported as 0 (step 0.2) | Within a beat comfortably; show output latency only |
+| Scheduling jitter with a lookahead scheduler | Sample-accurate (sd 0.006ms) when handed over in time; late only when the page stalls longer than the lookahead. Audio-thread clock worse (bursty, p99 32ms). See [docs/feasibility/timing.md](docs/feasibility/timing.md) | Worker timer, 250ms lookahead; no worklet scheduler; the page must never block for more than about 200ms |
 | AudioWorklet custom voice: CPU per voice | | How many synthesised voices the mix can afford |
 | Composer in a worker: time to compose one bar of five players | | Horizon size; whether WASM is needed |
 | `OfflineAudioContext` render of 3 minutes with the full mix | | Export time |
@@ -340,8 +340,12 @@ export default {
 
 - **Build / drop.** Holding build starts audio-level effects at once (riser, filter) and switches the composer to build
   mode from the next beat. Releasing schedules the drop on the next downbeat (or phrase start, per family).
-- **Scheduler.** The main thread receives committed events and schedules them on the audio clock with a lookahead
-  window (about 100ms). If Phase 0 shows jitter, scheduling moves into an AudioWorklet.
+- **Scheduler.** The main thread receives committed events and schedules them on the audio clock with a 250ms
+  lookahead, woken by a timer in a Web Worker (step 0.2). An AudioWorklet scheduler was measured and rejected: in
+  Firefox its ticks arrive in bursts. Every playing run goes through its own output gain, so stopping, tempo changes and
+  structural changes can silence sounds that were already handed over.
+- **Main-thread budget.** Timing fails only if the page is busy for longer than the lookahead, so no task on the page
+  may take more than about 200ms. The composer runs in a worker, and heavy UI work is split up.
 - **Offline rendering** uses the same composer and sound engine with an `OfflineAudioContext`, so exports match what
   was heard.
 

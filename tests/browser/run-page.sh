@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Runs the browser check in headless Firefox against the Vite dev server.
-# Exits non-zero if any check fails. Firefox is the development browser (see DECISIONS.md).
+# Opens a page from the Vite dev server in headless Firefox and waits for it to post its results.
+# Usage: run-page.sh <path-and-query> [timeout-seconds] [file-to-save-data]
+# The page posts either [{name, ok, detail}] or {results: [...], data: any}. Exits non-zero if any result fails.
+# Firefox is the development browser (see DECISIONS.md).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+page="$1"
+limit="${2:-120}"
+save="${3:-}"
 app_port=5181
 report_port=8772
 # Snap Firefox can only read profiles under its own directory.
@@ -15,10 +20,11 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$work/profile"
-# Allow audio without a click, as the check presses buttons by script.
+# Allow audio without a click (the checks press buttons by script) and keep the speakers quiet.
 cat > "$work/profile/user.js" <<'PREFS'
 user_pref("media.autoplay.default", 0);
 user_pref("media.autoplay.blocking_policy", 0);
+user_pref("media.volume_scale", "0.0");
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 PREFS
@@ -31,6 +37,7 @@ for _ in $(seq 1 100); do
 done
 curl -sf "http://localhost:$app_port/" >/dev/null || { echo "Dev server did not start" >&2; cat "$work/vite.log" >&2; exit 2; }
 
+sep='?'; [[ "$page" == *\?* ]] && sep='&'
 results="$work/results.json"
 python3 -I -c '
 import http.server, sys
@@ -40,20 +47,25 @@ class H(http.server.BaseHTTPRequestHandler):
         open(sys.argv[1], "wb").write(body)
         self.send_response(200); self.end_headers()
     def log_message(self, *a): pass
-s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = 120; s.handle_request()
-' "$results" "$report_port" &
+s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = int(sys.argv[3]); s.handle_request()
+' "$results" "$report_port" "$limit" &
 listener=$!
-timeout 120 firefox --headless --no-remote --profile "$work/profile" \
-  "http://localhost:$app_port/tests/browser/check.html?report=$report_port" >/dev/null 2>&1 &
+timeout "$limit" firefox --headless --no-remote --profile "$work/profile" \
+  "http://localhost:$app_port/$page${sep}report=$report_port" >/dev/null 2>&1 &
 browser=$!
 wait "$listener"
 [ -s "$results" ] || { echo "No results arrived from the page" >&2; exit 2; }
 python3 -I -c '
 import json, sys
-results = json.load(open(sys.argv[1]))
+body = json.load(open(sys.argv[1]))
+results = body["results"] if isinstance(body, dict) else body
+if isinstance(body, dict) and sys.argv[2]:
+    with open(sys.argv[2], "w") as f:
+        json.dump(body.get("data"), f, indent=1)
+    print("Data saved to", sys.argv[2])
 failed = [r for r in results if not r["ok"]]
 for r in results:
     print(("ok  " if r["ok"] else "FAIL"), r["name"], ("- " + r["detail"]) if r["detail"] else "")
 print(f"\n{len(results) - len(failed)} of {len(results)} passed")
 sys.exit(1 if failed else 0)
-' "$results"
+' "$results" "$save"

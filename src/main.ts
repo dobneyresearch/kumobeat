@@ -1,8 +1,9 @@
-// Kumobeat app shell, step 0.1: an audio unlock button and a click track.
+// Kumobeat app shell: an audio unlock button and a click track (steps 0.1 and 0.2).
 
 import { PPQ, TempoMap, toBarBeat } from './core/time.ts';
 import { clickSource, type ClickEvent } from './engine/clicktrack.ts';
 import { Scheduler } from './engine/scheduler.ts';
+import { workerTimer, type TimerSource } from './engine/timers.ts';
 import { playClick } from './sound/click.ts';
 
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
@@ -13,6 +14,9 @@ const audioInfo = document.querySelector<HTMLElement>('#audio-info')!;
 
 let ctx: AudioContext | null = null;
 let scheduler: Scheduler<ClickEvent> | null = null;
+let timer: TimerSource | null = null;
+/** Each run plays through its own gain, so Stop can silence sounds already handed to the audio clock. */
+let runOutput: GainNode | null = null;
 let clicksScheduled = 0;
 
 function readBpm(): number {
@@ -24,30 +28,56 @@ function readBpm(): number {
 async function ensureAudio(): Promise<AudioContext> {
   if (!ctx) ctx = new AudioContext({ latencyHint: 'interactive' });
   if (ctx.state !== 'running') await ctx.resume();
-  const base = (ctx.baseLatency * 1000).toFixed(1);
+  // Firefox reports baseLatency as 0, so only the output latency is shown.
   const output = ((ctx.outputLatency || 0) * 1000).toFixed(1);
-  audioInfo.textContent = `Audio running · ${ctx.sampleRate} Hz · base latency ${base} ms · output latency ${output} ms`;
+  audioInfo.textContent = `Audio running · ${ctx.sampleRate} Hz · output latency ${output} ms`;
   return ctx;
 }
 
-function startClick(audio: AudioContext): void {
+/** Settings from the step 0.2 timing study (docs/feasibility/timing.md). */
+const LOOKAHEAD = 0.25;
+const INTERVAL = 0.025;
+
+function stopClick(): void {
   scheduler?.stop();
+  scheduler = null;
+  if (ctx && runOutput) {
+    const out = runOutput;
+    out.gain.setTargetAtTime(0, ctx.currentTime, 0.005);
+    setTimeout(() => out.disconnect(), 100);
+  }
+  runOutput = null;
+}
+
+function startClick(audio: AudioContext): void {
+  stopClick();
+  timer ??= workerTimer();
+  const t = timer;
+  const out = audio.createGain();
+  out.connect(audio.destination);
+  runOutput = out;
   scheduler = new Scheduler<ClickEvent>({
     now: () => audio.currentTime,
     tempo: TempoMap.constant(readBpm()),
     source: clickSource(),
+    lookahead: LOOKAHEAD,
+    interval: INTERVAL,
     play: (event, time) => {
-      playClick(audio, audio.destination, time, event.accent);
+      playClick(audio, out, time, event.accent);
       clicksScheduled += 1;
     },
+    setTimer: (fn, ms) => {
+      t.start(fn, ms);
+      return t;
+    },
+    clearTimer: () => t.stop(),
   });
   scheduler.start();
 }
 
 async function toggle(): Promise<void> {
   if (scheduler?.running) {
-    scheduler.stop();
-    scheduler = null;
+    stopClick();
     playButton.textContent = 'Start';
     playButton.setAttribute('aria-pressed', 'false');
     return;

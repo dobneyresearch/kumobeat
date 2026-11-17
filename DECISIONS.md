@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Worker timer, 250ms lookahead; no AudioWorklet scheduler** | Step 0.2: timing is sample-accurate whenever sounds are handed over in time, and only page stalls longer than the lookahead cause errors. The audio-thread clock is bursty in Firefox. Responsiveness comes from audio parameters, not a short lookahead |
 | 17 Nov 2026 | **Firefox is the development browser.** Chromium only for a fundamental audio benefit, and only once the feature is proven in Firefox. Chrome not used | The author's preference, as in BackgroundGenerator |
 | 17 Nov 2026 | **Browser checks use real headless Firefox, not Playwright** | Same approach as BackgroundGenerator; tests the browser actually used, with no extra browser download |
 | 17 Nov 2026 | **Free and synthesised sounds only, for now** | No budget for licensed packs. Synthesised drums and bass were already preferred; keys and pads come from free sources with licences that allow redistribution (checked in step 0.4) |
