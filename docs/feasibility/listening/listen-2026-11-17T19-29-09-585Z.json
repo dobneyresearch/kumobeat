@@ -1,0 +1,47 @@
+{
+ "name": "listen-2026-11-17T19-29-09-585Z",
+ "answers": [
+  {
+   "id": "warmth",
+   "change": "warmth: tape saturation, slight pitch drift, a room on the percussion, softer keys",
+   "preferredChange": false,
+   "secondsOnA": 24.950000000000003,
+   "secondsOnB": 17.596
+  },
+  {
+   "id": "harmony",
+   "change": "chords: Am9–Dm9–Fmaj9–E7♭9 instead of Am–F–C–G",
+   "preferredChange": false,
+   "secondsOnA": 16.805999999999997,
+   "secondsOnB": 11.216999999999999
+  },
+  {
+   "id": "keys",
+   "change": "keys: a syncopated piano riff instead of block chords",
+   "preferredChange": false,
+   "secondsOnA": 12.940000000000001,
+   "secondsOnB": 13.62
+  },
+  {
+   "id": "groove",
+   "change": "groove: the order map loosens timing and dynamics; keys sit behind the beat",
+   "preferredChange": true,
+   "secondsOnA": 14.619,
+   "secondsOnB": 9.029
+  },
+  {
+   "id": "darker",
+   "change": "a darker top end",
+   "preferredChange": false,
+   "secondsOnA": 17.436999999999998,
+   "secondsOnB": 13.594000000000001
+  },
+  {
+   "id": "combined",
+   "change": "everything you preferred together: groove",
+   "preferredChange": null,
+   "secondsOnA": 15.24,
+   "secondsOnB": 16.424
+  }
+ ]
+}

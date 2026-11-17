@@ -91,8 +91,32 @@ question and asks only which version is preferred, at equal loudness:
 Results save to `docs/feasibility/listening/`. This is also the first try of Kumobeat's own idea: people respond
 better than they describe.
 
+### Results (one listener, one pass)
+
+| Question | Preferred | Listening time A / B |
+|---|---|---|
+| Warmth | The original | 25 s / 18 s |
+| Harmony (richer chords) | The original | 17 s / 11 s |
+| Keys (piano riff) | The original | 13 s / 14 s |
+| Groove (order map) | **The change** | 15 s / 9 s |
+| Darker still | The original | 17 s / 14 s |
+| Combined (groove alone, again) | Couldn't tell | 15 s / 16 s |
+
+**Reading it.** One pass per question is a single coin toss for subtle differences, so no single answer is strong
+evidence; the groove result not repeating in the last question shows exactly that. What the set does say:
+- None of the changes made the loop obviously better, so "telephone music" isn't cured by mix polish (warmth, top end)
+  or by tweaks to the notes.
+- The darkened baseline is now dark enough; going further was not preferred.
+- The simpler, familiar progression held its own against richer harmony, which fits the reference (Stromae's loops are
+  simple).
+- The sounds themselves weren't tested: every version used the same synthesised piano, pluck and drums.
+
+**Next:** test the sources. Step 0.4 brings in free sampled instruments (a real piano first, then drum one-shots) and
+asks the same A/B question, synthesised against sampled. Later tests will repeat each pair several times, so a
+preference can be told from a guess.
+
 ## Verdict
 
-**Pending the listening test.** If it fails, the next steps are: better kick and clap synthesis (layered
+**Synthesis and mixing are workable but not yet convincing.** The quality question moves to step 0.4. If it fails, the next steps are: better kick and clap synthesis (layered
 transients), a sampled piano or electric piano from a free library (step 0.4), and a convolution reverb from a real
 room impulse response.
