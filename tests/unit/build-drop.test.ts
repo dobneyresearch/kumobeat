@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoDropTick, BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
+import { TAP_BARS, autoDropTick, BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
 
 describe('dropTick', () => {
   it('lands on the next bar start after everything already scheduled', () => {
@@ -61,8 +61,19 @@ describe('build', () => {
     expect(buildStartTick(BAR * 2)).toBe(BAR * 2);
   });
 
-  it('after a tap, drops when the build reaches full height', () => {
-    expect(autoDropTick(BAR * 3)).toBe(BAR * (3 + BUILD_BARS));
+  it('after a tap, drops when a shorter build reaches full height', () => {
+    expect(autoDropTick(BAR * 3)).toBe(BAR * (3 + TAP_BARS));
+    expect(TAP_BARS).toBeLessThan(BUILD_BARS);
+  });
+
+  it('a shorter build passes through every stage, faster', () => {
+    const claps = (fromBeat: number) => {
+      let n = 0;
+      for (let t = fromBeat * BEAT; t < (fromBeat + 2) * BEAT; t += SIXTEENTH) n += buildStep(t, 0, 2).filter((h) => h.part === 'clap').length;
+      return n;
+    };
+    // Each half-bar of a two-bar build doubles the roll: 2, 4, 8, 16 claps.
+    expect([claps(0), claps(2), claps(4), claps(6)]).toEqual([2, 4, 8, 16]);
   });
 });
 

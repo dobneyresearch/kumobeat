@@ -61,6 +61,29 @@ the timing to get the start point right."* The design was asking a non-musician 
 **Lesson for the toy:** user input is intent, not timing. Every press is quantised to a musical boundary, and what is
 about to happen is counted in on screen.
 
+## Third try: a bug, and a picture
+
+The author: *"If I just tap once it feels like I have a long delay, then a very short pause, then drop. The press and
+hold works better. I'm more of a visual person than an aural person… I press. I wait. And then the sound changes."*
+
+- **A bug explained the tap.** Letting go cleared the record of where the build began, so after a tap the build never
+  played: four bars of plain groove, the gap, then the drop. Holding also let the groove back in for up to a beat
+  before the gap. The automated check had only tested *when* the drop landed, not *what played before it*; it now
+  checks that the build plays right up to the gap, with every stage of the roll, for both a hold and a tap.
+- **Taps are quicker:** a tap now plays a two-bar build (all four stages, twice as fast).
+- **A press is heard at once:** a faint riser begins the moment the button goes down; the arrangement still changes on
+  the bar line.
+- **A press is seen at once: the timeline.** A scrolling strip of blocks, one per beat, with the playhead fixed near the
+  left. Height is energy; colour heats from blue (groove) through violet to pink (build) to orange (the drop, the
+  tallest). Pressing paints the coming build into the future straight away, with a BUILD marker on its bar line and,
+  once known, a DROP marker. Bar numbers restart at each drop. This is the first working sketch of the mood blocks
+  view (DESIGN_PLAN section 6).
+
+![The timeline: groove; just after pressing; just after a tap](images/drop-timeline.png)
+
+**Lesson for the toy:** show the future. If a press takes effect later, the screen must show at once what is coming and
+when, and the sound should acknowledge it straight away.
+
 ## Still to judge by hand
 
 **Does it feel satisfying?** In particular: is waiting for the next bar line after letting go right, or would the

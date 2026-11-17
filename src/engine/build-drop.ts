@@ -10,8 +10,10 @@ import { PPQ } from '../core/time.ts';
 export const BEAT = PPQ;
 export const BAR = 4 * PPQ;
 export const SIXTEENTH = PPQ / 4;
-/** A build reaches full intensity after this many bars, then holds there. */
+/** A held build reaches full intensity after this many bars, then holds there. */
 export const BUILD_BARS = 4;
+/** A tapped build is shorter: all four stages in this many bars. */
+export const TAP_BARS = 2;
 
 /** Where a drop may land: the next bar line, or (snappier) the next beat, which then becomes the new bar line. */
 export type DropOn = 'bar' | 'beat';
@@ -27,9 +29,9 @@ export function dropTick(scheduledThrough: number, gapTicks = BEAT / 2, on: Drop
   return tick;
 }
 
-/** Build progress 0–1 at a tick, from where the build began. */
-export function buildProgress(tick: number, buildStart: number): number {
-  return Math.max(0, Math.min(1, (tick - buildStart) / (BUILD_BARS * BAR)));
+/** Build progress 0–1 at a tick, from where the build began, for a build of the given length. */
+export function buildProgress(tick: number, buildStart: number, bars = BUILD_BARS): number {
+  return Math.max(0, Math.min(1, (tick - buildStart) / (bars * BAR)));
 }
 
 /**
@@ -41,8 +43,8 @@ export function buildStartTick(scheduledThrough: number, unit = BAR): number {
 }
 
 /** A tap (released before the build began) asks for a whole build: the drop lands when the build reaches full height. */
-export function autoDropTick(buildStart: number): number {
-  return buildStart + BUILD_BARS * BAR;
+export function autoDropTick(buildStart: number, bars = TAP_BARS): number {
+  return buildStart + bars * BAR;
 }
 
 /** Groove parts that carry on through a build, one layer leaving each bar: the build thins out, it doesn't cut. */
@@ -63,8 +65,8 @@ export interface BuildHit {
  * The roll on one 16th step: a clap that doubles in speed each quarter of the build (quarters, 8ths, 16ths, 32nds)
  * and grows louder. It replaces the groove's own clap.
  */
-export function buildStep(stepTick: number, buildStart: number): BuildHit[] {
-  const p = buildProgress(stepTick, buildStart);
+export function buildStep(stepTick: number, buildStart: number, bars = BUILD_BARS): BuildHit[] {
+  const p = buildProgress(stepTick, buildStart, bars);
   const hits: BuildHit[] = [];
   const inBeat = stepTick % BEAT;
   const velocity = 0.35 + 0.65 * p;

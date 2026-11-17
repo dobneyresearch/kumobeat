@@ -120,6 +120,10 @@ the first day.
 becomes the new bar 1), and what is about to happen is counted in on screen. A tap gives a complete, automatic result;
 holding gives control. (Step 0.8.)
 
+**Show the future.** When a press takes effect later (on a bar line, or after a build), the screen shows at once what
+is coming and when, and the sound acknowledges the press straight away. The author is a visual person; many users
+will be. (Step 0.8: the timeline of energy blocks.)
+
 **Every new control is demonstrated before it is handed over, and narrated while it works.** (Step 0.8: without an
 example, the author couldn't tell what the build was meant to do.)
 

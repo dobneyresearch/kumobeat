@@ -8,7 +8,7 @@
 
 import {
   autoDropTick, BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt,
-  SIXTEENTH, type DropOn, type Phase,
+  SIXTEENTH, TAP_BARS, type DropOn, type Phase,
 } from '../src/engine/build-drop.ts';
 import { Scheduler } from '../src/engine/scheduler.ts';
 import { workerTimer } from '../src/engine/timers.ts';
@@ -16,6 +16,7 @@ import { TempoMap } from '../src/core/time.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { noiseBuffer } from '../src/sound/instruments/types.ts';
 import { loopInfo, proofLoop, type LoopEvent } from './proof-loop.ts';
+import { drawTimeline } from './drop-view.ts';
 import { buildSession } from './proof-session.ts';
 import { loadSets } from './render.ts';
 
@@ -46,10 +47,15 @@ interface Engine {
 let engine: Engine | null = null;
 /** Where bar 1 currently begins: 0 at the start, then each drop. */
 let barOrigin = 0;
+/** Where the current build begins. It stays set after letting go, until the next build, so the build plays on. */
 let buildStart: number | null = null;
+/** How many bars the current build takes to reach full height. */
+let buildBars = BUILD_BARS;
+/** Whether the button has been let go for the current build. */
+let released = false;
 let drop: number | null = null;
 let auto = false;
-let riser: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let riser: { source: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
 /** Every action handed to the audio clock, for the automated check. */
 const log: { tick: number; time: number; kind: string }[] = [];
 
@@ -82,6 +88,7 @@ async function start(): Promise<void> {
 
   barOrigin = 0;
   buildStart = null;
+  released = false;
   drop = null;
   const timer = workerTimer();
   const scheduler = new Scheduler<Action>({
@@ -106,11 +113,11 @@ async function start(): Promise<void> {
         } else if (phase === 'build') {
           const s = buildStart!;
           // The groove thins out a layer per bar (its own clap gives way to the roll); the keys stay to the end.
-          const keeps = buildKeeps(buildProgress(tick, s));
+          const keeps = buildKeeps(buildProgress(tick, s, buildBars));
           const source = drop === null && origin !== 0 ? 4 + (bar % 4) : 2 + (bar % 2);
           out.push({ tick, kind: 'build-groove', run: (t) => playLoopStep(source, step, t, (e) => keeps.has(e.part) && e.part !== 'clap') });
           if (keeps.has('kick') && step % 4 === 0) out.push({ tick, kind: 'build-kick', run: () => undefined });
-          for (const h of buildStep(tick - s, 0)) {
+          for (const h of buildStep(tick - s, 0, buildBars)) {
             const offset = h.tick - (tick - s);
             out.push({ tick, kind: 'build-clap', run: (t) => clap(h.velocity, t + offset * (info.sixteenth / SIXTEENTH)) });
           }
@@ -163,38 +170,67 @@ function impact(ctx: AudioContext, crash: Sampler, out: AudioNode, t: number): v
 
 /** Press: the build is set to begin on the next bar line, with the filter and riser starting there too. */
 function beginBuild(): void {
-  if (!engine || buildStart !== null) return;
+  if (!engine || (buildStart !== null && !released)) return;
   const { ctx, scheduler, sweep, gap } = engine;
   // A new build after a drop counts its bars from that drop.
   if (drop !== null) {
+    if (scheduler.scheduledThrough < drop) return; // the last drop hasn't happened yet
     barOrigin = drop;
     drop = null;
   }
   auto = false;
+  released = false;
+  buildBars = BUILD_BARS;
   buildStart = barOrigin + buildStartTick(scheduler.scheduledThrough - barOrigin);
-  const t = scheduler.timeOf(buildStart);
-  const span = BUILD_BARS * barSeconds;
-  sweep.frequency.cancelScheduledValues(ctx.currentTime);
-  sweep.frequency.setValueAtTime(20, t);
-  sweep.frequency.exponentialRampToValueAtTime(900, t + span);
-  gap.gain.cancelScheduledValues(ctx.currentTime);
-  gap.gain.setValueAtTime(1, ctx.currentTime);
+  scheduleRamps(buildStart, BUILD_BARS, true);
+  $('#hold').classList.add('held');
+}
 
+/**
+ * The filter sweep and riser for a build. The riser starts quietly at once, so a press is heard straight away;
+ * everything else starts on the build's bar line.
+ */
+function scheduleRamps(from: number, bars: number, fresh: boolean): void {
+  const { ctx, scheduler, sweep, gap } = engine!;
+  const now = ctx.currentTime;
+  const t = scheduler.timeOf(from);
+  const span = bars * barSeconds;
+  sweep.frequency.cancelScheduledValues(now);
+  sweep.frequency.setValueAtTime(20, Math.max(now, t));
+  sweep.frequency.exponentialRampToValueAtTime(900, t + span);
+  if (fresh) {
+    gap.gain.cancelScheduledValues(now);
+    gap.gain.setValueAtTime(1, now);
+  }
+  if (riser && fresh) {
+    riser.source.stop();
+    riser = null;
+  }
+  if (riser) {
+    riser.gain.gain.cancelScheduledValues(now);
+    riser.gain.gain.setValueAtTime(Math.max(0.0001, riser.gain.gain.value), now);
+    riser.gain.gain.exponentialRampToValueAtTime(0.22, t + span);
+    riser.filter.frequency.cancelScheduledValues(now);
+    riser.filter.frequency.setValueAtTime(Math.max(400, riser.filter.frequency.value), now);
+    riser.filter.frequency.exponentialRampToValueAtTime(7000, t + span);
+    return;
+  }
   const source = ctx.createBufferSource();
   source.buffer = noiseBuffer(ctx);
   source.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.Q.value = 2.5;
-  filter.frequency.setValueAtTime(400, t);
+  filter.frequency.setValueAtTime(400, now);
+  filter.frequency.exponentialRampToValueAtTime(700, t);
   filter.frequency.exponentialRampToValueAtTime(7000, t + span);
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.02, Math.max(now + 0.05, t));
   gain.gain.exponentialRampToValueAtTime(0.22, t + span);
   source.connect(filter).connect(gain).connect(gap);
-  source.start(t);
-  riser = { source, gain };
-  $('#hold').classList.add('held');
+  source.start(now);
+  riser = { source, gain, filter };
 }
 
 /**
@@ -202,11 +238,14 @@ function beginBuild(): void {
  * Otherwise the drop lands on the next beat or bar line, after a short silence.
  */
 function release(): void {
-  if (!engine || buildStart === null || drop !== null) return;
+  if (!engine || buildStart === null || released) return;
   const { ctx, scheduler, sweep, gap } = engine;
+  released = true;
   auto = ctx.currentTime < scheduler.timeOf(buildStart);
   if (auto) {
-    drop = autoDropTick(buildStart);
+    buildBars = TAP_BARS;
+    scheduleRamps(buildStart, TAP_BARS, false);
+    drop = autoDropTick(buildStart, TAP_BARS);
   } else {
     const rel = dropTick(scheduler.scheduledThrough - buildStart, GAP, dropOn());
     drop = buildStart + rel;
@@ -225,9 +264,8 @@ function release(): void {
     riser = null;
   }
   $('#log').textContent = auto
-    ? 'A tap: the whole build plays, and the drop lands when it reaches full height.'
+    ? 'A tap: a quick two-bar build, and the drop lands when it reaches full height.'
     : `The drop lands ${((dropTime - ctx.currentTime) / (60 / info.bpm)).toFixed(1)} beats after you let go.`;
-  buildStart = null;
   $('#hold').classList.remove('held');
 }
 
@@ -236,15 +274,15 @@ function draw(): void {
   const { ctx, scheduler } = engine;
   const heard = ctx.currentTime - (ctx.outputLatency || 0);
   const tick = scheduler.positionTicks(heard);
-  const phase = phaseAt(tick, buildStart ?? (drop !== null && auto ? autoBuildStart() : null), drop, GAP);
+  const phaseOf = (t: number) => phaseAt(t, buildStart, drop, GAP);
+  const phase = phaseOf(tick);
   const beatsTo = (target: number) => Math.max(1, Math.ceil((target - tick) / BEAT));
   let label: string;
   if (buildStart !== null && tick < buildStart) label = `Build starts in ${beatsTo(buildStart)}…`;
-  else if (drop !== null && tick < drop - GAP && (phase === 'build' || phase === 'groove')) label = `Drop in ${beatsTo(drop)}…`;
-  else if (phase === 'groove') label = tick < 2 * BAR ? 'Intro: drums and bass' : 'Groove: clap and piano join';
+  else if (phase === 'groove') label = tick < 2 * BAR && barOrigin === 0 ? 'Intro: drums and bass' : 'Groove: clap and piano join';
   else if (phase === 'build') {
-    const p = buildProgress(tick, buildStart!);
-    label =
+    const p = buildProgress(tick, buildStart!, buildBars);
+    const stage =
       p < 0.25
         ? 'Build: the clap roll starts'
         : p < 0.5
@@ -252,15 +290,21 @@ function draw(): void {
           : p < 1
             ? 'Build: drums leave; only piano, roll and riser'
             : 'Build at full height: let go to drop';
+    label = drop !== null ? `Drop in ${beatsTo(drop)}… · ${stage}` : stage;
   } else label = phase === 'gap' ? 'Silence…' : 'Drop! The full track and the melody';
   $('#phase').textContent = label;
-  const s = buildStart ?? (drop !== null && auto ? autoBuildStart() : null);
-  $('#meter').style.width = `${s !== null && tick >= s && (drop === null || tick < drop) ? buildProgress(tick, s) * 100 : 0}%`;
+  $('#meter').style.width = `${phase === 'build' ? buildProgress(tick, buildStart!, buildBars) * 100 : 0}%`;
+  drawTimeline($<HTMLCanvasElement>('#timeline'), {
+    tick,
+    phaseAt: phaseOf,
+    progressAt: (t) => (buildStart === null ? 0 : buildProgress(t, buildStart, buildBars)),
+    originAt: (t) => (drop !== null && t >= drop ? drop : barOrigin),
+    isIntro: (t) => barOrigin === 0 && t < 2 * BAR,
+    buildStart,
+    drop,
+  });
   requestAnimationFrame(draw);
 }
-
-/** After a tap the build runs on its own; its start is the drop less the build's length. */
-const autoBuildStart = () => drop! - BUILD_BARS * BAR;
 
 /** Play an example: intro and groove, then a tap, which builds and drops by itself. */
 async function demo(): Promise<void> {
@@ -323,12 +367,22 @@ if (params.get('auto') === '1' && port) {
     const results: { name: string; ok: boolean; detail: string }[] = [];
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const eng = () => engine!;
+    // Pictures of the timeline at key moments, for checking it by eye.
+    const snap = async (name: string) => {
+      const blob = await new Promise<Blob | null>((r) => $<HTMLCanvasElement>('#timeline').toBlob(r, 'image/png'));
+      if (blob) await fetch(`http://127.0.0.1:${port}/file/${name}.png`, { method: 'POST', body: blob, mode: 'no-cors' });
+    };
     try {
       await start();
       await sleep(4300);
+      await snap('timeline-1-groove');
       beginBuild();
       const started = buildStart!;
-      await sleep(7000);
+      await sleep(300);
+      await snap('timeline-2-pressed');
+      await sleep(4200);
+      await snap('timeline-3-building');
+      await sleep(2500);
       const releasedAt = eng().ctx.currentTime;
       release();
       const d1 = drop!;
@@ -347,14 +401,24 @@ if (params.get('auto') === '1' && port) {
       // The drop's beat becomes bar 1: its first step plays the start of the drop section.
       const firstDrop = log.find((a) => a.kind === 'drop' && a.tick === d1);
       results.push({ name: 'The drop restarts the bar count', ok: !!firstDrop, detail: `drop at tick ${d1}` });
+      const grooveInBuild = log.filter((a) => a.kind === 'groove' && a.tick >= started && a.tick < d1).length;
+      results.push({ name: 'Held build: the build plays right up to the gap (no groove returns)', ok: grooveInBuild === 0, detail: `${grooveInBuild} groove steps inside the build` });
 
       // A tap: the whole build, then the drop at its height, on a bar line counted from the last drop.
       beginBuild();
       release();
-      const tapStart = autoBuildStart();
+      const tapStart = buildStart!;
+      await sleep(300);
+      await snap('timeline-4-tapped');
       const d2 = drop!;
       results.push({ name: 'A tap starts the build on a bar line (counted from the last drop)', ok: (tapStart - d1) % BAR === 0 && tapStart > d1, detail: `${(tapStart - d1) / BAR} bars after the drop` });
-      results.push({ name: 'A tap drops by itself after a full four-bar build', ok: d2 - tapStart === BUILD_BARS * BAR, detail: `${(d2 - tapStart) / BAR} bars` });
+      results.push({ name: 'A tap drops by itself after a quick two-bar build', ok: d2 - tapStart === TAP_BARS * BAR, detail: `${(d2 - tapStart) / BAR} bars` });
+      await sleep((eng().scheduler.timeOf(d2) - eng().ctx.currentTime) * 1000 + 1500);
+      // A two-bar roll is 2 + 4 + 8 + 16 = 30 hits; the half-beat of silence before the drop takes the last 4.
+      const tapRolls = log.filter((a) => a.kind === 'build-clap' && a.tick >= tapStart && a.tick < d2).length;
+      const tapGroove = log.filter((a) => a.kind === 'groove' && a.tick >= tapStart && a.tick < d2).length;
+      const tapImpact = log.some((a) => a.kind === 'impact' && a.tick === d2);
+      results.push({ name: 'A tap really builds: roll through every stage, no groove, then the impact', ok: tapRolls === 26 && tapGroove === 0 && tapImpact, detail: `${tapRolls} roll hits, ${tapGroove} groove steps, impact ${tapImpact ? 'on the drop' : 'missing'}` });
     } catch (e) {
       results.push({ name: 'build and drop check completed', ok: false, detail: String(e) });
     }
