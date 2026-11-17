@@ -79,7 +79,7 @@ interface SketchOptions {
   variation: number;
 }
 
-const DEFAULTS: SketchOptions = { intro: 'short', variation: 0.6 };
+const DEFAULTS: SketchOptions = { intro: 'short', variation: 0.7 };
 
 async function renderSketch(f: Family, seed: number, options: SketchOptions = DEFAULTS, solo: Part | null = null): Promise<Rendered> {
   const composition = compose(f, seed, { intro: options.intro });

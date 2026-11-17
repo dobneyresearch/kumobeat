@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 17 Nov 2026 | **Sound variation defaults to 0.7** | The author: "the variation up a notch from your default is a bit more pleasing to the ear". First entry for the taste model |
 | 17 Nov 2026 | **The sampled kick is damped from 80 ms; hip-hop bass notes are at most three 16ths and ease off as they hold** | "A boom ring on that bass": the kick rang for 300–625 ms into the bass; now about 175 ms |
 | 17 Nov 2026 | **Every hook instrument is levelled by measurement to about 1 LU under the chords** | The grand-piano hook sat 7 LU under the piano chords in Euro house, the kalimba 10 |
 | 17 Nov 2026 | **Hip-hop low end: the sampled kick tuned up three semitones (43 → 50 Hz), the bass range raised (G♯1–G2), steep 42 Hz high-passes, the bass well under the piano** | The author still heard clipping. Per-part measurement found the bass 11 dB louder than anything else and the kick and bass colliding at 43 and 49 Hz; loudness matching kept pushing the sub back up. Now 20 dB less below 44 Hz, and more punch than house |
