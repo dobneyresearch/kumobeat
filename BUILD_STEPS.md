@@ -1,0 +1,100 @@
+# Kumobeat: Build Steps
+
+The order of work. Product decisions are in [DESIGN_PLAN.md](DESIGN_PLAN.md) and structure is in
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
+Every step ends with something that runs or can be heard. A step is done only when its check has passed on the desktop
+test machine, in Firefox. Chromium is used only for something with a fundamental audio benefit, and only once it is
+proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
+
+## Where we are
+
+17 November 2026: design plan, architecture and build steps written. Git repository created (local only, branch `main`).
+Step 0.1 done: 10 unit tests and 10 browser checks pass in headless Firefox. **Next: step 0.2 (timing).**
+
+## Using and building it
+
+| Command | Does |
+|---|---|
+| `npm install` | Install development tools (Vite, TypeScript, Vitest) |
+| `npm run dev` | Serve the app at http://localhost:5180 with live reload; open it in Firefox |
+| `npm test` | Unit tests |
+| `npm run typecheck` | TypeScript check |
+| `npm run check:browser` | Browser check: starts a dev server on port 5181, runs `tests/browser/check.html` in headless Firefox and prints results |
+| `npm run build` | Static production build in `dist/` |
+
+The browser check follows BackgroundGenerator's pattern: real Firefox (the snap), a throwaway profile under
+`~/snap/firefox/common`, and the page posting its results to a small local listener.
+
+## Phase 0: proofs
+
+Prove the risky parts before committing to the architecture. Results go into the tested-constraints table
+(ARCHITECTURE section 2) and ear-test reports in `docs/`.
+
+| # | Step | Check | Status |
+|---|---|---|---|
+| 0.1 | **Skeleton.** Vite and TypeScript, Vitest, a headless Firefox browser check, an app shell with an audio unlock button, tempo map, lookahead scheduler and click track | A click track plays in Firefox; unit tests and browser checks pass | ☑ |
+| 0.2 | **Timing.** Lookahead scheduler on the audio clock; measure output latency and jitter; try a worklet scheduler | Jitter and latency numbers recorded; a 16th-note hat pattern sounds steady for 10 minutes | ☐ |
+| 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, one sampled keys instrument, channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against two reference tracks at equal loudness; LUFS and true peak measured | ☐ |
+| 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ☐ |
+| 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☐ |
+| 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ☐ |
+| 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ☐ |
+| 0.8 | **Ear test: build and drop.** Hold-to-build and release-to-drop on the 0.3 loop | The drop always lands on a downbeat and feels satisfying to the user | ☐ |
+| 0.9 | **Decide.** Fill the tested-constraints table; confirm or change the technology choices | ARCHITECTURE sections 2 and 3 updated; DECISIONS updated | ☐ |
+
+If 0.3 fails, stop and fix sound quality before anything else. It is the project's biggest risk.
+
+## Phase 1: the toy
+
+### Milestone A: it plays and listens to levers
+
+| # | Step | Check | Status |
+|---|---|---|---|
+| 1 | **Core.** RNG, noise, curves, ticks and tempo map, project model, intent bus with layers, order field | Unit tests: determinism, curve interpolation, layer resolution, order field range and smoothness | ☐ |
+| 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing, three schemata | Unit tests; voice-leading moves by small steps; chord tones fall on strong beats at order 1 | ☐ |
+| 3 | **House players.** Drums, bass, chords, hook, texture for deep and classic house | Contract tests pass; golden MIDI for three seeds; sounds like house in the lab | ☐ |
+| 4 | **Hip-hop players.** The same roles for boom-bap and lo-fi | As step 3, for hip-hop | ☐ |
+| 5 | **Form and harmony planners.** Section templates; chord timelines from family vocabulary, mood and tension | A sketch of four to six blocks generated from one seed; determinism tests pass | ☐ |
+| 6 | **Sound engine v1.** All Phase 1 instruments, mix rules per family, "found" chain for hip-hop | Each family renders a sketch that holds up against reference tracks in the lab | ☐ |
+| 7 | **Real-time engine.** Composer worker, horizon, commit, scheduler; energy and mood levers live | Lever changes heard within one beat; no glitches in a one-hour run | ☐ |
+
+### Milestone B: the toy loop
+
+| # | Step | Check | Status |
+|---|---|---|---|
+| 8 | **Build / drop.** Hold to build, release to drop | Drop lands on the next downbeat every time; effects start immediately on hold | ☐ |
+| 9 | **Mood blocks and player lanes.** Blocks drawn from intent and events; lock and re-roll per player; reorder and duplicate blocks | Re-rolling one player changes only that player; block colours track energy and mood | ☐ |
+| 10 | **Responses.** Keep, skip, again, that bit, tap along, more like this, something else, pick one; the library of kept sketches | Every response is recorded with tick and sketch hash; kept sketches reopen exactly | ☐ |
+| 11 | **Hit-craft critic and selection.** Candidates, scoring, exploration budget | Critic scores agree with the user's blind preference more often than chance in the lab | ☐ |
+| 12 | **Taste model v1.** Feature vectors, updates from responses, visible summary, clear | In a test session the fifth proposal is judged closer to taste than the first | ☐ |
+
+### Milestone C: release
+
+| # | Step | Check | Status |
+|---|---|---|---|
+| 13 | **Under the lid.** Read-only step grid per block | Grid matches what plays, including humanised timing shown as offsets | ☐ |
+| 14 | **Export.** WAV mix, stems, MIDI, at the loudness targets | Exports open in Ardour or LMMS; stems sum to the mix; loudness and true peak within target | ☐ |
+| 15 | **Projects.** Save and open, autosave, undo and redo, version migration | A saved project renders identical audio after reload | ☐ |
+| 16 | **Acceptance.** Non-musician test sessions and final ear tests | DESIGN_PLAN section 7 acceptance criteria met | ☐ |
+
+## Later phases (outline)
+
+Detailed steps are written when each phase starts.
+
+| Phase | First steps |
+|---|---|
+| **2. Dig and strip** | Source-record families; crate view; chopping as material; density ranking and strip/enrich; loose/tight; trap and garage families |
+| **3. Conductor and landscape** | Bring in BackgroundGenerator's core as a shared module; landscape renderer from intent; 2D map and dial adapters; drawn emotion curves; landscape morphs as transitions |
+| **4. The DJ** | Set model and planner; transition library; key and tempo bridging; generated bridges; endless mode |
+| **5. Moving** | Mobile measurements (latency, sensors); cadence detection; follow and lead tempo modes; microphone level and spectrum; camera movement |
+| **6. User leads** | Tap and pad input; beatbox and hum transcription; development of user material; editable grid; Web MIDI output |
+| **7. Devices together** | Shared clock and intent over WebRTC; role assignment; taste negotiation; acoustic play-along |
+| **8. Voice** | Vocal chop instrument; topline player; recorded vocals |
+
+## Possible extensions
+
+- Native desktop app (Tauri) and plugin (VST3/CLAP) from a Rust port of the composer and sound engine.
+- Melodic similarity check against a database of known melodies.
+- An AI audio model as an optional renderer.
+- Music videos rendered from the landscape.

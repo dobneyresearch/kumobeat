@@ -1,0 +1,22 @@
+# Decisions
+
+Settled choices and why, so they aren't reopened without a reason. Newest first.
+
+| Date | Decision | Why |
+|---|---|---|
+| 17 Nov 2026 | **Firefox is the development browser.** Chromium only for a fundamental audio benefit, and only once the feature is proven in Firefox. Chrome not used | The author's preference, as in BackgroundGenerator |
+| 17 Nov 2026 | **Browser checks use real headless Firefox, not Playwright** | Same approach as BackgroundGenerator; tests the browser actually used, with no extra browser download |
+| 17 Nov 2026 | **Free and synthesised sounds only, for now** | No budget for licensed packs. Synthesised drums and bass were already preferred; keys and pads come from free sources with licences that allow redistribution (checked in step 0.4) |
+| 17 Nov 2026 | **Tested by the author first, then a group in their early twenties** | Just for the author initially |
+| 17 Nov 2026 | **The name is Kumobeat** | *Kumo* (雲, cloud) plus beat: playful, easy to say, Japanese in feel. `kumobeat.com` was unregistered on 17 Nov 2026, and a web search found no music product using the name. A formal trademark search is still to do. Other candidates were Yuragu and Otoyura |
+| 17 Nov 2026 | **TypeScript first; Rust and WebAssembly only if Phase 0 shows the need.** Changed from the earlier discussion, which proposed a Rust core from the start | Desktop is the primary device, Web Audio's native nodes do the heavy DSP, iteration is faster, and BackgroundGenerator's code can be shared. The contracts are written so a Rust port stays possible |
+| 17 Nov 2026 | **Dig and strip becomes its own phase (2)**, before conductor and landscape | Sampling-as-reduction is central to hip-hop and to the complexity ↔ simplicity idea, and it builds directly on Phase 1 |
+| 17 Nov 2026 | **Desktop is the primary device; mobile is secondary** | The user develops, tests and validates on desktop. Mobile matters from Phase 5 (moving) and Phase 7 (devices together) |
+| 17 Nov 2026 | **A served web app, not a single local file** | AudioWorklets and samples must be fetched. Any static host works, and a PWA follows for mobile |
+| 17 Nov 2026 | **First style families: house (deep, classic) and hip-hop (boom-bap, lo-fi)** | Loop-based and structurally simple, groove-led so the order map is audible, and the traditions of the target users |
+| 17 Nov 2026 | **The toy comes first** | Proves the core loop before the DJ or adaptive running modes, which both build on it |
+| 17 Nov 2026 | **The computer proposes first; the user responds** | A blank page asks non-musicians to draw. A toy that's already playing teaches them to respond, which is how hit factories work (writing camp and A&R). The user leads later (Phase 6) |
+| 17 Nov 2026 | **One intent bus for every input** | Levers, maps, sensors, the DJ, taste and other devices all write the same curves, so new controls are adapters, not redesigns |
+| 17 Nov 2026 | **Symbolic engine with rendered audio, not an AI audio model** | Control, explainability, MIDI output and determinism. Quality comes from instruments and the mix |
+| 17 Nov 2026 | **High production standard by default** | In house and hip-hop the sound is half the song, and the users can't fix a muddy mix themselves |
+| 17 Nov 2026 | **The order map carries over from BackgroundGenerator** | Correlated irregularity is what made the backgrounds feel organic, and it matches research on human timing and 1/f fluctuation in music |

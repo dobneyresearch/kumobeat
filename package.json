@@ -1,0 +1,19 @@
+{
+  "name": "kumobeat",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Kumobeat: a music maker that proposes, listens and responds.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:browser": "bash tests/browser/run-browser-check.sh"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vitest": "3.2.7"
+  }
+}

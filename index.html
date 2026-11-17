@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kumobeat</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="brand">
+        <h1>Kumobeat</h1>
+        <p class="tagline">Step 0.1 · click track</p>
+      </header>
+
+      <section class="transport" aria-label="Transport">
+        <button id="play" class="play" type="button" aria-pressed="false">Start</button>
+        <label class="tempo">
+          <span>Tempo</span>
+          <input id="bpm" type="number" min="60" max="180" step="1" value="120" />
+          <span class="unit">BPM</span>
+        </label>
+      </section>
+
+      <section class="beats" aria-label="Beat">
+        <div class="dots" id="dots">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <output id="position" class="position">1 . 1</output>
+      </section>
+
+      <p id="audio-info" class="info">Audio not started</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
