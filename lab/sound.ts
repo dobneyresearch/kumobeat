@@ -354,9 +354,13 @@ if (params.get('auto') === 'soak') {
     const errors: string[] = [];
     window.addEventListener('error', (e) => errors.push(e.message));
     window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+    // When the page loaded and when playback began, so a slow start can be told from a stall.
+    const loadedAt = performance.now();
+    await fetch(`http://127.0.0.1:${port}/file/long-play-start.json`, { method: 'POST', body: JSON.stringify({ loadedAt, at: Date() }), mode: 'no-cors' }).catch(() => undefined);
     await playLive({ sound: { perc: 'recorded' } }, true);
     const audioStart = ctx!.currentTime;
     const t0 = performance.now();
+    await fetch(`http://127.0.0.1:${port}/file/long-play-start.json`, { method: 'POST', body: JSON.stringify({ loadedAt, playingAt: t0, at: Date() }), mode: 'no-cors' }).catch(() => undefined);
     const samples: { minute: number; events: number; drift: number }[] = [];
     for (let m = 1; m <= minutes; m++) {
       const due = t0 + m * 60_000;

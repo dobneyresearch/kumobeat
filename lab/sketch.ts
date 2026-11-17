@@ -37,9 +37,9 @@ function soundFor(f: Family): { style: Style; sound: Partial<SoundOptions> } {
 }
 
 /** Which instrument in the session plays an event. */
-function partOf(e: NoteEvent, style: Style): { part: Part; pitch: number } | null {
+function partOf(e: NoteEvent, style: Style, padChords = false): { part: Part; pitch: number } | null {
   if (e.role === 'bass') return { part: 'bass', pitch: e.pitch };
-  if (e.role === 'chords') return { part: 'keys', pitch: e.pitch };
+  if (e.role === 'chords') return { part: padChords ? 'pad' : 'keys', pitch: e.pitch };
   if (e.role === 'hook') return { part: 'hook', pitch: e.pitch };
   if (e.role === 'texture') return { part: 'pad', pitch: e.pitch };
   switch (e.voice) {
@@ -57,6 +57,8 @@ function partOf(e: NoteEvent, style: Style): { part: Part; pitch: number } | nul
       return { part: 'shaker', pitch: 70 };
     case 'conga':
       return { part: 'conga', pitch: e.pitch === 63 ? 64 : 57 };
+    case 'perc':
+      return { part: 'perc', pitch: e.pitch };
     default:
       return null; // the crash is left out for now
   }
@@ -101,7 +103,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     solo,
   });
   for (const e of composition.all()) {
-    const target = partOf(e, style);
+    const target = partOf(e, style, f.palette.chords === 'pad');
     if (!target) continue;
     const step = e.tick / STEP;
     const swing = Math.round(step) % 2 === 1 ? sketch.swing : 0;
@@ -309,7 +311,7 @@ if (params.get('auto') === 'stems' && port) {
       const sets = await loadSets({ loop: { style }, sound });
       const session = buildSession(off, off.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm, variation: 0.6, seed: 1, solo: part });
       for (const e of composition.all()) {
-        const target = partOf(e, style);
+        const target = partOf(e, style, f.palette.chords === 'pad');
         if (!target) continue;
         const step = e.tick / STEP;
         const swing = Math.round(step) % 2 === 1 ? sketch.swing : 0;

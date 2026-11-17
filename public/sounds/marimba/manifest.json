@@ -1,0 +1,221 @@
+{
+ "name": "VCSL marimba",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "29-v35-rr1.ogg",
+   "pitch": 29,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F1_soft_01.wav"
+  },
+  {
+   "file": "29-v65-rr1.ogg",
+   "pitch": 29,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F1_med_01.wav"
+  },
+  {
+   "file": "29-v95-rr1.ogg",
+   "pitch": 29,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F1_loud_01.wav"
+  },
+  {
+   "file": "36-v35-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C2_soft_01.wav"
+  },
+  {
+   "file": "36-v65-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C2_med_01.wav"
+  },
+  {
+   "file": "36-v95-rr1.ogg",
+   "pitch": 36,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C2_loud_01.wav"
+  },
+  {
+   "file": "43-v35-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G2_soft_01.wav"
+  },
+  {
+   "file": "43-v65-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G2_med_01.wav"
+  },
+  {
+   "file": "43-v95-rr1.ogg",
+   "pitch": 43,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G2_loud_01.wav"
+  },
+  {
+   "file": "47-v35-rr1.ogg",
+   "pitch": 47,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B2_soft_01.wav"
+  },
+  {
+   "file": "47-v65-rr1.ogg",
+   "pitch": 47,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B2_med_01.wav"
+  },
+  {
+   "file": "47-v95-rr1.ogg",
+   "pitch": 47,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B2_loud_01.wav"
+  },
+  {
+   "file": "53-v35-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F3_soft_01.wav"
+  },
+  {
+   "file": "53-v65-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F3_med_01.wav"
+  },
+  {
+   "file": "53-v95-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F3_loud_01.wav"
+  },
+  {
+   "file": "60-v35-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C4_soft_01.wav"
+  },
+  {
+   "file": "60-v65-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C4_med_01.wav"
+  },
+  {
+   "file": "60-v95-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C4_loud_01.wav"
+  },
+  {
+   "file": "67-v35-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G4_soft_01.wav"
+  },
+  {
+   "file": "67-v65-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G4_med_01.wav"
+  },
+  {
+   "file": "67-v95-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_G4_loud_01.wav"
+  },
+  {
+   "file": "71-v35-rr1.ogg",
+   "pitch": 71,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B4_soft_01.wav"
+  },
+  {
+   "file": "71-v65-rr1.ogg",
+   "pitch": 71,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B4_med_01.wav"
+  },
+  {
+   "file": "71-v95-rr1.ogg",
+   "pitch": 71,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_B4_loud_01.wav"
+  },
+  {
+   "file": "77-v35-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F5_soft_01.wav"
+  },
+  {
+   "file": "77-v65-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F5_med_01.wav"
+  },
+  {
+   "file": "77-v95-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_F5_loud_01.wav"
+  },
+  {
+   "file": "84-v35-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.35,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C6_soft_01.wav"
+  },
+  {
+   "file": "84-v65-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.65,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C6_med_01.wav"
+  },
+  {
+   "file": "84-v95-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Marimba_hit_Outrigger_C6_loud_01.wav"
+  }
+ ]
+}

@@ -19,7 +19,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright';
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba';
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba';
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
@@ -37,7 +37,7 @@ export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
   boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
 };
 
-export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba';
+export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba';
 
 /** The recorded sample sets a sound needs, so they can be loaded before building a session. */
 export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
@@ -46,6 +46,7 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   if (sound.keys === 'upright') sets.add('upright');
   if (sound.hook === 'vibes') sets.add('vibes');
   if (sound.hook === 'kalimba') sets.add('kalimba');
+  if (sound.hook === 'marimba') sets.add('marimba');
   if (sound.drums === 'recorded') sets.add('drumkit');
   if (sound.perc === 'recorded' && style === 'house') sets.add('percussion');
   return [...sets];
@@ -71,7 +72,7 @@ export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
  * House hook levels by instrument, measured so every hook sits about 1 LU under the piano chords (stems, 17 Nov):
  * the grand-piano hook had been 7 LU under, the kalimba 10.
  */
-export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8 };
+export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6 };
 
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   const warm = sound.warm;
@@ -81,6 +82,8 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     hat: { fader: -15, bus: 'drums', pan: 0.25, highpass: 6000, lowpass: sound.hatTop, room: warm ? 0.15 : 0 },
     shaker: { fader: -21, bus: 'drums', pan: -0.45, highpass: 3000, room: warm ? 0.25 : 0 },
     conga: { fader: -9, bus: 'drums', pan: -0.35, reverb: 0.12, highpass: 120, room: warm ? 0.3 : 0 },
+    // The Afro percussion section: congas, bongos, claves and agogo from the recorded set, in a small room.
+    perc: { fader: -10, bus: 'drums', pan: 0.25, reverb: 0.1, room: 0.25, highpass: 90 },
     bass: { fader: -8, bus: 'music', highpass: 32, lowpass: 2500, drive: warm ? 1.2 : 0.8, duck: 0.55 },
     keys:
       sound.keys === 'epiano'
@@ -118,14 +121,15 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     hat: { fader: -12, bus: 'drums', pan: 0.2, highpass: 4000, lowpass: 11000 },
     shaker: { fader: -40, bus: 'drums' },
     conga: { fader: -40, bus: 'drums' },
+    perc: { fader: -10, bus: 'drums', pan: 0.25, room: 0.25, highpass: 90 },
     // The bass was the loudest part by 11 dB, and loudness matching kept putting it back: it sits well under now.
     bass: { fader: -13, bus: 'music', highpass: 42, lowpass: 900, drive: 0.8, eq: [{ type: 'highpass', frequency: 42, q: 0.7 }] },
     // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
     keys: { fader: PIANO_LEVELS.keys + 6, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
-      sound.hook === 'vibes' || sound.hook === 'kalimba'
-        ? { fader: sound.hook === 'kalimba' ? -12 : -18, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
+      sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
+        ? { fader: sound.hook === 'vibes' ? -18 : -12, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
         : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
   };
 }
@@ -156,7 +160,7 @@ class KitPart implements Instrument {
   }
 }
 
-export const PARTS: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'bass', 'keys', 'pad', 'hook'];
+export const PARTS: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'perc', 'bass', 'keys', 'pad', 'hook'];
 
 export interface Session {
   mixer: Mixer;
@@ -220,6 +224,7 @@ export function buildSession(
     hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
+    perc: recordedPerc ? kit('percussion') : new Conga(ctx),
     bass: new Bass(ctx),
     keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: new Pad(ctx),
@@ -234,7 +239,7 @@ export function buildSession(
   // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
   const amount = options.variation ?? 0;
   const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
-  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8 };
+  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9 };
   const vary = (part: Part, time: number) => {
     if (amount <= 0) return undefined;
     const tick = (time * info.bpm * PPQ) / 60;

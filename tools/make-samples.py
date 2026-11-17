@@ -105,6 +105,11 @@ def map_kalimba(name):
     return entry(midi(m.group(1), m.group(2)), 0.8) if m else None
 
 
+def map_marimba(name):
+    m = re.fullmatch(r'Marimba_hit_Outrigger_([A-G]#?)(\d)_(soft|med|loud)_01\.wav', name)
+    return entry(midi(m.group(1), m.group(2)), {'soft': 0.35, 'med': 0.65, 'loud': 0.95}[m.group(3)]) if m else None
+
+
 CC0 = {'license': 'CC0-1.0', 'licenseUrl': 'https://creativecommons.org/publicdomain/zero/1.0/'}
 VCSL = {'author': 'Versilian Studios and contributors (VCSL)', 'source': 'https://github.com/sgossner/VCSL', **CC0}
 
@@ -137,6 +142,8 @@ SETS = {
               'seconds': 6.0, 'bitrate': '160k', 'levels': 'set'},
     'kalimba': {'name': 'VCSL kalimba (Kenya)', **VCSL, 'kind': 'pitched', 'map': map_kalimba,
                 'seconds': 4.0, 'bitrate': '160k', 'levels': 'set'},
+    'marimba': {'name': 'VCSL marimba', **VCSL, 'kind': 'pitched', 'map': map_marimba,
+                'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
 }
 
 

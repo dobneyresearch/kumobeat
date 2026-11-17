@@ -68,9 +68,49 @@ export function kickPattern(ctx: BarContext): Pattern {
   return grammar(pair, ctx.intent.density);
 }
 
+/**
+ * An Afro percussion section on the recorded kit: claves on the 3-2 son clave across two bars, congas in a
+ * tumbao-like pattern with muted slaps, a shaker on 16ths, bongos and agogo bells joining as energy rises. Each bar
+ * varies a little. Voices are General MIDI drum numbers in the percussion set.
+ */
+function afroPerc(ctx: BarContext): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  const vary = ctx.rng('perc');
+  const hit = (step: number, pitch: number, velocity: number, voice = 'perc') =>
+    out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: Math.min(1, velocity * (0.9 + 0.2 * vary.next())), role: 'drums', voice });
+  const threeSide = ctx.inSection % 2 === 0;
+  for (const step of threeSide ? [0, 6, 12] : [4, 8]) hit(step, 75, 0.75);
+  for (let step = 0; step < 16; step++) hit(step, 70, step % 4 === 2 ? 0.6 : step % 2 ? 0.45 : 0.35, 'shaker');
+  for (const [step, pitch, v] of [[3, 63, 0.6], [4, 62, 0.45], [6, 64, 0.8], [7, 64, 0.5], [10, 63, 0.6], [12, 62, 0.45], [14, 64, 0.75], [15, 85, 0.65]] as const) {
+    if (vary.chance(0.92)) hit(step, pitch, v);
+  }
+  if (vary.chance(0.3)) hit(vary.pick([1, 9, 11]), 63, 0.4);
+  if (ctx.intent.energy > 0.55) for (const step of [0, 2, 4, 8, 10, 12]) hit(step, step % 8 === 4 ? 61 : 60, step % 4 === 0 ? 0.5 : 0.35);
+  if (ctx.intent.energy > 0.7) for (const [step, pitch] of [[0, 67], [3, 68], [6, 67], [8, 68], [11, 67], [14, 68]] as const) hit(step, pitch, 0.45);
+  return out;
+}
+
+/** Shaker and congas as energy rises, the house way. */
+function housePerc(ctx: BarContext): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  if (ctx.intent.energy > 0.5) {
+    for (let step = 0; step < 16; step++) {
+      out.push({ tick: at(ctx, step), length: STEP, pitch: 70, velocity: step % 4 === 0 ? 0.35 : step % 2 ? 0.55 : 0.45, role: 'drums', voice: 'shaker' });
+    }
+  }
+  if (ctx.section.kind === 'drop') {
+    for (const [step, pitch, v] of [[3, 63, 0.7], [6, 64, 0.8], [10, 63, 0.6], [11, 63, 0.5], [14, 64, 0.75]] as const) {
+      out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: v, role: 'drums', voice: 'conga' });
+    }
+  }
+  return out;
+}
+
 export function drums(ctx: BarContext): NoteEvent[] {
   const { section, intent } = ctx;
   if (!section.roles.includes('drums')) return [];
+  // An Afro intro is the percussion alone: the kick arrives with the groove.
+  if (section.kind === 'intro' && ctx.family.playing.perc === 'afro') return afroPerc(ctx);
   const out: NoteEvent[] = [];
   const lastBar = ctx.inSection === section.bars - 1;
 
@@ -106,17 +146,9 @@ export function drums(ctx: BarContext): NoteEvent[] {
       const open = drop && step % 4 === 2;
       out.push({ tick: at(ctx, step), length: STEP, pitch: open ? 46 : 42, velocity: v * (0.7 + 0.3 * intent.energy), role: 'drums', voice: open ? 'openhat' : 'hat' });
     });
-    if (intent.energy > 0.5) {
-      for (let step = 0; step < 16; step++) {
-        out.push({ tick: at(ctx, step), length: STEP, pitch: 70, velocity: step % 4 === 0 ? 0.35 : step % 2 ? 0.55 : 0.45, role: 'drums', voice: 'shaker' });
-      }
-    }
-    if (drop) {
-      for (const [step, pitch, v] of [[3, 63, 0.7], [6, 64, 0.8], [10, 63, 0.6], [11, 63, 0.5], [14, 64, 0.75]] as const) {
-        out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: v, role: 'drums', voice: 'conga' });
-      }
-      if (ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
-    }
+    if (ctx.family.playing.perc === 'afro') out.push(...afroPerc(ctx));
+    else if (ctx.family.playing.perc === 'house') out.push(...housePerc(ctx));
+    if (drop && ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
   } else {
     // Ghost notes change every bar; the backbeat never does.
     out.push(...hitsFrom(ctx, GRAMMARS.boombapSnare(ctx.rng('snare'), intent.density), 'snare', 38));
@@ -164,7 +196,25 @@ export function bass(ctx: BarContext): NoteEvent[] {
   const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const kick = kickPattern(ctx);
   const out: NoteEvent[] = [];
-  if (isHouse(ctx.family)) {
+  const style = ctx.family.playing.bass;
+  if (style === 'octave') {
+    // Disco: root and octave on alternate 8ths, the upper notes a little lighter.
+    for (let step = 0; step < 16; step += 2) {
+      const up = step % 4 === 2;
+      out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + (up ? 12 : 0), velocity: up ? 0.8 : 0.92, role: 'bass' });
+    }
+    return out;
+  }
+  if (style === 'afro') {
+    // Afro: syncopated round the kick, root and fifth, landing before beat 3 and pushing into the next bar.
+    const fifth = root + 7;
+    for (const [step, pitch, len, v] of [[3, root, 2, 0.9], [6, fifth, 2, 0.75], [10, root, 2, 0.9], [14, root + 12, 1.5, 0.7]] as const) {
+      out.push({ tick: at(ctx, step), length: STEP * len, pitch, velocity: v, role: 'bass' });
+    }
+    if (ctx.rng('bass/afro').chance(0.35)) out.push({ tick: at(ctx, 11), length: STEP, pitch: fifth, velocity: 0.6, role: 'bass' });
+    return out;
+  }
+  if (style === 'offbeat') {
     // House: off the kick. Candidates are scored for syncopation and against clashes with the kick.
     const rng = ctx.rng('bass/plan');
     let best: number[] = [2, 6, 10, 14];
@@ -225,9 +275,15 @@ export function chords(ctx: BarContext): NoteEvent[] {
   const add = (step: number, length: number, velocity: number, notes = voicing) => {
     for (const pitch of notes) out.push({ tick: at(ctx, step), length: length * STEP, pitch, velocity, role: 'chords' });
   };
-  if (ctx.section.kind === 'break') {
-    add(0, 16, 0.6);
-  } else if (isHouse(ctx.family)) {
+  const style = ctx.family.playing.chords;
+  if (ctx.section.kind === 'break' || style === 'pad') {
+    // Held through the bar: breaks everywhere, and every bar in pad styles.
+    add(0, 16, style === 'pad' ? 0.62 : 0.6);
+  } else if (style === 'offbeat') {
+    // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
+    const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
+    rhythm.forEach(([step, length]) => add(step, length, 0.7));
+  } else if (style === 'stabs') {
     // One rhythm for the piece; on the fourth bar of each phrase, a different one, so the loop never quite repeats.
     const main = makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1);
     const which = ctx.inSection % 4 === 3 ? (main + 1 + ctx.rng('chords/variant').int(0, STAB_RHYTHMS.length - 2)) % STAB_RHYTHMS.length : main;

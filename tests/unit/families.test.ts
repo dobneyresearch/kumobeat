@@ -23,7 +23,7 @@ describe.each(families)('$name', (f) => {
         for (const p of f.progressions) {
           let previous: number[] | null = null;
           for (const d of p.degrees) {
-            const chord = chordOn(scale, d, p.notes);
+            const chord = typeof d === 'number' ? chordOn(scale, d, p.notes) : chordOn(new Scale(tonic, d[1]), d[0], p.notes);
             const v = voiceLead(chord, previous);
             expect(v.length).toBeGreaterThanOrEqual(3);
             previous = v;

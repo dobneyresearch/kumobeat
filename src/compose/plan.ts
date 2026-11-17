@@ -55,7 +55,10 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles] });
     bar += bars;
   });
-  const chords: Chord[] = prog.degrees.map((d) => chordOn(scale, d, prog.notes));
+  // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
+  const chords: Chord[] = prog.degrees.map((d) =>
+    typeof d === 'number' ? chordOn(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes),
+  );
   return {
     familyId: family.id,
     seed,

@@ -10,6 +10,7 @@ Everything not listed here is synthesised in code.
 | `upright/` | Yamaha upright piano, 38 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `vibes/` | Vibraphone, soft mallets, 22 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `kalimba/` | Kalimba (Kenya), 15 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `marimba/` | Marimba, 30 recordings | VCSL | Versilian Studios and contributors | CC0 |
 
 **Changes made to all of them:** a subset of notes, layers and takes; trimmed to the attack; cut to length with a fade;
 resampled to 48 kHz; levels set (per velocity layer for the drum kit, per voice for percussion, per set for pitched

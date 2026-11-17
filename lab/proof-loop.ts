@@ -9,7 +9,7 @@ import { makeOrderField } from '../src/core/order.ts';
 import { makeRng } from '../src/core/rng.ts';
 import { PPQ } from '../src/core/time.ts';
 
-export type Part = 'kick' | 'clap' | 'hat' | 'shaker' | 'conga' | 'bass' | 'keys' | 'pad' | 'hook';
+export type Part = 'kick' | 'clap' | 'hat' | 'shaker' | 'conga' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook';
 export type Style = 'house' | 'boombap';
 
 export interface LoopEvent {
@@ -105,6 +105,7 @@ const LOOSENESS: Record<Style, Looseness> = {
     hat: { ms: 9, lag: 0, dyn: 0.3 },
     shaker: { ms: 12, lag: 3, dyn: 0.35 },
     conga: { ms: 12, lag: 2, dyn: 0.3 },
+    perc: { ms: 12, lag: 2, dyn: 0.3 },
     bass: { ms: 6, lag: 0, dyn: 0.15 },
     keys: { ms: 14, lag: 6, dyn: 0.25 }, // Keys sit slightly behind the beat.
     pad: { ms: 0, lag: 0, dyn: 0 },
@@ -117,13 +118,14 @@ const LOOSENESS: Record<Style, Looseness> = {
     hat: { ms: 18, lag: 6, dyn: 0.35 },
     shaker: { ms: 18, lag: 6, dyn: 0.35 },
     conga: { ms: 18, lag: 6, dyn: 0.35 },
+    perc: { ms: 18, lag: 6, dyn: 0.35 },
     bass: { ms: 12, lag: 8, dyn: 0.15 },
     keys: { ms: 22, lag: 20, dyn: 0.25 },
     pad: { ms: 0, lag: 0, dyn: 0 },
     hook: { ms: 18, lag: 10, dyn: 0.2 },
   },
 };
-const PLAYER_INDEX: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8 };
+const PLAYER_INDEX: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9 };
 
 type Add = (bar: number, step: number, part: Part, pitch: number, velocity: number, length?: number) => void;
 

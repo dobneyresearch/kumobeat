@@ -5,9 +5,14 @@ import type { Dimension } from '../core/intent.ts';
 import type { Role } from '../core/project.ts';
 import type { Mode } from '../theory/scales.ts';
 
+/**
+ * A scale degree (0-based) in the family's current mode, or a degree borrowed from another mode on the same tonic:
+ * [4, 'harmonicMinor'] is the major V in a minor key, the bittersweet pull home of Euro pop (and ABBA).
+ */
+export type ProgressionStep = number | [degree: number, mode: Mode];
+
 export interface Progression {
-  /** Scale degrees, 0-based, in the family's current mode. */
-  degrees: number[];
+  degrees: ProgressionStep[];
   barsPerChord: number;
   /** Chord size: 3 triads, 4 sevenths, 5 ninths. */
   notes: 3 | 4 | 5;
@@ -33,6 +38,16 @@ export interface SectionTemplate {
   kind?: 'intro' | 'build' | 'drop' | 'break';
 }
 
+/** How the players play: bass, chords and hand percussion. */
+export interface PlayingStyle {
+  /** offbeat: house, off the kick. locked: hip-hop, on the kick. octave: disco, root and octave on 8ths. afro: syncopated, root and fifth. */
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro';
+  /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. */
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad';
+  /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
+  perc: 'house' | 'afro' | 'none';
+}
+
 export interface Palette {
   /** Kick, snare or clap, hats. */
   drums: 'synth' | 'recorded';
@@ -40,7 +55,7 @@ export interface Palette {
   perc: 'synth' | 'recorded' | 'none';
   chords: 'piano' | 'upright' | 'epiano' | 'pad';
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
-  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba';
+  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba';
   bass: 'synth';
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
   warm: boolean;
@@ -65,6 +80,7 @@ export interface Family {
   forms: string[][];
   /** Rhythm grammar names per drum voice (see theory/rhythm.ts GRAMMARS). */
   grammar: { kick: string; snare: string; hats: string };
+  playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */
   intent: Partial<Record<Dimension, number>>;

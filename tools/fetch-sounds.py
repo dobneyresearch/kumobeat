@@ -57,6 +57,7 @@ SETS = {
     'upright': lambda: vcsl_files(['Upright Piano, Yamaha'], lambda name, path: '/Sustains/' in path and '_rr1' in name),
     'vibes': lambda: vcsl_files(['Vibraphone'], lambda name, path: '/Soft Mallets/' in path),
     'kalimba': lambda: vcsl_files(['Kalimba, Kenya'], lambda name, path: True),
+    'marimba': lambda: vcsl_files(['Marimba'], lambda name, path: True),
 }
 
 

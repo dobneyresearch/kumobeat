@@ -32,7 +32,9 @@ seconds; bar-to-bar variation; per-hit variation of tone, length and level from 
 saturation in warm mixes (low-end crest back from 8.7 to 10.2 dB); mastering in a worker. Second listen: *"way way better… much more natural and flowing… a more organic feel… starting to sound like real
 music and not telephone music"*; still hip-hop bass clipping and a "plinky" hook. Fixed by measurement (kick and bass
 collided in the sub; the bass was 11 dB too loud relative to the rest) and by a softer, lower pluck with a hook-sound
-choice. **Next: the author listens again; then the real-time engine (step 6).**
+choice. Then three more styles (Euro pop, Afro house, nu-disco) and a marimba, for the author to play with while the
+toy is built. The long-play soak's engine was clean for the 8 minutes it ran; the harness starts very late in long
+headless runs, still to explain. **Next: the toy (steps 6–11).**
 
 ## Using and building it
 

@@ -47,8 +47,9 @@ describe.each(cases)('$label', ({ f, seed }) => {
     const kicks = new Set(events.filter((e) => e.voice === 'kick').map((e) => e.tick));
     const bass = events.filter((e) => e.role === 'bass');
     const onKick = bass.filter((e) => kicks.has(e.tick)).length / Math.max(1, bass.length);
-    if (f.grammar.kick === 'houseKick') expect(onKick).toBeLessThan(0.2);
-    else expect(onKick).toBe(1);
+    if (f.playing.bass === 'offbeat') expect(onKick).toBeLessThan(0.2);
+    if (f.playing.bass === 'locked') expect(onKick).toBe(1);
+    if (f.playing.bass === 'afro') expect(onKick).toBeLessThan(0.5);
   });
 
   it('puts chord tones on every strong beat of the hook', () => {
