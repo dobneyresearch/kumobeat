@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { compose } from '../../src/compose/compose.ts';
+import { chordAt, sectionAt } from '../../src/compose/plan.ts';
+import { hashString } from '../../src/core/rng.ts';
+import { PPQ } from '../../src/core/time.ts';
+import { FAMILIES } from '../../src/families/index.ts';
+import { isChordTone } from '../../src/theory/chords.ts';
+import { pc } from '../../src/theory/pitch.ts';
+
+const BAR = 4 * PPQ;
+const STEP = PPQ / 4;
+const SEEDS = [1, 2, 3];
+const cases = Object.values(FAMILIES).flatMap((f) => SEEDS.map((seed) => ({ f, seed, label: `${f.name}, seed ${seed}` })));
+
+describe.each(cases)('$label', ({ f, seed }) => {
+  const c = compose(f, seed);
+  const events = c.all();
+
+  it('is the same every time for the same seed', () => {
+    expect(compose(f, seed).all()).toEqual(events);
+  });
+
+  it('follows the recipe: tempo, swing, mode and form', () => {
+    expect(c.sketch.bpm).toBeGreaterThanOrEqual(f.tempo[0]);
+    expect(c.sketch.bpm).toBeLessThanOrEqual(f.tempo[1]);
+    expect(f.modes).toContain(c.sketch.scale.mode);
+    expect(f.forms.map((x) => x.join())).toContain(c.sketch.sections.map((s) => s.template).join());
+  });
+
+  it('keeps every event inside the sketch, and only players the section asks for', () => {
+    for (const e of events) {
+      expect(e.tick).toBeGreaterThanOrEqual(0);
+      expect(e.tick).toBeLessThan(c.sketch.totalBars * BAR);
+      expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(e.role);
+    }
+    for (const s of c.sketch.sections) {
+      for (const role of s.roles) {
+        if (role === 'texture' && s.kind !== 'drop' && s.kind !== 'break') continue;
+        const has = events.some((e) => e.role === role && e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
+        expect(has, `${role} in ${s.id}`).toBe(true);
+      }
+    }
+  });
+
+  it('places the bass against the kick as the style wants', () => {
+    const kicks = new Set(events.filter((e) => e.voice === 'kick').map((e) => e.tick));
+    const bass = events.filter((e) => e.role === 'bass');
+    const onKick = bass.filter((e) => kicks.has(e.tick)).length / Math.max(1, bass.length);
+    if (f.grammar.kick === 'houseKick') expect(onKick).toBeLessThan(0.2);
+    else expect(onKick).toBe(1);
+  });
+
+  it('puts chord tones on every strong beat of the hook', () => {
+    const strong = events.filter((e) => e.role === 'hook' && (e.tick % BAR) % PPQ === 0);
+    if (strong.length === 0) return;
+    const fit = strong.filter((e) => isChordTone(chordAt(c.sketch, Math.floor(e.tick / BAR)), e.pitch)).length;
+    expect(fit / strong.length).toBe(1);
+  });
+
+  it('plays the same hook every time it comes round, and the answer resolves', () => {
+    const hookSections = c.sketch.sections.filter((s) => s.roles.includes('hook'));
+    const shape = (s: (typeof hookSections)[number]) =>
+      events.filter((e) => e.role === 'hook' && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
+    for (const s of hookSections.slice(1)) expect(shape(s)).toEqual(shape(hookSections[0]!));
+    // The answer ends on the tonic when the chord beneath allows it, otherwise on a chord tone.
+    const { chords: cs, barsPerChord } = c.sketch.progression;
+    const lastNote = c.motif.b[c.motif.b.length - 1]!;
+    const answerOffset = c.motif.segments.length * 2 - 2;
+    const finalChord = cs[Math.floor((Math.floor(lastNote.step / 16) + answerOffset) / barsPerChord) % cs.length]!;
+    if (isChordTone(finalChord, c.sketch.scale.tonic)) expect(pc(lastNote.pitch)).toBe(pc(c.sketch.scale.tonic));
+    else expect(isChordTone(finalChord, lastNote.pitch)).toBe(true);
+  });
+
+  it('rolls through builds and lands drops with a crash', () => {
+    for (const s of c.sketch.sections) {
+      const inside = events.filter((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
+      if (s.kind === 'build') {
+        const last = inside.filter((e) => e.voice === 'clap' && e.tick >= (s.startBar + s.bars - 1) * BAR);
+        expect(last.length).toBeGreaterThan(16); // 32nd notes by the end
+      }
+      if (s.kind === 'drop') expect(inside.some((e) => e.voice === 'crash' && e.tick === s.startBar * BAR)).toBe(true);
+    }
+  });
+
+  it('keeps notes within playable ranges', () => {
+    for (const e of events) {
+      if (e.role === 'bass') expect(e.pitch).toBeLessThanOrEqual(52);
+      if (e.role === 'hook') expect(e.pitch).toBeGreaterThanOrEqual(60);
+      expect(e.velocity).toBeGreaterThan(0);
+      expect(e.velocity).toBeLessThanOrEqual(1);
+      expect(e.length).toBeGreaterThanOrEqual(STEP / 2);
+    }
+  });
+
+  it('matches its snapshot (so any change to the music is deliberate)', () => {
+    const summary = {
+      plan: `${c.sketch.bpm} BPM, ${c.sketch.scale.mode} on ${c.sketch.scale.tonic}, ${c.sketch.progression.chords.map((x) => x.symbol).join(' ')}, ${c.sketch.sections.map((s) => `${s.template}:${s.bars}`).join(' ')}`,
+      events: events.length,
+      hash: hashString(JSON.stringify(events)),
+    };
+    expect(summary).toMatchSnapshot();
+  });
+});

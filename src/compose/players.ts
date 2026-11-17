@@ -1,0 +1,332 @@
+// The players: one per role, each composing a bar at a time from the sketch, the intent and its own seeded stream.
+// They listen to each other where it matters: the bass reads the kick.
+
+import { buildKeeps, buildStep } from '../engine/build-drop.ts';
+import type { Dimension } from '../core/intent.ts';
+import { makeRng, type Rng } from '../core/rng.ts';
+import { PPQ } from '../core/time.ts';
+import type { Family } from '../families/types.ts';
+import { isChordTone, type Chord } from '../theory/chords.ts';
+import { pc } from '../theory/pitch.ts';
+import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
+import { voiceLead } from '../theory/voicing.ts';
+import { chordAt, sectionAt } from './plan.ts';
+import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
+
+const STEP = PPQ / 4;
+const BAR = 4 * PPQ;
+
+export interface BarContext {
+  sketch: Sketch;
+  family: Family;
+  bar: number;
+  section: PlannedSection;
+  /** Bar number within the section, from 0. */
+  inSection: number;
+  chord: Chord;
+  intent: Record<Dimension, number>;
+  /** A random stream for this bar and purpose, independent of every other. */
+  rng(purpose: string): Rng;
+}
+
+export function barContext(sketch: Sketch, family: Family, bar: number, intent: Record<Dimension, number>): BarContext {
+  const section = sectionAt(sketch, bar);
+  return {
+    sketch,
+    family,
+    bar,
+    section,
+    inSection: bar - section.startBar,
+    chord: chordAt(sketch, bar),
+    intent,
+    rng: (purpose) => makeRng(sketch.seed, `${section.id}/${bar}/${purpose}`),
+  };
+}
+
+const at = (ctx: BarContext, step: number) => ctx.bar * BAR + Math.round(step * STEP);
+const isHouse = (f: Family) => f.grammar.kick === 'houseKick';
+
+// ---- Drums -------------------------------------------------------------------------------------------------
+
+function hitsFrom(ctx: BarContext, p: Pattern, voice: string, pitch: number, scale = 1): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  p.forEach((v, step) => {
+    if (v > 0) out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: Math.min(1, v * scale), role: 'drums', voice });
+  });
+  return out;
+}
+
+/** The kick pattern for a bar (the bass reads this). */
+export function kickPattern(ctx: BarContext): Pattern {
+  if (ctx.section.kind === 'build') {
+    const progress = ctx.inSection / ctx.section.bars;
+    return buildKeeps(progress).has('kick') ? GRAMMARS.houseKick(ctx.rng('kick'), 0.5) : new Array(16).fill(0);
+  }
+  if (ctx.section.kind === 'break') return new Array(16).fill(0);
+  const pair = ctx.rng(`kick/pair/${Math.floor(ctx.inSection / 2)}`);
+  const grammar = GRAMMARS[ctx.family.grammar.kick as 'houseKick' | 'boombapKick'];
+  return grammar(pair, ctx.intent.density);
+}
+
+export function drums(ctx: BarContext): NoteEvent[] {
+  const { section, intent } = ctx;
+  if (!section.roles.includes('drums')) return [];
+  const out: NoteEvent[] = [];
+  const lastBar = ctx.inSection === section.bars - 1;
+
+  if (section.kind === 'build') {
+    // The roll that speeds up through the section, and the groove thinning out under it (as in step 0.8).
+    const start = section.startBar * BAR;
+    const keeps = buildKeeps(ctx.inSection / section.bars);
+    for (let step = 0; step < 16; step++) {
+      for (const h of buildStep(at(ctx, step) - start, 0, section.bars)) {
+        out.push({ tick: start + h.tick, length: STEP / 2, pitch: 39, velocity: h.velocity, role: 'drums', voice: 'clap' });
+      }
+    }
+    out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
+    if (keeps.has('hat')) out.push(...hitsFrom(ctx, GRAMMARS.houseHats(ctx.rng('hats'), 0.4), 'hat', 42, 0.8));
+    return out;
+  }
+
+  out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
+  if (isHouse(ctx.family)) {
+    if (intent.energy > 0.45) out.push(...hitsFrom(ctx, GRAMMARS.backbeat(), 'clap', 39));
+    const hats = GRAMMARS.houseHats(ctx.rng('hats'), intent.density);
+    const drop = section.kind === 'drop';
+    hats.forEach((v, step) => {
+      if (!v) return;
+      const open = drop && step % 4 === 2;
+      out.push({ tick: at(ctx, step), length: STEP, pitch: open ? 46 : 42, velocity: v * (0.7 + 0.3 * intent.energy), role: 'drums', voice: open ? 'openhat' : 'hat' });
+    });
+    if (intent.energy > 0.5) {
+      for (let step = 0; step < 16; step++) {
+        out.push({ tick: at(ctx, step), length: STEP, pitch: 70, velocity: step % 4 === 0 ? 0.35 : step % 2 ? 0.55 : 0.45, role: 'drums', voice: 'shaker' });
+      }
+    }
+    if (drop) {
+      for (const [step, pitch, v] of [[3, 63, 0.7], [6, 64, 0.8], [10, 63, 0.6], [11, 63, 0.5], [14, 64, 0.75]] as const) {
+        out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: v, role: 'drums', voice: 'conga' });
+      }
+      if (ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
+    }
+  } else {
+    out.push(...hitsFrom(ctx, GRAMMARS.boombapSnare(ctx.rng(`snare/pair/${Math.floor(ctx.inSection / 2)}`), intent.density), 'snare', 38));
+    const second = ctx.inSection % 2 === 1;
+    for (let step = 0; step < 16; step += 2) {
+      const open = second && step === 14;
+      out.push({ tick: at(ctx, step), length: STEP, pitch: open ? 46 : 42, velocity: step % 4 === 2 ? 0.75 : 0.5, role: 'drums', voice: open ? 'openhat' : 'hat' });
+    }
+  }
+
+  // A fill on the last beat of a section that leads somewhere new.
+  const next = ctx.sketch.sections.find((s) => s.startBar === section.startBar + section.bars);
+  if (lastBar && next && next.template !== section.template && next.kind !== 'build') {
+    const voice = isHouse(ctx.family) ? 'clap' : 'snare';
+    const pitch = isHouse(ctx.family) ? 39 : 38;
+    for (const step of [12, 13, 14, 15]) out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: 0.45 + 0.12 * (step - 12), role: 'drums', voice });
+  }
+  return out;
+}
+
+// ---- Bass --------------------------------------------------------------------------------------------------
+
+/** The bass note: the chord's root in the low register. */
+function bassRoot(chord: Chord): number {
+  const r = pc(chord.root);
+  return 28 + ((r - 4 + 12) % 12); // E1 (28) to D#2 (39)
+}
+
+export function bass(ctx: BarContext): NoteEvent[] {
+  if (!ctx.section.roles.includes('bass')) return [];
+  const root = bassRoot(ctx.chord);
+  const kick = kickPattern(ctx);
+  const out: NoteEvent[] = [];
+  if (isHouse(ctx.family)) {
+    // House: off the kick. Candidates are scored for syncopation and against clashes with the kick.
+    const rng = ctx.rng('bass/plan');
+    let best: number[] = [2, 6, 10, 14];
+    let bestScore = -Infinity;
+    for (let c = 0; c < 12; c++) {
+      const steps = [2, 6, 10, 14].filter(() => rng.chance(0.9));
+      for (const extra of [3, 7, 11, 15]) if (rng.chance(0.2 * ctx.intent.density)) steps.push(extra);
+      steps.sort((a, b) => a - b);
+      const clash = steps.filter((s) => kick[s]).length;
+      const score = steps.length * 1.2 - clash * 3 - Math.abs(steps.length - 4.5) + (steps.includes(2) ? 1 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = steps;
+      }
+    }
+    best.forEach((step, i) => {
+      const octave = i === 2 && ctx.intent.energy > 0.5 ? 12 : 0;
+      out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + octave, velocity: ctx.section.template === 'intro' ? 0.7 : 0.92, role: 'bass' });
+    });
+  } else {
+    // Boom-bap: locked to the kick, each note held until the next.
+    const steps = kick.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
+    steps.forEach((step, i) => {
+      const next = steps[i + 1] ?? 16;
+      out.push({ tick: at(ctx, step), length: STEP * Math.max(1, next - step - 0.5), pitch: root, velocity: i === 0 ? 0.95 : 0.8, role: 'bass' });
+    });
+  }
+  return out;
+}
+
+// ---- Chords ------------------------------------------------------------------------------------------------
+
+const STAB_RHYTHMS: [number, number][][] = [
+  [[0, 3], [3, 3], [6, 4], [12, 2], [14, 2]], // the proof loop's stabs
+  [[0, 2], [3, 1], [6, 2], [10, 2], [14, 2]],
+  [[2, 2], [6, 2], [10, 2], [14, 2]], // off-beat stabs
+];
+
+/** The voicing in a bar, voice-led from the section's first bar, so chords always move smoothly. */
+export function voicingAt(ctx: BarContext): number[] {
+  let previous: number[] | null = null;
+  for (let b = ctx.section.startBar; b <= ctx.bar; b++) previous = voiceLead(chordAt(ctx.sketch, b), previous);
+  return previous!;
+}
+
+export function chords(ctx: BarContext): NoteEvent[] {
+  if (!ctx.section.roles.includes('chords')) return [];
+  const voicing = voicingAt(ctx);
+  const out: NoteEvent[] = [];
+  const add = (step: number, length: number, velocity: number, notes = voicing) => {
+    for (const pitch of notes) out.push({ tick: at(ctx, step), length: length * STEP, pitch, velocity, role: 'chords' });
+  };
+  if (ctx.section.kind === 'break') {
+    add(0, 16, 0.6);
+  } else if (isHouse(ctx.family)) {
+    const rhythm = STAB_RHYTHMS[makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1)]!;
+    rhythm.forEach(([step, length], i) => add(step, length, i === 0 ? 0.8 : 0.68));
+  } else {
+    // Hip-hop: a left-hand root, a held chord on 1 and a lazy stab on the and-of-2.
+    out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord) + 12, velocity: 0.65, role: 'chords' });
+    add(0, 6, 0.75);
+    add(6, 3, 0.6);
+  }
+  return out;
+}
+
+// ---- Hook --------------------------------------------------------------------------------------------------
+
+/** Hook rhythms over two bars: [32nd-of-a-2-bar-phrase position in 16ths, length]. */
+const HOOK_RHYTHMS: [number, number][][] = [
+  [[0, 3], [3, 2], [5, 3], [8, 4], [12, 2], [14, 2], [16, 3], [19, 3], [22, 2], [24, 8]], // the proof hook
+  [[0, 2], [2, 2], [4, 4], [10, 2], [12, 4], [16, 2], [18, 2], [20, 4], [26, 6]],
+  [[2, 2], [4, 2], [6, 4], [12, 2], [14, 2], [18, 2], [20, 2], [22, 4], [28, 4]],
+];
+
+type HookNote = { step: number; length: number; pitch: number };
+
+export interface Motif {
+  /**
+   * Two-bar phrases covering the whole chord cycle: the same rhythm and contour each time (repetition), fitted to
+   * the chords beneath, with the last one resolving (the changed ending). A four-bar cycle has a call and an answer.
+   */
+  segments: HookNote[][];
+  /** The first phrase (the call). */
+  a: HookNote[];
+  /** The last phrase (the answer). */
+  b: HookNote[];
+}
+
+function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) => Chord): number {
+  let score = 0;
+  for (let i = 0; i < pitches.length; i++) {
+    if (strong[i]) score += isChordTone(chordsAt(i), pitches[i]!) ? 3 : -2;
+    if (i > 0) {
+      const d = Math.abs(pitches[i]! - pitches[i - 1]!);
+      score += d <= 2 ? 1.5 : d <= 4 ? 0.5 : d > 7 ? -3 : -0.5;
+    }
+  }
+  const span = Math.max(...pitches) - Math.min(...pitches);
+  const peak = pitches.indexOf(Math.max(...pitches));
+  if (span >= 5 && span <= 12) score += 4;
+  if (peak > 0 && peak < pitches.length - 1) score += 3;
+  return score;
+}
+
+/** The hook's motif for the whole sketch: chosen once, from many candidates, so the hook is the same every time. */
+export function planMotif(sketch: Sketch): Motif {
+  const rng = makeRng(sketch.seed, 'hook/motif');
+  const rhythm = HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const scale = sketch.scale;
+  const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
+  const inRange = tones.filter((n) => n >= 67 && n <= 84);
+  /** The chord under a step of the phrase that starts `offsetBars` into the four-bar cycle. */
+  const chordFor = (step: number, offsetBars = 0) => {
+    const bar = Math.floor(step / 16) + offsetBars;
+    const { chords: cs, barsPerChord } = sketch.progression;
+    return cs[Math.floor(bar / barsPerChord) % cs.length]!;
+  };
+  const strong = rhythm.map(([s]) => s % 4 === 0);
+  let best: number[] = [];
+  let bestScore = -Infinity;
+  for (let c = 0; c < 64; c++) {
+    let i = rng.int(2, inRange.length - 3);
+    const pitches = rhythm.map(() => {
+      i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
+      return inRange[i]!;
+    });
+    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
+    if (s > bestScore) {
+      bestScore = s;
+      best = pitches;
+    }
+  }
+  const nearestTone = (pitch: number, chord: Chord) => {
+    const options = inRange.filter((n) => isChordTone(chord, n));
+    return options.reduce((x, n) => (Math.abs(n - pitch) < Math.abs(x - pitch) ? n : x), options[0] ?? pitch);
+  };
+  // Strong beats sit on the chord tones of the chords they play over (the call over bars 1–2 of the cycle, the
+  // answer over bars 3–4); any that don't move to the nearest one, keeping the contour.
+  const fit = (pitches: number[], offsetBars: number) =>
+    pitches.map((pitch, k) => {
+      const chord = chordFor(rhythm[k]![0], offsetBars);
+      return strong[k] && !isChordTone(chord, pitch) ? nearestTone(pitch, chord) : pitch;
+    });
+  const { chords: cs, barsPerChord } = sketch.progression;
+  const cycleBars = Math.max(4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
+  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(best, 2 * k));
+  const answerPitches = phrases[phrases.length - 1]!;
+  const answerOffset = cycleBars - 2;
+  // The answer resolves: its last note goes home to the tonic if that belongs to the chord beneath, otherwise to
+  // the nearest chord tone; the note before steps down onto it.
+  const lastIndex = rhythm.length - 1;
+  const finalChord = chordFor(rhythm[lastIndex]![0], answerOffset);
+  const lastPitch = answerPitches[lastIndex]!;
+  const tonicNotes = inRange.filter((n) => pc(n) === pc(scale.tonic));
+  const home = isChordTone(finalChord, scale.tonic)
+    ? tonicNotes.reduce((x, n) => (Math.abs(n - lastPitch) < Math.abs(x - lastPitch) ? n : x), tonicNotes[0] ?? lastPitch)
+    : nearestTone(lastPitch, finalChord);
+  answerPitches[lastIndex] = home;
+  if (!strong[lastIndex - 1]) answerPitches[lastIndex - 1] = inRange.find((x) => x > home) ?? answerPitches[lastIndex - 1]!;
+  const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
+  const a = segments[0]!;
+  const b = segments[segments.length - 1]!;
+  return { segments, a, b };
+}
+
+export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
+  if (!ctx.section.roles.includes('hook')) return [];
+  // Each pair of bars plays its phrase of the cycle: the call first, the answer last.
+  const cycle = motif.segments.length * 2;
+  const inCycle = ctx.inSection % cycle;
+  const phrase = motif.segments[Math.floor(inCycle / 2)]!;
+  const half = inCycle % 2;
+  return phrase
+    .filter((n) => Math.floor(n.step / 16) === half)
+    .map((n) => ({ tick: at(ctx, n.step - half * 16), length: n.length * STEP, pitch: n.pitch, velocity: 0.8, role: 'hook' as const }));
+}
+
+// ---- Texture -----------------------------------------------------------------------------------------------
+
+export function texture(ctx: BarContext): NoteEvent[] {
+  if (!ctx.section.roles.includes('texture') || ctx.section.kind === 'build') return [];
+  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break')) return [];
+  // A soft pad on the chord, low root and upper tones, held through the bar.
+  const v = voicingAt(ctx);
+  const notes = [bassRoot(ctx.chord) + 24, ...v.slice(1)];
+  return notes.map((pitch) => ({ tick: at(ctx, 0), length: 16 * STEP, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));
+}

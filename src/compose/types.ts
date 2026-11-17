@@ -1,0 +1,40 @@
+// What the composer produces and works from.
+
+import type { Role } from '../core/project.ts';
+import type { Chord } from '../theory/chords.ts';
+import type { Scale } from '../theory/scales.ts';
+
+/** A note (or drum hit) in musical time. */
+export interface NoteEvent {
+  /** Grid position, ticks from the start of the song. */
+  tick: number;
+  /** Length, ticks. */
+  length: number;
+  pitch: number;
+  /** 0–1. */
+  velocity: number;
+  role: Role;
+  /** For drums: which voice ('kick', 'snare', 'clap', 'hat', 'openhat', 'shaker', 'conga', 'crash'…). */
+  voice?: string;
+}
+
+export interface PlannedSection {
+  id: string;
+  template: string;
+  kind?: 'build' | 'drop' | 'break';
+  startBar: number;
+  bars: number;
+  roles: Role[];
+}
+
+export interface Sketch {
+  familyId: string;
+  seed: number;
+  bpm: number;
+  swing: number;
+  scale: Scale;
+  sections: PlannedSection[];
+  totalBars: number;
+  /** The progression's chords, one per chord change, and how many bars each lasts. */
+  progression: { chords: Chord[]; barsPerChord: number; notes: number; note?: string };
+}

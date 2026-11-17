@@ -25,7 +25,8 @@ synthesised and recorded drums in both styles and retries the groove in boom-bap
 at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-bap kit and the groove are undecided.
 Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
 done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
-Phase 1 steps 1 (core) and 2 (theory) are done; step 3's family recipes are in. **Next: step 4, players.**
+Phase 1 steps 1 (core), 2 (theory) and 5 (planner) are done; family recipes and players are written and tested but not
+yet heard. **Next: hear them (a sketch lab), then the real-time engine.**
 
 ## Using and building it
 
@@ -89,8 +90,8 @@ tests rather than being rewritten.
 | 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ☑ `src/core/`: curves, intent bus (base, add, nudge, override, lead), project model with per-player seeds, re-roll and migration; 66 unit tests |
 | 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing | Unit tests; voice-leading moves by small steps; chord tones on strong beats | ☑ `src/theory/`: modes ordered by brightness for the mood control, chords stacked in the scale with readable symbols, voice-leading that always picks the smoothest voicing (proved by test), syncopation measure, family grammars, four galant schemata with chromatic notes |
 | 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ◐ Recipes in `src/families/` for Euro house, deep house, boom-bap and lo-fi, with 25 tests (every progression voice-leads in every allowed mode and key; hook colour differs from chords). The mix check needs players (step 4) |
-| 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ☐ |
-| 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☐ |
+| 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ◐ `src/compose/players.ts`: drums (grammars, builds that roll, drops that crash, fills), bass (dodges the kick in house, locks to it in boom-bap), chords (voice-led stabs or held chords), hook (one motif for the whole song, every strong beat a chord tone, phrases fitted to each pair of bars across the chord cycle, the last resolving), texture (pad). Tests and snapshots for every family and three seeds. Not yet heard |
+| 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☑ `src/compose/plan.ts`: key, mode from mood, tempo, swing, progression (simple first), form and section intent ramps, from a family and a seed |
 | 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ☐ |
 | 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ☐ |
 
