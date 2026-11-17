@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
+import { autoDropTick, BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
 
 describe('dropTick', () => {
   it('lands on the next bar start after everything already scheduled', () => {
@@ -15,6 +15,16 @@ describe('dropTick', () => {
 
   it('always lands on a downbeat', () => {
     for (let t = 0; t < BAR * 8; t += 37) expect(dropTick(t) % BAR).toBe(0);
+  });
+
+  it('on the snappier setting, lands on the next beat with room for the gap: never more than a beat and a half away', () => {
+    expect(dropTick(BEAT * 5 + 10, BEAT / 2, 'beat')).toBe(BEAT * 6);
+    expect(dropTick(BEAT * 6 - 10, BEAT / 2, 'beat')).toBe(BEAT * 7);
+    for (let t = 0; t < BAR * 4; t += 53) {
+      const d = dropTick(t, BEAT / 2, 'beat');
+      expect(d % BEAT).toBe(0);
+      expect(d - t).toBeLessThanOrEqual(1.5 * BEAT);
+    }
   });
 });
 
@@ -45,9 +55,14 @@ describe('build', () => {
     expect([...buildKeeps(1)]).toEqual(['keys']);
   });
 
-  it('starts on the next beat after a press', () => {
-    expect(buildStartTick(BEAT * 5 + 1)).toBe(BEAT * 6);
-    expect(buildStartTick(BEAT * 5)).toBe(BEAT * 5);
+  it('starts on the next bar line after a press, whenever it comes', () => {
+    expect(buildStartTick(BAR * 2 + 1)).toBe(BAR * 3);
+    expect(buildStartTick(BAR * 2 + 3 * BEAT)).toBe(BAR * 3);
+    expect(buildStartTick(BAR * 2)).toBe(BAR * 2);
+  });
+
+  it('after a tap, drops when the build reaches full height', () => {
+    expect(autoDropTick(BAR * 3)).toBe(BAR * (3 + BUILD_BARS));
   });
 });
 

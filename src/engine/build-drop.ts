@@ -13,13 +13,17 @@ export const SIXTEENTH = PPQ / 4;
 /** A build reaches full intensity after this many bars, then holds there. */
 export const BUILD_BARS = 4;
 
+/** Where a drop may land: the next bar line, or (snappier) the next beat, which then becomes the new bar line. */
+export type DropOn = 'bar' | 'beat';
+
 /**
- * The tick the drop lands on: the next bar start strictly after everything already scheduled, so it can still be
+ * The tick the drop lands on: the next bar line (or beat) after everything already scheduled, so it can still be
  * composed, and far enough ahead to fit the gap.
  */
-export function dropTick(scheduledThrough: number, gapTicks = BEAT / 2): number {
-  let tick = Math.ceil(scheduledThrough / BAR) * BAR;
-  if (tick - gapTicks < scheduledThrough) tick += BAR;
+export function dropTick(scheduledThrough: number, gapTicks = BEAT / 2, on: DropOn = 'bar'): number {
+  const unit = on === 'bar' ? BAR : BEAT;
+  let tick = Math.ceil(scheduledThrough / unit) * unit;
+  if (tick - gapTicks < scheduledThrough) tick += unit;
   return tick;
 }
 
@@ -28,9 +32,17 @@ export function buildProgress(tick: number, buildStart: number): number {
   return Math.max(0, Math.min(1, (tick - buildStart) / (BUILD_BARS * BAR)));
 }
 
-/** Where a build begins after a press: the next beat not yet handed to the audio clock. */
-export function buildStartTick(scheduledThrough: number): number {
-  return Math.ceil(scheduledThrough / BEAT) * BEAT;
+/**
+ * Where a build begins after a press: the next bar line not yet handed to the audio clock, so whenever the button
+ * is pressed the build starts where a musician would start it. The user needn't time anything.
+ */
+export function buildStartTick(scheduledThrough: number, unit = BAR): number {
+  return Math.ceil(scheduledThrough / unit) * unit;
+}
+
+/** A tap (released before the build began) asks for a whole build: the drop lands when the build reaches full height. */
+export function autoDropTick(buildStart: number): number {
+  return buildStart + BUILD_BARS * BAR;
 }
 
 /** Groove parts that carry on through a build, one layer leaving each bar: the build thins out, it doesn't cut. */

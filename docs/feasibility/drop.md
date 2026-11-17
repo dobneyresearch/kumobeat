@@ -21,8 +21,10 @@ Pure timing logic is in `src/engine/build-drop.ts` (unit-tested); the page is `l
 
 | Check | Result |
 |---|---|
-| Drop on a downbeat | Yes (bar 5) |
-| Within a bar of letting go | 1.5 s after release; a bar is 1.97 s |
+| Build starts on a bar line | Yes |
+| Letting go drops on the next beat, within a beat and a half | 0.64 s after letting go |
+| A tap starts on a bar line and drops by itself after a full four-bar build | Yes |
+| The drop restarts the bar count | Yes |
 | Nothing scheduled in the gap | 0 actions |
 | Impact exactly on the drop | 0.00 ms from the downbeat |
 | The build starts on a beat | Yes |
@@ -42,6 +44,22 @@ be hearing."* Two causes, both fixed:
   and has a **Hear an example** button that plays an intro, a groove, a full four-bar build and the drop by itself.
 
 **Lesson for the toy:** a new control needs a demonstration before the user tries it, and narration while it works.
+
+## Second try
+
+The author: *"The start still seems like a mis-cut-in. The end drop feels a bit late. As a user, I'm not sure I have
+the timing to get the start point right."* The design was asking a non-musician to time things. Now the system does:
+
+- **The build always begins on a bar line**, whenever the button is pressed, with the filter and riser starting there
+  too. The screen counts it in ("Build starts in 3…").
+- **A tap needs no timing at all:** it plays a whole four-bar build and drops at its height by itself. Holding is for
+  choosing the length.
+- **The drop comes quicker:** by default on the next beat, which becomes the new bar 1 (the bar count restarts at
+  each drop), within a beat and a half of letting go (0.64 s in the check, against 1.5 s before). "Next bar" remains
+  as an option. The screen counts the drop in.
+
+**Lesson for the toy:** user input is intent, not timing. Every press is quantised to a musical boundary, and what is
+about to happen is counted in on screen.
 
 ## Still to judge by hand
 

@@ -116,6 +116,10 @@ Three large controls. Each has a large musical effect and none can make the musi
 **Build / drop is the signature toy mechanic.** It is the most satisfying move in dance music, and anyone can do it on
 the first day.
 
+**User input is intent, not timing.** Every press is quantised to a musical boundary (a bar line, or a beat that then
+becomes the new bar 1), and what is about to happen is counted in on screen. A tap gives a complete, automatic result;
+holding gives control. (Step 0.8.)
+
 **Every new control is demonstrated before it is handed over, and narrated while it works.** (Step 0.8: without an
 example, the author couldn't tell what the build was meant to do.)
 

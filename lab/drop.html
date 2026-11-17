@@ -53,28 +53,31 @@
     <main class="shell">
       <header class="brand">
         <h1>Build and drop</h1>
-        <p class="tagline">Kumobeat · step 0.8 · hold to build, let go to drop</p>
+        <p class="tagline">Kumobeat · step 0.8 · tap or hold to build, let go to drop</p>
       </header>
       <ol class="info" style="margin: 0; padding-left: 20px">
-        <li><strong>Hear an example first.</strong> It plays an intro, a groove, a four-bar build and the drop by itself.</li>
-        <li>Then <strong>Start</strong> and try it yourself: let the groove settle, then hold the button.</li>
-        <li><strong>While you hold</strong>, the music thins out a layer at a time, a clap roll speeds up and a rushing
-          sound rises: tension.</li>
-        <li><strong>Let go</strong> when it feels ready: half a beat of silence, then everything crashes back in with the
-          melody, on the next bar.</li>
+        <li><strong>Hear an example first.</strong> An intro and a groove, then a full build and the drop, by itself.</li>
+        <li>Then <strong>Start</strong> and try it yourself. You don't need to time anything: whenever you press, the
+          build waits for the next bar line, and the screen counts it in.</li>
+        <li><strong>Tap</strong> for a whole build that drops by itself, or <strong>hold</strong> to choose how long it
+          builds, and let go to drop. The screen counts the drop in.</li>
       </ol>
       <section class="transport">
         <button id="demo" class="play" type="button">Hear an example</button>
         <button id="play" class="secondary" type="button" aria-pressed="false">Start</button>
       </section>
-      <button id="hold" class="hold" type="button" disabled>Hold to build <kbd>Space</kbd></button>
+      <button id="hold" class="hold" type="button" disabled>Tap or hold to build <kbd>Space</kbd></button>
+      <section class="controls" aria-label="When the drop lands">
+        <label class="check"><input type="radio" name="dropOn" value="beat" checked /> Drop on the next beat (quicker)</label>
+        <label class="check"><input type="radio" name="dropOn" value="bar" /> Drop on the next bar (classic)</label>
+      </section>
       <div class="meter" aria-hidden="true"><div id="meter"></div></div>
       <p id="phase" class="phase">Stopped</p>
       <p id="log" class="info"></p>
       <p class="info">
-        <strong>What to judge:</strong> does letting go feel like a release? Does the drop arrive when you expect it,
-        or does waiting for the bar line feel late? The build reaches full height after four bars and waits there;
-        press again to build again.
+        <strong>What to judge:</strong> does the build now start cleanly? Does letting go feel like a release, and does
+        the drop arrive when you expect it? Try both drop settings. The build reaches full height after four bars and
+        waits there; press again to build again.
       </p>
     </main>
     <script type="module" src="./drop.ts"></script>
