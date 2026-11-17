@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sketch Lab</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .timeline {
+        width: 100%;
+        height: 170px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .phase {
+        font-size: 1.125rem;
+        font-weight: 600;
+        min-height: 1.5em;
+        margin: 0;
+      }
+      :root {
+        --cool: #4c6ef5;
+        --warm: #e64980;
+        --hot: #f76707;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --cool: #748ffc;
+          --warm: #f06595;
+          --hot: #ff922b;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Sketch lab</h1>
+        <p class="tagline">Kumobeat · Phase 1 · the composer’s first pieces: pick a style, compose, listen</p>
+      </header>
+      <section class="controls">
+        <label>Style <select id="family"></select></label>
+        <label>Seed <input id="seed" type="number" min="1" value="1" /></label>
+      </section>
+      <section class="transport">
+        <button id="go" class="play" type="button">Compose and play</button>
+        <button id="another" class="secondary" type="button">Another one</button>
+        <button id="stop" class="secondary" type="button">Stop</button>
+        <button id="wav" class="secondary" type="button">WAV</button>
+        <button id="mid" class="secondary" type="button">MIDI</button>
+      </section>
+      <p id="status" class="info">Each seed is a different piece; the same seed is always the same piece.</p>
+      <canvas id="timeline" class="timeline" aria-label="Timeline of the piece: a block per beat, height is energy"></canvas>
+      <p id="phase" class="phase"></p>
+      <p class="info">
+        Composed bar by bar by five players (drums, bass, chords, hook, pad) from the style’s recipe: its tempo,
+        swing, keys and modes, chord progressions, sections and sounds. Builds roll and drops land on their own.
+      </p>
+    </main>
+    <script type="module" src="./sketch.ts"></script>
+  </body>
+</html>

@@ -31,15 +31,30 @@ def load(path):
     return rate, data.astype(np.float64)
 
 
-def octave_bands(rate, mono):
+def octave_levels(rate, mono):
     f, p = signal.welch(mono, rate, nperseg=16384)
     levels = []
     for c in BANDS:
         lo, hi = c / 2**0.5, c * 2**0.5
         sel = (f >= lo) & (f < hi)
         levels.append(10 * np.log10(p[sel].sum() + 1e-20))
+    return levels
+
+
+def octave_bands(rate, mono):
+    levels = octave_levels(rate, mono)
     ref = levels[BANDS.index(1000)]
     return [round(l - ref, 1) for l in levels]
+
+
+def spectral_slope(rate, mono):
+    """dB per octave from 63 Hz to 8 kHz, by least squares: robust to a single bump or dip, unlike levels re 1 kHz.
+    Commercial dance and pop masters fall at roughly 3–5 dB per octave."""
+    levels = octave_levels(rate, mono)
+    idx = [BANDS.index(b) for b in (63, 125, 250, 500, 1000, 2000, 4000, 8000)]
+    x = np.arange(len(idx))
+    y = np.array([levels[i] for i in idx])
+    return round(float(np.polyfit(x, y, 1)[0]), 2)
 
 
 def stereo(data):
@@ -74,6 +89,7 @@ def main():
             **loud,
             'PLR': round(loud['TP'] - loud['I'], 1),
             'octaves_rel_1k': dict(zip([str(b) for b in BANDS], octave_bands(rate, mono))),
+            'slope_db_per_octave': spectral_slope(rate, mono),
             'stereo': stereo(data),
         }
     print(json.dumps(report, indent=1))

@@ -16,6 +16,10 @@ export interface TimelineState {
   isIntro(tick: number): boolean;
   buildStart: number | null;
   drop: number | null;
+  /** Energy 0–1 at a tick, when the music provides it (otherwise each phase has a fixed height). */
+  energyAt?(tick: number): number;
+  /** Labels along the top, e.g. section names. */
+  labels?: { tick: number; text: string }[];
 }
 
 const BARS_BEHIND = 1;
@@ -91,7 +95,7 @@ export function drawTimeline(canvas: HTMLCanvasElement, s: TimelineState): void 
     let energy: number;
     let colour: string;
     if (phase === 'groove') {
-      energy = s.isIntro(t) ? 0.3 : 0.45;
+      energy = s.energyAt ? 0.15 + 0.6 * s.energyAt(t) : s.isIntro(t) ? 0.3 : 0.45;
       colour = mix(cool, cool, 0);
     } else if (phase === 'build') {
       const p = s.progressAt(t);
@@ -154,6 +158,15 @@ export function drawTimeline(canvas: HTMLCanvasElement, s: TimelineState): void 
     g.fillText(text, mx, 5);
     g.textAlign = 'left';
   };
+  for (const l of s.labels ?? []) {
+    const lx = x(l.tick);
+    if (lx < -40 || lx > width) continue;
+    g.fillStyle = ink;
+    g.globalAlpha = 0.8;
+    g.font = '600 12px system-ui, sans-serif';
+    g.fillText(l.text, Math.max(2, lx + 3), 13);
+    g.globalAlpha = 1;
+  }
   if (s.buildStart !== null && s.buildStart > s.tick - BEAT) marker(s.buildStart, 'BUILD', mix(warm, warm, 0));
   if (s.drop !== null && s.drop > s.tick - BEAT) marker(s.drop, 'DROP', mix(hot, hot, 0));
 

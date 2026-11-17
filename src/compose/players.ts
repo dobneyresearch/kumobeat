@@ -162,11 +162,13 @@ export function bass(ctx: BarContext): NoteEvent[] {
       out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + octave, velocity: ctx.section.template === 'intro' ? 0.7 : 0.92, role: 'bass' });
     });
   } else {
-    // Boom-bap: locked to the kick, each note held until the next.
+    // Boom-bap: locked to the kick, each note held towards the next but never more than a beat and a half, so the
+    // low end breathes between hits.
     const steps = kick.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
     steps.forEach((step, i) => {
       const next = steps[i + 1] ?? 16;
-      out.push({ tick: at(ctx, step), length: STEP * Math.max(1, next - step - 0.5), pitch: root, velocity: i === 0 ? 0.95 : 0.8, role: 'bass' });
+      const length = Math.min(6, Math.max(1, next - step - 0.5));
+      out.push({ tick: at(ctx, step), length: STEP * length, pitch: root, velocity: i === 0 ? 0.95 : 0.8, role: 'bass' });
     });
   }
   return out;

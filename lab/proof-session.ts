@@ -17,7 +17,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright';
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes';
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba';
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
@@ -35,7 +35,7 @@ export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
   boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
 };
 
-export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes';
+export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba';
 
 /** The recorded sample sets a sound needs, so they can be loaded before building a session. */
 export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
@@ -43,6 +43,7 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   if (sound.keys === 'piano' || sound.hook === 'piano') sets.add('piano');
   if (sound.keys === 'upright') sets.add('upright');
   if (sound.hook === 'vibes') sets.add('vibes');
+  if (sound.hook === 'kalimba') sets.add('kalimba');
   if (sound.drums === 'recorded') sets.add('drumkit');
   if (sound.perc === 'recorded' && style === 'house') sets.add('percussion');
   return [...sets];
@@ -104,12 +105,12 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     hat: { fader: -12, bus: 'drums', pan: 0.2, highpass: 4000, lowpass: 11000 },
     shaker: { fader: -40, bus: 'drums' },
     conga: { fader: -40, bus: 'drums' },
-    bass: { fader: -3, bus: 'music', highpass: 30, lowpass: 900, drive: 1.1 },
+    bass: { fader: -6, bus: 'music', highpass: 30, lowpass: 900, drive: 1.1 },
     keys: { fader: PIANO_LEVELS.keys + 1, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
-      sound.hook === 'vibes'
-        ? { fader: -18, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
+      sound.hook === 'vibes' || sound.hook === 'kalimba'
+        ? { fader: sound.hook === 'kalimba' ? -12 : -18, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
         : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
   };
 }
@@ -154,11 +155,14 @@ export function buildSession(
     solo?: Part | null;
     sound?: Partial<SoundOptions>;
     sets?: Partial<Record<SetName, SampleSet>>;
+    /** Tempo, when the music sets its own (composed sketches); otherwise the style's proof-loop tempo. */
+    bpm?: number;
   },
 ): Session {
   const style = options.style ?? 'house';
   const sound = resolveSound(style, options.sound);
-  const info = loopInfo({ style });
+  const proofInfo = loopInfo({ style });
+  const info = options.bpm ? { ...proofInfo, bpm: options.bpm, sixteenth: 60 / options.bpm / 4 } : proofInfo;
   const set = (name: SetName) => {
     const s = options.sets?.[name];
     if (!s) throw new Error(`The ${name} samples must be loaded before building this session`);

@@ -26,7 +26,8 @@ at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-b
 Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
 done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
 Phase 1 steps 1 (core), 2 (theory) and 5 (planner) are done; family recipes and players are written and tested but not
-yet heard. **Next: hear them (a sketch lab), then the real-time engine.**
+yet heard by the author. The sketch lab (http://localhost:5180/lab/sketch.html) composes and plays a whole piece in any
+family. **Next: the author listens; then the real-time engine (step 6).**
 
 ## Using and building it
 
@@ -47,7 +48,8 @@ yet heard. **Next: hear them (a sketch lab), then the real-time engine.**
 | `python3 -I tools/analyse-audio.py x.wav --png out.png` | Loudness, peak-to-loudness, spectrum, width and spectrogram of a WAV |
 
 Lab pages (with `npm run dev` running): http://localhost:5180/lab/timing.html, http://localhost:5180/lab/sound.html,
-http://localhost:5180/lab/sounds.html (the sound library), http://localhost:5180/lab/drop.html (build and drop) and
+http://localhost:5180/lab/sounds.html (the sound library), http://localhost:5180/lab/drop.html (build and drop),
+http://localhost:5180/lab/sketch.html (composed pieces) and
 http://localhost:5180/lab/listen.html (blind A/B test; results save to `docs/feasibility/listening/`).
 
 The browser check follows BackgroundGenerator's pattern: real Firefox (the snap), a throwaway profile under
@@ -89,7 +91,7 @@ tests rather than being rewritten.
 |---|---|---|---|
 | 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ☑ `src/core/`: curves, intent bus (base, add, nudge, override, lead), project model with per-player seeds, re-roll and migration; 66 unit tests |
 | 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing | Unit tests; voice-leading moves by small steps; chord tones on strong beats | ☑ `src/theory/`: modes ordered by brightness for the mood control, chords stacked in the scale with readable symbols, voice-leading that always picks the smoothest voicing (proved by test), syncopation measure, family grammars, four galant schemata with chromatic notes |
-| 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ◐ Recipes in `src/families/` for Euro house, deep house, boom-bap and lo-fi, with 25 tests (every progression voice-leads in every allowed mode and key; hook colour differs from chords). The mix check needs players (step 4) |
+| 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ☑ Recipes for Euro house, deep house, boom-bap and lo-fi with 25 tests; every family's composed sketch meets the mix checks (−14 LUFS, peak-to-loudness 9–12 dB, spectral slope −3.9 to −4.7 dB per octave) |
 | 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ◐ `src/compose/players.ts`: drums (grammars, builds that roll, drops that crash, fills), bass (dodges the kick in house, locks to it in boom-bap), chords (voice-led stabs or held chords), hook (one motif for the whole song, every strong beat a chord tone, phrases fitted to each pair of bars across the chord cycle, the last resolving), texture (pad). Tests and snapshots for every family and three seeds. Not yet heard |
 | 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☑ `src/compose/plan.ts`: key, mode from mood, tempo, swing, progression (simple first), form and section intent ramps, from a family and a seed |
 | 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ☐ |

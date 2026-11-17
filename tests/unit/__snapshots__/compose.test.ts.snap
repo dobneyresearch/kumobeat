@@ -3,7 +3,7 @@
 exports[`'Boom-bap, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1239,
-  "hash": 3660096430,
+  "hash": 2993947330,
   "plan": "95 BPM, aeolian on 7, Gm7 Cm7, intro:4 verse:16 hook:8 verse:8 hook:8 outro:4",
 }
 `;
@@ -11,7 +11,7 @@ exports[`'Boom-bap, seed 1' > matches its snapshot (so any change to the music i
 exports[`'Boom-bap, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1074,
-  "hash": 2287487392,
+  "hash": 262225541,
   "plan": "96 BPM, aeolian on 7, Gm7 Ebmaj7 Bbmaj7 F7, intro:4 verse:8 hook:8 verse:8 hook:8 outro:4",
 }
 `;
@@ -19,7 +19,7 @@ exports[`'Boom-bap, seed 2' > matches its snapshot (so any change to the music i
 exports[`'Boom-bap, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1060,
-  "hash": 4215650251,
+  "hash": 2738368863,
   "plan": "86 BPM, aeolian on 4, Em7 Cmaj7 Gmaj7 D7, intro:4 verse:8 hook:8 verse:8 hook:8 outro:4",
 }
 `;
@@ -75,23 +75,23 @@ exports[`'Euro house, seed 3' > matches its snapshot (so any change to the music
 exports[`'Lo-fi hip-hop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1267,
-  "hash": 137435849,
-  "plan": "80 BPM, mixolydian on 0, Dm7 Gm7 C7 Am7, intro:4 verse:8 hook:8 verse:16 hook:8 outro:4",
+  "hash": 1454690412,
+  "plan": "80 BPM, ionian on 0, Dm7 G7 Cmaj7 Am7, intro:4 verse:8 hook:8 verse:16 hook:8 outro:4",
 }
 `;
 
 exports[`'Lo-fi hip-hop, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1272,
-  "hash": 2915230377,
-  "plan": "87 BPM, mixolydian on 5, Gm7 Cm7 F7 Dm7, intro:4 verse:16 hook:8 verse:8 hook:8 outro:4",
+  "hash": 3036301619,
+  "plan": "87 BPM, ionian on 5, Gm7 C7 Fmaj7 Dm7, intro:4 verse:16 hook:8 verse:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Lo-fi hip-hop, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1285,
-  "hash": 3875379181,
-  "plan": "83 BPM, mixolydian on 5, Gm7 Cm7 F7 Dm7, intro:4 verse:16 hook:8 verse:8 hook:8 outro:4",
+  "hash": 1875160686,
+  "plan": "83 BPM, ionian on 5, Gm7 C7 Fmaj7 Dm7, intro:4 verse:16 hook:8 verse:8 hook:8 outro:4",
 }
 `;
