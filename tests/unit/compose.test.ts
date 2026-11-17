@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
 import { chordAt, sectionAt } from '../../src/compose/plan.ts';
-import { fullHook } from '../../src/compose/players.ts';
+import { buildPlan, fullHook } from '../../src/compose/players.ts';
 import { hashString } from '../../src/core/rng.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
@@ -77,8 +77,11 @@ describe.each(cases)('$label', ({ f, seed }) => {
     for (const s of c.sketch.sections) {
       const inside = events.filter((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
       if (s.kind === 'build') {
-        const last = inside.filter((e) => e.voice === 'clap' && e.tick >= (s.startBar + s.bars - 1) * BAR);
-        expect(last.length).toBeGreaterThan(16); // 32nd notes by the end
+        // Whatever the build rolls on (clap, snare, kick, hats, percussion), it's at 16ths or faster by the end.
+        const voices = ['clap', 'snare', 'kick', 'hat', 'perc'];
+        const lastBar = (s.startBar + s.bars - 1) * BAR;
+        const counts = voices.map((v) => inside.filter((e) => e.voice === v && e.tick >= lastBar).length);
+        expect(Math.max(...counts), s.id).toBeGreaterThanOrEqual(14);
       }
       if (s.kind === 'drop') expect(inside.some((e) => e.voice === 'crash' && e.tick === s.startBar * BAR)).toBe(true);
     }
@@ -116,6 +119,14 @@ describe.each(cases)('$label', ({ f, seed }) => {
     }
   });
 
+  it('builds from the style’s own vocabulary, and builds differ between pieces', () => {
+    for (const s of c.sketch.sections.filter((x) => x.kind === 'build')) {
+      const plan = buildPlan(c.sketch, f, s.id);
+      expect(plan.layers.length).toBeGreaterThanOrEqual(1);
+      if (f.playing.perc === 'afro') expect(['perc', 'kick', 'snare', 'rise', 'stabs']).toEqual(expect.arrayContaining(plan.layers));
+    }
+  });
+
   it('matches its snapshot (so any change to the music is deliberate)', () => {
     const summary = {
       plan: `${c.sketch.bpm} BPM, ${c.sketch.scale.mode} on ${c.sketch.scale.tonic}, ${c.sketch.progression.chords.map((x) => x.symbol).join(' ')}, ${c.sketch.sections.map((s) => `${s.template}:${s.bars}`).join(' ')}`,
@@ -124,4 +135,15 @@ describe.each(cases)('$label', ({ f, seed }) => {
     };
     expect(summary).toMatchSnapshot();
   });
+});
+
+it('uses several kinds of build across pieces', () => {
+  const kinds = new Set<string>();
+  for (const f of Object.values(FAMILIES)) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const c = compose(f, seed);
+      for (const s of c.sketch.sections.filter((x) => x.kind === 'build')) for (const k of buildPlan(c.sketch, f, s.id).layers) kinds.add(k);
+    }
+  }
+  expect(kinds.size).toBeGreaterThanOrEqual(6);
 });

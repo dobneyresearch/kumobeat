@@ -53,6 +53,68 @@ export function barContext(
 const at = (ctx: BarContext, step: number) => ctx.bar * BAR + Math.round(step * STEP);
 const isHouse = (f: Family) => f.grammar.kick === 'houseKick';
 
+// ---- Builds ------------------------------------------------------------------------------------------------
+
+/**
+ * What a build is made of. Rolls speed up through the build (quarters, 8ths, 16ths, 32nds); stabs and rises are the
+ * melodic kinds. Each build picks a main layer and often a second, so builds differ from piece to piece.
+ */
+export type BuildKind = 'clap' | 'snare' | 'kick' | 'hats' | 'perc' | 'stabs' | 'rise';
+
+const BUILD_WEIGHTS: Record<'house' | 'afro' | 'hiphop', [BuildKind, number][]> = {
+  house: [['clap', 3], ['snare', 3], ['kick', 2], ['hats', 1], ['stabs', 2], ['rise', 2]],
+  afro: [['perc', 4], ['kick', 2], ['snare', 1], ['rise', 2], ['stabs', 1]],
+  hiphop: [['snare', 4], ['hats', 2], ['stabs', 2], ['rise', 1]],
+};
+
+const MELODIC: BuildKind[] = ['stabs', 'rise'];
+
+export interface BuildPlan {
+  layers: BuildKind[];
+  /** Half a beat of silence before the drop: a breath. */
+  breath: boolean;
+}
+
+/** The plan for a build section: chosen from the style's kinds, deterministically per piece and section. */
+export function buildPlan(sketch: Sketch, family: Family, sectionId: string): BuildPlan {
+  const rng = makeRng(sketch.seed, `build/${sectionId}`);
+  const kind = family.playing.perc === 'afro' ? 'afro' : family.playing.bass === 'locked' ? 'hiphop' : 'house';
+  const weights = BUILD_WEIGHTS[kind];
+  const pick = (from: [BuildKind, number][]) => {
+    const total = from.reduce((a, [, w]) => a + w, 0);
+    let x = rng.next() * total;
+    for (const [k, w] of from) if ((x -= w) < 0) return k;
+    return from[from.length - 1]![0];
+  };
+  const first = pick(weights);
+  const layers: BuildKind[] = [first];
+  // Often a second layer of the other sort: a roll under a rise, or stabs over a roll.
+  if (rng.chance(0.6)) {
+    const others = weights.filter(([k]) => MELODIC.includes(k) !== MELODIC.includes(first));
+    if (others.length) layers.push(pick(others));
+  }
+  return { layers, breath: rng.chance(0.5) };
+}
+
+/** The roll's hits in one bar of a build, from the shared timing (doubling each quarter of the build). */
+function rollHits(ctx: BarContext): { tick: number; velocity: number }[] {
+  const s = ctx.section;
+  const start = s.startBar * BAR;
+  const hits: { tick: number; velocity: number }[] = [];
+  for (let step = 0; step < 16; step++) {
+    for (const h of buildStep(at(ctx, step) - start, 0, s.bars)) hits.push({ tick: start + h.tick, velocity: h.velocity });
+  }
+  return hits;
+}
+
+const ROLL_VOICE: Partial<Record<BuildKind, { voice: string; pitch: number | number[]; scale: number }>> = {
+  clap: { voice: 'clap', pitch: 39, scale: 1 },
+  snare: { voice: 'snare', pitch: 38, scale: 0.95 },
+  kick: { voice: 'kick', pitch: 36, scale: 0.9 },
+  hats: { voice: 'hat', pitch: 42, scale: 0.8 },
+  perc: { voice: 'perc', pitch: [63, 64, 62, 63, 60, 61], scale: 0.85 },
+};
+
 // ---- Drums -------------------------------------------------------------------------------------------------
 
 function hitsFrom(ctx: BarContext, p: Pattern, voice: string, pitch: number, scale = 1): NoteEvent[] {
@@ -122,16 +184,25 @@ export function drums(ctx: BarContext): NoteEvent[] {
   const lastBar = ctx.inSection === section.bars - 1;
 
   if (section.kind === 'build') {
-    // The roll that speeds up through the section, and the groove thinning out under it (as in step 0.8).
-    const start = section.startBar * BAR;
+    // The build's rolls speed up through the section while the groove thins out under them.
+    const plan = buildPlan(ctx.sketch, ctx.family, section.id);
     const keeps = buildKeeps(ctx.inSection / section.bars);
-    for (let step = 0; step < 16; step++) {
-      for (const h of buildStep(at(ctx, step) - start, 0, section.bars)) {
-        out.push({ tick: start + h.tick, length: STEP / 2, pitch: 39, velocity: h.velocity, role: 'drums', voice: 'clap' });
-      }
+    const rolls = plan.layers.filter((k) => ROLL_VOICE[k]);
+    // A build always has something driving it: melodic builds get a quiet clap roll underneath.
+    if (rolls.length === 0) rolls.push('clap');
+    const hits = rollHits(ctx);
+    for (const kind of rolls) {
+      const r = ROLL_VOICE[kind]!;
+      const quiet = plan.layers.includes(kind) ? 1 : 0.5;
+      hits.forEach((h, i) => {
+        // A kick roll stops at 16ths: 32nd-note kicks are a blur.
+        if (kind === 'kick' && h.tick % STEP !== 0) return;
+        const pitch = Array.isArray(r.pitch) ? r.pitch[i % r.pitch.length]! : r.pitch;
+        out.push({ tick: h.tick, length: STEP / 2, pitch, velocity: Math.min(1, h.velocity * r.scale * quiet), role: 'drums', voice: r.voice });
+      });
     }
-    out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
-    if (keeps.has('hat')) out.push(...hitsFrom(ctx, GRAMMARS.houseHats(ctx.rng('hats'), 0.4), 'hat', 42, 0.8));
+    if (!rolls.includes('kick')) out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
+    if (keeps.has('hat') && !rolls.includes('hats')) out.push(...hitsFrom(ctx, GRAMMARS.houseHats(ctx.rng('hats'), 0.4), 'hat', 42, 0.8));
     return out;
   }
 
@@ -283,6 +354,16 @@ export function chords(ctx: BarContext): NoteEvent[] {
     for (const pitch of notes) out.push({ tick: at(ctx, step), length: length * STEP, pitch, velocity, role: 'chords' });
   };
   const style = ctx.family.playing.chords;
+  if (ctx.section.kind === 'build' && buildPlan(ctx.sketch, ctx.family, ctx.section.id).layers.includes('stabs')) {
+    // Stabs that speed up with the build: 8ths, then 16ths for the last half, short and rising in strength.
+    const p = ctx.inSection / ctx.section.bars;
+    const every = p < 0.5 ? 2 : 1;
+    for (let step = 0; step < 16; step += every) {
+      const v = 0.45 + 0.45 * Math.min(1, (ctx.inSection * 16 + step) / (ctx.section.bars * 16));
+      add(step, every * 0.6, v);
+    }
+    return out;
+  }
   if (ctx.section.kind === 'break' || style === 'pad') {
     // Held through the bar: breaks everywhere, and every bar in pad styles.
     add(0, 16, style === 'pad' ? 0.62 : 0.6);
@@ -428,7 +509,25 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
 // ---- Texture -----------------------------------------------------------------------------------------------
 
 export function texture(ctx: BarContext): NoteEvent[] {
-  if (!ctx.section.roles.includes('texture') || ctx.section.kind === 'build') return [];
+  if (ctx.section.kind === 'build') {
+    if (!ctx.section.roles.includes('texture') || !buildPlan(ctx.sketch, ctx.family, ctx.section.id).layers.includes('rise')) return [];
+    // A rising arpeggio through the chord, climbing over the whole build and speeding up: 8ths, then 16ths.
+    const tones = [...new Set(ctx.chord.tones.slice(0, 4))];
+    const start = ctx.section.startBar * 16;
+    const total = ctx.section.bars * 16;
+    const out: NoteEvent[] = [];
+    for (let step = 0; step < 16; step++) {
+      const at16 = ctx.inSection * 16 + step;
+      const p = at16 / total;
+      if (p < 0.5 ? step % 2 : false) continue;
+      const climb = Math.floor(p * 14);
+      const tone = tones[climb % tones.length]!;
+      const pitch = 60 + ((tone - 60 + 1200) % 12) + 12 * Math.floor(climb / tones.length);
+      out.push({ tick: (start + at16) * STEP, length: STEP, pitch: Math.min(88, pitch), velocity: 0.5 + 0.4 * p, role: 'texture', voice: 'rise' });
+    }
+    return out;
+  }
+  if (!ctx.section.roles.includes('texture')) return [];
   if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break')) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
   const v = voicingAt(ctx);

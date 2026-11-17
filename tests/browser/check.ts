@@ -103,12 +103,16 @@ async function toyCheck(): Promise<void> {
   const bpmBefore = position()!.segment.composition.sketch.bpm;
   const chip = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Boom-bap')!;
   chip.click();
+  const overlapped = await until(() => (toy()!.player()?.runCount ?? 0) === 2, 4000);
+  check('a style change blends: for a moment both pieces sound', overlapped);
   const changed = await until(() => position()?.segment.piece.family.id === 'boom-bap', 10000);
   const bpmAfter = position()?.segment.composition.sketch.bpm;
   check('a style at another tempo takes over cleanly', changed && bpmAfter !== bpmBefore, `${bpmBefore} → ${bpmAfter} BPM`);
   const runTick = position()!.tick;
   await sleep(1000);
   check('and keeps playing', position()!.tick > runTick, state().now);
+  const handedOver = await until(() => toy()!.player()?.runCount === 1, 8000);
+  check('then the old piece has gone', handedOver);
 
   click('#play');
   await sleep(300);

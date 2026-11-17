@@ -34,14 +34,18 @@ export function partOf(e: NoteEvent, style: Style, padChords = false): { part: P
   if (e.role === 'bass') return { part: 'bass', pitch: e.pitch };
   if (e.role === 'chords') return { part: padChords ? 'pad' : 'keys', pitch: e.pitch };
   if (e.role === 'hook') return { part: 'hook', pitch: e.pitch };
-  if (e.role === 'texture') return { part: 'pad', pitch: e.pitch };
+  // The build's rising arpeggio is played by the hook's instrument: quick and clear, where a pad would smear it.
+  if (e.role === 'texture') return { part: e.voice === 'rise' ? 'hook' : 'pad', pitch: e.pitch };
   switch (e.voice) {
     case 'kick':
       return { part: 'kick', pitch: 36 };
     case 'clap':
       return { part: 'clap', pitch: style === 'boombap' ? 38 : 39 };
     case 'snare':
-      return { part: 'clap', pitch: 38 };
+      // Boom-bap's backbeat is its snare (the "clap" channel there); house builds have a snare of their own.
+      return { part: style === 'boombap' ? 'clap' : 'snare', pitch: 38 };
+    case 'crash':
+      return { part: 'crash', pitch: 49 };
     case 'hat':
       return { part: 'hat', pitch: 42 };
     case 'openhat':

@@ -14,6 +14,8 @@ import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
 import { buildSession, type Session, type SoundOptions, type Style } from '../sound/session.ts';
+import { makeRng } from '../core/rng.ts';
+import { noiseBuffer } from '../sound/instruments/types.ts';
 import { Scheduler } from './scheduler.ts';
 import { workerTimer, type TimerSource } from './timers.ts';
 
@@ -79,7 +81,30 @@ export function pieceBarOf(seg: Segment, bar: number): { pieceBar: number; build
   return { pieceBar: loopBar(seg.composition, seg.pieceBarAtStart + bar - seg.fromBar), building: false };
 }
 
-/** One tempo's worth of playing: a scheduler, its segments and the bars composed so far. */
+/** A run's own path to the speakers: a fader and two filters, for transitions and builds. */
+interface Bus {
+  input: GainNode;
+  low: BiquadFilterNode;
+  high: BiquadFilterNode;
+  fader: GainNode;
+}
+
+function makeBus(ctx: AudioContext, out: AudioNode): Bus {
+  const input = ctx.createGain();
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 20000;
+  low.Q.value = 0.8;
+  const high = ctx.createBiquadFilter();
+  high.type = 'highpass';
+  high.frequency.value = 10;
+  high.Q.value = 0.8;
+  const fader = ctx.createGain();
+  input.connect(low).connect(high).connect(fader).connect(out);
+  return { input, low, high, fader };
+}
+
+/** One tempo's worth of playing: a scheduler, its segments, its bus and the bars composed so far. */
 class Run {
   readonly scheduler: Scheduler<{ tick: number; note: NoteEvent; segment: Segment }>;
   segments: Segment[];
@@ -92,6 +117,7 @@ class Run {
     readonly startTime: number,
     private readonly timer: TimerSource,
     now: () => number,
+    readonly bus: Bus,
   ) {
     this.segments = [first];
     this.scheduler = new Scheduler({
@@ -117,6 +143,7 @@ class Run {
   stop(): void {
     this.scheduler.stop();
     this.timer.dispose();
+    setTimeout(() => this.bus.fader.disconnect(), 3000);
   }
 
   nextBar(): number {
@@ -153,7 +180,7 @@ class Run {
           kind: 'build',
           startBar: pieceBar - (bar - segment.build.from),
           bars: segment.build.bars,
-          roles: ['drums', 'chords'],
+          roles: ['drums', 'chords', 'texture'],
         };
         events = c.barAs(pieceBar, section);
       } else {
@@ -205,6 +232,11 @@ export class LivePlayer {
     return this.runs.length > 0;
   }
 
+  /** How many runs are sounding (two while one piece blends into the next). For checks. */
+  get runCount(): number {
+    return this.runs.length;
+  }
+
   /** The run being heard now (a new run takes over once its start time arrives). */
   private get heardRun(): Run | null {
     const now = this.ctx.currentTime - (this.ctx.outputLatency || 0);
@@ -222,8 +254,9 @@ export class LivePlayer {
     this.stop();
     this.out.gain.cancelScheduledValues(this.ctx.currentTime);
     this.out.gain.setValueAtTime(1, this.ctx.currentTime);
-    const seg = await this.makeSegment(0, piece, steering, 0);
-    this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime)];
+    const bus = makeBus(this.ctx, this.out);
+    const seg = await this.makeSegment(0, piece, steering, 0, bus);
+    this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime, bus)];
   }
 
   stop(): void {
@@ -261,29 +294,42 @@ export class LivePlayer {
     return this.latest?.nextBar() ?? 0;
   }
 
-  /** Another piece from the next bar line. A new tempo starts a new run there. Returns the change's tick. */
+  /**
+   * Another piece from the next bar line, blended the way a DJ would: over a bar the old piece closes down through a
+   * low-pass filter and fades while the new one, starting from its gentle intro, rises in through an opening
+   * high-pass. Each runs at its own tempo. Returns the change's tick.
+   */
   async switchTo(piece: Piece, steering: Steering): Promise<number> {
     const run = this.latest;
     if (!run) {
       await this.start(piece, steering);
       return 0;
     }
-    const seg = await this.makeSegment(0, piece, steering, 0);
-    const bar = run.nextBar();
-    if (seg.composition.sketch.bpm === run.bpm) {
-      seg.fromBar = bar;
-      return run.commit(seg) * BAR;
-    }
-    // A new tempo: the old run plays up to the bar line, and the new one starts on it.
-    const boundary = bar * BAR;
-    run.cutoff = boundary;
+    const bus = makeBus(this.ctx, this.out);
+    const seg = await this.makeSegment(0, piece, steering, 0, bus);
+    const boundary = run.nextBar() * BAR;
     const startTime = run.scheduler.timeOf(boundary);
-    this.runs.push(new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime));
+    const oldBar = (60 / run.bpm) * 4;
+    // The old piece plays one bar past the line, closing down and fading.
+    run.cutoff = boundary + BAR;
+    run.bus.low.frequency.cancelScheduledValues(startTime);
+    run.bus.low.frequency.setValueAtTime(20000, startTime);
+    run.bus.low.frequency.exponentialRampToValueAtTime(300, startTime + oldBar);
+    run.bus.fader.gain.cancelScheduledValues(startTime);
+    run.bus.fader.gain.setValueAtTime(run.bus.fader.gain.value || 1, startTime);
+    run.bus.fader.gain.linearRampToValueAtTime(0, startTime + oldBar);
+    // The new one opens up over its first bar.
+    const newBar = (60 / seg.composition.sketch.bpm) * 4;
+    bus.high.frequency.setValueAtTime(700, startTime);
+    bus.high.frequency.exponentialRampToValueAtTime(10, startTime + newBar);
+    bus.fader.gain.setValueAtTime(0.25, startTime);
+    bus.fader.gain.linearRampToValueAtTime(1, startTime + newBar);
+    this.runs.push(new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus));
     const old = run;
     setTimeout(() => {
       old.stop();
       this.runs = this.runs.filter((r) => r !== old);
-    }, Math.max(0, (startTime - this.ctx.currentTime) * 1000) + 500);
+    }, Math.max(0, (startTime + oldBar - this.ctx.currentTime) * 1000) + 500);
     return boundary;
   }
 
@@ -301,7 +347,7 @@ export class LivePlayer {
       run.forget(bar);
       return bar * BAR;
     }
-    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, current);
+    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current);
     return run.commit(seg) * BAR;
   }
 
@@ -315,18 +361,52 @@ export class LivePlayer {
     return run.commit({ ...current, fromBar: bar, pieceBarAtStart: Math.max(0, pieceBar - 4), build: undefined }) * BAR;
   }
 
-  /** A build of `bars` bars from the next bar line, then the piece jumps to its drop or chorus. */
-  buildAndDrop(bars = 2): { buildFrom: number; drop: number } | null {
+  /**
+   * A build of `bars` bars from the next bar line, then the piece jumps to its drop or chorus. Under the composed
+   * build, the run's high-pass sweeps up and a noise riser climbs; the drop either hits at once or bursts open
+   * through a filter. Returns where the build starts and the drop lands, and how the drop arrives.
+   */
+  buildAndDrop(bars = 2): { buildFrom: number; drop: number; burst: boolean } | null {
     const run = this.latest;
     if (!run) return null;
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
     const target = current.composition.sketch.sections.find(fullHook) ?? current.composition.sketch.sections[0]!;
     run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBarOf(current, bar).pieceBar, build: { from: bar, bars, then: target.startBar } });
-    return { buildFrom: bar * BAR, drop: (bar + bars) * BAR };
+    const from = run.scheduler.timeOf(bar * BAR);
+    const drop = run.scheduler.timeOf((bar + bars) * BAR);
+    const burst = makeRng(current.piece.seed, `drop/${bar}`).chance(0.5);
+    const { high, low } = run.bus;
+    high.frequency.cancelScheduledValues(from);
+    high.frequency.setValueAtTime(10, from);
+    high.frequency.exponentialRampToValueAtTime(650, drop - 0.02);
+    high.frequency.setValueAtTime(10, drop);
+    if (burst) {
+      // The drop bursts open: everything starts muffled and the filter opens over the first bar.
+      low.frequency.cancelScheduledValues(drop);
+      low.frequency.setValueAtTime(700, drop);
+      low.frequency.exponentialRampToValueAtTime(20000, drop + (60 / run.bpm) * 4);
+    }
+    // A noise riser climbing through the build.
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = noiseBuffer(this.ctx);
+    noise.loop = true;
+    const band = this.ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 2.5;
+    band.frequency.setValueAtTime(400, from);
+    band.frequency.exponentialRampToValueAtTime(7000, drop);
+    const level = this.ctx.createGain();
+    level.gain.setValueAtTime(0.0001, from);
+    level.gain.exponentialRampToValueAtTime(0.12, drop - 0.03);
+    level.gain.setTargetAtTime(0, drop - 0.03, 0.01);
+    noise.connect(band).connect(level).connect(run.bus.fader);
+    noise.start(from);
+    noise.stop(drop + 0.2);
+    return { buildFrom: bar * BAR, drop: (bar + bars) * BAR, burst };
   }
 
-  private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, reuse?: Segment): Promise<Segment> {
+  private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment): Promise<Segment> {
     const composition = compose(piece.family, piece.seed, { mood: steering.mood });
     applyEnergy(composition, steering.energy);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {});
@@ -334,7 +414,7 @@ export class LivePlayer {
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id;
     const session = sameSound
       ? reuse.session
-      : buildSession(this.ctx, this.out, {
+      : buildSession(this.ctx, bus.input, {
           realtime: true,
           style,
           sound: s,

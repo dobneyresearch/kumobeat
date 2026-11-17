@@ -3,7 +3,8 @@
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
-import { bass, barContext, chords, drums, hook, planMotif, texture, type Motif } from './players.ts';
+import { bass, barContext, buildPlan, chords, drums, hook, planMotif, texture, type Motif } from './players.ts';
+import { sectionAt } from './plan.ts';
 import type { NoteEvent, Sketch } from './types.ts';
 
 export interface Composition {
@@ -27,7 +28,14 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
-    return [...drums(ctx), ...bass(ctx), ...chords(ctx), ...hook(ctx, motif), ...texture(ctx)].sort((x, y) => x.tick - y.tick);
+    let events = [...drums(ctx), ...bass(ctx), ...chords(ctx), ...hook(ctx, motif), ...texture(ctx)];
+    // A breath before the drop: the last half beat of some builds is silent.
+    const s = section ?? sectionAt(sketch, b);
+    if (s.kind === 'build' && b - s.startBar === s.bars - 1 && buildPlan(sketch, family, s.id).breath) {
+      const cut = b * 4 * PPQ + 14 * (PPQ / 4);
+      events = events.filter((e) => e.tick < cut);
+    }
+    return events.sort((x, y) => x.tick - y.tick);
   };
   const bar = (b: number) => play(b);
   return {

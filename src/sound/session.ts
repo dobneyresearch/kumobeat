@@ -10,7 +10,7 @@ import type { Instrument, Note } from './instruments/types.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 
 /** The instruments a session has, one mixer channel each. */
-export type Part = 'kick' | 'clap' | 'hat' | 'shaker' | 'conga' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook';
+export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook';
 
 /** How the mix is built: house (pumping, bright) or boom-bap (no pumping, dusty, the snare in a room). */
 export type Style = 'house' | 'boombap';
@@ -53,7 +53,8 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   if (sound.hook === 'vibes') sets.add('vibes');
   if (sound.hook === 'kalimba') sets.add('kalimba');
   if (sound.hook === 'marimba') sets.add('marimba');
-  if (sound.drums === 'recorded') sets.add('drumkit');
+  // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
+  sets.add('drumkit');
   if (sound.perc === 'recorded' && style === 'house') sets.add('percussion');
   return [...sets];
 }
@@ -85,6 +86,8 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   return {
     kick: { fader: -1, bus: 'drums', eq: [{ type: 'peaking', frequency: 3500, gain: 2, q: 1 }] },
     clap: { fader: -2, bus: 'drums', highpass: 300, reverb: 0.22, room: warm ? 0.35 : 0 },
+    snare: { fader: -5, bus: 'drums', highpass: 150, reverb: 0.18, room: 0.15 },
+    crash: { fader: -15, bus: 'drums', highpass: 350, reverb: 0.12 },
     hat: { fader: -15, bus: 'drums', pan: 0.25, highpass: 6000, lowpass: sound.hatTop, room: warm ? 0.15 : 0 },
     shaker: { fader: -21, bus: 'drums', pan: -0.45, highpass: 3000, room: warm ? 0.25 : 0 },
     conga: { fader: -9, bus: 'drums', pan: -0.35, reverb: 0.12, highpass: 120, room: warm ? 0.3 : 0 },
@@ -124,6 +127,8 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
       eq: [{ type: 'highpass', frequency: 42, q: 0.7 }, { type: 'peaking', frequency: 60, gain: 2, q: 1 }],
     },
     clap: { fader: -3, bus: 'drums', highpass: 120, room: 0.35, reverb: 0.1 },
+    snare: { fader: -4, bus: 'drums', highpass: 120, room: 0.35, reverb: 0.1 },
+    crash: { fader: -17, bus: 'drums', highpass: 350, room: 0.2 },
     hat: { fader: -12, bus: 'drums', pan: 0.2, highpass: 4000, lowpass: 11000 },
     shaker: { fader: -40, bus: 'drums' },
     conga: { fader: -40, bus: 'drums' },
@@ -166,7 +171,7 @@ class KitPart implements Instrument {
   }
 }
 
-export const PARTS: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'perc', 'bass', 'keys', 'pad', 'hook'];
+export const PARTS: Part[] = ['kick', 'clap', 'snare', 'hat', 'shaker', 'conga', 'perc', 'crash', 'bass', 'keys', 'pad', 'hook'];
 
 export interface Session {
   mixer: Mixer;
@@ -229,6 +234,8 @@ export function buildSession(
         : recordedPerc
           ? kit('percussion', () => 39)
           : new Clap(ctx),
+    snare: recordedDrums ? kit('drumkit', () => 38) : new Snare(ctx),
+    crash: options.sets?.drumkit ? kit('drumkit', () => 49) : new HiHat(ctx),
     hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
@@ -247,12 +254,18 @@ export function buildSession(
   // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
   const amount = options.variation ?? 0;
   const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
-  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9 };
+  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11 };
   const vary = (part: Part, time: number) => {
     if (amount <= 0) return undefined;
     const tick = (time * bpm * PPQ) / 60;
     const d = (channel: string) => Math.max(-1, Math.min(1, 2.5 * field.drift(tick, PLAYER[part], channel))) * amount;
-    return { tone: d('tone'), decay: d('decay'), level: d('level') };
+    return { tone: d('tone'), decay: d('decay'), level: d('level'), timing: d('timing') };
+  };
+  // How far each part may drift in time at full variation, ms. The kick anchors the beat; keys and percussion
+  // breathe most. Timing on its own was too subtle to hear (listening tests), but with sound variation it adds to
+  // the looseness the author liked.
+  const DRIFT_MS: Record<Part, number> = {
+    kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10,
   };
   return {
     mixer,
@@ -260,7 +273,9 @@ export function buildSession(
     variationAt: (part, time) => vary(part, time),
     playNote(part, note) {
       if (part === 'kick' && style === 'house') mixer.duck(note.time);
-      instruments[part].play({ ...note, vary: note.vary ?? vary(part, note.time) });
+      const v = note.vary ?? vary(part, note.time);
+      const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part]) / 1000;
+      instruments[part].play({ ...note, time, vary: v });
     },
   };
 }

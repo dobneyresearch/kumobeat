@@ -153,7 +153,10 @@ export class Sampler implements Instrument {
     // Smooth between layers: softer than the recorded layer scales down; never louder than the recording, as a real
     // instrument can't be played louder than its hardest take.
     const level =
-      (this.options.level ?? 1) * Math.min(1, velocityGain(velocity) / velocityGain(sample.velocity)) * (1 - 0.22 * (0.5 + 0.5 * vr.level));
+      (this.options.level ?? 1) *
+      Math.min(1, velocityGain(velocity) / velocityGain(sample.velocity)) *
+      // With variation, some notes are a little softer (never louder than the recording); without it, none are.
+      (note.vary ? 1 - 0.22 * (0.5 + 0.5 * vr.level) : 1);
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(level, t);
     const rate = 2 ** ((pitch - sample.pitch + detune / 100) / 12);

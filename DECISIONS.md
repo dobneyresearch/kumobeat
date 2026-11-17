@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **Pieces blend into each other over a bar, DJ-style** (old piece low-passed and faded, new one high-passed open from its intro), each at its own tempo | "The transitions between styles is quite harsh" |
+| 18 Nov 2026 | **Builds draw from a vocabulary per style** (clap, snare, kick, hat and hand-percussion rolls; accelerating stabs; rising arpeggios; a breath before the drop), with a filter sweep and noise riser under live builds and drops that sometimes burst open | "Lots of hand-claps, but there must be other options" |
+| 18 Nov 2026 | **Variation also loosens timing** a little per part (the kick stays anchored) | "The variation and looseness gives it a real vibe"; timing alone was inaudible, so it rides on the control the author responds to |
 | 18 Nov 2026 | **The live engine composes each bar just in time on the page, not in a worker** | A bar takes under 1 ms to compose (step 0.5); a worker would add messaging for no gain. Revisit if composition grows heavier |
 | 18 Nov 2026 | **A piece at a new tempo starts a new run on the bar line** | A scheduler runs at one tempo; handing over at a bar line keeps tempo changes seamless |
 | 17 Nov 2026 | **Three more styles: Euro pop (Andalusian cadence with a borrowed major V), Afro house (a recorded percussion section on the son clave, pad chords, marimba hook) and nu-disco (octave bass, off-beat stabs)**, with playing styles for bass, chords and percussion, and borrowed chords in progressions | The author asked to extend the musical range before the toy; Euro pop is closest to what they listen to |

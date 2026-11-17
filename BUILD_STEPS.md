@@ -35,8 +35,9 @@ collided in the sub; the bass was 11 dB too loud relative to the rest) and by a 
 choice. Then three more styles (Euro pop, Afro house, nu-disco) and a marimba, for the author to play with while the
 toy is built. The long-play soak's engine was clean for the 8 minutes it ran; the harness starts very late in long
 headless runs, still to explain. **The toy's first version is in: `npm run dev` and open http://localhost:5180/.**
-The browser check drives it end to end (15 checks). **Next: the author plays with it; then demonstrations, hold to
-build, the hit-craft critic and the taste model.**
+The browser check drives it end to end (15 checks). First play: "a really good starting point"; transitions harsh, builds too samey, variation "absolutely key". Now:
+DJ-style blends between pieces, a build vocabulary, crash cymbals, and timing looseness riding on Variation.
+**Next: the author plays again; then demonstrations, hold to build, the hit-craft critic and the taste model.**
 
 ## Using and building it
 
@@ -104,7 +105,7 @@ tests rather than being rewritten.
 | 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ☑ Five players in seven styles, with playing styles for bass, chords and percussion; heard and refined over four listening rounds |
 | 5 | **Form and harmony planners.** Section templates; chord timelines from vocabulary, mood and tension | A sketch of four to six sections from one seed; determinism tests | ☑ `src/compose/plan.ts`: key, mode from mood, tempo, swing, progression (simple first), form and section intent ramps, from a family and a seed |
 | 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ◐ `src/engine/live.ts`: composes each bar just in time (under 1 ms a bar, so on the page rather than in a worker), plays through the app's sound session, changes on bar lines, new tempos hand over between runs on a bar line. Starts in about 1 s. The one-hour test is still owed (the harness starts late in long headless runs) |
-| 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ◐ A two-bar build from the next bar line, then the piece's drop or chorus, shown on the timeline. Hold-to-build and the riser from the lab still to move in |
+| 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ◐ Builds from a per-style vocabulary (rolls on clap, snare, kick, hats or percussion; stab rolls; rising arpeggios; a breath), with a filter sweep and noise riser; drops crash, and sometimes burst open. Hold-to-build still to move in |
 
 ### Milestone B: the toy face
 

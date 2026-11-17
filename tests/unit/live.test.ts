@@ -40,7 +40,8 @@ describe('live bar mapping', () => {
   it('composes a live build bar with the roll', () => {
     const section = { id: 'live', template: 'build', kind: 'build' as const, startBar: 6, bars: 2, roles: ['drums', 'chords'] as ('drums' | 'chords')[] };
     const bar = c.barAs(7, section);
-    expect(bar.filter((e) => e.voice === 'clap').length).toBeGreaterThan(8);
+    const rolls = ['clap', 'snare', 'kick', 'hat', 'perc'].map((v) => bar.filter((e) => e.voice === v).length);
+    expect(Math.max(...rolls)).toBeGreaterThanOrEqual(8);
     expect(bar.some((e) => e.role === 'bass')).toBe(false);
   });
 });

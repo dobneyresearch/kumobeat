@@ -25,6 +25,8 @@ export interface Variation {
   decay: number;
   /** Louder or softer. */
   level: number;
+  /** Earlier or later (applied by the session, not the instrument). Optional. */
+  timing?: number;
 }
 
 const NONE: Variation = { tone: 0, decay: 0, level: 0 };
