@@ -8,8 +8,8 @@ hold the big button (or the space bar) and let go.
 | Moment | What happens | How quickly |
 |---|---|---|
 | **Hold** | A high-pass filter starts thinning the whole mix from the bottom up, and a noise riser starts climbing | At once (audio parameters, no waiting for the scheduler) |
-| | Bass, hats and shaker fall away; the keys carry on; a clap roll begins on quarter notes | From the first 16th not already handed to the audio clock (at most 250 ms) |
-| **Keep holding** | The roll doubles in speed each bar (quarters, 8ths, 16ths, 32nds) and gets louder; the kick stops halfway | Full intensity after 4 bars, then it waits there |
+| | A clap roll joins the groove on quarter notes, replacing its own clap | From the next beat not already handed to the audio clock |
+| **Keep holding** | Layers leave a bar at a time (bass and shaker, then kick and hats); the roll doubles in speed each bar (quarters, 8ths, 16ths, 32nds) and gets louder | Full intensity after 4 bars, then it waits there |
 | **Let go** | The drop is placed on the next bar line not yet handed over; the half-beat before it goes silent (the gap) | Within a bar of letting go; one bar later if the next bar line is too close for the gap |
 | **The drop** | Filter back open, riser gone, a crash, a kick and a falling sub boom, then the full section with the hook | Exactly on the downbeat |
 

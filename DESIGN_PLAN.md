@@ -116,6 +116,9 @@ Three large controls. Each has a large musical effect and none can make the musi
 **Build / drop is the signature toy mechanic.** It is the most satisfying move in dance music, and anyone can do it on
 the first day.
 
+**Every new control is demonstrated before it is handed over, and narrated while it works.** (Step 0.8: without an
+example, the author couldn't tell what the build was meant to do.)
+
 Later controls, revealed progressively (Phases 2–3): **strip / enrich** (James Brown ↔ jazz), **loose / tight** (the
 order map's range), **cue / cut** a player, **again / new**, and organic controls (2D maps, dials, rollers, a journey
 drawn across a landscape).
