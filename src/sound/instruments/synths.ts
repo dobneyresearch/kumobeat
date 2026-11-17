@@ -38,7 +38,8 @@ export class Bass implements Instrument {
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(v, t + 0.004);
-    amp.gain.setValueAtTime(v, off);
+    // A plucked bass eases off as it holds rather than sitting flat.
+    amp.gain.setTargetAtTime(v * 0.55, t + 0.03, 0.25);
     amp.gain.setTargetAtTime(0, off, 0.015);
 
     sub.connect(subGain).connect(amp);

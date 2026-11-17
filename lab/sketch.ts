@@ -9,7 +9,7 @@ import { PPQ } from '../src/core/time.ts';
 import { encodeMidi, type MidiTrack } from '../src/export/midi.ts';
 import { encodeWav } from '../src/export/wav.ts';
 import { FAMILIES, family as getFamily, type Family } from '../src/families/index.ts';
-import { samplePeak, truePeak } from '../src/sound/master/loudness.ts';
+import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts';
 import type { MasterReport } from '../src/sound/master/master.ts';
 import { masterInWorker } from '../src/sound/master/master-async.ts';
 import { drawTimeline } from './drop-view.ts';
@@ -296,11 +296,13 @@ if (params.get('auto') === 'stems' && port) {
   void (async () => {
     const f = getFamily(params.get('family') ?? 'boom-bap');
     const results: { name: string; ok: boolean; detail: string }[] = [];
-    const parts: Part[] = ['kick', 'clap', 'hat', 'shaker', 'conga', 'bass', 'keys', 'pad', 'hook'];
+    const parts = (params.get('parts')?.split(',') ?? ['kick', 'clap', 'hat', 'shaker', 'conga', 'bass', 'keys', 'pad', 'hook']) as Part[];
+    const hookChoice = params.get('hook') as SoundOptions['hook'] | null;
     for (const part of parts) {
       const composition = compose(f, 1);
       const { sketch } = composition;
-      const { style, sound } = soundFor(f);
+      const { style, sound: own } = soundFor(f);
+      const sound = hookChoice ? { ...own, hook: hookChoice } : own;
       const sixteenth = 60 / sketch.bpm / 4;
       const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
       const off = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
@@ -329,7 +331,8 @@ if (params.get('auto') === 'stems' && port) {
         allSum += v * v;
       }
       const db = (s: number) => (10 * Math.log10(s / x.length + 1e-20)).toFixed(1);
-      results.push({ name: `${f.name} ${part}`, ok: true, detail: `below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
+      const lufs = loudness([buf.getChannelData(0), buf.getChannelData(1)], SAMPLE_RATE).integrated;
+      results.push({ name: `${f.name} ${part}${hookChoice ? ` (hook: ${hookChoice})` : ''}`, ok: true, detail: `loudness ${lufs.toFixed(1)} LUFS; below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();

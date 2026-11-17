@@ -79,6 +79,11 @@ export interface SamplerOptions {
   release?: number;
   /** Overall level. */
   level?: number;
+  /**
+   * Damp kit hits: after `after` seconds the sound fades with time constant `tau`. A producer shortens a sampled
+   * kick this way so its tail doesn't ring into the bass.
+   */
+  damp?: { after: number; tau: number };
 }
 
 export class Sampler implements Instrument {
@@ -158,6 +163,10 @@ export class Sampler implements Instrument {
       const off = t + duration * (1 + 0.12 * vr.decay);
       amp.gain.setTargetAtTime(0, off, (this.options.release ?? 0.12) * (1 + 0.3 * vr.decay));
       end = Math.min(off + 1.5, natural);
+    } else if (this.options.damp) {
+      const { after, tau } = this.options.damp;
+      amp.gain.setTargetAtTime(0, t + after * (1 + 0.15 * vr.decay), tau);
+      end = Math.min(end, t + after + tau * 8);
     } else if (vr.decay < 0) {
       // Kits: some hits are damped a little sooner.
       amp.gain.setTargetAtTime(0, t + sample.buffer.duration * (0.6 + 0.4 * (1 + vr.decay)) / rate, 0.08);

@@ -191,12 +191,12 @@ export function bass(ctx: BarContext): NoteEvent[] {
       out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch: bassRoot(next, bassLowest(ctx.family)) - 1, velocity: 0.7, role: 'bass' });
     }
   } else {
-    // Boom-bap: locked to the kick, each note held towards the next but never more than a beat and a half, so the
-    // low end breathes between hits.
+    // Boom-bap: locked to the kick, each note short (at most three 16ths), so the low end breathes between hits
+    // instead of ringing on (author, 17 Nov: "a boom ring on that bass").
     const steps = kick.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
     steps.forEach((step, i) => {
       const next = steps[i + 1] ?? 16;
-      const length = Math.min(6, Math.max(1, next - step - 0.5));
+      const length = Math.min(3, Math.max(1, next - step - 0.5));
       out.push({ tick: at(ctx, step), length: STEP * length, pitch: root, velocity: i === 0 ? 0.95 : 0.8, role: 'bass' });
     });
   }

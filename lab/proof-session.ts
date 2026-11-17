@@ -1,7 +1,7 @@
 // Builds the proof's instruments and mix on a context (real-time or offline) and plays loop events.
 
 import { Clap, Conga, HiHat, Kick, Shaker, Snare } from '../src/sound/instruments/drums.ts';
-import { Sampler, type SampleSet } from '../src/sound/instruments/sampler.ts';
+import { Sampler, type SampleSet, type SamplerOptions } from '../src/sound/instruments/sampler.ts';
 import { Bass, ElectricPiano, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import type { Instrument, Note } from '../src/sound/instruments/types.ts';
 import { Mixer, type ChannelSettings } from '../src/sound/mix/mixer.ts';
@@ -67,6 +67,12 @@ export const RECORDED_TRIM: Record<Style, Partial<Record<Part, number>>> = {
 /** Channel levels that put sampled keys and hooks at the loudness of the synths they replace. */
 export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
 
+/**
+ * House hook levels by instrument, measured so every hook sits about 1 LU under the piano chords (stems, 17 Nov):
+ * the grand-piano hook had been 7 LU under, the kalimba 10.
+ */
+export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8 };
+
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   const warm = sound.warm;
   return {
@@ -92,12 +98,10 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     hook:
       sound.hook === 'pluck'
         ? {
-            fader: -1, bus: 'music', highpass: 250, pan: 0.08, duck: 0.2, chorus: 0.3, reverb: 0.18, delay: 0.22,
+            fader: HOUSE_HOOK_FADER.pluck, bus: 'music', highpass: 250, pan: 0.08, duck: 0.2, chorus: 0.3, reverb: 0.18, delay: 0.22,
             eq: [{ type: 'peaking', frequency: 3000, gain: 2, q: 1 }], lowpass: warm ? 6000 : undefined,
           }
-        : sound.hook === 'piano'
-          ? { fader: PIANO_LEVELS.hook, bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: 0.25, delay: 0.18 }
-          : { fader: sound.hook === 'kalimba' ? -9 : -14, bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: 0.3, delay: 0.18 },
+        : { fader: HOUSE_HOOK_FADER[sound.hook], bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: sound.hook === 'piano' ? 0.25 : 0.3, delay: 0.18 },
   };
 }
 
@@ -188,7 +192,8 @@ export function buildSession(
     return s;
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
-  const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0) => new KitPart(new Sampler(ctx, set(name)), map, tune);
+  const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
+    new KitPart(new Sampler(ctx, set(name), opts), map, tune);
   const mixer = new Mixer(ctx, {
     bpm: info.bpm,
     realtime: options.realtime,
@@ -202,7 +207,8 @@ export function buildSession(
   const instruments: Record<Part, Instrument> = {
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.
-    kick: recordedDrums ? kit('drumkit', () => 36, 300) : new Kick(ctx, style === 'boombap' ? 50 : 55),
+    // Its tail is damped from 80 ms: it rang for 300–600 ms into the bass, a "boom ring" (author, 17 Nov).
+    kick: recordedDrums ? kit('drumkit', () => 36, 300, { damp: { after: 0.08, tau: 0.04 } }) : new Kick(ctx, style === 'boombap' ? 50 : 55),
     clap:
       style === 'boombap'
         ? recordedDrums
