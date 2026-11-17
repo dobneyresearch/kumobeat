@@ -9,8 +9,9 @@ import { PPQ } from '../src/core/time.ts';
 import { encodeMidi, type MidiTrack } from '../src/export/midi.ts';
 import { encodeWav } from '../src/export/wav.ts';
 import { FAMILIES, family as getFamily, type Family } from '../src/families/index.ts';
-import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts';
-import { master, STREAMING } from '../src/sound/master/master.ts';
+import { samplePeak, truePeak } from '../src/sound/master/loudness.ts';
+import type { MasterReport } from '../src/sound/master/master.ts';
+import { masterInWorker } from '../src/sound/master/master-async.ts';
 import { drawTimeline } from './drop-view.ts';
 import type { LoopEvent, Part, Style } from './proof-loop.ts';
 import { buildSession, type SoundOptions } from './proof-session.ts';
@@ -66,7 +67,7 @@ interface Rendered {
   family: Family;
   channels: Float32Array[];
   seconds: number;
-  report: ReturnType<typeof master>['report'];
+  report: MasterReport;
   pre: { peak: number; lufs: number };
 }
 
@@ -89,8 +90,9 @@ async function renderSketch(f: Family, seed: number): Promise<Rendered> {
   }
   const buffer = await offline.startRendering();
   const raw = [buffer.getChannelData(0), buffer.getChannelData(1)];
-  const pre = { peak: samplePeak(raw), lufs: loudness(raw, SAMPLE_RATE).integrated };
-  const { output, report } = master(raw, SAMPLE_RATE, STREAMING);
+  const pre = { peak: samplePeak(raw), lufs: 0 };
+  const { output, report } = await masterInWorker(raw, SAMPLE_RATE);
+  pre.lufs = report.inputLufs;
   return { composition, family: f, channels: output, seconds, report, pre };
 }
 
@@ -132,6 +134,7 @@ function describe(r: Rendered): string {
 let ctx: AudioContext | null = null;
 let playing: { source: AudioBufferSourceNode; startedAt: number; rendered: Rendered } | null = null;
 let current: Rendered | null = null;
+let drawing = false;
 
 function stop(): void {
   playing?.source.stop();
@@ -153,11 +156,17 @@ async function play(r: Rendered): Promise<void> {
     if (playing?.source === source) playing = null;
   };
   playing = { source, startedAt, rendered: r };
-  requestAnimationFrame(draw);
+  if (!drawing) {
+    drawing = true;
+    requestAnimationFrame(draw);
+  }
 }
 
 function draw(): void {
-  if (!playing || !ctx) return;
+  if (!playing || !ctx) {
+    drawing = false;
+    return;
+  }
   const { sketch, intent } = playing.rendered.composition;
   const sixteenth = 60 / sketch.bpm / 4;
   const heard = ctx.currentTime - (ctx.outputLatency || 0) - playing.startedAt - LEAD_IN;
@@ -201,7 +210,10 @@ async function composeAndPlay(): Promise<void> {
   button.disabled = true;
   const f = getFamily($<HTMLSelectElement>('#family').value);
   const seed = Number($<HTMLInputElement>('#seed').value) || 1;
-  $('#status').textContent = 'Composing and rendering…';
+  // Stop the old piece at once, so the wait reads as "composing", not as a frozen player.
+  stop();
+  $('#phase').textContent = 'Composing…';
+  $('#status').textContent = `Composing and rendering ${f.name}, seed ${seed}…`;
   const t0 = performance.now();
   current = await renderSketch(f, seed);
   $('#status').textContent = `${describe(current)} · rendered in ${((performance.now() - t0) / 1000).toFixed(1)} s`;

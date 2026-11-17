@@ -130,7 +130,7 @@ export class Mixer {
     // Tape: a softer top end and slow wow from a gently modulated delay.
     const tapeTop = ctx.createBiquadFilter();
     tapeTop.type = 'lowpass';
-    tapeTop.frequency.value = 20000 - 8000 * warmth;
+    tapeTop.frequency.value = 20000 - 5000 * warmth;
     tapeTop.Q.value = 0.5;
     const wow = ctx.createDelay(0.02);
     wow.delayTime.value = 0.004;
@@ -161,7 +161,8 @@ export class Mixer {
       hiss.connect(hp).connect(lp).connect(level).connect(master);
       hiss.start();
     }
-    sat.curve = saturationCurve(0.9 + 1.1 * warmth);
+    // Warmth adds only a little master saturation: more flattened the kick and bass audibly (author, 17 Nov).
+    sat.curve = saturationCurve(0.9 + 0.4 * warmth);
     master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(sat);
 
     if (options.realtime) {
@@ -193,7 +194,7 @@ export class Mixer {
 
     this.musicBus = ctx.createGain();
     const musicDrive = ctx.createWaveShaper();
-    musicDrive.curve = saturationCurve(0.5 + 1.2 * warmth);
+    musicDrive.curve = saturationCurve(0.5 + 0.5 * warmth);
     musicDrive.oversample = '4x';
     const musicComp = ctx.createDynamicsCompressor();
     musicComp.threshold.value = -18;
