@@ -12,7 +12,8 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 17 November 2026: design plan, architecture and build steps written. Git repository created (local only, branch `main`).
 Step 0.1 done. Step 0.2 automated measurements done: sample-accurate timing, a clean 10-minute soak, and the app now
 uses a worker timer with a 250ms lookahead ([docs/feasibility/timing.md](docs/feasibility/timing.md)). Waiting on the
-author's listening test and background-tab check to close 0.2. Step 0.3 built and measured: an all-synthesised house
+author's listening test and background-tab check to close 0.2. Step 0.5 done: composing is over a thousand times
+faster than needed. Step 0.6 nearly done: MIDI export reads back cleanly in two independent readers. Step 0.3 built and measured: an all-synthesised house
 loop that meets the loudness, peak, balance and spectrum targets ([docs/feasibility/sound.md](docs/feasibility/sound.md)).
 First listening: "very bright" and "a little like telephone music". The top end is darker now, and a blind A/B
 listening test (lab/listen.html) finds which of warmth, harmony, keys part, groove and brightness matters most.
@@ -60,7 +61,7 @@ Prove the risky parts before committing to the architecture. Results go into the
 | 0.3 | **Sound proof.** Synthesised 909/808 kit, sub bass, keys (FM electric piano, synthesised for now), channel and bus chain with sidechain, master limiter and loudness meter | An 8-bar house loop rendered to WAV; judged by ear against Stromae tracks at equal loudness (−14 LUFS); LUFS and true peak measured | ◐ Built and measured; the author's listening test remains |
 | 0.4 | **Sound sourcing.** Find candidate keys, pads and texture sounds; write the licence manifest | Every candidate sound has a recorded licence that allows redistribution in an app | ◐ Library in: grand and upright piano, acoustic drum kit, 37 hand-percussion voices, vibraphone, kalimba; all credited (`public/sounds/CREDITS.md`). Gaps: electric piano, real rooms, strings. Piano listening test pending |
 | 0.5 | **Composer speed.** A dummy five-player composer in a worker | Time per bar recorded; horizon of 2 bars never runs dry at 126 BPM | ☑ Under 1 ms per bar; never dry even at 1000× the work ([composer.md](docs/feasibility/composer.md)) |
-| 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ☐ |
+| 0.6 | **MIDI export.** Type 1 file with tempo, key, markers, player tracks and CC lanes | Passes an automated parse check; opens correctly in a free Linux music program (Ardour or LMMS) | ◐ Two independent readers pass ([midi.md](docs/feasibility/midi.md)); opening in LMMS is by hand (it hangs without a screen) |
 | 0.7 | **Ear test: the order map.** One house groove and one boom-bap groove, each as strict grid, white-noise jitter and order map | Blind A/B results from at least three listeners recorded in `docs/` | ☐ |
 | 0.8 | **Ear test: build and drop.** Hold-to-build and release-to-drop on the 0.3 loop | The drop always lands on a downbeat and feels satisfying to the user | ☐ |
 | 0.9 | **Decide.** Fill the tested-constraints table; confirm or change the technology choices | ARCHITECTURE sections 2 and 3 updated; DECISIONS updated | ☐ |

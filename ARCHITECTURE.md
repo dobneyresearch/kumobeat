@@ -59,7 +59,7 @@ short. Mobile is measured later as a secondary platform.
 | `OfflineAudioContext` render of 3 minutes with the full mix | 31.5 s of the full 9-part mix in 3.5 s (9× real time); 3 minutes ≈ 20 s (step 0.3) | Export is quick enough; show progress |
 | Sample library: size and decode time | Grand piano, 100 Opus samples, 17 MB, decoded in 0.9 s in Firefox (step 0.4) | Opus works; load per instrument, in parallel |
 | Loudness measurement (LUFS, true peak) | In TypeScript on rendered audio, matches ffmpeg to 0.1 LU; mastering 31.5 s takes 0.9 s (step 0.3) | Mastering is an offline pass after rendering; no worklet needed |
-| Standard MIDI file with markers and CC lanes into the user's DAW | | MIDI layout |
+| Standard MIDI file with markers and CC lanes into a music program | Reads back cleanly in two independent readers; same-pitch overlaps from swing found and fixed in the encoder (step 0.6). LMMS hangs headless, so its check is by hand | Layout as section 15 |
 | Web MIDI output on Linux in Firefox | | Live DAW link (Phase 6) |
 | One hour of continuous play: glitches, memory | | Release readiness |
 

@@ -122,6 +122,17 @@ $<HTMLButtonElement>('#play').addEventListener('click', async (e) => {
   button.setAttribute('aria-pressed', 'true');
 });
 
+$<HTMLButtonElement>('#midi').addEventListener('click', async () => {
+  const { proofMidi } = await import('./proof-midi.ts');
+  const url = URL.createObjectURL(new Blob([proofMidi(chosenVariant().loop) as BlobPart], { type: 'audio/midi' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'kumobeat-sound-proof.mid';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('#status').textContent = 'Downloaded kumobeat-sound-proof.mid';
+});
+
 $<HTMLButtonElement>('#render').addEventListener('click', async (e) => {
   const button = e.currentTarget as HTMLButtonElement;
   button.disabled = true;
@@ -251,5 +262,22 @@ if (params.get('auto') === 'piano') {
       results.push({ name: 'piano check completed', ok: false, detail: String(e) });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify({ results, data }), mode: 'no-cors' });
+  })();
+}
+
+// Automated MIDI export: as played and on the grid, posted as files.
+if (params.get('auto') === 'midi') {
+  void (async () => {
+    const { proofMidi } = await import('./proof-midi.ts');
+    const port = params.get('report') ?? '8772';
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    for (const [name, bytes] of [
+      ['proof-as-played.mid', proofMidi({ groove: 1 }, true)],
+      ['proof-on-grid.mid', proofMidi({ groove: 1 }, false)],
+    ] as const) {
+      await fetch(`http://127.0.0.1:${port}/file/${name}`, { method: 'POST', body: bytes as BlobPart, mode: 'no-cors' });
+      results.push({ name: `${name} written`, ok: bytes.length > 1000, detail: `${bytes.length} bytes` });
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();
 }
