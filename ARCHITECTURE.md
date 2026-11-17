@@ -338,8 +338,9 @@ export default {
 | **Notes** | Next uncommitted bar | Density, mood, chord colour, re-roll |
 | **Structure** | Next phrase boundary | Section change, drop, track switch |
 
-- **Build / drop.** Holding build starts audio-level effects at once (riser, filter) and switches the composer to build
-  mode from the next beat. Releasing schedules the drop on the next downbeat (or phrase start, per family).
+- **Build / drop.** Holding build starts audio-level effects at once (riser, filter) and switches the arrangement from
+  the first 16th not yet handed over. Releasing places the drop on the next bar line not yet handed over, with a
+  half-beat of silence before it (step 0.8, `src/engine/build-drop.ts`); a phrase-start option can follow per family.
 - **Scheduler.** The main thread receives committed events and schedules them on the audio clock with a 250ms
   lookahead, woken by a timer in a Web Worker (step 0.2). An AudioWorklet scheduler was measured and rejected: in
   Firefox its ticks arrive in bursts. Every playing run goes through its own output gain, so stopping, tempo changes and

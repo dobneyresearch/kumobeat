@@ -51,6 +51,16 @@ export class Scheduler<E extends TimedEvent> {
     return this.timer !== null;
   }
 
+  /** Everything before this tick has been handed to the audio clock and can no longer change. */
+  get scheduledThrough(): number {
+    return this.scheduledTo;
+  }
+
+  /** The audio-clock time of a tick. */
+  timeOf(tick: number): number {
+    return this.startTime + this.opts.tempo.ticksToSeconds(tick);
+  }
+
   /** Start playing tick 0 at the given audio time (default: a short moment from now). */
   start(at = this.opts.now() + 0.05): void {
     this.stop();

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Build and Drop</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .hold {
+        width: 100%;
+        max-width: 420px;
+        padding: 48px 24px;
+        border: 0;
+        border-radius: 24px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-size: 1.5rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        transition: transform 80ms ease;
+      }
+      .hold.held {
+        background: var(--beat);
+        color: #1d1f24;
+        transform: scale(0.98);
+      }
+      .hold:disabled {
+        opacity: 0.5;
+      }
+      .meter {
+        height: 12px;
+        border-radius: 6px;
+        background: var(--dot-off);
+        overflow: hidden;
+        max-width: 420px;
+      }
+      .meter > div {
+        height: 100%;
+        width: 0;
+        background: var(--beat);
+      }
+      .phase {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="brand">
+        <h1>Build and drop</h1>
+        <p class="tagline">Kumobeat · step 0.8 · hold to build, let go to drop</p>
+      </header>
+      <section class="transport">
+        <button id="play" class="play" type="button" aria-pressed="false">Start</button>
+      </section>
+      <button id="hold" class="hold" type="button" disabled>Hold to build <kbd>Space</kbd></button>
+      <div class="meter" aria-hidden="true"><div id="meter"></div></div>
+      <p id="phase" class="phase">Stopped</p>
+      <p id="log" class="info"></p>
+      <p class="info">
+        Hold for a bar or two, or keep holding: the build reaches full intensity after four bars and waits there.
+        The drop always lands on the next bar line, after a half-beat of silence. Press again to build again.
+      </p>
+    </main>
+    <script type="module" src="./drop.ts"></script>
+  </body>
+</html>
