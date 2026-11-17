@@ -9,35 +9,13 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 
 ## Where we are
 
-17 November 2026: design plan, architecture and build steps written. Git repository created (local only, branch `main`).
-Step 0.1 done. Step 0.2 automated measurements done: sample-accurate timing, a clean 10-minute soak, and the app now
-uses a worker timer with a 250ms lookahead ([docs/feasibility/timing.md](docs/feasibility/timing.md)). Waiting on the
-author's listening test and background-tab check to close 0.2. Step 0.5 done: composing is over a thousand times
-faster than needed. Step 0.6 nearly done: MIDI export reads back cleanly in two independent readers. Step 0.3 built and measured: an all-synthesised house
-loop that meets the loudness, peak, balance and spectrum targets ([docs/feasibility/sound.md](docs/feasibility/sound.md)).
-First listening: "very bright" and "a little like telephone music". The top end is darker now, and a blind A/B
-listening test (lab/listen.html) finds which of warmth, harmony, keys part, groove and brightness matters most.
-First A/B (one pass each) pointed away from mix polish and towards the sounds themselves. Step 0.4 has begun: a
-sampled grand piano (Salamander, CC-BY) is in, level-matched, with a sturdier A/B test (each comparison three times).
-A recorded sound library followed (drum kit, hand percussion, upright piano, vibraphone, kalimba), auditionable at
-lab/sounds.html. Listening test 2 settled the keys (recorded piano 3–0). A boom-bap proof loop was added, and a third test compares
-synthesised and recorded drums in both styles and retries the groove in boom-bap. Step 0.8's build and drop is playable
-at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-bap kit and the groove are undecided.
-Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
-done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
-Phase 1 steps 1 (core), 2 (theory) and 5 (planner) are done; family recipes and players are written and tested but not
-heard by the author: house grooves "didn't grab", the Euro house intro was dull, hip-hop bass clipped, and sounds felt
-too uniform. Changes: short intros that open on the hook; a lighter hook in grooves and verses; the full hook within 40
-seconds; bar-to-bar variation; per-hit variation of tone, length and level from the order map (measured dry); less
-saturation in warm mixes (low-end crest back from 8.7 to 10.2 dB); mastering in a worker. Second listen: *"way way better… much more natural and flowing… a more organic feel… starting to sound like real
-music and not telephone music"*; still hip-hop bass clipping and a "plinky" hook. Fixed by measurement (kick and bass
-collided in the sub; the bass was 11 dB too loud relative to the rest) and by a softer, lower pluck with a hook-sound
-choice. Then three more styles (Euro pop, Afro house, nu-disco) and a marimba, for the author to play with while the
-toy is built. The long-play soak's engine was clean for the 8 minutes it ran; the harness starts very late in long
-headless runs, still to explain. **The toy's first version is in: `npm run dev` and open http://localhost:5180/.**
-The browser check drives it end to end (15 checks). First play: "a really good starting point"; transitions harsh, builds too samey, variation "absolutely key". Now:
-DJ-style blends between pieces, a build vocabulary, crash cymbals, and timing looseness riding on Variation.
-**Next: the author plays again; then demonstrations, hold to build, the hit-craft critic and the taste model.**
+**See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps.
+
+In short (18 November 2026): Phase 0 is done apart from by-hand checks and tests with other listeners
+([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, seven style recipes, the
+planner and players, the live engine and the first version of the toy at http://localhost:5180/. Four rounds of the
+author's listening shaped it, from "telephone music" to "starting to sound like real music". The history is in the git
+log and in [docs/feasibility/sound.md](docs/feasibility/sound.md) and [docs/feasibility/drop.md](docs/feasibility/drop.md).
 
 ## Using and building it
 
