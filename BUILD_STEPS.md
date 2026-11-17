@@ -25,7 +25,7 @@ synthesised and recorded drums in both styles and retries the groove in boom-bap
 at lab/drop.html. Test 3: synthesised percussion suits house (3–0); the boom-bap kit and the groove are undecided.
 Build and drop works for the author after three rounds, and gave the project its timeline view. **Phase 0 is
 done** apart from by-hand checks and tests with other listeners: see [docs/feasibility/README.md](docs/feasibility/README.md).
-**Next: Phase 1, step 1.**
+Phase 1 step 1 (core) is done. **Next: step 2, theory.**
 
 ## Using and building it
 
@@ -86,7 +86,7 @@ tests rather than being rewritten.
 
 | # | Step | Check | Status |
 |---|---|---|---|
-| 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ◐ |
+| 1 | **Core.** Project model, curves, intent bus with layers (seeded RNG, noise, order field and tempo map already exist) | Unit tests: determinism, curve interpolation, layer resolution | ☑ `src/core/`: curves, intent bus (base, add, nudge, override, lead), project model with per-player seeds, re-roll and migration; 66 unit tests |
 | 2 | **Theory v1.** Pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars (four-on-the-floor, boom-bap), swing | Unit tests; voice-leading moves by small steps; chord tones on strong beats | ☐ |
 | 3 | **Families v1.** Euro house, deep house, boom-bap and lo-fi as recipes: tempo, swing, grammars, harmonic vocabulary (simple by default), form templates, and the sound palette each listening test settled (house: synthesised drums, grand piano, pluck hook; boom-bap: recorded kit, upright, vibraphone) | Each family renders a sketch in the lab that meets the mix checks (loudness, peak-to-loudness, spectrum, width) | ☐ |
 | 4 | **Players.** Drums, bass, chords, hook and texture for each family, under the player contract; the hook always in a different colour from the chords | Contract tests; golden MIDI for three seeds per family | ☐ |
