@@ -25,8 +25,23 @@ Pure timing logic is in `src/engine/build-drop.ts` (unit-tested); the page is `l
 | Within a bar of letting go | 1.5 s after release; a bar is 1.97 s |
 | Nothing scheduled in the gap | 0 actions |
 | Impact exactly on the drop | 0.00 ms from the downbeat |
-| The build rolls, and its kick stops halfway | 12 roll hits (quarters then 8ths), no late kicks |
+| The build starts on a beat | Yes |
+| The build rolls; the kick plays early and stops halfway | 27 roll hits; 8 kicks before halfway, none after |
 | The full section plays after the drop | Yes |
+
+## First try (17 November 2026)
+
+The author: *"It just seems to break into the loop, but doesn't gel at the start. I'm not sure what I'm supposed to
+be hearing."* Two causes, both fixed:
+
+- **It cut rather than built.** Pressing removed the bass, hats and shaker at once, mid-beat, and started a roll. Now
+  the build begins on the next beat and takes layers away one bar at a time (bar 1: the roll joins the full groove;
+  bar 2: bass and shaker leave; bars 3–4: the drums leave, leaving piano, roll and riser). Playback also starts with a
+  two-bar intro rather than the full groove.
+- **Nothing said what to listen for.** The page now explains the four stages, narrates what is happening as it plays,
+  and has a **Hear an example** button that plays an intro, a groove, a full four-bar build and the drop by itself.
+
+**Lesson for the toy:** a new control needs a demonstration before the user tries it, and narration while it works.
 
 ## Still to judge by hand
 

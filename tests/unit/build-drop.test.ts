@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR, BEAT, BUILD_BARS, buildProgress, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
+import { BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH } from '../../src/engine/build-drop.ts';
 
 describe('dropTick', () => {
   it('lands on the next bar start after everything already scheduled', () => {
@@ -34,10 +34,20 @@ describe('build', () => {
     expect([claps(0), claps(1), claps(2), claps(3)]).toEqual([4, 8, 16, 32]);
   });
 
-  it('drops the kick halfway through and gets louder', () => {
-    expect(buildStep(0, 0).some((h) => h.part === 'kick')).toBe(true);
-    expect(buildStep(2 * BAR, 0).some((h) => h.part === 'kick')).toBe(false);
+  it('gets louder as it goes', () => {
     expect(buildStep(3 * BAR, 0)[0]!.velocity).toBeGreaterThan(buildStep(0, 0)[0]!.velocity);
+  });
+
+  it('takes layers away one bar at a time, keeping the keys to the end', () => {
+    expect([...buildKeeps(0.1)].sort()).toEqual(['bass', 'conga', 'hat', 'keys', 'kick', 'shaker']);
+    expect([...buildKeeps(0.3)].sort()).toEqual(['hat', 'keys', 'kick']);
+    expect([...buildKeeps(0.6)]).toEqual(['keys']);
+    expect([...buildKeeps(1)]).toEqual(['keys']);
+  });
+
+  it('starts on the next beat after a press', () => {
+    expect(buildStartTick(BEAT * 5 + 1)).toBe(BEAT * 6);
+    expect(buildStartTick(BEAT * 5)).toBe(BEAT * 5);
   });
 });
 

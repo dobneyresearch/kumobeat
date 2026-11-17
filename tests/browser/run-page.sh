@@ -8,8 +8,9 @@ cd "$(dirname "$0")/../.."
 page="$1"
 limit="${2:-120}"
 save="${3:-}"
-app_port=5181
-report_port=8772
+# Ports can be changed (APP_PORT, REPORT_PORT) so two checks can run at once.
+app_port="${APP_PORT:-5181}"
+report_port="${REPORT_PORT:-8772}"
 # Snap Firefox can only read profiles under its own directory.
 mkdir -p ~/snap/firefox/common
 work=$(mktemp -d ~/snap/firefox/common/kumocheck.XXXXXX)

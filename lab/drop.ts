@@ -3,7 +3,7 @@
 // bar line after a half-beat of silence, into the full section with the hook, a crash and a sub boom.
 // ?auto=1 holds and releases by script and checks the drop's timing (for the browser check).
 
-import { BAR, BEAT, BUILD_BARS, buildProgress, buildStep, dropTick, phaseAt, SIXTEENTH, type Phase } from '../src/engine/build-drop.ts';
+import { BAR, BEAT, BUILD_BARS, buildKeeps, buildProgress, buildStartTick, buildStep, dropTick, phaseAt, SIXTEENTH, type Phase } from '../src/engine/build-drop.ts';
 import { Scheduler } from '../src/engine/scheduler.ts';
 import { workerTimer } from '../src/engine/timers.ts';
 import { TempoMap } from '../src/core/time.ts';
@@ -85,19 +85,18 @@ async function start(): Promise<void> {
         const step = (tick % BAR) / SIXTEENTH;
         const phase: Phase = phaseAt(tick, buildStart, drop, GAP);
         if (phase === 'groove') {
-          // Bars 3–4 of the loop: kick, clap, hats, shaker, bass and keys.
-          out.push({ tick, kind: 'groove', run: (t) => playLoopStep(2 + (bar % 2), step, t) });
+          // A two-bar intro (kick, hats, shaker, bass), then bars 3–4 of the loop, which add the clap and keys.
+          const loopBar = bar < 2 ? bar : 2 + (bar % 2);
+          out.push({ tick, kind: bar < 2 ? 'intro' : 'groove', run: (t) => playLoopStep(loopBar, step, t) });
         } else if (phase === 'build') {
           const start = buildStart!;
-          // Keys carry on through the build; bass, hats and shaker fall away at once, the kick halfway.
-          out.push({ tick, kind: 'build-keys', run: (t) => playLoopStep(2 + (bar % 2), step, t, (e) => e.part === 'keys') });
+          // The groove thins out a layer at a time (its own clap gives way to the roll); the keys stay to the end.
+          const keeps = buildKeeps(buildProgress(tick, start));
+          out.push({ tick, kind: 'build-groove', run: (t) => playLoopStep(2 + (bar % 2), step, t, (e) => keeps.has(e.part)) });
+          if (keeps.has('kick') && step % 4 === 0) out.push({ tick, kind: 'build-kick', run: () => undefined });
           for (const h of buildStep(tick, start)) {
             const offset = h.tick - tick;
-            out.push({
-              tick,
-              kind: `build-${h.part}`,
-              run: (t) => hit(h.part, h.part === 'kick' ? 36 : 39, h.velocity, t + offset * (info.sixteenth / SIXTEENTH)),
-            });
+            out.push({ tick, kind: 'build-clap', run: (t) => hit('clap', 39, h.velocity, t + offset * (info.sixteenth / SIXTEENTH)) });
           }
         } else if (phase === 'drop') {
           const loopBar = 4 + ((((bar - dropBar0) % 4) + 4) % 4);
@@ -157,7 +156,7 @@ function beginBuild(): void {
   const now = ctx.currentTime;
   holdTime = now;
   drop = null;
-  buildStart = Math.ceil(scheduler.scheduledThrough / SIXTEENTH) * SIXTEENTH;
+  buildStart = buildStartTick(scheduler.scheduledThrough);
   const barSeconds = (60 / info.bpm) * 4;
   const span = BUILD_BARS * barSeconds;
   sweep.frequency.cancelScheduledValues(now);
@@ -215,13 +214,48 @@ function draw(): void {
   const heard = ctx.currentTime - (ctx.outputLatency || 0);
   const tick = scheduler.positionTicks(heard);
   const phase = phaseAt(tick, buildStart, drop, GAP);
-  const label: Record<Phase, string> = { groove: 'Groove', build: 'Building…', gap: '…', drop: 'Drop!' };
-  $('#phase').textContent = `${label[phase]} · bar ${Math.max(1, Math.floor(tick / BAR) + 1)}`;
+  const bar = Math.max(1, Math.floor(tick / BAR) + 1);
+  let label: string;
+  if (phase === 'groove') label = tick < 2 * BAR ? 'Intro: drums and bass' : 'Groove: clap and piano join';
+  else if (phase === 'build') {
+    const p = buildProgress(tick, buildStart!);
+    label =
+      p < 0.25
+        ? 'Build: the clap roll starts'
+        : p < 0.5
+          ? 'Build: bass and shaker leave; the roll speeds up'
+          : p < 1
+            ? 'Build: drums leave; only piano, roll and riser'
+            : 'Build at full height: let go to drop';
+  } else label = phase === 'gap' ? 'Silence…' : 'Drop! The full track and the melody';
+  $('#phase').textContent = `${label} · bar ${bar}`;
   $('#meter').style.width = `${buildStart !== null ? buildProgress(tick, buildStart) * 100 : 0}%`;
   requestAnimationFrame(draw);
 }
 
+/** Play an example: intro, groove, a full four-bar build, and the drop, by itself. */
+async function demo(): Promise<void> {
+  if (engine) {
+    engine.stop();
+    engine = null;
+  }
+  buildStart = null;
+  drop = null;
+  await start();
+  holdButton.disabled = false;
+  $<HTMLButtonElement>('#play').textContent = 'Stop';
+  const barSeconds = (60 / info.bpm) * 4;
+  const waitForBar = async (bar: number) => {
+    while (engine && engine.scheduler.positionTicks() < bar * BAR - BEAT / 2) await new Promise((r) => setTimeout(r, 20));
+  };
+  await waitForBar(6);
+  beginBuild();
+  await new Promise((r) => setTimeout(r, BUILD_BARS * barSeconds * 1000));
+  release();
+}
+
 const holdButton = $<HTMLButtonElement>('#hold');
+$<HTMLButtonElement>('#demo').addEventListener('click', () => void demo());
 holdButton.addEventListener('pointerdown', (e) => {
   holdButton.setPointerCapture(e.pointerId);
   beginBuild();
@@ -269,10 +303,11 @@ if (params.get('auto') === '1' && port) {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     try {
       await start();
-      await sleep(2500);
+      await sleep(4500);
       beginBuild();
       const started = buildStart!;
-      await sleep(4000);
+      // Hold past halfway, so the layers leaving can be checked.
+      await sleep(6000);
       const releasedAt = engine!.ctx.currentTime;
       const releasedThrough = engine!.scheduler.scheduledThrough;
       release();
@@ -288,7 +323,9 @@ if (params.get('auto') === '1' && port) {
       results.push({ name: 'The impact plays exactly on the drop', ok: !!impactAt && Math.abs(impactAt.time - dropTime) < 0.0005, detail: impactAt ? `${((impactAt.time - dropTime) * 1000).toFixed(2)} ms from the downbeat` : 'missing' });
       const rolls = log.filter((a) => a.kind === 'build-clap').length;
       const buildKicks = log.filter((a) => a.kind === 'build-kick' && a.tick >= started + (BUILD_BARS * BAR) / 2).length;
-      results.push({ name: 'The build rolls, and its kick stops halfway', ok: rolls >= 8 && buildKicks === 0, detail: `${rolls} roll hits; ${buildKicks} kicks after halfway` });
+      const earlyKicks = log.filter((a) => a.kind === 'build-kick' && a.tick < started + (BUILD_BARS * BAR) / 2).length;
+      results.push({ name: 'The build starts on a beat', ok: started % BEAT === 0, detail: `tick ${started}` });
+      results.push({ name: 'The build rolls; the kick plays early on and stops halfway', ok: rolls >= 20 && earlyKicks > 0 && buildKicks === 0, detail: `${rolls} roll hits; ${earlyKicks} kicks before halfway, ${buildKicks} after` });
       const after = log.filter((a) => a.kind === 'drop' && a.tick >= d).length;
       results.push({ name: 'The full section plays after the drop', ok: after >= 16, detail: `${after} steps` });
     } catch (e) {

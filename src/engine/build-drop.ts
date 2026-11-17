@@ -1,6 +1,7 @@
 // Build and drop: the timing logic, kept pure so it can be tested. Hold to build, release to drop.
 //
-//  groove ──hold──▶ build (roll speeds up, kick and bass fall away, filter and riser rise)
+//  groove ──hold──▶ build, from the next beat: layers leave one at a time while a roll speeds up and the filter and
+//                   riser rise
 //         ──release──▶ the drop lands on the next downbeat that hasn't been handed to the audio clock yet,
 //                     with a short silence (the gap) just before it.
 
@@ -27,16 +28,28 @@ export function buildProgress(tick: number, buildStart: number): number {
   return Math.max(0, Math.min(1, (tick - buildStart) / (BUILD_BARS * BAR)));
 }
 
+/** Where a build begins after a press: the next beat not yet handed to the audio clock. */
+export function buildStartTick(scheduledThrough: number): number {
+  return Math.ceil(scheduledThrough / BEAT) * BEAT;
+}
+
+/** Groove parts that carry on through a build, one layer leaving each bar: the build thins out, it doesn't cut. */
+export function buildKeeps(progress: number): ReadonlySet<string> {
+  if (progress < 0.25) return new Set(['kick', 'hat', 'shaker', 'bass', 'keys', 'conga']);
+  if (progress < 0.5) return new Set(['kick', 'hat', 'keys']);
+  return new Set(['keys']);
+}
+
 export interface BuildHit {
   /** Tick of the hit (may fall between 16ths for 32nd-note rolls). */
   tick: number;
-  part: 'clap' | 'kick' | 'keys';
+  part: 'clap';
   velocity: number;
 }
 
 /**
- * What the build plays on one 16th step: a clap roll that doubles in speed each quarter of the build (quarters,
- * 8ths, 16ths, 32nds) and grows louder; the kick on the beat for the first half only.
+ * The roll on one 16th step: a clap that doubles in speed each quarter of the build (quarters, 8ths, 16ths, 32nds)
+ * and grows louder. It replaces the groove's own clap.
  */
 export function buildStep(stepTick: number, buildStart: number): BuildHit[] {
   const p = buildProgress(stepTick, buildStart);
@@ -52,7 +65,6 @@ export function buildStep(stepTick: number, buildStart: number): BuildHit[] {
   } else {
     hits.push({ tick: stepTick, part: 'clap', velocity }, { tick: stepTick + SIXTEENTH / 2, part: 'clap', velocity: velocity * 0.85 });
   }
-  if (p < 0.5 && inBeat === 0) hits.push({ tick: stepTick, part: 'kick', velocity: 0.9 });
   return hits;
 }
 
