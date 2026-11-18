@@ -1,3 +1,4 @@
+import { SHARED_SECTIONS } from '../../src/compose/forms.ts';
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
 import { chordAt, sectionAt } from '../../src/compose/plan.ts';
@@ -25,7 +26,16 @@ describe.each(cases)('$label', ({ f, seed }) => {
     expect(c.sketch.bpm).toBeGreaterThanOrEqual(f.tempo[0]);
     expect(c.sketch.bpm).toBeLessThanOrEqual(f.tempo[1]);
     expect(f.modes).toContain(c.sketch.scale.mode);
-    expect(f.forms.map((x) => x.join())).toContain(c.sketch.sections.map((s) => s.template).join());
+    // The style's form, varied by moves: it starts with the intro, and every section is the style's own or shared.
+    const templates = c.sketch.sections.map((s) => s.template);
+    expect(templates[0]).toBe('intro');
+    for (const t of templates) expect(t in f.sections || t in SHARED_SECTIONS, t).toBe(true);
+  });
+
+  it('gets to the full hook within 40 seconds, whatever the shape', () => {
+    const first = c.sketch.sections.find(fullHook)!;
+    expect(first).toBeDefined();
+    expect((first.startBar * 4 * 60) / c.sketch.bpm).toBeLessThanOrEqual(40);
   });
 
   it('keeps every event inside the sketch, and only players the section asks for', () => {

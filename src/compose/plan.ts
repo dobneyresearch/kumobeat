@@ -8,6 +8,7 @@ import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
+import { isPayoff, templateOf, varyForm } from './forms.ts';
 import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
@@ -54,16 +55,20 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
   const candidates = options.colour === 'any' ? family.progressions : family.progressions.filter((p) => p.colour === 'simple');
   let prog = weighted(candidates.length ? candidates : family.progressions, rng.next());
-  const form = rng.pick(family.forms);
+  // Songs differ in shape: the style's form, varied by a few moves (a middle eight, a breakdown, a drum break, a
+  // doubled last chorus, a shorter road). Each chapter of an evolving piece may take another shape.
+  const formRng = makeRng(seed, `plan/${family.id}/form/${chapter}`);
+  const moves = chapter === 0 ? formRng.int(0, 2) : crng.chance(evolve) ? formRng.int(1, 3) : 0;
+  const form = varyForm(rng.pick(family.forms), family, formRng, moves);
   // A chapter may move to another progression of the same kind.
   const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
   if (others.length && crng.chance(0.6 * evolve)) prog = weighted(others, crng.next());
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
-  const firstHook = form.findIndex((n) => family.sections[n]!.kind === 'drop' || n === 'hook');
+  const firstHook = form.findIndex((n) => isPayoff(family, n));
   form.forEach((name, i) => {
-    const t = family.sections[name]!;
+    const t = templateOf(family, name);
     const pick = rng.pick(t.bars);
     const shortest = Math.min(...t.bars);
     // Later chapters: the hook is known by now, so any section may take any of its lengths.
@@ -72,13 +77,18 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
       t.kind === 'intro'
         ? options.intro === 'long' ? Math.max(...t.bars) : shortest
         : evolve > 0 && crng.chance(evolve) ? chapterPick : i < firstHook ? shortest : pick;
-    sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles] });
+    sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles], ...(t.harmony ? { harmony: t.harmony } : {}) });
     bar += bars;
   });
   // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
   const chords: Chord[] = prog.degrees.map((d) =>
     typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes),
   );
+  // The middle eight's chords: another progression of the style, or the main one started from its middle.
+  const bridgeProg = others.length ? weighted(others, makeRng(seed, `plan/${family.id}/bridge/${chapter}`).next()) : null;
+  const bridgeChords = bridgeProg
+    ? bridgeProg.degrees.map((d) => (typeof d === 'number' ? diatonicChord(scale, d, bridgeProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], bridgeProg.notes)))
+    : [...chords.slice(Math.floor(chords.length / 2)), ...chords.slice(0, Math.floor(chords.length / 2))];
   return {
     familyId: family.id,
     seed,
@@ -88,6 +98,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     sections,
     totalBars: bar,
     progression: { chords, barsPerChord: prog.barsPerChord, notes: prog.notes, note: prog.note },
+    bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     chapter,
     // A chapter may develop the hook: the same rhythm with a new contour.
     motifVariant: crng.chance(0.5 * evolve) ? chapter : 0,
@@ -127,7 +138,7 @@ export function sectionAt(sketch: Sketch, bar: number): PlannedSection {
 /** The chord in a bar. The progression restarts at each section, so every section begins on its first chord. */
 export function chordAt(sketch: Sketch, bar: number): Chord {
   const s = sectionAt(sketch, bar);
-  const { chords, barsPerChord } = sketch.progression;
+  const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : sketch.progression;
   const i = Math.floor((bar - s.startBar) / barsPerChord) % chords.length;
   return chords[i]!;
 }
@@ -138,7 +149,7 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
   for (const [dim, v] of Object.entries(family.intent) as [Dimension, number][]) base[dim] = [{ tick: 0, value: v }];
   const bus = new IntentBus([{ id: 'family', source: 'family', blend: 'base', curves: base }]);
   for (const s of sketch.sections) {
-    const t = family.sections[s.template]!;
+    const t = templateOf(family, s.template);
     const from = s.startBar * BAR;
     const to = (s.startBar + s.bars) * BAR;
     const curves: Partial<Record<Dimension, ReturnType<typeof ramp>>> = {};

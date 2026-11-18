@@ -34,6 +34,9 @@ const SECTION_NAMES: Record<string, string> = {
   pre: 'Pre-chorus',
   chorus: 'Chorus',
   hook: 'Hook',
+  bridge: 'Middle eight',
+  strip: 'Breakdown',
+  drumbreak: 'Drum break',
 };
 
 let ctx: AudioContext | null = null;
@@ -180,7 +183,7 @@ function draw(): void {
     const p = plan(t);
     if (!p) return 'groove';
     if (p.building) return 'build';
-    return p.section.kind === 'drop' || fullHook(p.section) ? 'drop' : p.section.kind === 'build' ? 'build' : 'groove';
+    return p.section.kind === 'drop' || (fullHook(p.section) && p.section.kind !== 'break') ? 'drop' : p.section.kind === 'build' ? 'build' : 'groove';
   };
   const labels: { tick: number; text: string }[] = [];
   const firstBar = Math.max(0, Math.floor(tick / BAR) - 1);

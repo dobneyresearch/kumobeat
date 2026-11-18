@@ -500,7 +500,7 @@ export function planMotif(sketch: Sketch): Motif {
 }
 
 /** Whether a section plays the hook in full (drops and hook sections) or a lighter version of it. */
-export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook';
+export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook' || s.template === 'strip';
 
 export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (!ctx.section.roles.includes('hook')) return [];
