@@ -64,6 +64,7 @@ function steering(): Steering {
     mood: Number($<HTMLInputElement>('#mood').value),
     variation: Number($<HTMLInputElement>('#variation').value),
     hook: ($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined,
+    evolve: Number($<HTMLInputElement>('#evolve').value),
   };
 }
 
@@ -149,13 +150,19 @@ function flash(id: string): void {
 function describeNow(): string {
   const pos = player?.position();
   if (!pos) return '';
-  const { sketch } = pos.segment.composition;
+  const { sketch } = pos.composition;
   const fam = pos.segment.piece.family;
   const key = `${NOTE_NAMES[sketch.scale.tonic]} ${MODE_NAMES[sketch.scale.mode] ?? sketch.scale.mode}`;
   const section = pos.building ? 'Building…' : (SECTION_NAMES[pos.section.template] ?? pos.section.template);
   const inSection = pos.pieceBar - pos.section.startBar + 1;
   const looping = pos.segment.hold ? ' (staying)' : '';
-  return `${fam.name} · ${key} · ${sketch.bpm} BPM · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
+  const round = pos.chapter > 0 ? ` · ${ordinal(pos.chapter + 1)} time round` : '';
+  return `${fam.name} · ${key} · ${sketch.bpm} BPM${round} · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
+}
+
+function ordinal(n: number): string {
+  const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+  return words[n - 1] ?? `${n}th`;
 }
 
 function draw(): void {
@@ -177,11 +184,20 @@ function draw(): void {
   };
   const labels: { tick: number; text: string }[] = [];
   const firstBar = Math.max(0, Math.floor(tick / BAR) - 1);
-  let previous = plan(firstBar * BAR - 1)?.section.id;
+  let prev = plan(firstBar * BAR - 1);
   for (let bar = firstBar; bar < firstBar + 8; bar++) {
     const p = plan(bar * BAR);
-    if (p && (p.section.id !== previous || bar === 0)) labels.push({ tick: bar * BAR, text: SECTION_NAMES[p.section.template] ?? p.section.template });
-    previous = p?.section.id;
+    if (!p) continue;
+    const name = SECTION_NAMES[p.section.template] ?? p.section.template;
+    const samePiece = prev && prev.segment.piece === p.segment.piece;
+    if (!prev || bar === 0 || p.chapter !== prev.chapter) {
+      // A new time round of the same piece is named, and so is a change of key.
+      const lifted = samePiece && p.composition.sketch.scale.tonic !== prev!.composition.sketch.scale.tonic;
+      labels.push({ tick: bar * BAR, text: samePiece && bar > 0 ? `${name} · round ${p.chapter + 1}${lifted ? ' · new key' : ''}` : name });
+    } else if (p.section.id !== prev.section.id) {
+      labels.push({ tick: bar * BAR, text: name });
+    }
+    prev = p;
   }
   for (const p of pending) labels.push({ tick: p.tick, text: `▸ ${p.text}` });
   likes = likes.filter((t) => t > tick - 2 * BAR);
@@ -203,7 +219,7 @@ function draw(): void {
     drop: build?.drop ?? null,
     energyAt: (t) => {
       const p = plan(t);
-      return p ? p.segment.composition.intent.at(p.pieceBar * BAR + (t % BAR), 'energy') : 0.5;
+      return p ? p.composition.intent.at(p.pieceBar * BAR + (t % BAR), 'energy') : 0.5;
     },
     labels,
     hearts: likes,
@@ -280,6 +296,7 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLInputElement>('#energy').disabled = k.steering.energy === null;
   if (k.steering.energy !== null) $<HTMLInputElement>('#energy').value = String(k.steering.energy);
   $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
+  $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
   renderStyles();
   if (player?.playing) {
     const tick = await player.switchTo(piece(), steering());
@@ -335,6 +352,7 @@ $<HTMLInputElement>('#follow').addEventListener('change', (e) => {
 $<HTMLInputElement>('#energy').addEventListener('input', () => steerSoon('ENERGY'));
 $<HTMLInputElement>('#mood').addEventListener('input', () => steerSoon('MOOD'));
 $<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
+$<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));
 $<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.repeat) return;

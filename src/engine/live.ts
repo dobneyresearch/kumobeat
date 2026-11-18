@@ -37,6 +37,8 @@ export interface Steering {
   variation: number;
   /** Optional hook instrument instead of the style's own. */
   hook?: SoundOptions['hook'];
+  /** How much the piece changes each time round, 0 (it repeats) to 1 (restless). Default 0.5. */
+  evolve?: number;
 }
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
@@ -44,15 +46,20 @@ export interface Segment {
   fromBar: number;
   piece: Piece;
   steering: Steering;
+  /** The composition of the chapter playing at `fromBar`. */
   composition: Composition;
   session: Session;
   style: Style;
-  /** The piece bar playing at `fromBar`. */
+  /** The chapter playing at `fromBar`: an evolving piece moves to its next chapter each time round. */
+  chapterAtStart: number;
+  /** The piece bar (in that chapter) playing at `fromBar`. */
   pieceBarAtStart: number;
+  /** Chapters composed so far, shared by the segments of one piece and steering. */
+  chapters: Map<number, Composition>;
   /** A live build: these bars are composed as a build, then the piece jumps to `then` (its drop or chorus). */
-  build?: { from: number; bars: number; then: number };
+  build?: { from: number; bars: number; then: number; chapter: number };
   /** Stay here: the piece loops the section of `bars` bars from `start` instead of moving on. */
-  hold?: { start: number; bars: number };
+  hold?: { start: number; bars: number; chapter: number };
 }
 
 export interface Position {
@@ -62,31 +69,69 @@ export interface Position {
   section: PlannedSection;
   pieceBar: number;
   building: boolean;
+  chapter: number;
+  /** The composition of that chapter. */
+  composition: Composition;
+}
+
+/** Where a piece's loop ends: before its outro, if it has one. */
+function loopEnd(c: Composition): number {
+  const { sections, totalBars } = c.sketch;
+  const last = sections[sections.length - 1]!;
+  return last.template === 'outro' && sections.length > 2 ? last.startBar : totalBars;
 }
 
 /** After the last bar, a piece loops back to its first section after the intro (skipping any outro). */
 export function loopBar(c: Composition, pieceBar: number): number {
-  const { sections, totalBars } = c.sketch;
-  const start = sections[1]?.startBar ?? 0;
-  const last = sections[sections.length - 1]!;
-  const end = last.template === 'outro' && sections.length > 2 ? last.startBar : totalBars;
+  const start = c.sketch.sections[1]?.startBar ?? 0;
+  const end = loopEnd(c);
   if (pieceBar < end) return pieceBar;
   return start + ((pieceBar - end) % Math.max(1, end - start));
 }
 
-/** Map a run bar to the piece bar it plays, following loops, holds and builds. */
-export function pieceBarOf(seg: Segment, bar: number): { pieceBar: number; building: boolean } {
+/** A chapter of the segment's piece, composed when first needed. */
+export function chapterOf(seg: Segment, chapter: number): Composition {
+  if (chapter === seg.chapterAtStart) return seg.composition;
+  let c = seg.chapters.get(chapter);
+  if (!c) {
+    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5 });
+    applyEnergy(c, seg.steering.energy);
+    seg.chapters.set(chapter, c);
+  }
+  return c;
+}
+
+/**
+ * `n` bars on from a bar of a chapter. At the end of a chapter an evolving piece goes on into its next chapter
+ * (which starts after its intro); with evolve at 0 it loops, as a fixed piece does.
+ */
+function advance(seg: Segment, chapter: number, pieceBar: number, n: number): { chapter: number; pieceBar: number } {
+  let c = chapter;
+  let p = pieceBar + n;
+  if ((seg.steering.evolve ?? 0.5) === 0) return { chapter: c, pieceBar: loopBar(chapterOf(seg, c), p) };
+  for (let guard = 0; guard < 1000; guard++) {
+    const end = loopEnd(chapterOf(seg, c));
+    if (p < end) return { chapter: c, pieceBar: p };
+    const next = chapterOf(seg, c + 1);
+    p = (next.sketch.sections[1]?.startBar ?? 0) + p - end;
+    c++;
+  }
+  return { chapter: c, pieceBar: loopBar(chapterOf(seg, c), p) };
+}
+
+/** Map a run bar to the chapter and piece bar it plays, following chapters, holds and builds. */
+export function pieceBarOf(seg: Segment, bar: number): { pieceBar: number; building: boolean; chapter: number } {
   if (seg.hold) {
-    const { start, bars } = seg.hold;
+    const { start, bars, chapter } = seg.hold;
     const raw = seg.pieceBarAtStart + bar - seg.fromBar;
-    return { pieceBar: start + ((((raw - start) % bars) + bars) % bars), building: false };
+    return { pieceBar: start + ((((raw - start) % bars) + bars) % bars), building: false, chapter };
   }
   if (seg.build) {
     const into = bar - seg.build.from;
-    if (into >= 0 && into < seg.build.bars) return { pieceBar: loopBar(seg.composition, seg.pieceBarAtStart + into), building: true };
-    if (into >= seg.build.bars) return { pieceBar: loopBar(seg.composition, seg.build.then + into - seg.build.bars), building: false };
+    if (into >= 0 && into < seg.build.bars) return { ...advance(seg, seg.chapterAtStart, seg.pieceBarAtStart, into), building: true };
+    if (into >= seg.build.bars) return { ...advance(seg, seg.build.chapter, seg.build.then, into - seg.build.bars), building: false };
   }
-  return { pieceBar: loopBar(seg.composition, seg.pieceBarAtStart + bar - seg.fromBar), building: false };
+  return { ...advance(seg, seg.chapterAtStart, seg.pieceBarAtStart, bar - seg.fromBar), building: false };
 }
 
 /** A run's own path to the speakers: a fader and two filters, for transitions and builds. */
@@ -187,8 +232,8 @@ class Run {
     let hit = this.composed.get(bar);
     if (!hit) {
       const segment = this.segmentAt(bar);
-      const { pieceBar, building } = pieceBarOf(segment, bar);
-      const c = segment.composition;
+      const { pieceBar, building, chapter } = pieceBarOf(segment, bar);
+      const c = chapterOf(segment, chapter);
       let events: NoteEvent[];
       if (building && segment.build) {
         const section: PlannedSection = {
@@ -300,10 +345,11 @@ export class LivePlayer {
   private at(run: Run, tick: number): Position {
     const bar = Math.floor(tick / BAR);
     const segment = run.segmentAt(bar);
-    const { pieceBar, building } = pieceBarOf(segment, bar);
-    const sections = segment.composition.sketch.sections;
+    const { pieceBar, building, chapter } = pieceBarOf(segment, bar);
+    const composition = chapterOf(segment, chapter);
+    const sections = composition.sketch.sections;
     const section = sections.find((s) => pieceBar >= s.startBar && pieceBar < s.startBar + s.bars) ?? sections[0]!;
-    return { tick, segment, section, pieceBar, building };
+    return { tick, segment, section, pieceBar, building, chapter, composition };
   }
 
   /** The bar (in the heard run) where the next change lands. */
@@ -368,15 +414,17 @@ export class LivePlayer {
     if (!run) return 0;
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
-    const { pieceBar } = pieceBarOf(current, bar);
-    const onlyEnergy = current.steering.mood === steering.mood && current.steering.hook === steering.hook && current.steering.variation === steering.variation;
+    const { pieceBar, chapter } = pieceBarOf(current, bar);
+    const was = current.steering;
+    const onlyEnergy = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5);
     if (onlyEnergy) {
       applyEnergy(current.composition, steering.energy);
+      for (const c of current.chapters.values()) applyEnergy(c, steering.energy);
       current.steering = { ...current.steering, energy: steering.energy };
       run.forget(bar);
       return bar * BAR;
     }
-    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current);
+    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current, chapter);
     return run.commit({ ...seg, hold: current.hold }) * BAR;
   }
 
@@ -389,11 +437,12 @@ export class LivePlayer {
     if (!run) return 0;
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
-    const { pieceBar } = pieceBarOf(current, bar);
-    const sections = current.composition.sketch.sections;
+    const { pieceBar, chapter } = pieceBarOf(current, bar);
+    const composition = chapterOf(current, chapter);
+    const sections = composition.sketch.sections;
     const section = sections.find((x) => pieceBar >= x.startBar && pieceBar < x.startBar + x.bars) ?? sections[0]!;
-    const hold = on ? { start: section.startBar, bars: section.bars } : undefined;
-    return run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBar, build: undefined, hold }) * BAR;
+    const hold = on ? { start: section.startBar, bars: section.bars, chapter } : undefined;
+    return run.commit({ ...current, fromBar: bar, composition, chapterAtStart: chapter, pieceBarAtStart: pieceBar, build: undefined, hold }) * BAR;
   }
 
   /** Whether the music is staying in a section (as planned from the next bar line). */
@@ -412,8 +461,10 @@ export class LivePlayer {
     if (!run) return null;
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
-    const target = current.composition.sketch.sections.find(fullHook) ?? current.composition.sketch.sections[0]!;
-    run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBarOf(current, bar).pieceBar, build: { from: bar, bars, then: target.startBar }, hold: undefined });
+    const { pieceBar, chapter } = pieceBarOf(current, bar);
+    const composition = chapterOf(current, chapter);
+    const target = composition.sketch.sections.find(fullHook) ?? composition.sketch.sections[0]!;
+    run.commit({ ...current, fromBar: bar, composition, chapterAtStart: chapter, pieceBarAtStart: pieceBar, build: { from: bar, bars, then: target.startBar, chapter }, hold: undefined });
     const from = run.scheduler.timeOf(bar * BAR);
     const drop = run.scheduler.timeOf((bar + bars) * BAR);
     const burst = makeRng(current.piece.seed, `drop/${bar}`).chance(0.5);
@@ -447,8 +498,8 @@ export class LivePlayer {
     return { buildFrom: bar * BAR, drop: (bar + bars) * BAR, burst };
   }
 
-  private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment): Promise<Segment> {
-    const composition = compose(piece.family, piece.seed, { mood: steering.mood });
+  private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
+    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5 });
     applyEnergy(composition, steering.energy);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {});
     const sameSound =
@@ -464,7 +515,7 @@ export class LivePlayer {
           variation: steering.variation,
           seed: piece.seed,
         });
-    return { fromBar, piece, steering, composition, session, style, pieceBarAtStart };
+    return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map() };
   }
 }
 

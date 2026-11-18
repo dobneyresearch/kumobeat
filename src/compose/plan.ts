@@ -19,6 +19,14 @@ export interface PlanOptions {
   colour?: 'simple' | 'any';
   /** A short intro (the default: get to the music quickly) or the longest the family allows. */
   intro?: 'short' | 'long';
+  /**
+   * Which chapter of an evolving piece (0, the default, is the piece as first composed). Later chapters keep the
+   * tempo, the sound and the hook's rhythm, but may take another progression, other section lengths, a developed
+   * hook or a lift in key, each by chance scaled by `evolve`.
+   */
+  chapter?: number;
+  /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
+  evolve?: number;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -33,15 +41,23 @@ function weighted<T extends { weight: number }>(items: readonly T[], r: number):
 
 export function planSketch(family: Family, seed: number, options: PlanOptions = {}): Sketch {
   const rng = makeRng(seed, `plan/${family.id}`);
+  const chapter = options.chapter ?? 0;
+  const evolve = chapter > 0 ? (options.evolve ?? 0.5) : 0;
+  const crng = makeRng(seed, `plan/${family.id}/chapter/${chapter}`);
   const mood = options.mood ?? family.intent.mood ?? 0.5;
   const mode = modeForMood(mood, family.modes);
-  const tonic = rng.pick(family.tonics);
+  // A chapter may lift the key a whole tone: the classic way to freshen a last chorus.
+  const lift = crng.chance(0.35 * evolve) ? 2 : 0;
+  const tonic = (rng.pick(family.tonics) + lift) % 12;
   const scale = new Scale(tonic, mode);
   const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]));
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
   const candidates = options.colour === 'any' ? family.progressions : family.progressions.filter((p) => p.colour === 'simple');
-  const prog = weighted(candidates.length ? candidates : family.progressions, rng.next());
+  let prog = weighted(candidates.length ? candidates : family.progressions, rng.next());
   const form = rng.pick(family.forms);
+  // A chapter may move to another progression of the same kind.
+  const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
+  if (others.length && crng.chance(0.6 * evolve)) prog = weighted(others, crng.next());
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
@@ -50,8 +66,12 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     const t = family.sections[name]!;
     const pick = rng.pick(t.bars);
     const shortest = Math.min(...t.bars);
+    // Later chapters: the hook is known by now, so any section may take any of its lengths.
+    const chapterPick = crng.pick(t.bars);
     const bars =
-      t.kind === 'intro' ? (options.intro === 'long' ? Math.max(...t.bars) : shortest) : i < firstHook ? shortest : pick;
+      t.kind === 'intro'
+        ? options.intro === 'long' ? Math.max(...t.bars) : shortest
+        : evolve > 0 && crng.chance(evolve) ? chapterPick : i < firstHook ? shortest : pick;
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles] });
     bar += bars;
   });
@@ -68,6 +88,9 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     sections,
     totalBars: bar,
     progression: { chords, barsPerChord: prog.barsPerChord, notes: prog.notes, note: prog.note },
+    chapter,
+    // A chapter may develop the hook: the same rhythm with a new contour.
+    motifVariant: crng.chance(0.5 * evolve) ? chapter : 0,
   };
 }
 

@@ -37,4 +37,8 @@ export interface Sketch {
   totalBars: number;
   /** The progression's chords, one per chord change, and how many bars each lasts. */
   progression: { chords: Chord[]; barsPerChord: number; notes: number; note?: string };
+  /** Which chapter of an evolving piece this is (0: as first composed). */
+  chapter?: number;
+  /** 0: the piece's own hook; otherwise the hook developed (same rhythm, new contour) for this chapter. */
+  motifVariant?: number;
 }

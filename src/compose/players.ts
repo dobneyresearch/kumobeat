@@ -426,8 +426,10 @@ function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) 
 
 /** The hook's motif for the whole sketch: chosen once, from many candidates, so the hook is the same every time. */
 export function planMotif(sketch: Sketch): Motif {
-  const rng = makeRng(sketch.seed, 'hook/motif');
-  const rhythm = HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const base = makeRng(sketch.seed, 'hook/motif');
+  const rhythm = HOOK_RHYTHMS[base.int(0, HOOK_RHYTHMS.length - 1)]!;
+  // A developed hook keeps the rhythm (what makes it recognisable) and draws a new contour.
+  const rng = sketch.motifVariant ? makeRng(sketch.seed, `hook/motif/${sketch.motifVariant}`) : base;
   const scale = sketch.scale;
   const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
   // G4 down to D4 at the bottom, up to A5: lower than at first, out of the tinkly top register.

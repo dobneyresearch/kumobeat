@@ -83,8 +83,12 @@ async function toyCheck(): Promise<void> {
   const p = position()!;
   const later = (Math.floor(p.tick / BAR) + 2) * BAR;
   const plan = toy()!.player()!.planAt(later)!;
-  const e = plan.segment.composition.intent.at(plan.pieceBar * BAR, 'energy');
+  const e = plan.composition.intent.at(plan.pieceBar * BAR, 'energy');
   check('the energy lever steers the music', e < 0.35, `energy ${e.toFixed(2)} two bars ahead`);
+
+  // Evolution: further on, the piece is in a later chapter rather than looping.
+  const far = toy()!.player()!.planAt(position()!.tick + 120 * BAR)!;
+  check('the piece evolves: it goes on into new chapters', far.chapter >= 1 && far.segment === toy()!.player()!.planAt(position()!.tick + 2 * BAR)!.segment, `chapter ${far.chapter + 1} in 120 bars`);
 
   // Keep.
   click('#keep');
