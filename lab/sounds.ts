@@ -5,7 +5,7 @@ import { loadSampleSet, Sampler, type SampleSet } from '../src/sound/instruments
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-export const SETS = ['drumkit', 'percussion', 'piano', 'upright', 'vibes', 'kalimba'] as const;
+export const SETS = ['drumkit', 'percussion', 'piano', 'upright', 'vibes', 'kalimba', 'marimba', 'trumpet', 'trombone', 'flute', 'sax'] as const;
 const TITLES: Record<(typeof SETS)[number], string> = {
   drumkit: 'Drum kit',
   percussion: 'Hand percussion',
@@ -13,6 +13,11 @@ const TITLES: Record<(typeof SETS)[number], string> = {
   upright: 'Upright piano',
   vibes: 'Vibraphone',
   kalimba: 'Kalimba',
+  marimba: 'Marimba',
+  trumpet: 'Trumpet',
+  trombone: 'Tenor trombone',
+  flute: 'Flute',
+  sax: 'Tenor saxophone',
 };
 
 type Hit = [step: number, pitch: number, velocity: number];

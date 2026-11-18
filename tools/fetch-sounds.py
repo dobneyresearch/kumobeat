@@ -10,6 +10,8 @@ import json, os, sys, urllib.parse, urllib.request
 VCSL = 'https://raw.githubusercontent.com/sgossner/VCSL/master'
 VCSL_TREE = 'https://api.github.com/repos/sgossner/VCSL/git/trees/master?recursive=1'
 DRUMKIT = 'https://raw.githubusercontent.com/studiorack/salamander-drumkit/master'
+VSCO = 'https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master'
+VSCO_TREE = 'https://api.github.com/repos/sgossner/VSCO-2-CE/git/trees/master?recursive=1'
 
 
 def drumkit_files():
@@ -47,8 +49,22 @@ def vcsl_files(folders, keep):
     return out
 
 
+def vsco_files(folder, keep):
+    tree = json.load(urllib.request.urlopen(VSCO_TREE, timeout=60))['tree']
+    out = [(VSCO, 'LICENSE')]
+    for x in tree:
+        if x['type'] == 'blob' and x['path'].startswith(folder + '/') and x['path'].endswith('.wav') and keep(x['path']):
+            out.append((VSCO, x['path']))
+    return out
+
+
 SETS = {
     'drumkit': drumkit_files,
+    # Added 18 Nov: brass for ska, flute for bossa, tenor sax for café jazz.
+    'trumpet': lambda: vsco_files('Brass/Trumpet', lambda p: '/sus/' in p),
+    'trombone': lambda: vsco_files('Brass/Tenor Trombone', lambda p: '/sus/' in p),
+    'flute': lambda: vsco_files('Woodwinds/Flute', lambda p: '/susvib/' in p),
+    'sax': lambda: vcsl_files(['Tenor Saxophone'], lambda name, path: '/Vibrato/' in path),
     'percussion': lambda: vcsl_files(
         ['Conga', 'Bongos', 'Claps', 'Shaker, Small', 'Shaker, Large', 'Tambourine 1', 'Cowbells', 'Claves', 'Cabasa',
          'Cajon', 'Agogo Bells', 'Guiro', 'Woodblock', 'Snare Drum, Modern 1'],

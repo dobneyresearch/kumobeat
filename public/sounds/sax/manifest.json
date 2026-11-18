@@ -1,0 +1,144 @@
+{
+ "name": "VCSL tenor saxophone, with vibrato",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "46-v70-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_A#1_var2.wav"
+  },
+  {
+   "file": "48-v70-rr1.ogg",
+   "pitch": 48,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_C2_var4.wav"
+  },
+  {
+   "file": "50-v70-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_D2_var2.wav"
+  },
+  {
+   "file": "52-v70-rr1.ogg",
+   "pitch": 52,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_E2_var2.wav"
+  },
+  {
+   "file": "54-v70-rr1.ogg",
+   "pitch": 54,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_F#2_var3.wav"
+  },
+  {
+   "file": "58-v70-rr1.ogg",
+   "pitch": 58,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_A#2_var4.wav"
+  },
+  {
+   "file": "60-v70-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_C3_var1.wav"
+  },
+  {
+   "file": "62-v70-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_D3_var1.wav"
+  },
+  {
+   "file": "64-v70-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_E3_var3.wav"
+  },
+  {
+   "file": "66-v70-rr1.ogg",
+   "pitch": 66,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_F#3_var2.wav"
+  },
+  {
+   "file": "70-v70-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_A#3_var3.wav"
+  },
+  {
+   "file": "72-v70-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_C4_var2.wav"
+  },
+  {
+   "file": "74-v70-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_D4_var1.wav"
+  },
+  {
+   "file": "76-v70-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_E4_var4.wav"
+  },
+  {
+   "file": "79-v70-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_G4_var3.wav"
+  },
+  {
+   "file": "80-v70-rr1.ogg",
+   "pitch": 80,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_G#4_var3.wav"
+  },
+  {
+   "file": "82-v70-rr1.ogg",
+   "pitch": 82,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_A#4_var2.wav"
+  },
+  {
+   "file": "84-v70-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_C5_var2.wav"
+  },
+  {
+   "file": "86-v70-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "BrettTenor_Vib_Main_D5_var3.wav"
+  }
+ ]
+}

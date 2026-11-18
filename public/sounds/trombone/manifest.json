@@ -1,0 +1,228 @@
+{
+ "name": "VSCO 2 CE tenor trombone, sustained",
+ "author": "Versilian Studios (VSCO 2 Community Edition)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VSCO-2-CE",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "34-v40-rr1.ogg",
+   "pitch": 34,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_A#0_v1_1.wav"
+  },
+  {
+   "file": "34-v70-rr1.ogg",
+   "pitch": 34,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_A#0_v2_1.wav"
+  },
+  {
+   "file": "37-v40-rr1.ogg",
+   "pitch": 37,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_C#1_v1_1.wav"
+  },
+  {
+   "file": "37-v70-rr1.ogg",
+   "pitch": 37,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_C#1_v2_1.wav"
+  },
+  {
+   "file": "39-v40-rr1.ogg",
+   "pitch": 39,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_D#1_v1_1.wav"
+  },
+  {
+   "file": "39-v70-rr1.ogg",
+   "pitch": 39,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_D#1_v2_1.wav"
+  },
+  {
+   "file": "39-v95-rr1.ogg",
+   "pitch": 39,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_D#1_v3_1.wav"
+  },
+  {
+   "file": "41-v40-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_F1_v1_1.wav"
+  },
+  {
+   "file": "41-v70-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_F1_v2_1.wav"
+  },
+  {
+   "file": "41-v95-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_F1_v3_1.wav"
+  },
+  {
+   "file": "46-v40-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_A#1_v1_1.wav"
+  },
+  {
+   "file": "46-v70-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_A#1_v2_1.wav"
+  },
+  {
+   "file": "46-v95-rr1.ogg",
+   "pitch": 46,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_A#1_v3_1.wav"
+  },
+  {
+   "file": "50-v40-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_D2_v1_1.wav"
+  },
+  {
+   "file": "50-v70-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_D2_v2_1.wav"
+  },
+  {
+   "file": "50-v95-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_D2_v3_1.wav"
+  },
+  {
+   "file": "53-v40-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_F2_v1_1.wav"
+  },
+  {
+   "file": "53-v70-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_F2_v2_1.wav"
+  },
+  {
+   "file": "53-v95-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_F2_v3_1.wav"
+  },
+  {
+   "file": "60-v40-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_C3_v1_1.wav"
+  },
+  {
+   "file": "60-v70-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_C3_v2_1.wav"
+  },
+  {
+   "file": "60-v95-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_C3_v3_1.wav"
+  },
+  {
+   "file": "61-v40-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_C#3_v1_1.wav"
+  },
+  {
+   "file": "61-v70-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_C#3_v2_1.wav"
+  },
+  {
+   "file": "61-v95-rr1.ogg",
+   "pitch": 61,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_C#3_v3_1.wav"
+  },
+  {
+   "file": "63-v40-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_D#3_v1_1.wav"
+  },
+  {
+   "file": "63-v70-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_D#3_v2_1.wav"
+  },
+  {
+   "file": "63-v95-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_D#3_v3_1.wav"
+  },
+  {
+   "file": "65-v40-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "tenortbn_sus_F3_v1_1.wav"
+  },
+  {
+   "file": "65-v70-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "tenortbn_sus_F3_v2_1.wav"
+  },
+  {
+   "file": "65-v95-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "tenortbn_sus_F3_v3_1.wav"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "name": "VSCO 2 CE trumpet, sustained",
+ "author": "Versilian Studios (VSCO 2 Community Edition)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VSCO-2-CE",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "53-v45-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_F2_v1_rr1.wav"
+  },
+  {
+   "file": "53-v95-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_F2_v3_rr1.wav"
+  },
+  {
+   "file": "57-v45-rr1.ogg",
+   "pitch": 57,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A2_v1_rr1.wav"
+  },
+  {
+   "file": "57-v95-rr1.ogg",
+   "pitch": 57,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A2_v3_rr1.wav"
+  },
+  {
+   "file": "60-v45-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_C3_v1_rr1.wav"
+  },
+  {
+   "file": "60-v95-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_C3_v3_rr1.wav"
+  },
+  {
+   "file": "63-v45-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_D#3_v1_rr1.wav"
+  },
+  {
+   "file": "63-v95-rr1.ogg",
+   "pitch": 63,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_D#3_v3_rr1.wav"
+  },
+  {
+   "file": "67-v45-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_G3_v1_rr1.wav"
+  },
+  {
+   "file": "67-v95-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_G3_v3_rr1.wav"
+  },
+  {
+   "file": "70-v45-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A#3_v1_rr1.wav"
+  },
+  {
+   "file": "70-v95-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A#3_v3_rr1.wav"
+  },
+  {
+   "file": "74-v45-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_D4_v1_rr1.wav"
+  },
+  {
+   "file": "74-v95-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_D4_v3_rr1.wav"
+  },
+  {
+   "file": "77-v45-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_F4_v1_rr1.wav"
+  },
+  {
+   "file": "77-v95-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_F4_v3_rr1.wav"
+  },
+  {
+   "file": "81-v45-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A4_v1_rr1.wav"
+  },
+  {
+   "file": "81-v95-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_A4_v3_rr1.wav"
+  },
+  {
+   "file": "84-v45-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.45,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_C5_v1_rr1.wav"
+  },
+  {
+   "file": "84-v95-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "Sum_SHTrumpet_sus_C5_v3_rr1.wav"
+  }
+ ]
+}

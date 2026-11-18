@@ -16,7 +16,7 @@ export const BOSSA_NOVA: Family = {
   id: 'bossa-nova',
   name: 'Bossa nova',
   group: 'Mellow',
-  description: 'Rio in the early sixties: the clave on a side stick, a soft surdo kick, a bass that anticipates the beat, gentle piano comping and a vibraphone tune over major sevenths',
+  description: 'Rio in the early sixties: the clave on a side stick, a soft surdo kick, a bass that anticipates the beat, gentle piano comping and a flute tune over major sevenths',
   tempo: [124, 140],
   swing: [0, 0.04],
   modes: ['ionian', 'dorian', 'aeolian'],
@@ -35,7 +35,7 @@ export const BOSSA_NOVA: Family = {
   grammar: { kick: 'bossaKick', snare: 'bossaClave', hats: 'bossaHats' },
   groove: 'bossa',
   playing: { bass: 'bossa', chords: 'bossa', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'vibes', bass: 'synth', warm: false, pump: false, mix: 'boombap' },
+  palette: { drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.65, order: 1, energy: 0.45 },
 };
 
@@ -43,7 +43,7 @@ export const CAFE_JAZZ: Family = {
   id: 'cafe-jazz',
   name: 'Café jazz',
   group: 'Mellow',
-  description: 'A small jazz group in the corner of a café: swung ride and brushes, a walking bass, piano comping on the Charleston rhythm and a vibraphone tune',
+  description: 'A small jazz group in the corner of a café: swung ride and brushes, a walking bass, piano comping on the Charleston rhythm and a tenor sax tune',
   tempo: [96, 126],
   swing: [0.22, 0.3],
   swingOn: 'eighths',
@@ -63,7 +63,7 @@ export const CAFE_JAZZ: Family = {
   grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'held', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'vibes', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
+  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.6, order: 1, energy: 0.45 },
 };
 
@@ -71,7 +71,7 @@ export const SKA: Family = {
   id: 'ska',
   name: 'Ska',
   group: 'Pop & global',
-  description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, bright and bouncing',
+  description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, a trumpet and trombone on the tune, bright and bouncing',
   tempo: [116, 138],
   swing: [0.04, 0.12],
   swingOn: 'eighths',
@@ -97,6 +97,6 @@ export const SKA: Family = {
   grammar: { kick: 'skaKick', snare: 'skaSnare', hats: 'skaHats' },
   groove: 'ska',
   playing: { bass: 'walking', chords: 'offbeat', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'horns', bass: 'synth', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.75, order: 1 },
 };

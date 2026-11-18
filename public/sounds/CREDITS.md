@@ -11,6 +11,13 @@ Everything not listed here is synthesised in code.
 | `vibes/` | Vibraphone, soft mallets, 22 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `kalimba/` | Kalimba (Kenya), 15 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `marimba/` | Marimba, 30 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `trumpet/` | Trumpet, sustained, 20 recordings | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 |
+| `trombone/` | Tenor trombone, sustained, 31 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
+| `flute/` | Flute, sustained with vibrato, 10 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
+| `sax/` | Tenor saxophone, with vibrato, 19 recordings | VCSL | Versilian Studios and contributors | CC0 |
+
+The wind samples are named an octave low in their sources (middle C as "C3"); the build corrects this, checked by
+pitch detection.
 
 **Changes made to all of them:** a subset of notes, layers and takes; trimmed to the attack; cut to length with a fade;
 resampled to 48 kHz; levels set (per velocity layer for the drum kit, per voice for percussion, per set for pitched

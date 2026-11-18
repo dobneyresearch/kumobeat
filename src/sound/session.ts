@@ -25,7 +25,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright';
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba';
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns';
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
@@ -47,7 +47,7 @@ export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
   boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
 };
 
-export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba';
+export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba' | 'trumpet' | 'trombone' | 'flute' | 'sax';
 
 /** The recorded sample sets a sound needs, so they can be loaded before building a session. */
 export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
@@ -56,6 +56,12 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   if (sound.keys === 'upright') sets.add('upright');
   if (sound.hook === 'vibes') sets.add('vibes');
   if (sound.hook === 'kalimba') sets.add('kalimba');
+  if (sound.hook === 'flute') sets.add('flute');
+  if (sound.hook === 'sax') sets.add('sax');
+  if (sound.hook === 'horns') {
+    sets.add('trumpet');
+    sets.add('trombone');
+  }
   if (sound.hook === 'marimba') sets.add('marimba');
   // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
   sets.add('drumkit');
@@ -81,10 +87,11 @@ export const RECORDED_TRIM: Record<Style, Partial<Record<Part, number>>> = {
 export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
 
 /**
- * House hook levels by instrument, measured so every hook sits about 1 LU under the piano chords (stems, 17 Nov):
+ * House hook levels by instrument, measured so every hook sits about 1 LU under the piano chords (stems, 17 Nov;
+ * horns 18 Nov; flute and sax set from their boom-bap-mix measurements):
  * the grand-piano hook had been 7 LU under, the kalimba 10.
  */
-export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6 };
+export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6, flute: 1, sax: -10, horns: -12 };
 
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   const warm = sound.warm;
@@ -145,7 +152,9 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     keys: { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
-      sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
+      sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns'
+        ? { fader: sound.hook === 'flute' ? -1 : -12, bus: 'music', highpass: 150, pan: -0.1, reverb: 0.3, delay: 0.1, room: 0.2 }
+        : sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
         ? { fader: sound.hook === 'vibes' ? -18 : -12, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
         : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
   };
@@ -162,6 +171,28 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
     if (recorded === 'recorded') mix[part] = { ...mix[part], fader: mix[part].fader + (trims[part] ?? 0) };
   }
   return mix;
+}
+
+/**
+ * A small horn section: the trumpet on the tune and the trombone an octave below (or two, high up), a little
+ * softer and a touch late, as two players are.
+ */
+class Horns implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly trumpet: Sampler,
+    private readonly trombone: Sampler,
+    ctx: BaseAudioContext,
+  ) {
+    this.output = ctx.createGain();
+    trumpet.output.connect(this.output);
+    trombone.output.connect(this.output);
+  }
+  play(note: Note): void {
+    this.trumpet.play(note);
+    const low = note.pitch - (note.pitch - 12 > 67 ? 24 : 12);
+    this.trombone.play({ ...note, pitch: low, velocity: note.velocity * 0.8, time: note.time + 0.006 });
+  }
 }
 
 /** Plays a kit voice for each part, mapping the loop's pitches to the set's drum numbers. */
@@ -253,7 +284,7 @@ export function buildSession(
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : new Bass(ctx),
     keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: new Pad(ctx),
-    hook: sound.hook === 'pluck' ? new Pluck(ctx) : sampler(sound.hook),
+    hook: sound.hook === 'pluck' ? new Pluck(ctx) : sound.hook === 'horns' ? new Horns(sampler('trumpet'), sampler('trombone'), ctx) : sampler(sound.hook),
   };
   const settings = mixSettings(sound, style);
   for (const part of PARTS) {

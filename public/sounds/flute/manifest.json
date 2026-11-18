@@ -1,0 +1,81 @@
+{
+ "name": "VSCO 2 CE flute, sustained with vibrato",
+ "author": "Versilian Studios (VSCO 2 Community Edition)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VSCO-2-CE",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "60-v70-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_C3_v1_1.wav"
+  },
+  {
+   "file": "64-v70-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_E3_v1_1.wav"
+  },
+  {
+   "file": "69-v70-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_A3_v1_1.wav"
+  },
+  {
+   "file": "72-v70-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_C4_v1_1.wav"
+  },
+  {
+   "file": "76-v70-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_E4_v1_1.wav"
+  },
+  {
+   "file": "81-v70-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_A4_v1_1.wav"
+  },
+  {
+   "file": "84-v70-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_C5_v1_1.wav"
+  },
+  {
+   "file": "88-v70-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_E5_v1_1.wav"
+  },
+  {
+   "file": "93-v70-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_A5_v1_1.wav"
+  },
+  {
+   "file": "96-v70-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "LDFlute_susvib_C6_v1_1.wav"
+  }
+ ]
+}

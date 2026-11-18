@@ -47,7 +47,7 @@ whether you left it open). Hover over a button or style for what it does.
 | Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
 | Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
 | Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |
-| Hook sound (More controls) | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
+| Hook sound (More controls; now with flute, tenor sax and horns) | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
 
 **The lab pages**, for focused listening and checking (same server):
 
@@ -122,7 +122,7 @@ including one that plays the toy end to end (27 checks: morphs, evolution, like,
 | Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
 | Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
-| Sound library | No electric piano, real room reverbs, strings, nylon guitar (bossa) or horns (ska) with a usable licence yet: piano and vibraphone stand in |
+| Sound library | Added 18 Nov from Versilian's public-domain libraries: trumpet and trombone (ska's horns), flute (bossa), tenor sax (café jazz). Still missing: nylon guitar, electric piano, real room reverbs. VSCO 2 CE also has strings, clarinet, oboe and French horn, not yet used |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 

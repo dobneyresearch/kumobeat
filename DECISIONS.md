@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **Winds from Versilian's CC0 libraries**: trumpet and trombone together as ska's horns, flute for bossa, tenor sax for café jazz | Public domain, so they can ship in the app; the author wanted the real instruments rather than stand-ins. Free libraries that forbid redistribution (most "free" Kontakt and Pianobook instruments) can't be used |
 | 18 Nov 2026 | **Bossa nova, café jazz and ska**, with a Mellow group (lo-fi moves there) | "I like mellow and bossa nova and what would be known as café music… Ska would be cool". Ska fits: its skank is the off-beat stab nu-disco already had, and it shares the walking bass |
 | 18 Nov 2026 | **Swing on eighths** as well as sixteenths, set per style | Jazz, bossa and ska swing the off-beat 8th (0.33 of an 8th is the triplet); the old swing only moved 16ths, which can't make a ride cymbal's "ding-a" |
 | 18 Nov 2026 | **A logo: a cloud of beat blocks** (kumo is Japanese for cloud), cool to hot like the timeline, with Quicksand Bold (OFL) as outlines; a share card and icons from one script | "So when I share this, it feels a bit branded" |

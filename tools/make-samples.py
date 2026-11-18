@@ -110,7 +110,34 @@ def map_marimba(name):
     return entry(midi(m.group(1), m.group(2)), {'soft': 0.35, 'med': 0.65, 'loud': 0.95}[m.group(3)]) if m else None
 
 
+def vsco_midi(note, octave):
+    # VSCO and VCSL's wind samples name middle C 'C3' (one octave below scientific pitch); checked by ear and by
+    # pitch detection when building (a trumpet's written A2 can't exist).
+    return midi(note, int(octave) + 1)
+
+
+def map_trumpet(name):
+    m = re.fullmatch(r'Sum_SHTrumpet_sus_([A-G]#?)(\d)_v(\d)_rr1\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), {'1': 0.45, '2': 0.7, '3': 0.95}[m.group(3)]) if m else None
+
+
+def map_trombone(name):
+    m = re.fullmatch(r'tenortbn_sus_([A-G]#?)(\d)_v(\d)_1\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), {'1': 0.4, '2': 0.7, '3': 0.95}[m.group(3)]) if m else None
+
+
+def map_flute(name):
+    m = re.fullmatch(r'LDFlute_susvib_([A-G]#?)(\d)_v1_1\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), 0.7) if m else None
+
+
+def map_sax(name):
+    m = re.fullmatch(r'BrettTenor_Vib_Main_([A-G]#?)(\d)_var\d\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), 0.7) if m else None
+
+
 CC0 = {'license': 'CC0-1.0', 'licenseUrl': 'https://creativecommons.org/publicdomain/zero/1.0/'}
+VSCO = {'author': 'Versilian Studios (VSCO 2 Community Edition)', 'source': 'https://github.com/sgossner/VSCO-2-CE', **CC0}
 VCSL = {'author': 'Versilian Studios and contributors (VCSL)', 'source': 'https://github.com/sgossner/VCSL', **CC0}
 
 SETS = {
@@ -142,6 +169,14 @@ SETS = {
               'seconds': 6.0, 'bitrate': '160k', 'levels': 'set'},
     'kalimba': {'name': 'VCSL kalimba (Kenya)', **VCSL, 'kind': 'pitched', 'map': map_kalimba,
                 'seconds': 4.0, 'bitrate': '160k', 'levels': 'set'},
+    'trumpet': {'name': 'VSCO 2 CE trumpet, sustained', **VSCO, 'kind': 'pitched', 'map': map_trumpet,
+                'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'trombone': {'name': 'VSCO 2 CE tenor trombone, sustained', **VSCO, 'kind': 'pitched', 'map': map_trombone,
+                 'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'flute': {'name': 'VSCO 2 CE flute, sustained with vibrato', **VSCO, 'kind': 'pitched', 'map': map_flute,
+              'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'sax': {'name': 'VCSL tenor saxophone, with vibrato', **VCSL, 'kind': 'pitched', 'map': map_sax,
+            'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
     'marimba': {'name': 'VCSL marimba', **VCSL, 'kind': 'pitched', 'map': map_marimba,
                 'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
 }

@@ -60,7 +60,7 @@ export interface Palette {
   perc: 'synth' | 'recorded' | 'none';
   chords: 'piano' | 'upright' | 'epiano' | 'pad';
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
-  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba';
+  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns';
   /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
   bass: 'synth' | '808' | 'log';
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
