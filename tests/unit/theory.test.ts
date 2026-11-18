@@ -100,12 +100,12 @@ describe('voicing', () => {
         const moved = movement(v, previous);
         const best = Math.min(...voicings(chord).map((x) => movement(x, previous!)));
         expect(moved).toBe(best);
-        // Four voices averaging no more than a minor third each.
+        // Four voices averaging little more than a minor third each  (rootless for ninth chords, clear of semitone rubs).
         expect(moved / v.length).toBeLessThanOrEqual(3);
       }
       previous = v;
     }
-    expect(names(voiceLead(loop[0]!, null))).toEqual(['A3', 'C4', 'G4', 'B4']);
+    expect(names(voiceLead(loop[0]!, null))).toEqual(['C4', 'E4', 'G4', 'B4']);
   });
 });
 

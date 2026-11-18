@@ -6,7 +6,7 @@ import type { Dimension } from '../core/intent.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { isChordTone, type Chord } from '../theory/chords.ts';
+import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
@@ -459,10 +459,18 @@ export function planMotif(sketch: Sketch): Motif {
   };
   // Strong beats sit on the chord tones of the chords they play over (the call over bars 1–2 of the cycle, the
   // answer over bars 3–4); any that don't move to the nearest one, keeping the contour.
+  // Between the strong beats, any avoid note (a semitone above a chord tone, like phrygian's flat second over the
+  // home chord) moves to the nearest scale note that isn't one.
+  const clear = (pitch: number, chord: Chord) => {
+    const avoid = avoidNotes(chord);
+    if (!avoid.has(pc(pitch))) return pitch;
+    const options = inRange.filter((n) => !avoid.has(pc(n)));
+    return options.reduce((x, n) => (Math.abs(n - pitch) < Math.abs(x - pitch) || (Math.abs(n - pitch) === Math.abs(x - pitch) && n < x) ? n : x), options[0] ?? pitch);
+  };
   const fit = (pitches: number[], offsetBars: number) =>
     pitches.map((pitch, k) => {
       const chord = chordFor(rhythm[k]![0], offsetBars);
-      return strong[k] && !isChordTone(chord, pitch) ? nearestTone(pitch, chord) : pitch;
+      return strong[k] && !isChordTone(chord, pitch) ? nearestTone(pitch, chord) : clear(pitch, chord);
     });
   const { chords: cs, barsPerChord } = sketch.progression;
   const cycleBars = Math.max(4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
@@ -479,7 +487,10 @@ export function planMotif(sketch: Sketch): Motif {
     ? tonicNotes.reduce((x, n) => (Math.abs(n - lastPitch) < Math.abs(x - lastPitch) ? n : x), tonicNotes[0] ?? lastPitch)
     : nearestTone(lastPitch, finalChord);
   answerPitches[lastIndex] = home;
-  if (!strong[lastIndex - 1]) answerPitches[lastIndex - 1] = inRange.find((x) => x > home) ?? answerPitches[lastIndex - 1]!;
+  if (!strong[lastIndex - 1]) {
+    const above = inRange.find((x) => x > home) ?? answerPitches[lastIndex - 1]!;
+    answerPitches[lastIndex - 1] = clear(above, chordFor(rhythm[lastIndex - 1]![0], answerOffset));
+  }
   const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
   const a = segments[0]!;
   const b = segments[segments.length - 1]!;
@@ -530,7 +541,10 @@ export function texture(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('texture')) return [];
   if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break')) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
-  const v = voicingAt(ctx);
-  const notes = [bassRoot(ctx.chord, bassLowest(ctx.family)) + 24, ...v.slice(1)];
+  // The root goes beneath the upper tones, never in among them where it could rub a semitone against a seventh.
+  const v = voicingAt(ctx).slice(1);
+  let root = bassRoot(ctx.chord, bassLowest(ctx.family)) + 24;
+  while (root > v[0]! - 3) root -= 12;
+  const notes = [root, ...v];
   return notes.map((pitch) => ({ tick: at(ctx, 0), length: 16 * STEP, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));
 }

@@ -8,7 +8,7 @@ export interface VoicingRange {
   low: number;
   /** Highest allowed note (MIDI). */
   high: number;
-  /** How many notes (chord tones are dropped from the fifth first, then the root, if fewer). */
+  /** How many notes (if fewer than the chord has, the fifth goes first, or the root for ninth chords). */
   notes: number;
   /** Widest span from bottom to top, semitones. */
   span: number;
@@ -19,7 +19,9 @@ export const KEYS_RANGE: VoicingRange = { low: 52, high: 79, notes: 4, span: 14 
 /** Which chord tones to use for a given number of notes: the guide tones survive longest. */
 function tonesFor(chord: Chord, notes: number): number[] {
   const [root, third, fifth, seventh, ...upper] = chord.tones;
-  const ranked = [third, seventh, ...upper, root, fifth].filter((t): t is number => t !== undefined);
+  // Chords with a ninth or more are voiced rootless when notes must go (the bass has the root): it keeps them clear
+  // of the root-above-the-seventh rub without big jumps between chords.
+  const ranked = (upper.length ? [third, seventh, ...upper, fifth, root] : [third, seventh, root, fifth]).filter((t): t is number => t !== undefined);
   const chosen = ranked.slice(0, Math.min(notes, ranked.length));
   // Keep at least the root if the chord is small.
   if (chosen.length < notes && root !== undefined && !chosen.includes(root)) chosen.push(root);
@@ -28,6 +30,13 @@ function tonesFor(chord: Chord, notes: number): number[] {
 
 /** Every voicing of the chord within the range: one note per chosen tone, sorted low to high. */
 export function voicings(chord: Chord, range: VoicingRange = KEYS_RANGE): number[][] {
+  // Prefer voicings with no note a semitone or minor ninth above another: in simple, direct music that rub sounds
+  // like a wrong note. Only if none fits the range is it allowed (above middle C).
+  const clean = allVoicings(chord, range, true);
+  return clean.length ? clean : allVoicings(chord, range, false);
+}
+
+function allVoicings(chord: Chord, range: VoicingRange, noSemitones: boolean): number[][] {
   const tones = tonesFor(chord, range.notes);
   const options = tones.map((t) => {
     const out: number[] = [];
@@ -41,6 +50,9 @@ export function voicings(chord: Chord, range: VoicingRange = KEYS_RANGE): number
       if (sorted[sorted.length - 1]! - sorted[0]! > range.span) return;
       // No two notes a semitone apart in the lower register, where it sounds muddy.
       for (let k = 1; k < sorted.length; k++) if (sorted[k]! - sorted[k - 1]! < 2 && sorted[k - 1]! < 60) return;
+      // A note a semitone (or a minor ninth) above another: the root above a major seventh, a ninth below a minor
+      // third. The other way up (a major seventh) is a colour; this way it's a rub.
+      if (noSemitones) for (let a = 0; a < sorted.length; a++) for (let b = a + 1; b < sorted.length; b++) if ((sorted[b]! - sorted[a]!) % 12 === 1) return;
       if (new Set(sorted).size !== sorted.length) return;
       results.push(sorted);
       return;

@@ -6,8 +6,8 @@ import { IntentBus, type Dimension } from '../core/intent.ts';
 import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { chordOn, type Chord } from '../theory/chords.ts';
-import { modeForMood, Scale } from '../theory/scales.ts';
+import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
+import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
@@ -57,7 +57,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   });
   // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
   const chords: Chord[] = prog.degrees.map((d) =>
-    typeof d === 'number' ? chordOn(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes),
+    typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes),
   );
   return {
     familyId: family.id,
@@ -69,6 +69,31 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     totalBars: bar,
     progression: { chords, barsPerChord: prog.barsPerChord, notes: prog.notes, note: prog.note },
   };
+}
+
+/**
+ * A chord on a degree of the scale, unless the mode makes it diminished there (the sixth in dorian, the fifth in
+ * phrygian): progressions are written as degrees, and a mood change can turn a minor chord into a sour one. Then
+ * the same degree is borrowed from the nearest mode where it isn't, darker first (dorian's sixth becomes aeolian's
+ * major sixth), never from phrygian or locrian. Deliberate borrowings are written with their mode and left alone.
+ */
+export function diatonicChord(scale: Scale, degree: number, notes: number): Chord {
+  const own = chordOn(scale, degree, notes);
+  if (!isDiminished(own)) return own;
+  const safe: Mode[] = ['ionian', 'mixolydian', 'dorian', 'aeolian'];
+  const here = BRIGHTNESS.indexOf(scale.mode);
+  const order = safe
+    .filter((m) => m !== scale.mode)
+    .sort((a, b) => {
+      const da = BRIGHTNESS.indexOf(a) - here;
+      const db = BRIGHTNESS.indexOf(b) - here;
+      return Math.abs(da) - Math.abs(db) || db - da; // nearer first; on a tie, the darker
+    });
+  for (const m of order) {
+    const c = chordOn(new Scale(scale.tonic, m), degree, notes);
+    if (!isDiminished(c)) return c;
+  }
+  return own;
 }
 
 /** The section playing in a bar. */

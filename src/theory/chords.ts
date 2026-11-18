@@ -54,3 +54,21 @@ export function guideTones(chord: Chord): number[] {
 
 /** Is a pitch class a chord tone? */
 export const isChordTone = (chord: Chord, p: number) => chord.tones.slice(0, 4).includes(pc(p));
+
+/** Does the chord have a diminished fifth (a diminished or half-diminished chord)? */
+export const isDiminished = (chord: Chord) => chord.intervals.some((i) => i === 6) && !chord.intervals.some((i) => i === 7);
+
+/**
+ * Pitch classes that make an avoid note against a chord: a semitone above one of its tones (root, third, fifth,
+ * seventh) without being a chord tone itself, like the flat second over a minor chord. Held, or on a beat, they
+ * sound like a wrong note rather than a colour.
+ */
+export function avoidNotes(chord: Chord): Set<number> {
+  const tones = chord.tones.slice(0, 4);
+  const out = new Set<number>();
+  for (const t of tones) {
+    const above = pc(t + 1);
+    if (!tones.includes(above)) out.add(above);
+  }
+  return out;
+}
