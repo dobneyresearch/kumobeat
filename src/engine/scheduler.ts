@@ -28,7 +28,7 @@ export interface SchedulerOptions<E extends TimedEvent> {
 }
 
 export class Scheduler<E extends TimedEvent> {
-  private readonly opts: Required<SchedulerOptions<E>>;
+  private opts: Required<SchedulerOptions<E>>;
   private startTime = 0;
   /** Everything before this tick has been handed over. */
   private scheduledTo = 0;
@@ -54,6 +54,18 @@ export class Scheduler<E extends TimedEvent> {
   /** Everything before this tick has been handed to the audio clock and can no longer change. */
   get scheduledThrough(): number {
     return this.scheduledTo;
+  }
+
+  get tempo(): TempoMap {
+    return this.opts.tempo;
+  }
+
+  /**
+   * A new tempo map, for a tempo glide. It must agree with the old one up to `scheduledThrough`: only what hasn't
+   * been handed to the audio clock may change.
+   */
+  setTempo(tempo: TempoMap): void {
+    this.opts.tempo = tempo;
   }
 
   /** The audio-clock time of a tick. */

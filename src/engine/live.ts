@@ -9,6 +9,7 @@
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import type { NoteEvent, PlannedSection } from '../compose/types.ts';
+import type { Role } from '../core/project.ts';
 import { constant } from '../core/curves.ts';
 import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
@@ -117,6 +118,8 @@ class Run {
   segments: Segment[];
   /** Ticks at or after this aren't played (the run is handing over to another). */
   cutoff = Infinity;
+  /** Parts kept silent over a span of bars, while a morph hands them over one at a time. */
+  silences: { roles: Role[]; from: number; to: number }[] = [];
   private readonly composed = new Map<number, { segment: Segment; events: NoteEvent[] }>();
 
   constructor(
@@ -125,11 +128,12 @@ class Run {
     private readonly timer: TimerSource,
     now: () => number,
     readonly bus: Bus,
+    tempo: TempoMap = TempoMap.constant(first.composition.sketch.bpm),
   ) {
     this.segments = [first];
     this.scheduler = new Scheduler({
       now,
-      tempo: TempoMap.constant(first.composition.sketch.bpm),
+      tempo,
       lookahead: 0.25,
       interval: 0.025,
       source: (from, to) => this.events(from, Math.min(to, this.cutoff)),
@@ -143,8 +147,14 @@ class Run {
     this.scheduler.start(startTime);
   }
 
+  /** The tempo now being scheduled (it changes during a morph's glide). */
   get bpm(): number {
-    return this.segments[0]!.composition.sketch.bpm;
+    return this.scheduler.tempo.bpmAt(this.scheduler.scheduledThrough);
+  }
+
+  private silent(note: NoteEvent): boolean {
+    const bar = Math.floor(note.tick / BAR);
+    return this.silences.some((x) => bar >= x.from && bar < x.to && x.roles.includes(note.role));
   }
 
   stop(): void {
@@ -205,7 +215,7 @@ class Run {
     const out: { tick: number; note: NoteEvent; segment: Segment }[] = [];
     for (let bar = Math.floor(from / BAR); bar * BAR < to; bar++) {
       const { segment, events } = this.barEvents(bar);
-      for (const note of events) if (note.tick >= from && note.tick < to) out.push({ tick: note.tick, note, segment });
+      for (const note of events) if (note.tick >= from && note.tick < to && !this.silent(note)) out.push({ tick: note.tick, note, segment });
     }
     return out;
   }
@@ -302,11 +312,13 @@ export class LivePlayer {
   }
 
   /**
-   * Another piece from the next bar line, blended the way a DJ would: over a bar the old piece closes down through a
-   * low-pass filter and fades while the new one, starting from its gentle intro, rises in through an opening
-   * high-pass. Each runs at its own tempo. Returns the change's tick.
+   * Another piece from the next bar line, morphed in the way a DJ mixes: over `bars` bars (8 by default) both play
+   * at one tempo, gliding from the old piece's to the new one's, and the parts hand over one at a time. The new
+   * drums come in first with their low end filtered out; a quarter of the way the old hook drops out; halfway the
+   * bass, chords and pads swap over and the old piece stops; three quarters of the way the new hook arrives.
+   * Returns the change's tick.
    */
-  async switchTo(piece: Piece, steering: Steering): Promise<number> {
+  async switchTo(piece: Piece, steering: Steering, bars = 8): Promise<number> {
     const run = this.latest;
     if (!run) {
       await this.start(piece, steering);
@@ -314,29 +326,39 @@ export class LivePlayer {
     }
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, 0, bus);
-    const boundary = run.nextBar() * BAR;
+    const boundaryBar = run.nextBar();
+    const boundary = boundaryBar * BAR;
+    const quarter = Math.max(1, Math.round(bars / 4));
+    const toBpm = seg.composition.sketch.bpm;
+    const fromBpm = run.scheduler.tempo.bpmAt(boundary);
+    run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
     const startTime = run.scheduler.timeOf(boundary);
-    const oldBar = (60 / run.bpm) * 4;
-    // The old piece plays one bar past the line, closing down and fading.
-    run.cutoff = boundary + BAR;
-    run.bus.low.frequency.cancelScheduledValues(startTime);
-    run.bus.low.frequency.setValueAtTime(20000, startTime);
-    run.bus.low.frequency.exponentialRampToValueAtTime(300, startTime + oldBar);
-    run.bus.fader.gain.cancelScheduledValues(startTime);
-    run.bus.fader.gain.setValueAtTime(run.bus.fader.gain.value || 1, startTime);
-    run.bus.fader.gain.linearRampToValueAtTime(0, startTime + oldBar);
-    // The new one opens up over its first bar.
-    const newBar = (60 / seg.composition.sketch.bpm) * 4;
-    bus.high.frequency.setValueAtTime(700, startTime);
-    bus.high.frequency.exponentialRampToValueAtTime(10, startTime + newBar);
-    bus.fader.gain.setValueAtTime(0.25, startTime);
-    bus.fader.gain.linearRampToValueAtTime(1, startTime + newBar);
-    this.runs.push(new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus));
+    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm));
+    // The old piece: its hook leaves first, everything else at the halfway swap, easing down in the bar before.
+    run.silences = [...run.silences, { roles: ['hook'], from: boundaryBar + quarter, to: Infinity }];
+    run.cutoff = Math.min(run.cutoff, (boundaryBar + 2 * quarter) * BAR);
+    const swapTime = run.scheduler.timeOf(run.cutoff);
+    const easeFrom = run.scheduler.timeOf(run.cutoff - BAR);
+    run.bus.fader.gain.cancelScheduledValues(easeFrom);
+    run.bus.fader.gain.setValueAtTime(run.bus.fader.gain.value || 1, easeFrom);
+    run.bus.fader.gain.linearRampToValueAtTime(0.7, swapTime);
+    // The new piece: drums only until the swap, thinned of their low end so two kicks don't fight; the hook last.
+    next.silences = [
+      { roles: ['bass', 'chords', 'texture'], from: 0, to: 2 * quarter },
+      { roles: ['hook'], from: 0, to: 3 * quarter },
+    ];
+    const swapNew = next.scheduler.timeOf(2 * quarter * BAR);
+    bus.high.frequency.setValueAtTime(180, startTime);
+    bus.high.frequency.setValueAtTime(180, swapNew - 0.03);
+    bus.high.frequency.exponentialRampToValueAtTime(10, swapNew);
+    bus.fader.gain.setValueAtTime(0.6, startTime);
+    bus.fader.gain.linearRampToValueAtTime(1, swapNew);
+    this.runs.push(next);
     const old = run;
     setTimeout(() => {
       old.stop();
       this.runs = this.runs.filter((r) => r !== old);
-    }, Math.max(0, (startTime + oldBar - this.ctx.currentTime) * 1000) + 500);
+    }, Math.max(0, (swapTime - this.ctx.currentTime) * 1000) + 1500);
     return boundary;
   }
 

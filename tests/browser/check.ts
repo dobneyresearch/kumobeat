@@ -133,10 +133,16 @@ async function toyCheck(): Promise<void> {
   const changed = await until(() => position()?.segment.piece.family.id === 'boom-bap', 10000);
   const bpmAfter = position()?.segment.composition.sketch.bpm;
   check('a style at another tempo takes over cleanly', changed && bpmAfter !== bpmBefore, `${bpmBefore} → ${bpmAfter} BPM`);
+  // The morph: the tempo glides between the two, rather than jumping.
+  await sleep(2500);
+  const gliding = position()!.run.bpm;
+  const lo = Math.min(bpmBefore, bpmAfter ?? 0);
+  const hi = Math.max(bpmBefore, bpmAfter ?? 0);
+  check('the tempo glides from one piece to the other', gliding > lo + 0.5 && gliding < hi - 0.5, `${gliding.toFixed(1)} BPM on the way`);
   const runTick = position()!.tick;
   await sleep(1000);
   check('and keeps playing', position()!.tick > runTick, state().now);
-  const handedOver = await until(() => toy()!.player()?.runCount === 1, 8000);
+  const handedOver = await until(() => toy()!.player()?.runCount === 1, 20000);
   check('then the old piece has gone', handedOver);
 
   click('#play');

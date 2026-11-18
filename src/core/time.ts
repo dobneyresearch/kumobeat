@@ -33,6 +33,18 @@ export class TempoMap {
     return new TempoMap([{ tick: 0, bpm }]);
   }
 
+  /**
+   * This map up to `from`, then a glide to `toBpm` over `ticks`, a step per beat (small enough to hear as a smooth
+   * change), and `toBpm` from then on. Whatever this map said after `from` is replaced.
+   */
+  withGlide(from: number, ticks: number, toBpm: number): TempoMap {
+    const kept = this.points.filter((p) => p.tick < from).map(({ tick, bpm }) => ({ tick, bpm }));
+    const startBpm = this.bpmAt(from);
+    const beats = Math.max(1, Math.round(ticks / PPQ));
+    const glide = Array.from({ length: beats }, (_, i) => ({ tick: from + i * PPQ, bpm: startBpm + ((toBpm - startBpm) * (i + 0.5)) / beats }));
+    return new TempoMap([...kept, ...glide, { tick: from + beats * PPQ, bpm: toBpm }]);
+  }
+
   /** Tempo in force at a tick. */
   bpmAt(tick: number): number {
     return this.segmentAtTick(tick).bpm;
