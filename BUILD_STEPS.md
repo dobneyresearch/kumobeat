@@ -11,7 +11,7 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 
 **See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps.
 
-In short (18 November 2026, late): fifteen styles, each with its own groove, a logo, and a calmer toy. Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
+In short (end of 18 November 2026): fifteen styles, each with its own groove, a logo, a calmer toy, proposals chosen by a hit-craft critic and a taste model, five reactions and a like dial. Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
 ([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, fifteen style recipes, the
 planner and players, the live engine and the toy at http://localhost:5180/. Four rounds of the
 author's listening shaped it, from "telephone music" to "starting to sound like real music". The history is in the git
@@ -30,7 +30,7 @@ log and in [docs/feasibility/sound.md](docs/feasibility/sound.md) and [docs/feas
 | `npm run soak:timing` | 10-minute timing soak, saved to `docs/feasibility/timing-soak.json` |
 | `tools/fetch-piano.sh`, then `python3 -I tools/make-piano.py` | Download the piano samples and rebuild `public/sounds/piano/` |
 | `python3 -I tools/fetch-sounds.py`, then `python3 -I tools/make-samples.py` | Download and rebuild the other recorded sets |
-| `npm run check:all` | Every automated check in turn (about 4 minutes) |
+| `npm run check:all` | Every automated check in turn (about 12 minutes) |
 | `npm run render:proof` | Render and master the sound proof (step 0.3); WAVs go to `docs/feasibility/audio/` (not committed) |
 | `npm run build` | Static production build in `dist/` |
 | `python3 -I tools/analyse-audio.py x.wav --png out.png` | Loudness, peak-to-loudness, spectrum, width and spectrogram of a WAV |
