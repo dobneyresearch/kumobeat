@@ -26,7 +26,8 @@ interface ToyState {
   playing: boolean;
   recording: boolean;
   recordings: { name: string; seconds: number; lufs: number; wav: number; midi: number }[];
-  likes: number[];
+  marks: { tick: number; reaction: string }[];
+  dial: { touched: boolean; value: number; points: number };
   staying: boolean;
   hint: string;
   familyId: string;
@@ -98,10 +99,38 @@ async function toyCheck(): Promise<void> {
   await sleep(100);
   check('Keep adds the piece to the library', doc.querySelectorAll('#library li').length >= 1, `${doc.querySelectorAll('#library li').length} kept`);
 
-  // Like: a heart at the moment, and words saying what it did.
+  // Reactions: five distinct badges; each marks the moment and says what it did.
+  check('five reactions are offered', doc.querySelectorAll('#reactions .react').length === 5);
   click('#like');
   await sleep(100);
-  check('Like marks the moment and says so', state().likes.length === 1 && /Liked/.test(state().hint), state().hint);
+  check('Love marks the moment and says so', state().marks.length === 1 && /Loved/.test(state().hint), state().hint);
+  click('#react-groove');
+  await sleep(100);
+  check('Groove marks the moment too', state().marks.at(-1)?.reaction === 'groove' && /move/.test(state().hint), state().hint);
+  click('#react-wrong');
+  await sleep(100);
+  check('Wrong says which bar and chord it saved', /bar \d+ of the .*, over /.test(state().hint), state().hint);
+
+  // The like dial: moving it moves the line on the timeline.
+  const dialInput = doc.querySelector<HTMLInputElement>('#dial')!;
+  dialInput.value = '0.85';
+  dialInput.dispatchEvent(new Event('input'));
+  await sleep(400);
+  // A picture of the timeline with its badges and like line, saved when the check is given somewhere to put it.
+  dialInput.value = '0.3';
+  dialInput.dispatchEvent(new Event('input'));
+  await sleep(1500);
+  for (const id of ['#like', '#react-groove', '#react-calm', '#react-samey', '#react-wrong']) {
+    click(id);
+    await sleep(250);
+  }
+  dialInput.value = '0.85';
+  dialInput.dispatchEvent(new Event('input'));
+  await sleep(600);
+  const png = await new Promise<Blob | null>((r) => canvas.toBlob(r));
+  const reportPort = new URLSearchParams(location.search).get('report') ?? '8772';
+  if (png) await fetch(`http://127.0.0.1:${reportPort}/file/timeline.png`, { method: 'POST', body: png, mode: 'no-cors' }).catch(() => undefined);
+  check('the like dial moves the line and is followed', state().dial.touched && state().dial.value === 0.85 && state().dial.points > 2, `${state().dial.points} points at ${state().dial.value}`);
 
   // Stay here: the section loops until released.
   click('#stay');

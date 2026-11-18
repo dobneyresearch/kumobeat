@@ -38,7 +38,8 @@ whether you left it open). Hover over a button or style for what it does.
 | Play / Stop | Space | Starts a piece in the chosen style |
 | Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
 | Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
-| ♥ Like | L | A heart on the timeline at that moment (stored for the taste model) |
+| Reactions: ♥ Love, ⚡ Groove, ≈ Calm, zz Samey, ! Wrong | 1–5 (L for Love) | A coloured badge on the timeline at that moment, each meaning something different to the taste model. Samey also makes the piece change more each time round; Wrong saves the bar's notes and chord so the harmony checks can learn what grates |
+| Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. Read with a 1.5 s delay (people react late) per section; when a piece ends it says where you peaked, and the taste model learns which kinds of section lift you |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
 | Build & drop (More controls) | B | A two-bar build from the style's own vocabulary, then the drop or chorus |

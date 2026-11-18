@@ -30,7 +30,14 @@
       </header>
 
       <section class="stage" aria-label="What’s playing">
-        <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop"></canvas>
+        <div class="stage-row">
+          <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
+          <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). The green line on the timeline follows it.">
+            <span class="dial-end">love it</span>
+            <input id="dial" type="range" min="0" max="1" step="0.01" value="0.5" orient="vertical" aria-label="How much you like what you hear" />
+            <span class="dial-end">not for me</span>
+          </label>
+        </div>
         <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
         <p id="hint" class="hint"></p>
       </section>
@@ -39,11 +46,11 @@
         <button id="play" class="play" type="button" aria-pressed="false" title="Play or stop (Space)">Play</button>
         <div class="responses" role="group" aria-label="Respond">
           <button id="next" class="respond" type="button" disabled title="A new piece in this style, blended in (N)">Another one</button>
-          <button id="like" class="respond like" type="button" disabled title="Mark this moment with a heart (L)">♥ Like</button>
           <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again (S)">Stay here</button>
           <button id="keep" class="respond keep" type="button" disabled title="Save this piece, your settings and where you are (K)">＋ Keep</button>
           <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
         </div>
+        <div id="reactions" class="reactions" role="group" aria-label="React to this moment"></div>
       </section>
 
       <section class="styles" aria-label="Style">
@@ -120,7 +127,7 @@
         <ul id="library" class="kept"></ul>
         <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
       </section>
-      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> another · <kbd>L</kbd> like · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
+      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> another · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

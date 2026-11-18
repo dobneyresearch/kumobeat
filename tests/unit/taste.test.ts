@@ -65,6 +65,26 @@ describe('the taste model', () => {
     expect(words).toMatch(/skip .*Trap/);
   });
 
+  it('reads reactions and the dial: samey and wrong against, groove for, a dial left in the middle says nothing', () => {
+    expect(signal({ kind: 'groove' })).toBeGreaterThan(0);
+    expect(signal({ kind: 'samey' })).toBeLessThan(0);
+    expect(signal({ kind: 'wrong' })).toBeLessThan(0);
+    expect(signal({ kind: 'dial', dial: 0.6 })).toBeGreaterThan(signal({ kind: 'dial', dial: 0.2 }));
+    expect(signal({ kind: 'dial', dial: 0.02 })).toBe(0);
+  });
+
+  it('learns where the dial rises and what makes you move, and says so', () => {
+    const dial = (seed: number, bySection: Record<string, number>): Response => ({ ...r('dial', 'uk-garage', seed), dial: 0.3, bySection });
+    const taste = learn([
+      dial(1, { drop: 0.7, build: -0.4 }), dial(2, { drop: 0.5, build: -0.3 }), dial(3, { drop: 0.6 }),
+      r('groove', 'uk-garage', 4), r('groove', 'uk-garage', 5),
+    ]);
+    const words = describeTaste(taste)!;
+    expect(words).toMatch(/UK garage makes you move/);
+    expect(words).toMatch(/dial rises in drops/);
+    expect(words).toMatch(/drops in builds/);
+  });
+
   it('stays quiet until it has something to go on', () => {
     expect(describeTaste(learn([r('like', 'ska', 1)]))).toBeNull();
   });

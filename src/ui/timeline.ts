@@ -3,6 +3,7 @@
 // the music flows past it, so what's coming (a build that has been asked for, the drop) is visible before it's heard.
 
 import { BAR, BEAT, type Phase } from '../engine/build-drop.ts';
+import { drawBadge, type Reaction } from './reactions.ts';
 
 export interface TimelineState {
   /** The position being heard, in ticks. */
@@ -20,8 +21,13 @@ export interface TimelineState {
   energyAt?(tick: number): number;
   /** Labels along the top, e.g. section names. */
   labels?: { tick: number; text: string }[];
-  /** Moments the listener liked: a heart under each, scrolling away with the music. */
-  hearts?: number[];
+  /** Moments the listener reacted to: a badge for each, scrolling away with the music. */
+  reactions?: { tick: number; reaction: Reaction }[];
+  /**
+   * The like dial: where it is now and its trace so far, drawn as a line across the timeline (high is "love it").
+   * `touched` is false until the listener first moves it; the line is then faint.
+   */
+  dial?: { value: number; trace: { tick: number; value: number }[]; touched: boolean };
 }
 
 const BARS_BEHIND = 1;
@@ -169,18 +175,48 @@ export function drawTimeline(canvas: HTMLCanvasElement, s: TimelineState): void 
     g.fillText(l.text, Math.max(2, lx + 3), 13);
     g.globalAlpha = 1;
   }
-  for (const h of s.hearts ?? []) {
-    const hx = x(h);
-    if (hx < -10 || hx > width) continue;
-    g.fillStyle = token('--warm', '#e64980');
-    g.font = '700 18px system-ui, sans-serif';
-    g.fillText('♥', hx - 6, height - 6);
+  for (const r of s.reactions ?? []) {
+    const rx = x(r.tick);
+    if (rx < -12 || rx > width + 12) continue;
+    drawBadge(g, r.reaction, rx, floor - 12, 20, token('--surface', '#fff'));
   }
   if (s.buildStart !== null && s.buildStart > s.tick - BEAT) marker(s.buildStart, 'BUILD', mix(warm, warm, 0));
   if (s.drop !== null && s.drop > s.tick - BEAT) marker(s.drop, 'DROP', mix(hot, hot, 0));
 
-  // The playhead, with a pulse on every beat.
+  // The like line: the dial's trace behind the playhead and where it is now, so turning the dial is seen at once.
   const px = x(s.tick);
+  if (s.dial) {
+    const dy = (v: number) => top + 4 + (1 - v) * (usable - 8);
+    const line = token('--like', '#2f9e44');
+    const points = [...s.dial.trace.filter((p) => p.tick > from - BEAT && p.tick < s.tick), { tick: s.tick, value: s.dial.value }];
+    g.globalAlpha = s.dial.touched ? 1 : 0.35;
+    g.lineJoin = 'round';
+    for (const [w, colour] of [[6, token('--surface', '#fff')], [3, line]] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = w;
+      g.beginPath();
+      points.forEach((p, i) => (i ? g.lineTo(x(p.tick), dy(p.value)) : g.moveTo(Math.max(0, x(p.tick)), dy(p.value))));
+      g.stroke();
+    }
+    // Ahead of the playhead, a faint guide at the dial's level.
+    g.setLineDash([3, 5]);
+    g.lineWidth = 1.5;
+    g.strokeStyle = line;
+    g.globalAlpha *= 0.5;
+    g.beginPath();
+    g.moveTo(px, dy(s.dial.value));
+    g.lineTo(width, dy(s.dial.value));
+    g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = s.dial.touched ? 1 : 0.35;
+    g.fillStyle = line;
+    g.beginPath();
+    g.arc(px, dy(s.dial.value), 6, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+
+  // The playhead, with a pulse on every beat.
   const intoBeat = ((s.tick % BEAT) + BEAT) % BEAT / BEAT;
   g.fillStyle = ink;
   g.fillRect(px - 1, top - 6, 2, floor - top + 10);

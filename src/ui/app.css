@@ -12,6 +12,7 @@
   --cool: #4c6ef5;
   --warm: #e64980;
   --hot: #f76707;
+  --like: #2f9e44;
   color-scheme: light dark;
 }
 
@@ -30,6 +31,7 @@
     --cool: #748ffc;
     --warm: #f06595;
     --hot: #ff922b;
+    --like: #51cf66;
   }
 }
 
@@ -146,6 +148,71 @@ kbd {
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
+}
+
+.stage-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.dial {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 4px;
+  width: 64px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.dial input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 28px;
+  height: 100%;
+  min-height: 110px;
+  margin: 0;
+  accent-color: var(--like);
+  cursor: ns-resize;
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.react {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 80ms ease;
+}
+
+.react:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.react svg {
+  display: block;
+}
+
+.react.flash {
+  transform: scale(1.1);
 }
 
 .now {

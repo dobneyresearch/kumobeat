@@ -23,9 +23,13 @@ export interface Features {
 }
 
 /** How much each response says about the listener's taste. A skip early in a piece says more than one later. */
-export function signal(r: Pick<Response, 'kind' | 'pieceBar'>): number {
-  const weights: Partial<Record<ResponseKind, number>> = { keep: 2, record: 1.5, like: 1, stay: 0.5, again: 0.5, 'that-bit': 0.5 };
+export function signal(r: Pick<Response, 'kind' | 'pieceBar' | 'dial'>): number {
+  const weights: Partial<Record<ResponseKind, number>> = {
+    keep: 2, record: 1.5, like: 1, groove: 1, calm: 0.8, stay: 0.5, again: 0.5, 'that-bit': 0.5, samey: -0.7, wrong: -0.4,
+  };
   if (r.kind === 'skip') return (r.pieceBar ?? 0) < 8 ? -1 : -0.3;
+  // The dial: how far from neutral it sat over the piece. A dial left at neutral says nothing.
+  if (r.kind === 'dial') return Math.abs(r.dial ?? 0) < 0.05 ? 0 : 1.5 * (r.dial ?? 0);
   return weights[r.kind] ?? 0;
 }
 
@@ -58,6 +62,10 @@ export function featuresFor(r: Pick<Response, 'familyId' | 'seed' | 'steering'>)
 export interface Taste {
   /** Learned leaning per feature value, about −1 (avoids) to 1 (loves). */
   leaning: Map<string, number>;
+  /** Where in a piece the dial goes up or down: mean dial per kind of section, −1 to 1. */
+  sections: Map<string, number>;
+  /** Styles that got a Groove reaction, and how often. */
+  moves: Map<string, number>;
   /** How many responses with a signal it has learned from. */
   evidence: number;
 }
@@ -69,6 +77,15 @@ export function learn(responses: readonly Response[]): Taste {
   const counts = new Map<string, number>();
   let evidence = 0;
   const n = responses.length;
+  const sectionSums = new Map<string, { sum: number; n: number }>();
+  const moves = new Map<string, number>();
+  for (const r of responses) {
+    for (const [name, v] of Object.entries(r.bySection ?? {})) {
+      const t = sectionSums.get(name) ?? { sum: 0, n: 0 };
+      sectionSums.set(name, { sum: t.sum + v, n: t.n + 1 });
+    }
+    if (r.kind === 'groove') moves.set(r.familyId, (moves.get(r.familyId) ?? 0) + 1);
+  }
   responses.forEach((r, i) => {
     const s = signal(r);
     if (!s) return;
@@ -86,7 +103,9 @@ export function learn(responses: readonly Response[]): Taste {
   const leaning = new Map<string, number>();
   // Shrink towards zero: two pseudo-responses of no opinion, so one like doesn't decide everything.
   for (const [k, sum] of sums) leaning.set(k, Math.max(-1, Math.min(1, sum / ((counts.get(k) ?? 0) + 2))));
-  return { leaning, evidence };
+  const sections = new Map<string, number>();
+  for (const [name, t] of sectionSums) if (t.n >= 2) sections.set(name, t.sum / t.n);
+  return { leaning, sections, moves, evidence };
 }
 
 /** How much this taste likes a piece with these features (0 when nothing is known). */
@@ -118,6 +137,12 @@ function phrase(feature: Feature, value: string): string {
   }
 }
 
+/** Section kinds in the plural, for sentences. */
+const SECTION_WORDS: Record<string, string> = {
+  intro: 'intros', groove: 'grooves', build: 'builds', drop: 'drops', break: 'breaks', outro: 'outros', verse: 'verses',
+  pre: 'pre-choruses', chorus: 'choruses', hook: 'hooks', bridge: 'middle eights', strip: 'breakdowns', drumbreak: 'drum breaks',
+};
+
 const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
 /** What the model thinks, in a sentence or two, or null until it has something to say. */
@@ -129,9 +154,15 @@ export function describe(taste: Taste): string | null {
   });
   const likes = entries.filter((e) => e.v >= 0.3).sort((a, b) => b.v - a.v).slice(0, 4);
   const dislikes = entries.filter((e) => e.v <= -0.3).sort((a, b) => a.v - b.v).slice(0, 3);
-  if (!likes.length && !dislikes.length) return 'Still learning: nothing stands out yet.';
   const parts: string[] = [];
   if (likes.length) parts.push(`You lean towards ${list(likes.map((e) => phrase(e.feature, e.value)))}.`);
   if (dislikes.length) parts.push(`You tend to skip ${list(dislikes.map((e) => phrase(e.feature, e.value)))}.`);
-  return parts.join(' ');
+  const movers = [...taste.moves.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  if (movers.length) parts.push(`${list(movers.map(([id]) => FAMILIES[id]?.name ?? id))} ${movers.length > 1 ? 'make' : 'makes'} you move.`);
+  const peaks = [...taste.sections.entries()].sort((a, b) => b[1] - a[1]);
+  const up = peaks.filter(([, v]) => v >= 0.2).slice(0, 2).map(([name]) => SECTION_WORDS[name] ?? name);
+  const down = peaks.filter(([, v]) => v <= -0.2).slice(-2).map(([name]) => SECTION_WORDS[name] ?? name);
+  if (up.length) parts.push(`Your dial rises in ${list(up)}.`);
+  if (down.length) parts.push(`It drops in ${list(down)}.`);
+  return parts.length ? parts.join(' ') : 'Still learning: nothing stands out yet.';
 }

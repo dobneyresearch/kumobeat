@@ -10,6 +10,9 @@ import { FAMILIES, family as getFamily } from './families/index.ts';
 import { keep, library, respond, forget, forgetTaste, tasteResponses, type Kept, type ResponseKind } from './app/store.ts';
 import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
+import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
+import { PPQ } from './core/time.ts';
+import { chordAt } from './compose/plan.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
@@ -54,8 +57,8 @@ let seed = newSeed();
 /** Changes asked for and not yet reached, shown on the timeline. */
 let pending: { tick: number; text: string }[] = [];
 let build: { buildFrom: number; drop: number } | null = null;
-/** Liked moments in the heard run, as ticks, for the hearts on the timeline. */
-let likes: number[] = [];
+/** Reactions in the heard run, for the badges on the timeline. */
+let marks: { tick: number; reaction: Reaction }[] = [];
 /** A short message under the timeline, saying what a press just did. */
 let notice: { text: string; until: number } | null = null;
 
@@ -112,7 +115,8 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.textContent = on ? 'Stop' : 'Play';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#like', '#stay', '#keep', '#build', '#record']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#stay', '#keep', '#build', '#record']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.react')) b.disabled = !on;
   if (!on) setStaying(false);
 }
 
@@ -126,12 +130,14 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   }
   if (player.playing) {
     if (recorder?.recording) await toggleRecord();
+    const summary = flushDial();
     player.stop();
     pending = [];
     build = null;
-    likes = [];
+    marks = [];
     setPlaying(false);
     $('#now').textContent = 'Stopped. Press Play to carry on with a new piece.';
+    if (summary) say(summary, 6000);
     drawIdle();
     return;
   }
@@ -151,7 +157,7 @@ async function switchPiece(kind: ResponseKind | null, label: string): Promise<vo
   say(why);
   pending = [];
   build = null;
-  likes = [];
+  marks = [];
   setStaying(false);
   mark(tick, label);
 }
@@ -207,6 +213,7 @@ function draw(): void {
     return;
   }
   if (heard && heard.segment === pos.segment && pos.chapter > heard.chapter) say(describeRound(heard.composition.sketch, pos.composition.sketch), 6000);
+  sampleDial(pos);
   heard = { segment: pos.segment, chapter: pos.chapter, composition: pos.composition };
   const tick = pos.tick;
   pending = pending.filter((p) => p.tick > tick - BEAT);
@@ -236,7 +243,7 @@ function draw(): void {
     prev = p;
   }
   for (const p of pending) labels.push({ tick: p.tick, text: `▸ ${p.text}` });
-  likes = likes.filter((t) => t > tick - 2 * BAR);
+  marks = marks.filter((m) => m.tick > tick - 2 * BAR);
   drawTimeline($<HTMLCanvasElement>('#timeline'), {
     tick,
     phaseAt,
@@ -258,7 +265,8 @@ function draw(): void {
       return p ? p.composition.intent.at(p.pieceBar * BAR + (t % BAR), 'energy') : 0.5;
     },
     labels,
-    hearts: likes,
+    reactions: marks,
+    dial: { value: Number($<HTMLInputElement>('#dial').value), trace: dial.trace, touched: dial.touched },
   });
   $('#now').textContent = describeNow();
   const next = pending[0];
@@ -348,7 +356,7 @@ async function playKept(k: Kept): Promise<void> {
   if (player?.playing) {
     const tick = await player.switchTo(piece(), steering(), at);
     pending = [];
-    likes = [];
+    marks = [];
     setStaying(false);
     mark(tick, 'KEPT PIECE');
   } else {
@@ -415,6 +423,126 @@ function renderRecordings(): void {
   });
 }
 
+// ---- Reactions ------------------------------------------------------------------------------------------------
+
+const REACTION_KIND: Record<Reaction, ResponseKind> = { love: 'like', groove: 'groove', calm: 'calm', samey: 'samey', wrong: 'wrong' };
+const reactionButton = (r: Reaction) => (r === 'love' ? '#like' : `#react-${r}`);
+
+function renderReactions(): void {
+  const box = $('#reactions');
+  for (const r of REACTION_ORDER) {
+    const info = REACTIONS[r];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'react';
+    b.id = reactionButton(r).slice(1);
+    b.disabled = true;
+    b.title = `${info.title} (${info.key}${r === 'love' ? ' or L' : ''})`;
+    b.innerHTML = `${badgeSvg(r)}<span>${info.label}</span>`;
+    b.addEventListener('click', () => react(r));
+    box.append(b);
+  }
+}
+
+/** People react a moment after they hear something: what they react to was playing about this long ago. */
+const LAG_SECONDS = 1.5;
+const lagTicks = (bpm: number) => (LAG_SECONDS * bpm * PPQ) / 60;
+
+function react(r: Reaction): void {
+  const pos = player?.position();
+  if (!pos) return;
+  const where = (SECTION_NAMES[pos.section.template] ?? pos.section.template).toLowerCase();
+  marks.push({ tick: pos.tick, reaction: r });
+  flash(reactionButton(r));
+  if (r === 'wrong') {
+    // What was sounding a moment ago: the notes and chord, kept so the harmony checks can learn what grates.
+    const then = player!.planAt(Math.max(0, pos.tick - lagTicks(pos.run.bpm))) ?? pos;
+    const notes = then.composition.bar(then.pieceBar).filter((e) => e.role !== 'drums').map((e) => ({ pitch: e.pitch, role: e.role }));
+    const chord = chordAt(then.composition.sketch, then.pieceBar).symbol;
+    const bar = then.pieceBar - then.section.startBar + 1;
+    respond({ kind: 'wrong', familyId, seed, steering: steering(), section: then.section.template, pieceBar: then.pieceBar, notes, chord });
+    showTaste();
+    say(`Marked as sounding wrong: bar ${bar} of the ${(SECTION_NAMES[then.section.template] ?? then.section.template).toLowerCase()}, over ${chord}. Saved with the notes that were playing, so the harmony checks can learn what grates.`, 6000);
+    return;
+  }
+  log(REACTION_KIND[r]);
+  if (r === 'samey') {
+    // Samey: the piece changes more each time round from now on, and a section being held is let go.
+    const evolve = $<HTMLInputElement>('#evolve');
+    evolve.value = String(Math.min(1, Number(evolve.value) + 0.2));
+    steerSoon('EACH TIME ROUND');
+    if (player?.staying) $<HTMLButtonElement>('#stay').click();
+    say(`Noted: a bit samey. It now changes more each time round (${Number(evolve.value).toFixed(1)}), and Kumobeat learns to propose less of this.`, 5000);
+    return;
+  }
+  const words: Record<Exclude<Reaction, 'wrong' | 'samey'>, string> = {
+    love: `♥ Loved: this moment in the ${where}. Kumobeat will remember what you enjoy.`,
+    groove: `⚡ Noted: the ${where} makes you move.`,
+    calm: `Noted: you like it calm like this.`,
+  };
+  say(words[r]);
+}
+
+// ---- The like dial ---------------------------------------------------------------------------------------------
+
+/** The dial's trace for the line on the timeline, and whether it has been moved for this piece. */
+const dial = { touched: false, trace: [] as { tick: number; value: number }[] };
+/** What the dial said about the piece being heard, matched (with the lag) to the sections it was said about. */
+let listened = newListening(null);
+
+function newListening(piece: Piece | null) {
+  return { piece, steering: steering(), sum: 0, n: 0, bySection: new Map<string, { sum: number; n: number }>(), peak: null as null | { value: number; section: string; bar: number } };
+}
+
+function nudgeDial(by: number): void {
+  const input = $<HTMLInputElement>('#dial');
+  input.value = String(Math.max(0, Math.min(1, Number(input.value) + by)));
+  input.dispatchEvent(new Event('input'));
+}
+
+function sampleDial(pos: NonNullable<ReturnType<LivePlayer['position']>>): void {
+  // A new piece is being heard: sum up the last one and start again from the middle.
+  if (listened.piece !== pos.segment.piece) {
+    const summary = flushDial();
+    if (summary) say(`${summary} The dial is back in the middle for this one.`, 6000);
+    listened = newListening(pos.segment.piece);
+    dial.touched = false;
+    $<HTMLInputElement>('#dial').value = '0.5';
+    dial.trace = [];
+  }
+  const value = Number($<HTMLInputElement>('#dial').value);
+  const last = dial.trace.at(-1);
+  if (last && pos.tick < last.tick) dial.trace = [];
+  if (!last || pos.tick - last.tick >= BEAT / 8 || last.value !== value) dial.trace.push({ tick: pos.tick, value });
+  dial.trace = dial.trace.filter((p) => p.tick > pos.tick - 2 * BAR);
+  if (!dial.touched) return;
+  const then = player!.planAt(Math.max(0, pos.tick - lagTicks(pos.run.bpm)));
+  if (!then || then.segment.piece !== listened.piece) return;
+  const v = value * 2 - 1;
+  listened.sum += v;
+  listened.n++;
+  const t = listened.bySection.get(then.section.template) ?? { sum: 0, n: 0 };
+  listened.bySection.set(then.section.template, { sum: t.sum + v, n: t.n + 1 });
+  if (!listened.peak || v > listened.peak.value) listened.peak = { value: v, section: then.section.template, bar: then.pieceBar - then.section.startBar + 1 };
+}
+
+/** Store what the dial said about the piece just heard; returns a sentence about it, or null if it wasn't used. */
+function flushDial(): string | null {
+  const l = listened;
+  if (!l.piece || l.n < 30) return null;
+  const bySection = Object.fromEntries([...l.bySection].filter(([, t]) => t.n >= 10).map(([k, t]) => [k, Math.round((t.sum / t.n) * 100) / 100]));
+  respond({ kind: 'dial', familyId: l.piece.family.id, seed: l.piece.seed, steering: l.steering, dial: Math.round((l.sum / l.n) * 100) / 100, bySection });
+  showTaste();
+  listened = newListening(l.piece);
+  if (!l.peak || l.peak.value <= 0) return 'Noted what your dial said about that piece.';
+  return `Your dial peaked in the ${(SECTION_NAMES[l.peak.section] ?? l.peak.section).toLowerCase()} (bar ${l.peak.bar}).`;
+}
+
+$<HTMLInputElement>('#dial').addEventListener('input', () => {
+  dial.touched = true;
+});
+window.addEventListener('pagehide', () => void flushDial());
+
 // ---- Wiring ---------------------------------------------------------------------------------------------------
 
 $<HTMLButtonElement>('#play').addEventListener('click', () => {
@@ -437,15 +565,6 @@ $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   flash('#keep');
   renderLibrary();
   say(`Kept: ${getFamily(familyId).name} #${seed}, with your settings and where you were. It’s in the Kept list below.`);
-});
-$<HTMLButtonElement>('#like').addEventListener('click', () => {
-  const pos = player?.position();
-  if (!pos) return;
-  log('like');
-  likes.push(pos.tick);
-  flash('#like');
-  const where = SECTION_NAMES[pos.section.template] ?? pos.section.template;
-  say(`♥ Liked: this moment in the ${where.toLowerCase()}. Your likes are remembered, so Kumobeat can learn what you enjoy.`);
 });
 $<HTMLButtonElement>('#stay').addEventListener('click', () => {
   if (!player?.playing) return;
@@ -483,6 +602,11 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'n' || e.key === 'N') click('#next');
   else if (e.key === 'k' || e.key === 'K') click('#keep');
   else if (e.key === 'l' || e.key === 'L') click('#like');
+  else if (/^[1-5]$/.test(e.key)) click(reactionButton(REACTION_ORDER[Number(e.key) - 1]!));
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    nudgeDial(e.key === 'ArrowUp' ? 0.1 : -0.1);
+  }
   else if (e.key === 's' || e.key === 'S') click('#stay');
   else if (e.key === 'r' || e.key === 'R') click('#record');
   else if (e.key === 'b' || e.key === 'B') click('#build');
@@ -518,6 +642,7 @@ more.addEventListener('toggle', () => {
 });
 
 renderStyles();
+renderReactions();
 renderLibrary();
 showTaste();
 $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
@@ -531,5 +656,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, why: lastWhy, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, dial: { touched: dial.touched, value: Number($<HTMLInputElement>('#dial').value), points: dial.trace.length }, staying: player?.staying ?? false, why: lastWhy, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };

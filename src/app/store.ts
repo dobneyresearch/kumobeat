@@ -14,7 +14,12 @@ export interface Kept {
 }
 
 /** 'again' and 'that-bit' are from the first toy and may still be in stored responses. */
-export type ResponseKind = 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'again' | 'that-bit' | 'build' | 'play';
+export type ResponseKind =
+  | 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'again' | 'that-bit' | 'build' | 'play'
+  // Reactions (18 Nov): 'like' is Love; the others say what kind of reaction it is.
+  | 'groove' | 'calm' | 'samey' | 'wrong'
+  // The like dial's summary for a piece.
+  | 'dial';
 
 /** A response, with where in the piece it happened: the first data for the taste model. */
 export interface Response {
@@ -24,6 +29,12 @@ export interface Response {
   steering: Steering;
   section?: string;
   pieceBar?: number;
+  /** For 'dial': how far above (to 1) or below (to −1) neutral the dial sat over the piece, and per section. */
+  dial?: number;
+  bySection?: Record<string, number>;
+  /** For 'wrong': what was sounding, so the harmony checks can learn what grates. */
+  notes?: { pitch: number; role: string }[];
+  chord?: string;
   at: string;
 }
 
