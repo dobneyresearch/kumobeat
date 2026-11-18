@@ -102,7 +102,7 @@ including one that plays the toy end to end (25 checks: morphs, evolution, like,
 |---|---|
 | Not yet heard by the author | The dark-mood fix, morphs, chapters, shapes and Record were checked by tests, not by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
-| Morphs and keys | A morph glides the tempo but doesn't bridge keys; two pieces in distant keys overlap for a few bars |
+| Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
