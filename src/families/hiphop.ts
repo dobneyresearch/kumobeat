@@ -33,7 +33,7 @@ export const BOOM_BAP: Family = {
 export const LO_FI: Family = {
   id: 'lo-fi',
   name: 'Lo-fi hip-hop',
-  group: 'Hip-hop',
+  group: 'Mellow',
   description: 'Lazy, warm and bright-sad: major sevenths, an upright piano, a kalimba hook, tape and dust',
   tempo: [70, 88],
   swing: [0.16, 0.26],

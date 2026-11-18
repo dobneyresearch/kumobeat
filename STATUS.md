@@ -6,13 +6,18 @@ Handover note, updated late on 18 November 2026. Read this first when picking th
 
 ## In one paragraph
 
-Kumobeat composes music live in twelve styles and lets you steer it. Press Play and a piece starts in about a second;
+Kumobeat composes music live in fifteen styles and lets you steer it. Press Play and a piece starts in about a second;
 energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
 round is a new chapter, and every piece takes its own shape. A new piece or style morphs in over eight bars like a DJ
 mix. You can like a moment, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
 a mastered WAV and MIDI. In the author's words it has gone from "telephone music" to "starting to sound like real
 music", and the variation (the random-sheet idea applied to sound) is "absolutely key". This is the toy, Phase 1 of
 the plan.
+
+## The logo
+
+In `public/brand/` (made by `tools/make-logo.py`, see its README): the logo, icons and a share card that shows when a
+link to the toy is posted.
 
 ## Starting it
 
@@ -31,7 +36,7 @@ whether you left it open). Hover over a button or style for what it does.
 | Control | Key | What it does |
 |---|---|---|
 | Play / Stop | Space | Starts a piece in the chosen style |
-| Styles (Dance, Hip-hop, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
+| Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
 | Another one | N | A new piece in the same style, morphed in |
 | ♥ Like | L | A heart on the timeline at that moment (stored for the taste model) |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
@@ -56,13 +61,16 @@ whether you left it open). Hover over a button or style for what it does.
 
 ## What exists
 
-- **Twelve styles, in three groups:**
+- **Fifteen styles, in four groups:**
   - Dance: Euro house, deep house, Afro house (a recorded percussion section on the son clave), nu-disco, UK garage
     (the two-step: skipping kick, heavy shuffle, rimshots, a bouncing bass riff), drum & bass (liquid: a recorded
     breakbeat with ghost notes and ride at 170+ BPM, a slow sub, piano chords).
-  - Hip-hop: boom-bap, lo-fi hip-hop, trap (half time, hi-hat rolls in 16ths, triplets and 32nds, a long 808).
+  - Hip-hop: boom-bap, trap (half time, hi-hat rolls in 16ths, triplets and 32nds, a long 808).
+  - Mellow: lo-fi hip-hop, bossa nova (the clave on a side stick, a bass that anticipates the beat, soft piano
+    comping, vibraphone), café jazz (swung ride and brushes, a walking bass, Charleston piano, vibraphone).
   - Pop & global: Euro pop (Stromae-like dance chanson, with the Andalusian cadence), amapiano (the log drum's tune, a
-    shaker throughout, woodblocks, jazzy piano), reggaeton (the dembow's 3+3+2 in drums, bass and piano).
+    shaker throughout, woodblocks, jazzy piano), reggaeton (the dembow's 3+3+2 in drums, bass and piano), ska (the
+    skank on every off-beat, a walking bass, rimshots on 2 and 4).
 - **A composer:** a planner (key, mode from mood, tempo, progression, form) and five players (drums, bass, chords,
   hook, texture), built on a theory library (modes ordered by brightness, voice-leading proven smoothest, rhythm
   grammars, galant schemata). Hit craft built in: a taste of the hook in the first second, the full hook within 40
@@ -107,21 +115,21 @@ including one that plays the toy end to end (27 checks: morphs, evolution, like,
 
 | Gap | Note |
 |---|---|
-| Not yet heard by the author | The five new styles, the 808 and log drum, and the calmer layout were checked by tests and measurements, not by ear |
+| Not yet heard by the author | The eight new styles, the 808 and log drum, and the calmer layout were checked by tests and measurements, not by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
 | Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
 | Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
-| Sound library | No electric piano, real room reverbs or strings with a usable licence yet |
+| Sound library | No electric piano, real room reverbs, strings, nylon guitar (bossa) or horns (ska) with a usable licence yet: piano and vibraphone stand in |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
 
-1. **Listen** to the five new styles (trap, garage, drum & bass, amapiano, reggaeton) and the calmer layout. Note what
-   grates.
+1. **Listen** to the new styles (bossa nova, café jazz, ska, trap, garage, drum & bass, amapiano, reggaeton) and the
+   calmer layout. Note what grates.
 2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
 3. **Demonstrations** of each control on first use.
 4. **The taste model:** learn from likes, keeps and skips, and lean the next proposals and chapters towards them.

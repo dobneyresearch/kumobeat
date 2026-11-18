@@ -34,6 +34,8 @@ export interface Sketch {
   seed: number;
   bpm: number;
   swing: number;
+  /** Swing on off-beat 8ths rather than 16ths (jazz, bossa, ska). */
+  swingEighths?: boolean;
   scale: Scale;
   sections: PlannedSection[];
   totalBars: number;

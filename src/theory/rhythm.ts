@@ -49,8 +49,10 @@ export const swung = (step: number, amount: number) => step + (step % 2 === 1 ? 
  * The swing for a note at a tick, in 16ths: off-beat 16ths are delayed, and so are 32nds rounded onto them (as
  * before); notes off the 32nd grid (triplet rolls) are left where they are, already off the grid.
  */
-export function swingAt(tick: number, amount: number): number {
+export function swingAt(tick: number, amount: number, eighths = false): number {
   const step = PPQ / 4;
+  // Swung eighths: the off-beat 8th is delayed by a share of an 8th (two 16ths); 0.33 lands it on the triplet.
+  if (eighths) return tick % (2 * step) === 0 && (tick / (2 * step)) % 2 === 1 ? amount * 2 : 0;
   if (tick % (step / 2) !== 0) return 0;
   return Math.round(tick / step) % 2 === 1 ? amount : 0;
 }
@@ -173,5 +175,55 @@ export const GRAMMARS = {
   /** 8ths, with 16ths as density rises. */
   dembowHats(rng: Rng, density: number): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? 0.55 : density > 0.6 && rng.chance(0.5) ? 0.3 : 0));
+  },
+
+  // ---- Added 18 Nov: bossa nova, café jazz, ska ----
+
+  /** Bossa nova: the surdo-like kick on each 2/4 beat with its pickup ("1 . . a 2"), soft. Each bar is two 2/4 bars. */
+  bossaKick(): Pattern {
+    return [0.45, 0, 0, 0.25, 0.42, 0, 0, 0.22, 0.45, 0, 0, 0.25, 0.42, 0, 0, 0.22];
+  },
+  /** The bossa clave, played as a side stick: 3 then 2 across the bar. */
+  bossaClave(): Pattern {
+    return pattern('x..x..x...x..x..', 0.6, 0.55);
+  },
+  /** Soft 8ths, with 16ths in between as density rises (the brush or shaker). */
+  bossaHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? (i % 4 === 0 ? 0.7 : 0.6) : density > 0.5 && rng.chance(density) ? 0.35 : 0));
+  },
+  /** Jazz: the kick feathered on every beat, barely heard, with a "bomb" now and then. */
+  jazzKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x...', 0.22, 0.22);
+    if (rng.chance(0.2 + 0.3 * density)) p[rng.pick([6, 10, 14])] = 0.45;
+    return p;
+  },
+  /** Brushes comping: a few soft hits on off-beats, different every bar. */
+  jazzSnare(rng: Rng, density: number): Pattern {
+    const p: Pattern = new Array(16).fill(0);
+    const hits = 1 + Math.round(density * 3);
+    for (let i = 0; i < hits; i++) p[rng.pick([2, 6, 10, 14, 7, 15])] = 0.3 + 0.2 * rng.next();
+    return p;
+  },
+  /** The ride: "ding, ding-a ding, ding-a", the skip on the swung 8th before beats 2 and 4. */
+  jazzRide(rng: Rng, density: number): Pattern {
+    const p = [1, 0, 0, 0, 0.9, 0, 0.7, 0, 1, 0, 0, 0, 0.9, 0, 0.7, 0];
+    if (density > 0.6 && rng.chance(0.3)) p[2] = 0.55;
+    return p;
+  },
+  /** Ska: kick on 1 and 3. */
+  skaKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x.......x.......');
+    if (density > 0.7 && rng.chance(0.3)) p[14] = 0.5;
+    return p;
+  },
+  /** Snare (rimshot) on 2 and 4, with a ghost before 4 as density rises. */
+  skaSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...');
+    if (rng.chance(density * 0.4)) p[10] = 0.25;
+    return p;
+  },
+  /** Hats on every 8th, the off-beats leaning in with the skank. */
+  skaHats(): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));
   },
 } as const;

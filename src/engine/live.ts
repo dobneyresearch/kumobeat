@@ -283,7 +283,7 @@ function sound(seg: Segment, e: NoteEvent, time: number): void {
   if (!target) return;
   const sketch = seg.composition.sketch;
   const sixteenth = 60 / sketch.bpm / 4;
-  const swing = swingAt(e.tick, sketch.swing) * sixteenth;
+  const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths) * sixteenth;
   seg.session.playNote(target.part, {
     time: time + swing,
     pitch: target.pitch,

@@ -248,7 +248,7 @@ function draw(): void {
 
 // ---- Styles and library --------------------------------------------------------------------------------------
 
-const GROUPS = ['Dance', 'Hip-hop', 'Pop & global'] as const;
+const GROUPS = ['Dance', 'Hip-hop', 'Mellow', 'Pop & global'] as const;
 
 function renderStyles(): void {
   const box = $('#styles');

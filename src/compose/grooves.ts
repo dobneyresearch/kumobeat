@@ -43,6 +43,9 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   trap: { voice: 'clap', pitch: 39 },
   amapiano: { voice: 'clap', pitch: 39 },
   dembow: { voice: 'snare', pitch: 38 },
+  bossa: { voice: 'perc', pitch: 37 },
+  jazz: { voice: 'snare', pitch: 38 },
+  ska: { voice: 'snare', pitch: 38 },
 };
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
@@ -127,6 +130,21 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       if (intent.energy > 0.75) for (const s of [0, 8]) perc(out, ctx, s + 4, 54, 0.4);
       break;
     }
+    case 'bossa':
+      // Closed hats in 8ths, a shaker joining as it lifts; the clave carries the tune of the rhythm.
+      hits(out, ctx, hats, 'hat', 42, level);
+      if (intent.energy > 0.6) for (let st = 0; st < 16; st++) perc(out, ctx, st, 70, st % 2 ? 0.22 : 0.3);
+      break;
+    case 'jazz': {
+      // The ride and the hi-hat foot on 2 and 4; brushes (the snare grammar) comp underneath. Drops open up the ride.
+      hits(out, ctx, hats, 'ride', 51, drop ? 1 : 0.92);
+      hits(out, ctx, [0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0], 'pedalhat', 44);
+      break;
+    }
+    case 'ska':
+      hits(out, ctx, hats, 'hat', 42, level);
+      if (ctx.inSection % 2 === 1) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
+      break;
     case 'dembow':
       hits(out, ctx, hats, 'hat', 42, level);
       if (intent.energy > 0.6) for (const s of [3, 11]) perc(out, ctx, s, 76, 0.45);
@@ -134,13 +152,15 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       break;
   }
 
-  if (drop && ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
+  if (drop && ctx.inSection === 0 && groove !== 'jazz' && groove !== 'bossa') out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
 
   // A fill into a new section, on the backbeat's voice.
   const next = ctx.sketch.sections.find((s) => s.startBar === section.startBar + section.bars);
   if (lastBar && next && next.template !== section.template && next.kind !== 'build') {
-    const fill = groove === 'trap' ? [12, 13, 14, 15] : vary.pick([[12, 13, 14, 15], [10, 12, 14, 15], [13, 14, 15]]);
-    for (const step of fill) out.push({ tick: at(ctx, step), length: STEP, pitch: back.pitch, velocity: 0.45 + 0.12 * (step - 12), role: 'drums', voice: back.voice });
+    // Jazz and bossa fills are soft: a few brush or rim strokes, not a roll.
+    const soft = groove === 'jazz' || groove === 'bossa';
+    const fill = soft ? [10, 14, 15] : groove === 'trap' ? [12, 13, 14, 15] : vary.pick([[12, 13, 14, 15], [10, 12, 14, 15], [13, 14, 15]]);
+    for (const step of fill) out.push({ tick: at(ctx, step), length: STEP, pitch: back.pitch, velocity: soft ? 0.3 : 0.45 + 0.12 * (step - 12), role: 'drums', voice: back.voice });
   }
   return out;
 }

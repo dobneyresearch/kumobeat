@@ -65,7 +65,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     const target = partOf(e, style, f.palette.chords === 'pad');
     if (!target) continue;
     const step = e.tick / STEP;
-    const swing = swingAt(e.tick, sketch.swing);
+    const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
     const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth };
     session.play(event, LEAD_IN);
   }
@@ -243,7 +243,7 @@ if (params.get('auto') === '1' && port) {
         results.push({
           name: `${f.name}: composes and renders at target`,
           ok: Math.abs(r.report.outputLufs + 14) < 0.3 && truePeak(r.channels) <= -1 && r.pre.peak < 0,
-          detail: `${describe(r)}; ${r.report.outputLufs.toFixed(1)} LUFS, ${r.report.outputTruePeak.toFixed(1)} dBTP, limiter ${r.report.maxReductionDb.toFixed(1)} dB; ${(ms / 1000).toFixed(1)} s to render`,
+          detail: `${describe(r)}; ${r.report.outputLufs.toFixed(1)} LUFS, ${r.report.outputTruePeak.toFixed(1)} dBTP, limiter ${r.report.maxReductionDb.toFixed(1)} dB, peak before mastering ${r.pre.peak.toFixed(1)} dBFS; ${(ms / 1000).toFixed(1)} s to render`,
         });
       } catch (e) {
         results.push({ name: `${f.name}: composes and renders`, ok: false, detail: String(e) });
@@ -276,7 +276,7 @@ if (params.get('auto') === 'stems' && port) {
         if (!target) continue;
         if (target.part === part) played++;
         const step = e.tick / STEP;
-        const swing = swingAt(e.tick, sketch.swing);
+        const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
         session.play({ bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth }, LEAD_IN);
       }
       const buf = await off.startRendering();

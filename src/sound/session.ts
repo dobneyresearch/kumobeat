@@ -141,7 +141,8 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     // The bass was the loudest part by 11 dB, and loudness matching kept putting it back: it sits well under now.
     bass: { fader: -13, bus: 'music', highpass: 42, lowpass: 900, drive: 0.8, eq: [{ type: 'highpass', frequency: 42, q: 0.7 }] },
     // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
-    keys: { fader: PIANO_LEVELS.keys + 6, bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
+    // Set for the upright; the grand piano (bossa, café jazz) measured 2 to 4 LU louder in this mix.
+    keys: { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
       sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
@@ -222,7 +223,8 @@ export function buildSession(
   const mixer = new Mixer(ctx, {
     bpm,
     realtime: options.realtime,
-    master: -6,
+    // Without pumping, nothing ducks the music under the kick: 2 dB more headroom so peaks don't clip before mastering.
+    master: style === 'house' && !sound.pump ? -8 : -6,
     air: sound.air,
     warmth: sound.warm ? 1 : 0,
   });

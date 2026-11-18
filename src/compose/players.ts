@@ -80,7 +80,11 @@ export interface BuildPlan {
 export function buildPlan(sketch: Sketch, family: Family, sectionId: string): BuildPlan {
   const rng = makeRng(sketch.seed, `build/${sectionId}`);
   const kind =
-    family.playing.perc === 'afro' || family.groove === 'amapiano' ? 'afro' : family.playing.bass === 'locked' || family.groove === 'trap' ? 'hiphop' : 'house';
+    family.playing.perc === 'afro' || family.groove === 'amapiano'
+      ? 'afro'
+      : family.playing.bass === 'locked' || family.groove === 'trap' || family.groove === 'jazz' || family.groove === 'bossa' || family.groove === 'ska'
+        ? 'hiphop'
+        : 'house';
   const weights = BUILD_WEIGHTS[kind];
   const pick = (from: [BuildKind, number][]) => {
     const total = from.reduce((a, [, w]) => a + w, 0);
@@ -287,11 +291,53 @@ const RIFFS: Partial<Record<Family['playing']['bass'], [number, number, number][
     [[2, 2, 0], [5, 2, 0], [8, 3, 12], [12, 2, 7], [14, 2, 0]],
     [[0, 3, 0], [3, 2, 7], [7, 2, 0], [10, 2, 12], [13, 3, 0]],
   ],
+  bossa: [
+    // Root on each 2/4 beat and the fifth answering, or the fifth anticipating beat 2: the classic bossa bass.
+    [[0, 3, 0], [3, 5, 7], [8, 3, 0], [11, 5, 7]],
+    [[0, 4, 0], [4, 4, 7], [8, 4, 0], [12, 4, 7]],
+  ],
   tresillo: [
     [[0, 3, 0], [3, 3, 0], [6, 2, 0], [8, 3, 0], [11, 3, 0], [14, 2, 7]],
     [[0, 3, 0], [3, 3, 0], [6, 2, 12], [8, 3, 0], [11, 3, 7], [14, 2, 0]],
   ],
 };
+
+/**
+ * A walking bass: four quarter notes a bar. The root on 1, chord tones on 2 and 3, and on 4 a note a step from the
+ * next chord's root (a semitone below or above, or the scale's own step), so each bar walks into the next.
+ */
+function walking(ctx: BarContext, root: number): NoteEvent[] {
+  const rng = ctx.rng('bass/walk');
+  const tones = ctx.chord.tones.map((t) => root + ((t - ctx.chord.root + 12) % 12));
+  const third = tones[1] ?? root + 4;
+  const fifth = tones[2] ?? root + 7;
+  const nextRoot = bassRoot(chordAt(ctx.sketch, ctx.bar + 1), bassLowest(ctx.family));
+  // A step from the next root, leading into it: a semitone below or above if that doesn't sit a semitone under one of
+  // this chord's notes (a rub the chords and hook would make with it), else a whole step, else a chord tone.
+  const chordPcs = ctx.chord.tones.map((t) => pc(t));
+  // The bass listens to the tune on beat 4 too, so the approach never sits a semitone under a held hook note.
+  const beat4 = at(ctx, 12);
+  const tune = ctx.section.roles.includes('hook')
+    ? hook(ctx, motifOf(ctx.sketch)).filter((n) => n.tick < beat4 + 3.6 * STEP && n.tick + n.length > beat4).map((n) => pc(n.pitch))
+    : [];
+  const safe = (p: number) => ![...chordPcs, ...tune].some((t) => (t - pc(p) + 12) % 12 === 1);
+  const steps = rng.chance(0.6) ? [-1, 1, -2, 2] : [1, -1, 2, -2];
+  const approach = steps.map((d) => nextRoot + d).find(safe) ?? fifth;
+  const middle = rng.chance(0.5) ? [third, fifth] : [fifth, rng.chance(0.5) ? third : root + 12];
+  const line = [root, ...middle, approach];
+  return line.map((pitch, beat) => {
+    const p = pitch > 52 ? pitch - 12 : pitch < 28 ? pitch + 12 : pitch;
+    return { tick: at(ctx, beat * 4), length: STEP * 3.6, pitch: p, velocity: beat % 2 === 0 ? 0.8 : 0.7, role: 'bass' as const };
+  });
+}
+
+/** The piece's motif, planned once per sketch. */
+const motifs = new WeakMap<Sketch, Motif>();
+function motifOf(sketch: Sketch): Motif {
+  let m = motifs.get(sketch);
+  if (!m) motifs.set(sketch, (m = planMotif(sketch)));
+  return m;
+}
 
 /** The riff for a bar: the piece's own, with the answer bar of each pair lightly changed. */
 function riff(ctx: BarContext, root: number): NoteEvent[] {
@@ -315,7 +361,8 @@ export function bass(ctx: BarContext): NoteEvent[] {
   const kick = kickPattern(ctx);
   const out: NoteEvent[] = [];
   const style = ctx.family.playing.bass;
-  if (style === 'garage' || style === 'log' || style === 'tresillo') return riff(ctx, root);
+  if (style === 'garage' || style === 'log' || style === 'tresillo' || style === 'bossa') return riff(ctx, root);
+  if (style === 'walking') return walking(ctx, root);
   if (style === 'sub') {
     // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
     const steps = kick.map((v, s) => (v > 0.55 ? s : -1)).filter((s) => s >= 0);
@@ -429,6 +476,14 @@ export function chords(ctx: BarContext): NoteEvent[] {
   if (ctx.section.kind === 'break' || style === 'pad') {
     // Held through the bar: breaks everywhere, and every bar in pad styles.
     add(0, 16, style === 'pad' ? 0.62 : 0.6);
+  } else if (style === 'bossa') {
+    // Bossa comping, as a guitarist's fingers would: short, soft chords off the beat, the same pattern a piece.
+    const shapes: [number, number][][] = [
+      [[0, 2], [3, 2], [6, 3], [10, 2], [13, 3]],
+      [[0, 2], [2, 2], [5, 2], [8, 2], [10, 2], [13, 2]],
+    ];
+    const shape = shapes[makeRng(ctx.sketch.seed, 'chords/bossa').int(0, shapes.length - 1)]!;
+    shape.forEach(([step, length], i) => add(step, length, i === 0 ? 0.6 : 0.52));
   } else if (style === 'tresillo') {
     // The Latin strum: 3+3+2, twice a bar, the first of each group leaning in.
     for (const [step, length, v] of [[0, 3, 0.72], [3, 3, 0.6], [6, 2, 0.64], [8, 3, 0.7], [11, 3, 0.6], [14, 2, 0.64]] as const) add(step, length, v);

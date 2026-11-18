@@ -94,6 +94,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     seed,
     bpm,
     swing,
+    ...(family.swingOn === 'eighths' ? { swingEighths: true } : {}),
     scale,
     sections,
     totalBars: bar,

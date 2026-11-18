@@ -54,6 +54,8 @@ export function partOf(e: NoteEvent, style: Style, padChords = false): { part: P
       return { part: 'hat', pitch: 46 };
     case 'ride':
       return { part: 'hat', pitch: 51 };
+    case 'pedalhat':
+      return { part: 'hat', pitch: 44 };
     case 'shaker':
       return { part: 'shaker', pitch: 70 };
     case 'conga':

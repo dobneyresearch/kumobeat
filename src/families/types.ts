@@ -42,12 +42,13 @@ export interface SectionTemplate {
 export interface PlayingStyle {
   /**
    * offbeat: house, off the kick. locked: hip-hop, on the kick. octave: disco, root and octave on 8ths. afro:
-   * syncopated, root and fifth. garage: a skipping two-bar riff. sub: long held notes under breakbeats. 808: long
+   * syncopated, root and fifth. garage: a skipping two-bar riff. bossa: root and a fifth that anticipates the beat.
+   * walking: a jazz walking bass in quarters, chord tones leading by step into the next chord. sub: long held notes under breakbeats. 808: long
    * notes on the kick, sliding now and then. log: the amapiano log drum's syncopated tune. tresillo: 3+3+2.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo';
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -74,11 +75,13 @@ export interface Family {
   id: string;
   name: string;
   /** Where the style sits in the toy's style picker. */
-  group: 'Dance' | 'Hip-hop' | 'Pop & global';
+  group: 'Dance' | 'Hip-hop' | 'Mellow' | 'Pop & global';
   description: string;
   tempo: [number, number];
-  /** Share of a 16th the off-beats are delayed. */
+  /** Share of a 16th the off-beats are delayed (or of an 8th, when the swing is on eighths). */
   swing: [number, number];
+  /** What swings: off-beat 16ths (the default, hip-hop and house) or off-beat 8ths (jazz, bossa, ska; 0.33 is a triplet). */
+  swingOn?: 'sixteenths' | 'eighths';
   /** Modes the mood control may move between, darkest last. */
   modes: Mode[];
   /** Tonic pitch classes to choose from (0 = C). */
@@ -93,7 +96,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska';
   playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */

@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **Bossa nova, café jazz and ska**, with a Mellow group (lo-fi moves there) | "I like mellow and bossa nova and what would be known as café music… Ska would be cool". Ska fits: its skank is the off-beat stab nu-disco already had, and it shares the walking bass |
+| 18 Nov 2026 | **Swing on eighths** as well as sixteenths, set per style | Jazz, bossa and ska swing the off-beat 8th (0.33 of an 8th is the triplet); the old swing only moved 16ths, which can't make a ride cymbal's "ding-a" |
+| 18 Nov 2026 | **A logo: a cloud of beat blocks** (kumo is Japanese for cloud), cool to hot like the timeline, with Quicksand Bold (OFL) as outlines; a share card and icons from one script | "So when I share this, it feels a bit branded" |
 | 18 Nov 2026 | **Five more styles, each with its own drummer**: UK garage (two-step), liquid drum and bass (breakbeat), trap (half time, hi-hat rolls, 808), amapiano (log drum, shaker) and reggaeton (dembow). Pulled forward from Phase 2 | "Starting to feel like it needs more styles and rhythms". Every earlier style but boom-bap and lo-fi shared one four-on-the-floor grammar; the rhythm is what tells styles apart |
 | 18 Nov 2026 | **Synthesised 808 and log drum**, not samples | No freely licensed sets found that fit; both are simple sounds (a pitched sine with a punch and saturation) that synthesise well |
 | 18 Nov 2026 | **A calmer toy**: Play stands alone; the responses are one quiet group; Energy and Mood are the two main levers; Variation, Each time round, Hook sound and Build & drop go under "More controls"; styles are grouped | "The UI is now looking a bit crowded" |
