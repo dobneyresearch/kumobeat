@@ -7,7 +7,9 @@ import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
 import { BEAT, type Phase } from './engine/build-drop.ts';
 import { FAMILIES, family as getFamily } from './families/index.ts';
-import { keep, library, respond, forget, type Kept, type ResponseKind } from './app/store.ts';
+import { keep, library, respond, forget, forgetTaste, tasteResponses, type Kept, type ResponseKind } from './app/store.ts';
+import { describe as describeTaste, learn } from './app/taste.ts';
+import { proposePiece, proposeStyle } from './app/propose.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
@@ -82,7 +84,25 @@ const piece = (): Piece => ({ family: getFamily(familyId), seed });
 function log(kind: ResponseKind): void {
   const pos = player?.position();
   respond({ kind, familyId, seed, steering: steering(), section: pos?.section.template, pieceBar: pos?.pieceBar });
+  showTaste();
 }
+
+/** What the taste model has learned, in words, once it has something to say. */
+function showTaste(): void {
+  const words = describeTaste(learn(tasteResponses()));
+  $('#taste-box').hidden = !words;
+  $('#taste').textContent = words ?? '';
+}
+
+/** The next piece in the current style: the best of several candidates by craft and taste. */
+function propose(): string {
+  const s = steering();
+  const p = proposePiece({ familyId, taste: learn(tasteResponses()), mood: s.mood, hook: s.hook });
+  seed = p.seed;
+  lastWhy = p.why;
+  return p.why;
+}
+let lastWhy = '';
 
 function mark(tick: number, text: string): void {
   pending = [...pending.filter((p) => p.text !== text), { tick, text }];
@@ -126,8 +146,9 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
 async function switchPiece(kind: ResponseKind | null, label: string): Promise<void> {
   if (!player?.playing) return;
   if (kind) log(kind);
-  seed = newSeed();
+  const why = propose();
   const tick = await player.switchTo(piece(), steering());
+  say(why);
   pending = [];
   build = null;
   likes = [];
@@ -262,7 +283,7 @@ function renderStyles(): void {
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(id === familyId));
     b.addEventListener('click', () => {
-      familyId = id === 'surprise' ? pickOther() : id;
+      familyId = id === 'surprise' ? proposeStyle(learn(tasteResponses()), familyId) : id;
       $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
       renderStyles();
       void switchPiece(null, getFamily(familyId).name.toUpperCase());
@@ -283,10 +304,6 @@ function renderStyles(): void {
   }
 }
 
-function pickOther(): string {
-  const ids = Object.keys(FAMILIES).filter((id) => id !== familyId);
-  return ids[Math.floor(Math.random() * ids.length)]!;
-}
 
 function renderLibrary(): void {
   const items = library();
@@ -400,7 +417,16 @@ function renderRecordings(): void {
 
 // ---- Wiring ---------------------------------------------------------------------------------------------------
 
-$<HTMLButtonElement>('#play').addEventListener('click', () => void playPause());
+$<HTMLButtonElement>('#play').addEventListener('click', () => {
+  // A fresh start gets a fresh proposal; stopping doesn't.
+  if (!player?.playing) say(propose());
+  void playPause();
+});
+$<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
+  forgetTaste();
+  showTaste();
+  say('Forgotten: Kumobeat starts learning your taste afresh.');
+});
 $<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
 $<HTMLButtonElement>('#next').addEventListener('click', () => void switchPiece('skip', 'NEXT PIECE'));
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
@@ -493,6 +519,7 @@ more.addEventListener('toggle', () => {
 
 renderStyles();
 renderLibrary();
+showTaste();
 $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
 drawIdle();
 
@@ -504,5 +531,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, why: lastWhy, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };

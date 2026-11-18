@@ -75,6 +75,7 @@ async function toyCheck(): Promise<void> {
   check('Another one is shown ahead on the timeline, on a bar line', marked && at && at.tick % BAR === 0, at ? `bar ${at.tick / BAR + 1}` : 'no marker');
   const switched = await until(() => state().seed !== seed && position()!.segment.piece.seed === state().seed, 8000);
   check('the new piece takes over on that bar line', switched, state().now);
+  check('Another one picks from several candidates and says so', /of 6 new pieces/.test((state() as ToyState & { why: string }).why), (state() as ToyState & { why: string }).why);
 
   // Energy: low energy reaches the composition from the next bar.
   doc.querySelector<HTMLInputElement>('#follow')!.click();

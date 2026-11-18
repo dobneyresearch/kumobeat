@@ -1,0 +1,66 @@
+// Proposals: the computer proposes, and gets better at it. Each new piece is the best of several candidates by the
+// hit-craft critic and the listener's taste; a share of proposals always explores, so taste never narrows into the
+// bland (design plan, section 7).
+
+import { compose } from '../compose/compose.ts';
+import { critique } from '../compose/critic.ts';
+import { FAMILIES } from '../families/index.ts';
+import { appeal, featuresOf, type Taste } from './taste.ts';
+
+export interface Proposal {
+  familyId: string;
+  seed: number;
+  /** What was done, in words, for the line under the timeline. */
+  why: string;
+  /** For checks: each candidate's seed and scores. */
+  candidates: { seed: number; craft: number; taste: number; total: number }[];
+}
+
+export interface ProposeOptions {
+  familyId: string;
+  taste: Taste;
+  mood: number;
+  /** The tune instrument the listener chose, if any. */
+  hook?: string;
+  /** How many candidates to compose (default 6). */
+  candidates?: number;
+  /** Share of proposals that explore instead of choosing the best (default 0.2). */
+  explore?: number;
+  /** Random numbers 0–1 (Math.random by default; seeded in tests). */
+  random?: () => number;
+}
+
+/** How much taste counts against craft: craft is 0–1, taste a sum of leanings of about −5 to 5. */
+const TASTE_WEIGHT = 0.08;
+
+export function proposePiece(o: ProposeOptions): Proposal {
+  const random = o.random ?? Math.random;
+  const family = FAMILIES[o.familyId]!;
+  const n = o.candidates ?? 6;
+  const candidates = Array.from({ length: n }, () => {
+    const seed = 1 + Math.floor(random() * 99999);
+    const c = compose(family, seed, { mood: o.mood });
+    const craft = critique(c).score;
+    const taste = appeal(o.taste, featuresOf(c.sketch, o.hook ?? family.palette.hook), ['style']);
+    return { seed, craft, taste, total: craft + TASTE_WEIGHT * taste };
+  });
+  const explores = random() < (o.explore ?? 0.2);
+  const best = candidates.reduce((a, b) => (b.total > a.total ? b : a));
+  const pick = explores ? candidates[Math.floor(random() * n)]! : best;
+  const learned = o.taste.evidence >= 3;
+  const why = explores
+    ? `Something a little different, to explore (one of ${n} new pieces).`
+    : `Picked the catchiest of ${n} new pieces${learned ? ', leaning towards what you like' : ''}.`;
+  return { familyId: o.familyId, seed: pick.seed, why, candidates };
+}
+
+/** A style to surprise with: leaning towards the styles the listener enjoys, but often somewhere new. */
+export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3): string {
+  const ids = Object.keys(FAMILIES).filter((id) => id !== current);
+  if (random() < explore || taste.evidence < 3) return ids[Math.floor(random() * ids.length)]!;
+  // Softmax over the style leanings: liked styles come up most, unknown ones still do.
+  const weights = ids.map((id) => Math.exp(3 * (taste.leaning.get(`style:${id}`) ?? 0)));
+  let x = random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ids.length; i++) if ((x -= weights[i]!) < 0) return ids[i]!;
+  return ids[ids.length - 1]!;
+}

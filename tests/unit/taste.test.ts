@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { proposePiece, proposeStyle } from '../../src/app/propose.ts';
+import type { Response } from '../../src/app/store.ts';
+import { describe as describeTaste, featuresFor, learn, signal } from '../../src/app/taste.ts';
+import { compose } from '../../src/compose/compose.ts';
+import { critique } from '../../src/compose/critic.ts';
+import { FAMILIES } from '../../src/families/index.ts';
+import { makeRng } from '../../src/core/rng.ts';
+
+const steering = { energy: null, mood: 0.5, variation: 0.7, evolve: 0.5 };
+const at = '2026-11-18T00:00:00Z';
+const r = (kind: Response['kind'], familyId: string, seed: number, pieceBar = 20): Response => ({ kind, familyId, seed, steering, pieceBar, at });
+
+describe('the hit-craft critic', () => {
+  it('scores every style between 0 and 1, with named measures', () => {
+    for (const f of Object.values(FAMILIES)) {
+      const c = critique(compose(f, 3));
+      expect(c.score).toBeGreaterThan(0);
+      expect(c.score).toBeLessThanOrEqual(1);
+      expect(c.measures.every((m) => m.name && m.value >= 0 && m.value <= 1)).toBe(true);
+    }
+  });
+
+  it('tells pieces apart (not every candidate scores the same)', () => {
+    const scores = Array.from({ length: 12 }, (_, i) => critique(compose(FAMILIES['euro-house']!, i + 1)).score);
+    expect(Math.max(...scores) - Math.min(...scores)).toBeGreaterThan(0.03);
+  });
+
+  it('proposes a stronger piece than a random one, on average', () => {
+    const rng = makeRng(1, 'test');
+    let chosen = 0;
+    let random = 0;
+    for (let i = 0; i < 10; i++) {
+      const p = proposePiece({ familyId: 'euro-pop', taste: learn([]), mood: 0.4, explore: 0, random: () => rng.next() });
+      chosen += p.candidates.find((c) => c.seed === p.seed)!.craft;
+      random += p.candidates[0]!.craft;
+    }
+    expect(chosen).toBeGreaterThan(random);
+  });
+
+  it('is quick enough to compose six candidates when you press Another one', () => {
+    const t0 = performance.now();
+    proposePiece({ familyId: 'liquid-dnb', taste: learn([]), mood: 0.5, random: () => 0.37 });
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+});
+
+describe('the taste model', () => {
+  it('reads responses as signals: keeps and likes for, early skips against', () => {
+    expect(signal({ kind: 'keep' })).toBeGreaterThan(signal({ kind: 'like' }));
+    expect(signal({ kind: 'skip', pieceBar: 2 })).toBeLessThan(signal({ kind: 'skip', pieceBar: 30 }));
+    expect(signal({ kind: 'play' })).toBe(0);
+  });
+
+  it('learns a leaning and says it in words', () => {
+    const responses = [
+      r('like', 'bossa-nova', 11), r('keep', 'bossa-nova', 12), r('like', 'cafe-jazz', 13), r('record', 'bossa-nova', 14),
+      r('skip', 'trap', 15, 2), r('skip', 'trap', 16, 1), r('skip', 'trap', 17, 3),
+    ];
+    const taste = learn(responses);
+    expect(taste.leaning.get('style:bossa-nova')!).toBeGreaterThan(0.3);
+    expect(taste.leaning.get('style:trap')!).toBeLessThan(-0.3);
+    const words = describeTaste(taste)!;
+    expect(words).toMatch(/lean towards .*Bossa nova/);
+    expect(words).toMatch(/skip .*Trap/);
+  });
+
+  it('stays quiet until it has something to go on', () => {
+    expect(describeTaste(learn([r('like', 'ska', 1)]))).toBeNull();
+  });
+
+  it('describes a piece by features a person would recognise', () => {
+    const f = featuresFor(r('like', 'cafe-jazz', 5))!;
+    expect(f.style).toBe('cafe-jazz');
+    expect(['slow', 'medium', 'fast']).toContain(f.tempo);
+    expect(f.tune).toBe('sax');
+  });
+
+  // The design plan's acceptance test, simulated: a listener who loves the mellow styles and rich chords and skips
+  // the rest. The fifth proposal should suit them better than the first.
+  it('the fifth proposal is closer to a listener’s taste than the first', () => {
+    const loves = (familyId: string, seed: number) => {
+      const f = featuresFor({ familyId, seed, steering })!;
+      return (FAMILIES[familyId]!.group === 'Mellow' ? 1 : 0) + (f.chords === 'rich' ? 0.5 : 0);
+    };
+    let firsts = 0;
+    let fifths = 0;
+    for (let trial = 0; trial < 30; trial++) {
+      const rng = makeRng(trial, 'listener');
+      const random = () => rng.next();
+      const history: Response[] = [];
+      let style = 'euro-house';
+      const scores: number[] = [];
+      for (let round = 0; round < 5; round++) {
+        const taste = learn(history);
+        style = proposeStyle(taste, style, random);
+        const p = proposePiece({ familyId: style, taste, mood: 0.5, candidates: 4, random });
+        const enjoyed = loves(style, p.seed);
+        scores.push(enjoyed);
+        history.push(enjoyed >= 1 ? r('keep', style, p.seed) : r('skip', style, p.seed, 2));
+      }
+      firsts += scores[0]!;
+      fifths += scores[4]!;
+    }
+    expect(fifths).toBeGreaterThan(firsts * 1.3);
+  });
+});

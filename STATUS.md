@@ -37,7 +37,7 @@ whether you left it open). Hover over a button or style for what it does.
 |---|---|---|
 | Play / Stop | Space | Starts a piece in the chosen style |
 | Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
-| Another one | N | A new piece in the same style, morphed in |
+| Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
 | ♥ Like | L | A heart on the timeline at that moment (stored for the taste model) |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
@@ -88,6 +88,9 @@ whether you left it open). Hover over a button or style for what it does.
   voicings (ninth chords voiced rootless). A test keeps every style and mood under one rub a bar, none against the bass.
 - **The live engine:** composes just in time, hands over between tempos on bar lines, morphs pieces over eight bars
   with one gliding tempo and the parts handed over in turn.
+- **Proposals that get better:** each new piece is the best of six by a hit-craft critic (hook early, singable, on
+  the chords, nothing jarring, comes home…) and your taste; the taste model learns from keeps, likes, recordings and
+  quick skips, and says what it has learned under the Kept list (with Forget it).
 - **Exports:** Record in the toy (mastered WAV and MIDI of what you heard, tempo glides included); whole pieces from
   the sketch lab (WAV, and MIDI with named tracks, section markers and the intent curves).
 
@@ -119,7 +122,7 @@ including one that plays the toy end to end (27 checks: morphs, evolution, like,
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
 | Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
-| Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
+| Critic and taste: by ear | Both built and tested by simulation; whether the critic's picks are better to the ear, and whether the taste note rings true, needs listening |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
 | Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
 | Sound library | Added 18 Nov from Versilian's public-domain libraries: trumpet and trombone (ska's horns), flute (bossa), tenor sax (café jazz). Still missing: nylon guitar, electric piano, real room reverbs. VSCO 2 CE also has strings, clarinet, oboe and French horn, not yet used |
@@ -128,13 +131,13 @@ including one that plays the toy end to end (27 checks: morphs, evolution, like,
 
 ## Suggested next steps
 
-1. **Listen** to the new styles (bossa nova, café jazz, ska, trap, garage, drum & bass, amapiano, reggaeton) and the
-   calmer layout. Note what grates.
+1. **Listen** to the new styles (bossa nova, café jazz, ska, trap, garage, drum & bass, amapiano, reggaeton), the new
+   tune instruments, and whether "Another one" now proposes better pieces. Keep and skip freely: the taste model is
+   learning. Note what grates.
 2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
 3. **Demonstrations** of each control on first use.
-4. **The taste model:** learn from likes, keeps and skips, and lean the next proposals and chapters towards them.
-5. **The hit-craft critic:** compose several candidates and play the strongest.
-6. **A session with other listeners.**
+4. **Player lanes:** keep this bass, new drums.
+5. **A session with other listeners.**
 
 ## Where things are
 

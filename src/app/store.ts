@@ -29,6 +29,7 @@ export interface Response {
 
 const LIBRARY = 'kumobeat.library';
 const RESPONSES = 'kumobeat.responses';
+const TASTE_FROM = 'kumobeat.tasteFrom';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -69,4 +70,15 @@ export function respond(r: Omit<Response, 'at'>): void {
 
 export function responses(): Response[] {
   return read<Response[]>(RESPONSES, []);
+}
+
+/** The responses the taste model learns from: those since it was last told to forget. */
+export function tasteResponses(): Response[] {
+  const from = read<string>(TASTE_FROM, '');
+  return from ? responses().filter((r) => r.at > from) : responses();
+}
+
+/** Forget what the taste model has learned (the responses stay, for the record). */
+export function forgetTaste(): void {
+  write(TASTE_FROM, new Date().toISOString());
 }

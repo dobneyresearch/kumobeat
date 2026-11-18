@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **Every proposal is the best of six**, by a hit-craft critic plus the taste model; one in five explores; Surprise me leans to liked styles but explores three times in ten | The design plan's "computer proposes, and gets better": craft first, taste growing with evidence, never converging on the bland |
+| 18 Nov 2026 | **Taste is learned from responses, not asked for**: keep 2, record 1.5, like 1, stay 0.5, a skip in the first 8 bars −1 (later −0.3); shrunk towards no opinion; newer counts more; shown in words once there are three signals | The author prefers choosing to describing; a skip after listening a while isn't a dislike |
 | 18 Nov 2026 | **Winds from Versilian's CC0 libraries**: trumpet and trombone together as ska's horns, flute for bossa, tenor sax for café jazz | Public domain, so they can ship in the app; the author wanted the real instruments rather than stand-ins. Free libraries that forbid redistribution (most "free" Kontakt and Pianobook instruments) can't be used |
 | 18 Nov 2026 | **Bossa nova, café jazz and ska**, with a Mellow group (lo-fi moves there) | "I like mellow and bossa nova and what would be known as café music… Ska would be cool". Ska fits: its skank is the off-beat stab nu-disco already had, and it shares the walking bass |
 | 18 Nov 2026 | **Swing on eighths** as well as sixteenths, set per style | Jazz, bossa and ska swing the off-beat 8th (0.33 of an 8th is the triplet); the old swing only moved 16ths, which can't make a ride cymbal's "ding-a" |
