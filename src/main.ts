@@ -43,6 +43,14 @@ let seed = newSeed();
 /** Changes asked for and not yet reached, shown on the timeline. */
 let pending: { tick: number; text: string }[] = [];
 let build: { buildFrom: number; drop: number } | null = null;
+/** Liked moments in the heard run, as ticks, for the hearts on the timeline. */
+let likes: number[] = [];
+/** A short message under the timeline, saying what a press just did. */
+let notice: { text: string; until: number } | null = null;
+
+function say(text: string, ms = 3500): void {
+  notice = { text, until: performance.now() + ms };
+}
 
 function newSeed(): number {
   // The seed picks the piece; choosing it at random is the one place randomness isn't from the composer.
@@ -74,7 +82,8 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.innerHTML = on ? 'Stop <kbd>Space</kbd>' : 'Play <kbd>Space</kbd>';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#keep', '#again', '#thatbit', '#build']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#like', '#stay', '#keep', '#build']) $<HTMLButtonElement>(id).disabled = !on;
+  if (!on) setStaying(false);
 }
 
 async function playPause(): Promise<void> {
@@ -85,6 +94,7 @@ async function playPause(): Promise<void> {
     player.stop();
     pending = [];
     build = null;
+    likes = [];
     setPlaying(false);
     $('#now').textContent = 'Stopped. Press Play to carry on with a new piece.';
     drawIdle();
@@ -105,7 +115,15 @@ async function switchPiece(kind: ResponseKind | null, label: string): Promise<vo
   const tick = await player.switchTo(piece(), steering());
   pending = [];
   build = null;
+  likes = [];
+  setStaying(false);
   mark(tick, label);
+}
+
+function setStaying(on: boolean): void {
+  const b = $<HTMLButtonElement>('#stay');
+  b.setAttribute('aria-pressed', String(on));
+  b.innerHTML = on ? 'Move on <kbd>S</kbd>' : 'Stay here <kbd>S</kbd>';
 }
 
 async function steerChanged(label: string): Promise<void> {
@@ -136,7 +154,8 @@ function describeNow(): string {
   const key = `${NOTE_NAMES[sketch.scale.tonic]} ${MODE_NAMES[sketch.scale.mode] ?? sketch.scale.mode}`;
   const section = pos.building ? 'Building…' : (SECTION_NAMES[pos.section.template] ?? pos.section.template);
   const inSection = pos.pieceBar - pos.section.startBar + 1;
-  return `${fam.name} · ${key} · ${sketch.bpm} BPM · ${section}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
+  const looping = pos.segment.hold ? ' (staying)' : '';
+  return `${fam.name} · ${key} · ${sketch.bpm} BPM · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
 }
 
 function draw(): void {
@@ -165,6 +184,7 @@ function draw(): void {
     previous = p?.section.id;
   }
   for (const p of pending) labels.push({ tick: p.tick, text: `▸ ${p.text}` });
+  likes = likes.filter((t) => t > tick - 2 * BAR);
   drawTimeline($<HTMLCanvasElement>('#timeline'), {
     tick,
     phaseAt,
@@ -186,10 +206,12 @@ function draw(): void {
       return p ? p.segment.composition.intent.at(p.pieceBar * BAR + (t % BAR), 'energy') : 0.5;
     },
     labels,
+    hearts: likes,
   });
   $('#now').textContent = describeNow();
   const next = pending[0];
-  $('#hint').textContent = next ? `Coming up: ${next.text.toLowerCase()} on the next bar line` : '';
+  if (notice && performance.now() > notice.until) notice = null;
+  $('#hint').textContent = notice ? notice.text : next ? `Coming up: ${next.text.toLowerCase()} on the next bar line` : '';
   requestAnimationFrame(draw);
 }
 
@@ -262,6 +284,8 @@ async function playKept(k: Kept): Promise<void> {
   if (player?.playing) {
     const tick = await player.switchTo(piece(), steering());
     pending = [];
+    likes = [];
+    setStaying(false);
     mark(tick, 'KEPT PIECE');
   } else {
     await playPause();
@@ -277,21 +301,32 @@ $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   log('keep');
   flash('#keep');
   renderLibrary();
+  say(`Kept: ${getFamily(familyId).name} #${seed}, with your mood, variation and hook sound. It’s in the Kept list below.`);
 });
-$<HTMLButtonElement>('#again').addEventListener('click', () => {
+$<HTMLButtonElement>('#like').addEventListener('click', () => {
+  const pos = player?.position();
+  if (!pos) return;
+  log('like');
+  likes.push(pos.tick);
+  flash('#like');
+  const where = SECTION_NAMES[pos.section.template] ?? pos.section.template;
+  say(`♥ Liked: this moment in the ${where.toLowerCase()}. Your likes are remembered, so Kumobeat can learn what you enjoy.`);
+});
+$<HTMLButtonElement>('#stay').addEventListener('click', () => {
   if (!player?.playing) return;
-  log('again');
-  mark(player.again(), 'AGAIN');
-});
-$<HTMLButtonElement>('#thatbit').addEventListener('click', () => {
-  log('that-bit');
-  flash('#thatbit');
+  const on = !player.staying;
+  log('stay');
+  const tick = player.stay(on);
+  setStaying(on);
+  mark(tick, on ? 'STAY' : 'MOVE ON');
+  say(on ? 'Staying in this section: it loops, still varying, until you press Move on.' : 'Moving on: the piece carries on from here.');
 });
 $<HTMLButtonElement>('#build').addEventListener('click', () => {
   if (!player?.playing) return;
   log('build');
   build = player.buildAndDrop(2);
   pending = [];
+  setStaying(false);
 });
 $<HTMLInputElement>('#follow').addEventListener('change', (e) => {
   $<HTMLInputElement>('#energy').disabled = (e.currentTarget as HTMLInputElement).checked;
@@ -311,8 +346,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') click('#play');
   else if (e.key === 'n' || e.key === 'N') click('#next');
   else if (e.key === 'k' || e.key === 'K') click('#keep');
-  else if (e.key === 'a' || e.key === 'A') click('#again');
-  else if (e.key === 't' || e.key === 'T') click('#thatbit');
+  else if (e.key === 'l' || e.key === 'L') click('#like');
+  else if (e.key === 's' || e.key === 'S') click('#stay');
   else if (e.key === 'b' || e.key === 'B') click('#build');
 });
 
@@ -344,5 +379,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ playing: player?.playing ?? false, familyId, seed, pending, build, now: describeNow() }),
+  state: () => ({ playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, hint: $('#hint').textContent, now: describeNow() }),
 };

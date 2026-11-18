@@ -22,10 +22,15 @@ describe('live bar mapping', () => {
     expect(pieceBarOf(seg({ fromBar: 10, pieceBarAtStart: 3 }), 12).pieceBar).toBe(5);
   });
 
-  it('"again" replays the last four bars', () => {
-    // At run bar 20, piece bar 20: again from bar 20 sends the piece back to bar 16.
-    const again = seg({ fromBar: 20, pieceBarAtStart: 16 });
-    expect([20, 21, 22, 23, 24].map((b) => pieceBarOf(again, b).pieceBar)).toEqual([16, 17, 18, 19, 20]);
+  it('stay here loops the section, from where it is, until released', () => {
+    const s = sections[2]!;
+    // Pressed two bars into the section: it carries on to the section's end, then goes round again.
+    const hold = seg({ fromBar: 30, pieceBarAtStart: s.startBar + 2, hold: { start: s.startBar, bars: s.bars } });
+    const played = Array.from({ length: s.bars + 2 }, (_, i) => pieceBarOf(hold, 30 + i).pieceBar);
+    expect(played[0]).toBe(s.startBar + 2);
+    expect(played[s.bars - 3]).toBe(s.startBar + s.bars - 1);
+    expect(played[s.bars - 2]).toBe(s.startBar);
+    expect(played.every((b) => b >= s.startBar && b < s.startBar + s.bars)).toBe(true);
   });
 
   it('a live build plays its bars as a build, then jumps to the drop', () => {

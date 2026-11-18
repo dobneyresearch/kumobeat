@@ -158,6 +158,16 @@ kbd {
   color: var(--keep);
 }
 
+.respond.like {
+  color: var(--warm);
+}
+
+.respond[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 .respond.build {
   border-color: var(--warm);
   color: var(--warm);

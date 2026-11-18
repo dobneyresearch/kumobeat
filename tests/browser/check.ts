@@ -24,6 +24,9 @@ async function until(fn: () => boolean, ms = 8000): Promise<boolean> {
 
 interface ToyState {
   playing: boolean;
+  likes: number[];
+  staying: boolean;
+  hint: string;
   familyId: string;
   seed: number;
   pending: { tick: number; text: string }[];
@@ -87,6 +90,28 @@ async function toyCheck(): Promise<void> {
   click('#keep');
   await sleep(100);
   check('Keep adds the piece to the library', doc.querySelectorAll('#library li').length >= 1, `${doc.querySelectorAll('#library li').length} kept`);
+
+  // Like: a heart at the moment, and words saying what it did.
+  click('#like');
+  await sleep(100);
+  check('Like marks the moment and says so', state().likes.length === 1 && /Liked/.test(state().hint), state().hint);
+
+  // Stay here: the section loops until released.
+  click('#stay');
+  await sleep(100);
+  const stayed = state().pending.find((p) => p.text === 'STAY');
+  check('Stay here is shown ahead, on a bar line', state().staying && stayed && stayed.tick % BAR === 0, stayed ? `bar ${stayed.tick / BAR + 1}` : 'no marker');
+  if (stayed) {
+    await until(() => position()!.tick >= stayed.tick + BAR, 8000);
+    const pos = position()!;
+    const s = pos.section;
+    // Every bar planned for the next while stays inside the section.
+    const ahead = Array.from({ length: s.bars + 2 }, (_, i) => toy()!.player()!.planAt(pos.tick + i * BAR)!.section.id);
+    check('staying keeps the music in its section', ahead.every((id) => id === s.id), `${s.template}, ${s.bars} bars`);
+  }
+  click('#stay');
+  await sleep(100);
+  check('Move on releases it', !state().staying && state().pending.some((p) => p.text === 'MOVE ON'));
 
   // Build and drop.
   click('#build');

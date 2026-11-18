@@ -11,7 +11,8 @@ export interface Kept {
   keptAt: string;
 }
 
-export type ResponseKind = 'keep' | 'skip' | 'again' | 'that-bit' | 'build' | 'play';
+/** 'again' and 'that-bit' are from the first toy and may still be in stored responses. */
+export type ResponseKind = 'keep' | 'skip' | 'like' | 'stay' | 'again' | 'that-bit' | 'build' | 'play';
 
 /** A response, with where in the piece it happened: the first data for the taste model. */
 export interface Response {

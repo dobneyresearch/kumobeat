@@ -20,6 +20,8 @@ export interface TimelineState {
   energyAt?(tick: number): number;
   /** Labels along the top, e.g. section names. */
   labels?: { tick: number; text: string }[];
+  /** Moments the listener liked: a heart under each, scrolling away with the music. */
+  hearts?: number[];
 }
 
 const BARS_BEHIND = 1;
@@ -166,6 +168,13 @@ export function drawTimeline(canvas: HTMLCanvasElement, s: TimelineState): void 
     g.font = '600 12px system-ui, sans-serif';
     g.fillText(l.text, Math.max(2, lx + 3), 13);
     g.globalAlpha = 1;
+  }
+  for (const h of s.hearts ?? []) {
+    const hx = x(h);
+    if (hx < -10 || hx > width) continue;
+    g.fillStyle = token('--warm', '#e64980');
+    g.font = '700 18px system-ui, sans-serif';
+    g.fillText('♥', hx - 6, height - 6);
   }
   if (s.buildStart !== null && s.buildStart > s.tick - BEAT) marker(s.buildStart, 'BUILD', mix(warm, warm, 0));
   if (s.drop !== null && s.drop > s.tick - BEAT) marker(s.drop, 'DROP', mix(hot, hot, 0));

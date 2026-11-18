@@ -1,6 +1,6 @@
 // The live player: composes a bar at a time just ahead of playback, so music starts at once, and changes everything
 // on bar lines. A press is intent, not timing: whatever is asked for (more energy, a darker mood, another piece,
-// "again", a build and drop) lands on the next bar not yet handed to the audio clock, and is shown on the timeline
+// staying in a section, a build and drop) lands on the next bar not yet handed to the audio clock, and is shown on the timeline
 // as soon as it's known.
 //
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
@@ -50,6 +50,8 @@ export interface Segment {
   pieceBarAtStart: number;
   /** A live build: these bars are composed as a build, then the piece jumps to `then` (its drop or chorus). */
   build?: { from: number; bars: number; then: number };
+  /** Stay here: the piece loops the section of `bars` bars from `start` instead of moving on. */
+  hold?: { start: number; bars: number };
 }
 
 export interface Position {
@@ -71,8 +73,13 @@ export function loopBar(c: Composition, pieceBar: number): number {
   return start + ((pieceBar - end) % Math.max(1, end - start));
 }
 
-/** Map a run bar to the piece bar it plays, following loops, "again" and builds. */
+/** Map a run bar to the piece bar it plays, following loops, holds and builds. */
 export function pieceBarOf(seg: Segment, bar: number): { pieceBar: number; building: boolean } {
+  if (seg.hold) {
+    const { start, bars } = seg.hold;
+    const raw = seg.pieceBarAtStart + bar - seg.fromBar;
+    return { pieceBar: start + ((((raw - start) % bars) + bars) % bars), building: false };
+  }
   if (seg.build) {
     const into = bar - seg.build.from;
     if (into >= 0 && into < seg.build.bars) return { pieceBar: loopBar(seg.composition, seg.pieceBarAtStart + into), building: true };
@@ -348,17 +355,29 @@ export class LivePlayer {
       return bar * BAR;
     }
     const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current);
-    return run.commit(seg) * BAR;
+    return run.commit({ ...seg, hold: current.hold }) * BAR;
   }
 
-  /** Again! The last four bars once more, from the next bar line. */
-  again(): number {
+  /**
+   * Stay here: from the next bar line the current section loops (still varying, never cut short) until released;
+   * released, the piece carries on from where it is. Returns the change's tick.
+   */
+  stay(on: boolean): number {
     const run = this.latest;
     if (!run) return 0;
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
     const { pieceBar } = pieceBarOf(current, bar);
-    return run.commit({ ...current, fromBar: bar, pieceBarAtStart: Math.max(0, pieceBar - 4), build: undefined }) * BAR;
+    const sections = current.composition.sketch.sections;
+    const section = sections.find((x) => pieceBar >= x.startBar && pieceBar < x.startBar + x.bars) ?? sections[0]!;
+    const hold = on ? { start: section.startBar, bars: section.bars } : undefined;
+    return run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBar, build: undefined, hold }) * BAR;
+  }
+
+  /** Whether the music is staying in a section (as planned from the next bar line). */
+  get staying(): boolean {
+    const run = this.latest;
+    return !!run?.segmentAt(run.nextBar()).hold;
   }
 
   /**
@@ -372,7 +391,7 @@ export class LivePlayer {
     const bar = run.nextBar();
     const current = run.segmentAt(bar);
     const target = current.composition.sketch.sections.find(fullHook) ?? current.composition.sketch.sections[0]!;
-    run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBarOf(current, bar).pieceBar, build: { from: bar, bars, then: target.startBar } });
+    run.commit({ ...current, fromBar: bar, pieceBarAtStart: pieceBarOf(current, bar).pieceBar, build: { from: bar, bars, then: target.startBar }, hold: undefined });
     const from = run.scheduler.timeOf(bar * BAR);
     const drop = run.scheduler.timeOf((bar + bars) * BAR);
     const burst = makeRng(current.piece.seed, `drop/${bar}`).chance(0.5);
