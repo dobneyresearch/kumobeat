@@ -26,6 +26,7 @@
         <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again">Stay here <kbd>S</kbd></button>
         <button id="keep" class="respond keep" type="button" disabled title="Save this piece, with your settings, to the Kept list">＋ Keep <kbd>K</kbd></button>
         <button id="build" class="respond build" type="button" disabled>Build &amp; drop <kbd>B</kbd></button>
+        <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear, as a mastered WAV and a MIDI file">● Record <kbd>R</kbd></button>
       </section>
 
       <section class="styles" aria-label="Style">
@@ -67,10 +68,16 @@
         </label>
       </section>
 
+      <section class="library" aria-label="Recordings" id="recordings-box" hidden>
+        <h2>Recordings</h2>
+        <ul id="recordings" class="kept"></ul>
+        <p class="hint">Recordings last until you close the page: download the ones you want.</p>
+      </section>
+
       <section class="library" aria-label="Kept pieces">
         <h2>Kept</h2>
         <ul id="library" class="kept"></ul>
-        <p id="empty" class="hint">Pieces you keep appear here. Click one to play it again.</p>
+        <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>

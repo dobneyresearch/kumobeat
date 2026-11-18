@@ -168,6 +168,22 @@ kbd {
   color: var(--accent-ink);
 }
 
+.respond.record {
+  color: var(--hot);
+}
+
+.respond.record[aria-pressed='true'] {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: var(--accent-ink);
+}
+
+.kept a {
+  color: var(--accent);
+  margin-left: 0.6em;
+  font-size: 0.9em;
+}
+
 .respond.build {
   border-color: var(--warm);
   color: var(--warm);

@@ -9,10 +9,12 @@ export interface Kept {
   seed: number;
   steering: Steering;
   keptAt: string;
+  /** Where it was kept: the time round, and the start of the section then playing. */
+  place?: { chapter: number; pieceBar: number; section: string };
 }
 
 /** 'again' and 'that-bit' are from the first toy and may still be in stored responses. */
-export type ResponseKind = 'keep' | 'skip' | 'like' | 'stay' | 'again' | 'that-bit' | 'build' | 'play';
+export type ResponseKind = 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'again' | 'that-bit' | 'build' | 'play';
 
 /** A response, with where in the piece it happened: the first data for the taste model. */
 export interface Response {
@@ -49,8 +51,8 @@ export function library(): Kept[] {
   return read<Kept[]>(LIBRARY, []);
 }
 
-export function keep(familyId: string, seed: number, steering: Steering): Kept {
-  const item: Kept = { id: `${familyId}-${seed}-${Date.now()}`, familyId, seed, steering, keptAt: new Date().toISOString() };
+export function keep(familyId: string, seed: number, steering: Steering, place?: Kept['place']): Kept {
+  const item: Kept = { id: `${familyId}-${seed}-${Date.now()}`, familyId, seed, steering, keptAt: new Date().toISOString(), ...(place ? { place } : {}) };
   const all = library().filter((k) => !(k.familyId === familyId && k.seed === seed));
   write(LIBRARY, [item, ...all].slice(0, 200));
   return item;

@@ -1,16 +1,18 @@
 # Kumobeat: where we are
 
-Handover note, end of 18 November 2026. Read this first when picking the project back up. The plan is in
+Handover note, updated the evening of 18 November 2026. Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md).
 
 ## In one paragraph
 
 Kumobeat composes music live in seven styles and lets you steer it. Press Play and a piece starts in about a second;
-energy, mood, variation and the hook sound change it from the next bar line; you can ask for another piece, a new
-style, a build and drop, or the last four bars again, and keep what you like. In the author's words it has gone from
-"telephone music" to "starting to sound like real music", and the variation (the random-sheet idea applied to sound)
-is "absolutely key". This is the first version of the toy, Phase 1 of the plan.
+energy, mood, variation, evolve and the hook sound change it from the next bar line. Pieces don't loop: each time
+round is a new chapter, and every piece takes its own shape. A new piece or style morphs in over eight bars like a DJ
+mix. You can like a moment, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
+a mastered WAV and MIDI. In the author's words it has gone from "telephone music" to "starting to sound like real
+music", and the variation (the random-sheet idea applied to sound) is "absolutely key". This is the toy, Phase 1 of
+the plan.
 
 ## Starting it
 
@@ -27,15 +29,17 @@ and start it again so it picks up the latest files.)
 | Control | Key | What it does |
 |---|---|---|
 | Play / Stop | Space | Starts a piece in the chosen style |
-| Style chips, Surprise me | | A new piece in that style, blended in over a bar |
-| Another one | N | A new piece in the same style |
-| ♥ Keep | K | Adds the piece to the Kept list below; click a kept piece to play it again |
-| ↺ Again! | A | Replays the last four bars |
-| ★ That bit! | T | Marks the moment (stored for the taste model) |
+| Style chips, Surprise me | | A new piece in that style, morphed in over eight bars |
+| Another one | N | A new piece in the same style, morphed in |
+| ♥ Like this | L | A heart on the timeline at that moment (stored for the taste model) |
+| Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
+| ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
 | Build & drop | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
+| ● Record | R | Records what you hear; when stopped, a mastered WAV and a MIDI file to download |
 | Energy | | Follows the piece, or untick "follow the piece" to drive it |
 | Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
 | Variation | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
+| Evolve | | The same each time ↔ keeps changing: how much each time round differs (default 0.5) |
 | Hook sound | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
 
 **The lab pages**, for focused listening and checking (same server):
@@ -61,12 +65,21 @@ and start it again so it picks up the latest files.)
   offline mastering to −14 LUFS, and analysis tools (`tools/analyse-audio.py`, `tools/squash.py`).
 - **The order map in sound:** every hit and note drifts in tone, length, level and (lightly) timing, smoothly per
   player.
-- **The live engine:** composes just in time, hands over between tempos on bar lines, blends pieces DJ-style.
-- **Exports** (from the sketch lab): mastered WAV, and MIDI with named tracks, section markers and the intent curves.
+- **Evolution:** each time round a piece becomes a new chapter: maybe another progression, other section lengths and
+  shape, a developed hook (same rhythm, new contour), or a key lift. The Evolve lever sets how much.
+- **Shapes:** each style's form varied by moves: a middle eight with its own chords, a breakdown to chords and hook, a
+  drum break, a doubled last chorus, a shorter road. The first hook still comes within 40 seconds.
+- **Harmony guards:** no accidental diminished chords, no held or on-beat avoid notes in the hook, no semitone rubs in
+  voicings (ninth chords voiced rootless). A test keeps every style and mood under one rub a bar, none against the bass.
+- **The live engine:** composes just in time, hands over between tempos on bar lines, morphs pieces over eight bars
+  with one gliding tempo and the parts handed over in turn.
+- **Exports:** Record in the toy (mastered WAV and MIDI of what you heard, tempo glides included); whole pieces from
+  the sketch lab (WAV, and MIDI with named tracks, section markers and the intent curves).
 
 ## The author's taste so far
 
-Natural, recorded sounds over synthetic ones (grand piano won 3–0); simple and direct (block chords, simple
+Transitions and evolution over build and drop; Like and Stay here over Again! and That bit! (18 Nov). Natural,
+recorded sounds over synthetic ones (grand piano won 3–0); simple and direct (block chords, simple
 progressions); a catchy start ("if it's dull you give up"); visual first (the timeline made build and drop make
 sense); variation at 0.7 or more ("exact sounds like plastic cookie cutter stuff"); sensitive to low-end distortion on
 headphones. Listens to Stromae and European music. Prefers choosing between two to describing sound.
@@ -80,14 +93,16 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 10 minutes): 384 unit tests and the browser checks in headless Firefox,
-including one that plays the toy end to end. All passing at the end of 18 November.
+`npm run check:all` runs everything (about 10 minutes): 431 unit tests and the browser checks in headless Firefox,
+including one that plays the toy end to end (25 checks: morphs, evolution, like, stay, record…).
 
 ## Known gaps and open questions
 
 | Gap | Note |
 |---|---|
-| Hold-to-build in the toy | Build & drop is tap-only in the toy; holding works in /lab/drop.html |
+| Not yet heard by the author | The dark-mood fix, morphs, chapters, shapes and Record were checked by tests, not by ear |
+| Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
+| Morphs and keys | A morph glides the tempo but doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
@@ -97,11 +112,12 @@ including one that plays the toy end to end. All passing at the end of 18 Novemb
 
 ## Suggested next steps
 
-1. **Play** with the blends and the new builds; note what grates.
-2. **Hold to build** in the toy, and a short demonstration of each control on first use.
-3. **The taste model:** learn from what's kept and skipped, and lean the next proposals towards it.
-4. **The hit-craft critic:** compose several candidates and play the strongest.
-5. **Exports from the toy itself** (WAV and MIDI of what's playing or kept).
+1. **Listen** to the new behaviour: the dark end of Mood, a few style changes (the morph), Evolve high and low, and a
+   recording. Note what grates.
+2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
+3. **Demonstrations** of each control on first use.
+4. **The taste model:** learn from likes, keeps and skips, and lean the next proposals and chapters towards them.
+5. **The hit-craft critic:** compose several candidates and play the strongest.
 6. **A session with other listeners.**
 
 ## Where things are
@@ -110,10 +126,11 @@ including one that plays the toy end to end. All passing at the end of 18 Novemb
 src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, rhythm, schemata
 src/families/   the seven style recipes
-src/compose/    the planner and the players
+src/compose/    the planner, the players and the forms
 src/engine/     scheduler, timers, build and drop, the live player
 src/sound/      instruments, sampler, mixer, effects, mastering, the sound session
 src/app/        routing from styles to sound, the kept library and responses
+src/export/     WAV and MIDI writers, the recorder
 src/ui/         the timeline, styles
 lab/            the lab pages
 tools/          sound fetching and conversion, audio and MIDI analysis

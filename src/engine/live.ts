@@ -19,6 +19,7 @@ import { makeRng } from '../core/rng.ts';
 import { noiseBuffer } from '../sound/instruments/types.ts';
 import { Scheduler } from './scheduler.ts';
 import { workerTimer, type TimerSource } from './timers.ts';
+import type { PlayedNote } from '../export/recorder.ts';
 
 export const BAR = 4 * PPQ;
 const STEP = PPQ / 4;
@@ -60,6 +61,12 @@ export interface Segment {
   build?: { from: number; bars: number; then: number; chapter: number };
   /** Stay here: the piece loops the section of `bars` bars from `start` instead of moving on. */
   hold?: { start: number; bars: number; chapter: number };
+}
+
+/** A place in an evolving piece: a chapter, and a bar of it. */
+export interface Place {
+  chapter: number;
+  pieceBar: number;
 }
 
 export interface Position {
@@ -174,6 +181,7 @@ class Run {
     now: () => number,
     readonly bus: Bus,
     tempo: TempoMap = TempoMap.constant(first.composition.sketch.bpm),
+    onPlay: (n: PlayedNote) => void = () => {},
   ) {
     this.segments = [first];
     this.scheduler = new Scheduler({
@@ -182,7 +190,10 @@ class Run {
       lookahead: 0.25,
       interval: 0.025,
       source: (from, to) => this.events(from, Math.min(to, this.cutoff)),
-      play: ({ note, segment }, time) => sound(segment, note, time),
+      play: ({ note, segment }, time) => {
+        sound(segment, note, time);
+        onPlay({ time, bpm: this.scheduler.tempo.bpmAt(note.tick), note, piece: `${segment.piece.family.name} #${segment.piece.seed}` });
+      },
       setTimer: (fn, ms) => {
         timer.start(fn, ms);
         return timer;
@@ -284,6 +295,14 @@ function sound(seg: Segment, e: NoteEvent, time: number): void {
 export class LivePlayer {
   private runs: Run[] = [];
   private readonly out: GainNode;
+  /** Told of every note as it's handed to the audio clock (for recording). */
+  onPlay: ((n: PlayedNote) => void) | null = null;
+  private readonly tell = (n: PlayedNote) => this.onPlay?.(n);
+
+  /** Everything the player sounds passes through here. */
+  get output(): AudioNode {
+    return this.out;
+  }
 
   constructor(private readonly ctx: AudioContext) {
     this.out = ctx.createGain();
@@ -312,13 +331,14 @@ export class LivePlayer {
     return this.runs[this.runs.length - 1] ?? null;
   }
 
-  async start(piece: Piece, steering: Steering): Promise<void> {
+  /** Start a piece, from its beginning or from a place in it (a kept piece starts where it was kept). */
+  async start(piece: Piece, steering: Steering, at: Place = { chapter: 0, pieceBar: 0 }): Promise<void> {
     this.stop();
     this.out.gain.cancelScheduledValues(this.ctx.currentTime);
     this.out.gain.setValueAtTime(1, this.ctx.currentTime);
     const bus = makeBus(this.ctx, this.out);
-    const seg = await this.makeSegment(0, piece, steering, 0, bus);
-    this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime, bus)];
+    const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
+    this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime, bus, undefined, this.tell)];
   }
 
   stop(): void {
@@ -364,14 +384,14 @@ export class LivePlayer {
    * bass, chords and pads swap over and the old piece stops; three quarters of the way the new hook arrives.
    * Returns the change's tick.
    */
-  async switchTo(piece: Piece, steering: Steering, bars = 8): Promise<number> {
+  async switchTo(piece: Piece, steering: Steering, at: Place = { chapter: 0, pieceBar: 0 }, bars = 8): Promise<number> {
     const run = this.latest;
     if (!run) {
-      await this.start(piece, steering);
+      await this.start(piece, steering, at);
       return 0;
     }
     const bus = makeBus(this.ctx, this.out);
-    const seg = await this.makeSegment(0, piece, steering, 0, bus);
+    const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
     const boundaryBar = run.nextBar();
     const boundary = boundaryBar * BAR;
     const quarter = Math.max(1, Math.round(bars / 4));
@@ -379,7 +399,7 @@ export class LivePlayer {
     const fromBpm = run.scheduler.tempo.bpmAt(boundary);
     run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
     const startTime = run.scheduler.timeOf(boundary);
-    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm));
+    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
     // The old piece: its hook leaves first, everything else at the halfway swap, easing down in the bar before.
     run.silences = [...run.silences, { roles: ['hook'], from: boundaryBar + quarter, to: Infinity }];
     run.cutoff = Math.min(run.cutoff, (boundaryBar + 2 * quarter) * BAR);

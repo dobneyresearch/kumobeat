@@ -24,6 +24,8 @@ async function until(fn: () => boolean, ms = 8000): Promise<boolean> {
 
 interface ToyState {
   playing: boolean;
+  recording: boolean;
+  recordings: { name: string; seconds: number; lufs: number; wav: number; midi: number }[];
   likes: number[];
   staying: boolean;
   hint: string;
@@ -127,6 +129,20 @@ async function toyCheck(): Promise<void> {
     const pos = position()!;
     check('the drop arrives: the full hook plays', !pos.building && (pos.section.kind === 'drop' || pos.section.template === 'hook' || pos.section.template === 'chorus'), pos.section.template);
   }
+
+  // Record what you hear: a mastered WAV and a MIDI file.
+  click('#record');
+  await until(() => state().recording, 3000);
+  await sleep(4000);
+  click('#record');
+  const recorded = await until(() => state().recordings.length === 1, 20000);
+  const rec = state().recordings[0];
+  check(
+    'Record gives a mastered WAV and a MIDI file of what was heard',
+    recorded && rec && rec.seconds > 3.5 && Math.abs(rec.lufs + 14) < 1 && rec.wav > rec.seconds * 48000 * 5 && rec.midi > 200,
+    rec ? `${rec.seconds.toFixed(1)} s, ${rec.lufs.toFixed(1)} LUFS, WAV ${(rec.wav / 1e6).toFixed(1)} MB, MIDI ${rec.midi} bytes` : 'none',
+  );
+  check('Keep remembers where you were', /·/.test(doc.querySelector('#library li')?.textContent ?? ''), doc.querySelector('#library li')?.textContent);
 
   // A style at another tempo: a new run takes over at the bar line.
   const bpmBefore = position()!.segment.composition.sketch.bpm;

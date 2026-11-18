@@ -8,6 +8,7 @@ import { FAMILIES, family as getFamily } from './families/index.ts';
 import { keep, library, respond, forget, type Kept, type ResponseKind } from './app/store.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
+import { Recorder, type Recording } from './export/recorder.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -41,6 +42,9 @@ const SECTION_NAMES: Record<string, string> = {
 
 let ctx: AudioContext | null = null;
 let player: LivePlayer | null = null;
+let recorder: Recorder | null = null;
+let recordingSince = 0;
+const recordings: Recording[] = [];
 let familyId = 'euro-pop';
 let seed = newSeed();
 /** Changes asked for and not yet reached, shown on the timeline. */
@@ -86,15 +90,20 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.innerHTML = on ? 'Stop <kbd>Space</kbd>' : 'Play <kbd>Space</kbd>';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#like', '#stay', '#keep', '#build']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#like', '#stay', '#keep', '#build', '#record']) $<HTMLButtonElement>(id).disabled = !on;
   if (!on) setStaying(false);
 }
 
-async function playPause(): Promise<void> {
+async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
   ctx ??= new AudioContext({ latencyHint: 'interactive' });
   await ctx.resume();
-  player ??= new LivePlayer(ctx);
+  if (!player) {
+    player = new LivePlayer(ctx);
+    recorder = new Recorder(ctx, player.output);
+    player.onPlay = (n) => recorder!.played(n);
+  }
   if (player.playing) {
+    if (recorder?.recording) await toggleRecord();
     player.stop();
     pending = [];
     build = null;
@@ -105,7 +114,7 @@ async function playPause(): Promise<void> {
     return;
   }
   $('#now').textContent = 'Composing…';
-  await player.start(piece(), steering());
+  await player.start(piece(), steering(), at);
   log('play');
   setPlaying(true);
   requestAnimationFrame(draw);
@@ -273,7 +282,8 @@ function renderLibrary(): void {
     const play = document.createElement('button');
     play.type = 'button';
     play.className = 'kept-play';
-    play.textContent = `${getFamily(k.familyId).name} #${k.seed}`;
+    const where = k.place ? ` · ${k.place.chapter > 0 ? `round ${k.place.chapter + 1}, ` : ''}${(SECTION_NAMES[k.place.section] ?? k.place.section).toLowerCase()}` : '';
+    play.textContent = `${getFamily(k.familyId).name} #${k.seed}${where}`;
     play.title = `Kept ${new Date(k.keptAt).toLocaleString()}`;
     play.addEventListener('click', () => void playKept(k));
     const remove = document.createElement('button');
@@ -301,27 +311,90 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
   $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
   renderStyles();
+  const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
   if (player?.playing) {
-    const tick = await player.switchTo(piece(), steering());
+    const tick = await player.switchTo(piece(), steering(), at);
     pending = [];
     likes = [];
     setStaying(false);
     mark(tick, 'KEPT PIECE');
   } else {
-    await playPause();
+    await playPause(at);
   }
+}
+
+// ---- Recording ----------------------------------------------------------------------------------------------
+
+const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+
+function showRecordButton(): void {
+  const b = $<HTMLButtonElement>('#record');
+  const on = !!recorder?.recording;
+  b.setAttribute('aria-pressed', String(on));
+  b.innerHTML = on ? `■ Stop recording ${clock((performance.now() - recordingSince) / 1000)} <kbd>R</kbd>` : '● Record <kbd>R</kbd>';
+  if (on) setTimeout(showRecordButton, 250);
+}
+
+async function toggleRecord(): Promise<void> {
+  if (!recorder) return;
+  if (!recorder.recording) {
+    await recorder.start();
+    recordingSince = performance.now();
+    log('record');
+    showRecordButton();
+    say('Recording what you hear. Press again to stop: you’ll get a mastered WAV and a MIDI file.');
+    return;
+  }
+  const n = recordings.length + 1;
+  const name = `Kumobeat recording ${n}`;
+  const finishing = recorder.stop(name);
+  showRecordButton();
+  say('Mastering the recording…', 20000);
+  const rec = await finishing;
+  if (!rec) {
+    say('That recording was too short to keep.');
+    return;
+  }
+  recordings.push(rec);
+  renderRecordings();
+  say(`Recorded ${clock(rec.seconds)}, mastered to ${rec.lufs.toFixed(1)} LUFS. Download it below.`);
+}
+
+function renderRecordings(): void {
+  $('#recordings-box').hidden = recordings.length === 0;
+  const list = $('#recordings');
+  list.innerHTML = '';
+  recordings.forEach((r, i) => {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'kept-play';
+    label.textContent = `${r.name} · ${clock(r.seconds)}`;
+    const file = `kumobeat-recording-${i + 1}`;
+    const link = (blob: Blob, ext: string, text: string) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${file}.${ext}`;
+      a.textContent = text;
+      return a;
+    };
+    li.append(label, link(r.wav, 'wav', 'WAV'), link(r.midi, 'mid', 'MIDI'));
+    list.append(li);
+  });
 }
 
 // ---- Wiring ---------------------------------------------------------------------------------------------------
 
 $<HTMLButtonElement>('#play').addEventListener('click', () => void playPause());
+$<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
 $<HTMLButtonElement>('#next').addEventListener('click', () => void switchPiece('skip', 'NEXT PIECE'));
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
-  keep(familyId, seed, steering());
+  const pos = player?.position();
+  const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
+  keep(familyId, seed, steering(), place);
   log('keep');
   flash('#keep');
   renderLibrary();
-  say(`Kept: ${getFamily(familyId).name} #${seed}, with your mood, variation and hook sound. It’s in the Kept list below.`);
+  say(`Kept: ${getFamily(familyId).name} #${seed}, with your settings and where you were. It’s in the Kept list below.`);
 });
 $<HTMLButtonElement>('#like').addEventListener('click', () => {
   const pos = player?.position();
@@ -369,6 +442,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'k' || e.key === 'K') click('#keep');
   else if (e.key === 'l' || e.key === 'L') click('#like');
   else if (e.key === 's' || e.key === 'S') click('#stay');
+  else if (e.key === 'r' || e.key === 'R') click('#record');
   else if (e.key === 'b' || e.key === 'B') click('#build');
 });
 
@@ -400,5 +474,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, likes, staying: player?.staying ?? false, hint: $('#hint').textContent, now: describeNow() }),
 };
