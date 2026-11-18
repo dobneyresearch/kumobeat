@@ -3,11 +3,13 @@
 // ?auto=1 renders every family at seed 1 and posts WAVs and measurements (for the browser check).
 
 import { compose, type Composition } from '../src/compose/compose.ts';
+import { partOf, soundFor } from '../src/app/route.ts';
 import type { NoteEvent } from '../src/compose/types.ts';
 import { BAR, BEAT, type Phase } from '../src/engine/build-drop.ts';
 import { PPQ } from '../src/core/time.ts';
 import { encodeMidi, type MidiTrack } from '../src/export/midi.ts';
 import { encodeWav } from '../src/export/wav.ts';
+import { swingAt } from '../src/theory/rhythm.ts';
 import { FAMILIES, family as getFamily, type Family } from '../src/families/index.ts';
 import { loudness, samplePeak, truePeak } from '../src/sound/master/loudness.ts';
 import type { MasterReport } from '../src/sound/master/master.ts';
@@ -20,49 +22,6 @@ import { loadSets, SAMPLE_RATE } from './render.ts';
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const STEP = PPQ / 4;
 const LEAD_IN = 0.1;
-
-/** The family's palette as sound options for the session. */
-function soundFor(f: Family): { style: Style; sound: Partial<SoundOptions> } {
-  const p = f.palette;
-  return {
-    style: p.pump ? 'house' : 'boombap',
-    sound: {
-      drums: p.drums,
-      perc: p.perc === 'recorded' ? 'recorded' : 'synth',
-      keys: p.chords === 'pad' ? 'piano' : p.chords,
-      hook: p.hook,
-      warm: p.warm,
-    },
-  };
-}
-
-/** Which instrument in the session plays an event. */
-function partOf(e: NoteEvent, style: Style, padChords = false): { part: Part; pitch: number } | null {
-  if (e.role === 'bass') return { part: 'bass', pitch: e.pitch };
-  if (e.role === 'chords') return { part: padChords ? 'pad' : 'keys', pitch: e.pitch };
-  if (e.role === 'hook') return { part: 'hook', pitch: e.pitch };
-  if (e.role === 'texture') return { part: 'pad', pitch: e.pitch };
-  switch (e.voice) {
-    case 'kick':
-      return { part: 'kick', pitch: 36 };
-    case 'clap':
-      return { part: 'clap', pitch: style === 'boombap' ? 38 : 39 };
-    case 'snare':
-      return { part: 'clap', pitch: 38 };
-    case 'hat':
-      return { part: 'hat', pitch: 42 };
-    case 'openhat':
-      return { part: 'hat', pitch: 46 };
-    case 'shaker':
-      return { part: 'shaker', pitch: 70 };
-    case 'conga':
-      return { part: 'conga', pitch: e.pitch === 63 ? 64 : 57 };
-    case 'perc':
-      return { part: 'perc', pitch: e.pitch };
-    default:
-      return null; // the crash is left out for now
-  }
-}
 
 interface Rendered {
   composition: Composition;
@@ -106,7 +65,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     const target = partOf(e, style, f.palette.chords === 'pad');
     if (!target) continue;
     const step = e.tick / STEP;
-    const swing = Math.round(step) % 2 === 1 ? sketch.swing : 0;
+    const swing = swingAt(e.tick, sketch.swing);
     const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth };
     session.play(event, LEAD_IN);
   }
@@ -273,7 +232,8 @@ const port = params.get('report');
 if (params.get('auto') === '1' && port) {
   void (async () => {
     const results: { name: string; ok: boolean; detail: string }[] = [];
-    for (const f of Object.values(FAMILIES)) {
+    const only = params.get('families')?.split(',');
+    for (const f of Object.values(FAMILIES).filter((x) => !only || only.includes(x.id))) {
       try {
         const t0 = performance.now();
         const r = await renderSketch(f, 1);
@@ -310,11 +270,13 @@ if (params.get('auto') === 'stems' && port) {
       const off = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
       const sets = await loadSets({ loop: { style }, sound });
       const session = buildSession(off, off.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm, variation: 0.6, seed: 1, solo: part });
+      let played = 0;
       for (const e of composition.all()) {
         const target = partOf(e, style, f.palette.chords === 'pad');
         if (!target) continue;
+        if (target.part === part) played++;
         const step = e.tick / STEP;
-        const swing = Math.round(step) % 2 === 1 ? sketch.swing : 0;
+        const swing = swingAt(e.tick, sketch.swing);
         session.play({ bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth }, LEAD_IN);
       }
       const buf = await off.startRendering();
@@ -334,7 +296,7 @@ if (params.get('auto') === 'stems' && port) {
       }
       const db = (s: number) => (10 * Math.log10(s / x.length + 1e-20)).toFixed(1);
       const lufs = loudness([buf.getChannelData(0), buf.getChannelData(1)], SAMPLE_RATE).integrated;
-      results.push({ name: `${f.name} ${part}${hookChoice ? ` (hook: ${hookChoice})` : ''}`, ok: true, detail: `loudness ${lufs.toFixed(1)} LUFS; below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
+      results.push({ name: `${f.name} ${part}${hookChoice ? ` (hook: ${hookChoice})` : ''}`, ok: true, detail: `${played} notes; loudness ${lufs.toFixed(1)} LUFS; below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();

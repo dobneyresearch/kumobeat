@@ -59,6 +59,17 @@ body {
   letter-spacing: -0.02em;
 }
 
+.toy .brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.toy .brand h1 {
+  font-size: 1.5rem;
+}
+
 .tagline,
 .info,
 .hint {
@@ -75,7 +86,7 @@ body {
 }
 
 .play {
-  min-width: 140px;
+  min-width: 120px;
   padding: 14px 28px;
   border: 0;
   border-radius: 999px;
@@ -112,9 +123,9 @@ kbd {
 .toy {
   max-width: 980px;
   margin: 0 auto;
-  padding: 32px 16px 64px;
+  padding: 24px 16px 48px;
   display: grid;
-  gap: 24px;
+  gap: 20px;
 }
 
 .stage {
@@ -137,8 +148,28 @@ kbd {
   min-height: 1.6em;
 }
 
+/* The responses: one quiet group beside Play, so Play stays the one big thing. */
+.responses {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.responses .respond {
+  border: 0;
+  border-radius: 0;
+  border-left: 1px solid var(--line);
+}
+
+.responses .respond:first-child {
+  border-left: 0;
+}
+
 .respond {
-  padding: 12px 18px;
+  padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -184,9 +215,10 @@ kbd {
   font-size: 0.9em;
 }
 
-.respond.build {
-  border-color: var(--warm);
-  color: var(--warm);
+.respond.small {
+  justify-self: start;
+  padding: 6px 14px;
+  font-size: 0.875rem;
 }
 
 .respond.flash {
@@ -194,20 +226,14 @@ kbd {
   background: var(--dot-off);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .chip {
-  padding: 8px 14px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -217,19 +243,77 @@ kbd {
   color: var(--accent-ink);
 }
 
+.style-groups {
+  display: grid;
+  gap: 8px;
+}
+
+.style-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.style-group-name {
+  width: 7em;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .steer {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px 24px;
+  gap: 12px;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
 }
 
+.levers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 32px;
+}
+
+.more summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.more[open] summary {
+  margin-bottom: 12px;
+}
+
+.lever-help {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.keys {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.keys kbd {
+  margin-left: 0;
+}
+
 .lever {
   display: grid;
   gap: 4px;
+  align-content: start;
 }
 
 .lever-name {
@@ -313,9 +397,9 @@ kbd {
 
 @media (max-width: 560px) {
   .respond {
-    padding: 10px 14px;
+    padding: 8px 12px;
   }
-  kbd {
+  .keys {
     display: none;
   }
 }

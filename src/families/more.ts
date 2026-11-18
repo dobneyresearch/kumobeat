@@ -5,6 +5,7 @@ import type { Family } from './types.ts';
 export const EURO_POP: Family = {
   id: 'euro-pop',
   name: 'Euro pop',
+  group: 'Pop & global',
   description:
     'Dance chanson in the European tradition: a minor key with a borrowed major V pulling home (the Andalusian cadence), piano, a soft pluck, verse, build and chorus',
   tempo: [116, 126],
@@ -35,6 +36,7 @@ export const EURO_POP: Family = {
 export const AFRO_HOUSE: Family = {
   id: 'afro-house',
   name: 'Afro house',
+  group: 'Dance',
   description:
     'A live percussion section (congas, bongos, shakers, agogo bells, claves on the son clave) over a deep four-on-the-floor, warm pad chords, a marimba hook and a syncopated bass',
   tempo: [118, 124],
@@ -69,6 +71,7 @@ export const AFRO_HOUSE: Family = {
 export const NU_DISCO: Family = {
   id: 'nu-disco',
   name: 'Nu-disco',
+  group: 'Dance',
   description: 'Bright and major: an octave-jumping disco bass, off-beat piano stabs, open hats and a vibraphone hook',
   tempo: [116, 124],
   swing: [0.02, 0.06],

@@ -1,6 +1,7 @@
 // Rhythm on a 16-step grid: patterns, swing, syncopation, and the grammars of the Phase 1 families.
 
 import type { Rng } from '../core/rng.ts';
+import { PPQ } from '../core/time.ts';
 
 /** A one-bar pattern: 16 velocities, 0 for a rest. */
 export type Pattern = number[];
@@ -44,6 +45,16 @@ export function syncopation(p: Pattern): number {
  */
 export const swung = (step: number, amount: number) => step + (step % 2 === 1 ? amount : 0);
 
+/**
+ * The swing for a note at a tick, in 16ths: off-beat 16ths are delayed, and so are 32nds rounded onto them (as
+ * before); notes off the 32nd grid (triplet rolls) are left where they are, already off the grid.
+ */
+export function swingAt(tick: number, amount: number): number {
+  const step = PPQ / 4;
+  if (tick % (step / 2) !== 0) return 0;
+  return Math.round(tick / step) % 2 === 1 ? amount : 0;
+}
+
 /** Pattern grammars for the Phase 1 families. Each takes a random stream and a density 0–1. */
 export const GRAMMARS = {
   /** House kick: four on the floor; at high density an extra push before beat 1. */
@@ -74,5 +85,93 @@ export const GRAMMARS = {
     const p = pattern('....x.......x...');
     for (const s of [7, 9, 15]) if (rng.chance(density * 0.6)) p[s] = 0.15;
     return p;
+  },
+
+  // ---- Added 18 Nov: garage, breakbeat (drum & bass), trap, amapiano, dembow ----
+
+  /** UK garage two-step: the downbeat and a kick that skips past beat 3, varied in pairs of bars. */
+  garageKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x.........x.....');
+    const shape = rng.int(0, 3);
+    if (shape === 1) p[7] = 0.6;
+    else if (shape === 2) p[13] = 0.55;
+    else if (shape === 3) {
+      p[10] = 0;
+      p[11] = 0.85;
+    }
+    if (density > 0.7 && rng.chance(0.4)) p[15] = 0.45;
+    return p;
+  },
+  /** Snare on 2 and 4, a rimshot ghost now and then. */
+  garageSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...');
+    for (const s of [7, 15]) if (rng.chance(density * 0.4)) p[s] = 0.25;
+    return p;
+  },
+  /** Shuffled 8ths, accented off the beat, filled with 16th ghosts as density rises. */
+  garageHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) =>
+      i % 4 === 2 ? 0.8 : i % 2 === 0 ? 0.45 : density > 0.55 && rng.chance(density - 0.3) ? 0.25 : 0,
+    );
+  },
+  /** Drum and bass two-step: kick on 1 and the and-of-3, now and then a second kick after it. */
+  breakKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x.........x.....');
+    if (rng.chance(0.35)) p[11] = 0.6;
+    if (density > 0.65 && rng.chance(0.3)) p[2] = 0.5;
+    return p;
+  },
+  /** Backbeat with ghost notes that give a breakbeat its roll. */
+  breakSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...');
+    for (const s of [7, 9, 14, 15]) if (rng.chance(density * 0.5)) p[s] = 0.18;
+    return p;
+  },
+  /** Straight 8ths with 16ths as density rises. */
+  breakHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? (i % 4 === 2 ? 0.7 : 0.5) : density > 0.6 && rng.chance(0.6) ? 0.3 : 0));
+  },
+  /** Trap: sparse, syncopated kicks under a half-time snare. */
+  trapKick(rng: Rng, density: number): Pattern {
+    const shapes = ['x......x..x.....', 'x..x......x.....', 'x.........xx....', 'x.....x.......x.', 'x..........x..x.'];
+    const p = pattern(rng.pick(shapes));
+    if (density > 0.7 && rng.chance(0.4)) p[13] = 0.6;
+    return p;
+  },
+  /** Half time: the clap on beat 3 only. */
+  trapSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('........x.......');
+    if (rng.chance(density * 0.3)) p[15] = 0.35;
+    return p;
+  },
+  /** Steady 8ths (the rolls are added by the drummer, between the steps). */
+  trapHats(): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? (i % 4 === 0 ? 0.65 : 0.5) : 0));
+  },
+  /** Amapiano: a soft four on the floor, lighter on 2 and 4. */
+  amapianoKick(): Pattern {
+    return [0.9, 0, 0, 0, 0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.6, 0, 0, 0];
+  },
+  /** A light clap on 2 and 4. */
+  amapianoSnare(): Pattern {
+    return pattern('....o.......o...');
+  },
+  /** Open-ish hats off the beat, sparse: the shaker does the rest. */
+  amapianoHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.6 : density > 0.65 && i % 4 === 3 && rng.chance(0.3) ? 0.25 : 0));
+  },
+  /** Dembow: four on the floor under the snare's 3+3+2. */
+  dembowKick(): Pattern {
+    return pattern('x...');
+  },
+  /** The dembow: boom-ch-boom-chick, the snare on the 4th and 7th 16ths of each half bar. */
+  dembowSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('...x..x....x..x.');
+    if (density > 0.65 && rng.chance(0.3)) p[15] = 0.4;
+    return p;
+  },
+  /** 8ths, with 16ths as density rises. */
+  dembowHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? 0.55 : density > 0.6 && rng.chance(0.5) ? 0.3 : 0));
   },
 } as const;

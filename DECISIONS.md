@@ -4,6 +4,10 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 18 Nov 2026 | **Five more styles, each with its own drummer**: UK garage (two-step), liquid drum and bass (breakbeat), trap (half time, hi-hat rolls, 808), amapiano (log drum, shaker) and reggaeton (dembow). Pulled forward from Phase 2 | "Starting to feel like it needs more styles and rhythms". Every earlier style but boom-bap and lo-fi shared one four-on-the-floor grammar; the rhythm is what tells styles apart |
+| 18 Nov 2026 | **Synthesised 808 and log drum**, not samples | No freely licensed sets found that fit; both are simple sounds (a pitched sine with a punch and saturation) that synthesise well |
+| 18 Nov 2026 | **A calmer toy**: Play stands alone; the responses are one quiet group; Energy and Mood are the two main levers; Variation, Each time round, Hook sound and Build & drop go under "More controls"; styles are grouped | "The UI is now looking a bit crowded" |
+| 18 Nov 2026 | **Evolve renamed "Each time round"**, explained under the lever, and each new time round says what changed ("Second time round: new chords and the tune developed") | "I'm not sure what Evolve does" |
 | 18 Nov 2026 | **Record what you hear** (audio sample for sample, mastered to −14 LUFS, and the notes as MIDI with the tempo as played), rather than replaying a journey through the engine | Exact, simple and robust; the author wants the version they heard, morphs and all. Replaying a journey would need the live engine to run offline |
 | 18 Nov 2026 | **Keep remembers where you were** (the time round and the section) and starts there | "Keep I guess only remembers the seed": it stored the settings too, but always started from bar 1 |
 | 18 Nov 2026 | **Every piece takes its own shape**: the style's form varied by moves (a middle eight with its own chords and no hook, a breakdown to chords and hook, a drum break, a doubled last chorus, a shorter road), never delaying the first hook | "The songs all have the same structure" |

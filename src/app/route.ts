@@ -10,13 +10,15 @@ import { requiredSets, resolveSound, type Part, type SetName, type SoundOptions,
 export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}): { style: Style; sound: Partial<SoundOptions> } {
   const p = f.palette;
   return {
-    style: p.pump ? 'house' : 'boombap',
+    style: p.mix ?? (p.pump ? 'house' : 'boombap'),
     sound: {
       drums: p.drums,
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
       hook: p.hook,
       warm: p.warm,
+      bass: p.bass,
+      pump: p.pump,
       ...overrides,
     },
   };
@@ -50,6 +52,8 @@ export function partOf(e: NoteEvent, style: Style, padChords = false): { part: P
       return { part: 'hat', pitch: 42 };
     case 'openhat':
       return { part: 'hat', pitch: 46 };
+    case 'ride':
+      return { part: 'hat', pitch: 51 };
     case 'shaker':
       return { part: 'shaker', pitch: 70 };
     case 'conga':

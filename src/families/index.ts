@@ -2,6 +2,7 @@ import { BOOM_BAP, LO_FI } from './hiphop.ts';
 import { DEEP_HOUSE, EURO_HOUSE } from './house.ts';
 import { AFRO_HOUSE, EURO_POP, NU_DISCO } from './more.ts';
 import type { Family } from './types.ts';
+import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
 
 export const FAMILIES: Record<string, Family> = {
   [EURO_HOUSE.id]: EURO_HOUSE,
@@ -11,6 +12,11 @@ export const FAMILIES: Record<string, Family> = {
   [EURO_POP.id]: EURO_POP,
   [AFRO_HOUSE.id]: AFRO_HOUSE,
   [NU_DISCO.id]: NU_DISCO,
+  [UK_GARAGE.id]: UK_GARAGE,
+  [LIQUID_DNB.id]: LIQUID_DNB,
+  [TRAP.id]: TRAP,
+  [AMAPIANO.id]: AMAPIANO,
+  [REGGAETON.id]: REGGAETON,
 };
 
 export function family(id: string): Family {

@@ -1,13 +1,13 @@
 # Kumobeat: where we are
 
-Handover note, updated the evening of 18 November 2026. Read this first when picking the project back up. The plan is in
+Handover note, updated late on 18 November 2026. Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md).
 
 ## In one paragraph
 
-Kumobeat composes music live in seven styles and lets you steer it. Press Play and a piece starts in about a second;
-energy, mood, variation, evolve and the hook sound change it from the next bar line. Pieces don't loop: each time
+Kumobeat composes music live in twelve styles and lets you steer it. Press Play and a piece starts in about a second;
+energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
 round is a new chapter, and every piece takes its own shape. A new piece or style morphs in over eight bars like a DJ
 mix. You can like a moment, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
 a mastered WAV and MIDI. In the author's words it has gone from "telephone music" to "starting to sound like real
@@ -24,23 +24,25 @@ npm run dev
 Then open **http://localhost:5180/** in Firefox: the toy. (If the dev server was left running from before, stop it
 and start it again so it picks up the latest files.)
 
-**In the toy**, all changes land on the next bar line and are marked ahead on the timeline:
+**In the toy**, all changes land on the next bar line and are marked ahead on the timeline. Play stands alone, the
+responses sit in one group beside it, and the less used controls are folded under **More controls** (it remembers
+whether you left it open). Hover over a button or style for what it does.
 
 | Control | Key | What it does |
 |---|---|---|
 | Play / Stop | Space | Starts a piece in the chosen style |
-| Style chips, Surprise me | | A new piece in that style, morphed in over eight bars |
+| Styles (Dance, Hip-hop, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
 | Another one | N | A new piece in the same style, morphed in |
-| ♥ Like this | L | A heart on the timeline at that moment (stored for the taste model) |
+| ♥ Like | L | A heart on the timeline at that moment (stored for the taste model) |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
-| Build & drop | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
+| Build & drop (More controls) | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
 | ● Record | R | Records what you hear; when stopped, a mastered WAV and a MIDI file to download |
 | Energy | | Follows the piece, or untick "follow the piece" to drive it |
 | Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
-| Variation | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
-| Evolve | | The same each time ↔ keeps changing: how much each time round differs (default 0.5) |
-| Hook sound | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
+| Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
+| Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |
+| Hook sound (More controls) | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
 
 **The lab pages**, for focused listening and checking (same server):
 
@@ -54,8 +56,13 @@ and start it again so it picks up the latest files.)
 
 ## What exists
 
-- **Seven styles:** Euro house, deep house, boom-bap, lo-fi hip-hop, Euro pop (Stromae-like dance chanson, with the
-  Andalusian cadence), Afro house (a recorded percussion section on the son clave), nu-disco.
+- **Twelve styles, in three groups:**
+  - Dance: Euro house, deep house, Afro house (a recorded percussion section on the son clave), nu-disco, UK garage
+    (the two-step: skipping kick, heavy shuffle, rimshots, a bouncing bass riff), drum & bass (liquid: a recorded
+    breakbeat with ghost notes and ride at 170+ BPM, a slow sub, piano chords).
+  - Hip-hop: boom-bap, lo-fi hip-hop, trap (half time, hi-hat rolls in 16ths, triplets and 32nds, a long 808).
+  - Pop & global: Euro pop (Stromae-like dance chanson, with the Andalusian cadence), amapiano (the log drum's tune, a
+    shaker throughout, woodblocks, jazzy piano), reggaeton (the dembow's 3+3+2 in drums, bass and piano).
 - **A composer:** a planner (key, mode from mood, tempo, progression, form) and five players (drums, bass, chords,
   hook, texture), built on a theory library (modes ordered by brightness, voice-leading proven smoothest, rhythm
   grammars, galant schemata). Hit craft built in: a taste of the hook in the first second, the full hook within 40
@@ -93,27 +100,28 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 10 minutes): 431 unit tests and the browser checks in headless Firefox,
-including one that plays the toy end to end (25 checks: morphs, evolution, like, stay, record…).
+`npm run check:all` runs everything (about 12 minutes): 668 unit tests and the browser checks in headless Firefox,
+including one that plays the toy end to end (27 checks: morphs, evolution, like, stay, record, the style groups, trap…).
 
 ## Known gaps and open questions
 
 | Gap | Note |
 |---|---|
-| Not yet heard by the author | The dark-mood fix, morphs, chapters, shapes and Record were checked by tests, not by ear |
+| Not yet heard by the author | The five new styles, the 808 and log drum, and the calmer layout were checked by tests and measurements, not by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
 | Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Hit-craft critic and taste model | Responses (play, skip, keep, again, that bit, build) are being stored in the browser, ready |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
+| Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
 | Sound library | No electric piano, real room reverbs or strings with a usable licence yet |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
 
-1. **Listen** to the new behaviour: the dark end of Mood, a few style changes (the morph), Evolve high and low, and a
-   recording. Note what grates.
+1. **Listen** to the five new styles (trap, garage, drum & bass, amapiano, reggaeton) and the calmer layout. Note what
+   grates.
 2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
 3. **Demonstrations** of each control on first use.
 4. **The taste model:** learn from likes, keeps and skips, and lean the next proposals and chapters towards them.

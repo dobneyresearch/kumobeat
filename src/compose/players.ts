@@ -11,6 +11,7 @@ import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
+import { grooveDrums, grooveKick } from './grooves.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
 const STEP = PPQ / 4;
@@ -78,7 +79,8 @@ export interface BuildPlan {
 /** The plan for a build section: chosen from the style's kinds, deterministically per piece and section. */
 export function buildPlan(sketch: Sketch, family: Family, sectionId: string): BuildPlan {
   const rng = makeRng(sketch.seed, `build/${sectionId}`);
-  const kind = family.playing.perc === 'afro' ? 'afro' : family.playing.bass === 'locked' ? 'hiphop' : 'house';
+  const kind =
+    family.playing.perc === 'afro' || family.groove === 'amapiano' ? 'afro' : family.playing.bass === 'locked' || family.groove === 'trap' ? 'hiphop' : 'house';
   const weights = BUILD_WEIGHTS[kind];
   const pick = (from: [BuildKind, number][]) => {
     const total = from.reduce((a, [, w]) => a + w, 0);
@@ -132,6 +134,7 @@ export function kickPattern(ctx: BarContext): Pattern {
     return buildKeeps(progress).has('kick') ? GRAMMARS.houseKick(ctx.rng('kick'), 0.5) : new Array(16).fill(0);
   }
   if (ctx.section.kind === 'break') return new Array(16).fill(0);
+  if (ctx.family.groove) return grooveKick(ctx);
   const pair = ctx.rng(`kick/pair/${Math.floor(ctx.inSection / 2)}`);
   const grammar = GRAMMARS[ctx.family.grammar.kick as 'houseKick' | 'boombapKick'];
   return grammar(pair, ctx.intent.density);
@@ -178,6 +181,7 @@ function housePerc(ctx: BarContext): NoteEvent[] {
 export function drums(ctx: BarContext): NoteEvent[] {
   const { section, intent } = ctx;
   if (!section.roles.includes('drums')) return [];
+  if (ctx.family.groove && section.kind !== 'build') return grooveDrums(ctx, ctx.family.groove);
   // An Afro intro is the percussion alone: the kick arrives with the groove.
   if (section.kind === 'intro' && ctx.family.playing.perc === 'afro') return afroPerc(ctx);
   const out: NoteEvent[] = [];
@@ -267,7 +271,43 @@ function bassRoot(chord: Chord, lowest = 28): number {
   const r = pc(chord.root);
   return lowest + ((r - pc(lowest) + 12) % 12);
 }
-const bassLowest = (f: Family) => (f.grammar.kick === 'houseKick' ? 28 : 32);
+const bassLowest = (f: Family) =>
+  f.playing.bass === 'log' ? 33 : f.playing.bass === 'locked' ? 32 : f.grammar.kick === 'houseKick' || f.groove ? 28 : 32;
+
+/** Two-bar riffs for the newer bass styles: [step, length in 16ths, interval above the root]. */
+const RIFFS: Partial<Record<Family['playing']['bass'], [number, number, number][][]>> = {
+  garage: [
+    [[0, 2, 0], [3, 2, 0], [6, 2, 12], [10, 3, 0], [13, 2, 7]],
+    [[0, 3, 0], [6, 2, 0], [10, 2, 0], [14, 2, 12]],
+    [[0, 2, 0], [3, 3, 0], [8, 2, 7], [11, 2, 0], [14, 2, 0]],
+  ],
+  log: [
+    // The log drum's tune: syncopated, leaping between root, octave and fifth, a pattern a piece.
+    [[0, 2, 0], [3, 2, 0], [6, 2, 12], [8, 2, 0], [11, 2, 7], [14, 2, 0]],
+    [[2, 2, 0], [5, 2, 0], [8, 3, 12], [12, 2, 7], [14, 2, 0]],
+    [[0, 3, 0], [3, 2, 7], [7, 2, 0], [10, 2, 12], [13, 3, 0]],
+  ],
+  tresillo: [
+    [[0, 3, 0], [3, 3, 0], [6, 2, 0], [8, 3, 0], [11, 3, 0], [14, 2, 7]],
+    [[0, 3, 0], [3, 3, 0], [6, 2, 12], [8, 3, 0], [11, 3, 7], [14, 2, 0]],
+  ],
+};
+
+/** The riff for a bar: the piece's own, with the answer bar of each pair lightly changed. */
+function riff(ctx: BarContext, root: number): NoteEvent[] {
+  const riffs = RIFFS[ctx.family.playing.bass]!;
+  const main = makeRng(ctx.sketch.seed, 'bass/riff').int(0, riffs.length - 1);
+  const answer = ctx.inSection % 2 === 1;
+  const vary = ctx.rng('bass/riff');
+  return riffs[main]!.map(([step, length, interval], i, all) => {
+    // The answer bar sometimes lifts its last note to the octave or fifth, a question answered.
+    const last = i === all.length - 1;
+    const lift = answer && last && vary.chance(0.5) ? vary.pick([7, 12]) : interval;
+    // Leaps that would climb out of the bass range fold down an octave.
+    const pitch = root + lift > 52 ? root + lift - 12 : root + lift;
+    return { tick: at(ctx, step), length: STEP * length, pitch, velocity: step % 4 === 0 ? 0.92 : 0.82, role: 'bass' as const };
+  });
+}
 
 export function bass(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('bass')) return [];
@@ -275,6 +315,28 @@ export function bass(ctx: BarContext): NoteEvent[] {
   const kick = kickPattern(ctx);
   const out: NoteEvent[] = [];
   const style = ctx.family.playing.bass;
+  if (style === 'garage' || style === 'log' || style === 'tresillo') return riff(ctx, root);
+  if (style === 'sub') {
+    // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
+    const steps = kick.map((v, s) => (v > 0.55 ? s : -1)).filter((s) => s >= 0);
+    if (!steps.includes(0)) steps.unshift(0);
+    steps.forEach((step, i) => {
+      const end = steps[i + 1] ?? 16;
+      out.push({ tick: at(ctx, step), length: STEP * (end - step - 0.3), pitch: root, velocity: 0.9, role: 'bass' });
+    });
+    return out;
+  }
+  if (style === '808') {
+    // The 808: on the kick, ringing until the next one; the last note of a phrase sometimes jumps an octave.
+    const steps = kick.map((v, s) => (v ? s : -1)).filter((s) => s >= 0);
+    const vary = ctx.rng('bass/808');
+    steps.forEach((step, i) => {
+      const end = steps[i + 1] ?? 16;
+      const jump = i === steps.length - 1 && ctx.inSection % 2 === 1 && vary.chance(0.5) ? vary.pick([12, 7, 10]) : 0;
+      out.push({ tick: at(ctx, step), length: STEP * Math.min(8, end - step - 0.2), pitch: root + jump, velocity: i === 0 ? 0.95 : 0.85, role: 'bass' });
+    });
+    return out;
+  }
   if (style === 'octave') {
     // Disco: root and octave on alternate 8ths, the upper notes a little lighter.
     for (let step = 0; step < 16; step += 2) {
@@ -367,6 +429,9 @@ export function chords(ctx: BarContext): NoteEvent[] {
   if (ctx.section.kind === 'break' || style === 'pad') {
     // Held through the bar: breaks everywhere, and every bar in pad styles.
     add(0, 16, style === 'pad' ? 0.62 : 0.6);
+  } else if (style === 'tresillo') {
+    // The Latin strum: 3+3+2, twice a bar, the first of each group leaning in.
+    for (const [step, length, v] of [[0, 3, 0.72], [3, 3, 0.6], [6, 2, 0.64], [8, 3, 0.7], [11, 3, 0.6], [14, 2, 0.64]] as const) add(step, length, v);
   } else if (style === 'offbeat') {
     // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
     const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];

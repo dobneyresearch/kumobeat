@@ -11,9 +11,9 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 
 **See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps.
 
-In short (18 November 2026, evening): pieces now evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
-([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, seven style recipes, the
-planner and players, the live engine and the first version of the toy at http://localhost:5180/. Four rounds of the
+In short (18 November 2026, late): twelve styles, each with its own groove, and a calmer toy. Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
+([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, twelve style recipes, the
+planner and players, the live engine and the toy at http://localhost:5180/. Four rounds of the
 author's listening shaped it, from "telephone music" to "starting to sound like real music". The history is in the git
 log and in [docs/feasibility/sound.md](docs/feasibility/sound.md) and [docs/feasibility/drop.md](docs/feasibility/drop.md).
 
@@ -85,13 +85,14 @@ tests rather than being rewritten.
 | 6 | **Real-time engine in the app.** The composer worker composing two bars ahead, the scheduler, the mixer and sampler moved from the lab into `src/` | One hour of play with no late sounds; changes reach the music on the next bar line | ◐ `src/engine/live.ts`: composes each bar just in time (under 1 ms a bar, so on the page rather than in a worker), plays through the app's sound session, changes on bar lines, new tempos hand over between runs on a bar line. Starts in about 1 s. The one-hour test is still owed (the harness starts late in long headless runs) |
 | 7 | **Build and drop in the app.** Tap for a whole build, hold for control, drop on the next beat; moved from the lab | The step 0.8 checks, now as tests of the app | ☑ Builds from a per-style vocabulary, with a filter sweep, noise riser and drops that sometimes burst open. Hold-to-build dropped (18 Nov): the author prefers transitions and evolution, so builds become something the music does by itself |
 | 7a | **Evolution and morphs** (added 18 Nov). Pieces evolve instead of looping; pieces morph into each other over bars, DJ-style; every piece takes its own shape | Chapters change while keeping tempo and hook rhythm; tempo glides between pieces; several shapes per style | ☑ Chapters (new progression, lengths, shape, developed hook, key lift) set by an Evolve lever; eight-bar morphs with one gliding tempo and parts handed over in turn; forms varied by moves (middle eight, breakdown, drum break, doubled chorus, shorter road). Still to come: builds and drops chosen by the evolution itself, and morphs that bridge keys |
+| 7b | **More styles and rhythms** (added 18 Nov, pulled forward from Phase 2). UK garage, liquid drum and bass, trap, amapiano, reggaeton, each with its own drummer; an 808 and a log drum | Each style renders at the mix targets; part levels in line with the house styles; existing styles unchanged note for note | ☑ Twelve styles in three groups; drummers in `src/compose/grooves.ts`; triplet hi-hat rolls left unswung |
 
 ### Milestone B: the toy face
 
 | # | Step | Check | Status |
 |---|---|---|---|
 | 8 | **The timeline.** The scrolling energy blocks as the main view: height for energy, colour for mood, sections labelled, the future painted in as soon as it's known | Screenshot checks for each state; blocks match what plays | ◐ The main view: blocks per beat with the piece's own energy, section names, and every pending change marked ahead |
-| 9 | **Levers.** Energy and mood as large controls, each counted in, shown ahead on the timeline, demonstrated on first use | A change is heard on the next bar line and seen at once | ◐ Energy (or follow the piece), mood, variation and hook sound, each landing on the next bar line and marked ahead. Demonstrations still to add |
+| 9 | **Levers.** Energy and mood as large controls, each counted in, shown ahead on the timeline, demonstrated on first use | A change is heard on the next bar line and seen at once | ◐ Energy and mood up front; variation, each time round (was Evolve, now explained, and each new round says what changed), hook sound and build & drop under More controls (18 Nov). Each lands on the next bar line and is marked ahead. Demonstrations still to add |
 | 10 | **Player lanes.** Lock and re-roll per player, shown beside the timeline | Re-rolling one player changes only that player | ☐ |
 | 11 | **Proposals and responses.** The computer proposes; keep, skip, again, that bit, more like this, something else, pick one; a library of kept sketches | Every response recorded with time and sketch; kept sketches reopen exactly | ◐ Another one, Like this (hearts on the timeline), Stay here, Keep (with settings and place, reopening where it was kept), Build & drop, Record; every press says what it did, and every response is stored with its piece, section and bar. Again! and That bit! retired (18 Nov) |
 | 12 | **Hit-craft critic.** Candidates scored (including contrast of colour); an exploration share | Critic scores agree with blind preferences more often than chance | ☐ |

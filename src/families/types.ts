@@ -40,10 +40,14 @@ export interface SectionTemplate {
 
 /** How the players play: bass, chords and hand percussion. */
 export interface PlayingStyle {
-  /** offbeat: house, off the kick. locked: hip-hop, on the kick. octave: disco, root and octave on 8ths. afro: syncopated, root and fifth. */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro';
-  /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad';
+  /**
+   * offbeat: house, off the kick. locked: hip-hop, on the kick. octave: disco, root and octave on 8ths. afro:
+   * syncopated, root and fifth. garage: a skipping two-bar riff. sub: long held notes under breakbeats. 808: long
+   * notes on the kick, sliding now and then. log: the amapiano log drum's syncopated tune. tresillo: 3+3+2.
+   */
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo';
+  /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -56,16 +60,21 @@ export interface Palette {
   chords: 'piano' | 'upright' | 'epiano' | 'pad';
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
   hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba';
-  bass: 'synth';
+  /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
+  bass: 'synth' | '808' | 'log';
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
   warm: boolean;
   /** Kick-driven ducking of the music (house pumping). */
   pump: boolean;
+  /** The mix: house (bright, the default when pumping) or boom-bap (dusty, the default otherwise). */
+  mix?: 'house' | 'boombap';
 }
 
 export interface Family {
   id: string;
   name: string;
+  /** Where the style sits in the toy's style picker. */
+  group: 'Dance' | 'Hip-hop' | 'Pop & global';
   description: string;
   tempo: [number, number];
   /** Share of a 16th the off-beats are delayed. */
@@ -80,6 +89,11 @@ export interface Family {
   forms: string[][];
   /** Rhythm grammar names per drum voice (see theory/rhythm.ts GRAMMARS). */
   grammar: { kick: string; snare: string; hats: string };
+  /**
+   * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
+   * four-on-the-floor styles, boom-bap otherwise.
+   */
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow';
   playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */

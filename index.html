@@ -20,52 +20,68 @@
       </section>
 
       <section class="transport" aria-label="Play and respond">
-        <button id="play" class="play" type="button" aria-pressed="false">Play <kbd>Space</kbd></button>
-        <button id="next" class="respond" type="button" disabled>Another one <kbd>N</kbd></button>
-        <button id="like" class="respond like" type="button" disabled title="Mark this moment: a heart on the timeline">♥ Like this <kbd>L</kbd></button>
-        <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again">Stay here <kbd>S</kbd></button>
-        <button id="keep" class="respond keep" type="button" disabled title="Save this piece, with your settings, to the Kept list">＋ Keep <kbd>K</kbd></button>
-        <button id="build" class="respond build" type="button" disabled>Build &amp; drop <kbd>B</kbd></button>
-        <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear, as a mastered WAV and a MIDI file">● Record <kbd>R</kbd></button>
+        <button id="play" class="play" type="button" aria-pressed="false" title="Play or stop (Space)">Play</button>
+        <div class="responses" role="group" aria-label="Respond">
+          <button id="next" class="respond" type="button" disabled title="A new piece in this style, blended in (N)">Another one</button>
+          <button id="like" class="respond like" type="button" disabled title="Mark this moment with a heart (L)">♥ Like</button>
+          <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again (S)">Stay here</button>
+          <button id="keep" class="respond keep" type="button" disabled title="Save this piece, your settings and where you are (K)">＋ Keep</button>
+          <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
+        </div>
       </section>
 
       <section class="styles" aria-label="Style">
-        <div id="styles" class="chips" role="radiogroup" aria-label="Style"></div>
+        <div id="styles" class="style-groups" role="radiogroup" aria-label="Style"></div>
       </section>
 
       <section class="steer" aria-label="Steer">
-        <label class="lever">
-          <span class="lever-name">Energy</span>
-          <input id="energy" type="range" min="0" max="1" step="0.05" value="0.6" disabled />
-          <span class="lever-ends"><span>calm</span><span>intense</span></span>
-          <span class="check"><input id="follow" type="checkbox" checked /> follow the piece</span>
-        </label>
-        <label class="lever">
-          <span class="lever-name">Mood</span>
-          <input id="mood" type="range" min="0" max="1" step="0.05" value="0.4" />
-          <span class="lever-ends"><span>dark</span><span>bright</span></span>
-        </label>
-        <label class="lever">
-          <span class="lever-name">Variation</span>
-          <input id="variation" type="range" min="0" max="1" step="0.1" value="0.7" />
-          <span class="lever-ends"><span>exact</span><span>loose</span></span>
-        </label>
-        <label class="lever">
-          <span class="lever-name">Evolve</span>
-          <input id="evolve" type="range" min="0" max="1" step="0.1" value="0.5" />
-          <span class="lever-ends"><span>the same each time</span><span>keeps changing</span></span>
-        </label>
-        <label class="lever small">
-          <span class="lever-name">Hook sound</span>
-          <select id="hook">
-            <option value="" selected>The style’s own</option>
-            <option value="pluck">Soft pluck</option>
-            <option value="vibes">Vibraphone</option>
-            <option value="kalimba">Kalimba</option>
-            <option value="marimba">Marimba</option>
-            <option value="piano">Grand piano</option>
-          </select>
-        </label>
+        <div class="levers">
+          <label class="lever">
+            <span class="lever-name">Energy</span>
+            <input id="energy" type="range" min="0" max="1" step="0.05" value="0.6" disabled />
+            <span class="lever-ends"><span>calm</span><span>intense</span></span>
+            <span class="check"><input id="follow" type="checkbox" checked /> follow the piece</span>
+          </label>
+          <label class="lever">
+            <span class="lever-name">Mood</span>
+            <input id="mood" type="range" min="0" max="1" step="0.05" value="0.4" />
+            <span class="lever-ends"><span>dark</span><span>bright</span></span>
+          </label>
+        </div>
+        <details id="more" class="more">
+          <summary>More controls</summary>
+          <div class="levers">
+            <label class="lever">
+              <span class="lever-name">Each time round</span>
+              <input id="evolve" type="range" min="0" max="1" step="0.1" value="0.5" />
+              <span class="lever-ends"><span>much the same</span><span>grows and changes</span></span>
+              <span class="lever-help">When the piece comes round again: new chords, a new shape, the tune developed, sometimes a lift in key. (Changes of piece or style always blend in.)</span>
+            </label>
+            <label class="lever">
+              <span class="lever-name">Variation</span>
+              <input id="variation" type="range" min="0" max="1" step="0.1" value="0.7" />
+              <span class="lever-ends"><span>exact</span><span>loose</span></span>
+              <span class="lever-help">How much each hit differs in tone, length, level and timing, like a live player.</span>
+            </label>
+            <label class="lever">
+              <span class="lever-name">Hook sound</span>
+              <select id="hook">
+                <option value="" selected>The style’s own</option>
+                <option value="pluck">Soft pluck</option>
+                <option value="vibes">Vibraphone</option>
+                <option value="kalimba">Kalimba</option>
+                <option value="marimba">Marimba</option>
+                <option value="piano">Grand piano</option>
+              </select>
+              <span class="lever-help">The instrument that plays the tune.</span>
+            </label>
+            <div class="lever">
+              <span class="lever-name">Build &amp; drop</span>
+              <button id="build" class="respond small" type="button" disabled title="A two-bar build, then the drop (B)">Build now</button>
+              <span class="lever-help">A two-bar build from the style’s own sounds, then the drop or chorus.</span>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="library" aria-label="Recordings" id="recordings-box" hidden>
@@ -79,6 +95,7 @@
         <ul id="library" class="kept"></ul>
         <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
       </section>
+      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> another · <kbd>L</kbd> like · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

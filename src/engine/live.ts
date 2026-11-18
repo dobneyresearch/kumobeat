@@ -14,6 +14,7 @@ import { constant } from '../core/curves.ts';
 import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
+import { swingAt } from '../theory/rhythm.ts';
 import { buildSession, type Session, type SoundOptions, type Style } from '../sound/session.ts';
 import { makeRng } from '../core/rng.ts';
 import { noiseBuffer } from '../sound/instruments/types.ts';
@@ -282,8 +283,7 @@ function sound(seg: Segment, e: NoteEvent, time: number): void {
   if (!target) return;
   const sketch = seg.composition.sketch;
   const sixteenth = 60 / sketch.bpm / 4;
-  const step = Math.round(e.tick / STEP);
-  const swing = step % 2 === 1 ? sketch.swing * sixteenth : 0;
+  const swing = swingAt(e.tick, sketch.swing) * sixteenth;
   seg.session.playNote(target.part, {
     time: time + swing,
     pitch: target.pitch,

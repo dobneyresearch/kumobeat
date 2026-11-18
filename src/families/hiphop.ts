@@ -11,6 +11,7 @@ const hiphopSections: Family['sections'] = {
 export const BOOM_BAP: Family = {
   id: 'boom-bap',
   name: 'Boom-bap',
+  group: 'Hip-hop',
   description: 'Heavy swing, a dusty upright piano, a recorded kit, a low bass and a soft vibraphone hook',
   tempo: [84, 96],
   swing: [0.14, 0.24],
@@ -32,6 +33,7 @@ export const BOOM_BAP: Family = {
 export const LO_FI: Family = {
   id: 'lo-fi',
   name: 'Lo-fi hip-hop',
+  group: 'Hip-hop',
   description: 'Lazy, warm and bright-sad: major sevenths, an upright piano, a kalimba hook, tape and dust',
   tempo: [70, 88],
   swing: [0.16, 0.26],

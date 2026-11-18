@@ -5,7 +5,7 @@ import { makeOrderField } from '../core/order.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
-import { Bass, ElectricPiano, Pad, Pluck } from './instruments/synths.ts';
+import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import type { Instrument, Note } from './instruments/types.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 
@@ -30,11 +30,15 @@ export interface SoundOptions {
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
   perc: 'synth' | 'recorded';
+  /** What plays the bass: the plucked synth, an 808 or a log drum. */
+  bass: 'synth' | '808' | 'log';
+  /** House mixes duck the music on each kick; styles that don't pump turn it off. */
+  pump: boolean;
 }
 
 /** After listening tests 1 and 2: a darker top, and grand piano chords with the synth pluck hook. */
 export const DEFAULT_SOUND: SoundOptions = {
-  warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck', drums: 'synth', perc: 'synth',
+  warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck', drums: 'synth', perc: 'synth', bass: 'synth', pump: true,
 };
 
 /** What each style sounds like unless told otherwise. */
@@ -55,7 +59,7 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   if (sound.hook === 'marimba') sets.add('marimba');
   // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
   sets.add('drumkit');
-  if (sound.perc === 'recorded' && style === 'house') sets.add('percussion');
+  if (sound.perc === 'recorded') sets.add('percussion');
   return [...sets];
 }
 
@@ -68,7 +72,8 @@ export function resolveSound(style: Style, sound: Partial<SoundOptions> = {}): S
  * replaces (stems, ±1 LU), which keeps listening tests fair. See `?auto=calibrate` in the sound lab.
  */
 export const RECORDED_TRIM: Record<Style, Partial<Record<Part, number>>> = {
-  house: { kick: 10.6, hat: -3.7, clap: 6.3, shaker: -2.8, conga: -2.7 },
+  // The recorded snare (drum and bass's backbeat) measured 3 to 4 LU under a house clap (18 Nov).
+  house: { kick: 10.6, hat: -3.7, clap: 6.3, shaker: -2.8, conga: -2.7, snare: 4 },
   boombap: { kick: 8.1, hat: -7.8, clap: -6.3 },
 };
 
@@ -147,9 +152,12 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
 
 export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record<Part, ChannelSettings> {
   const mix = style === 'boombap' ? boombapMix(sound) : houseMix(sound);
+  // The 808 is the low end and much of the body; the log drum a growl in the low middle. Neither ducks hard.
+  if (sound.bass === '808') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 30, lowpass: 1800, drive: undefined, duck: 0.2 };
+  if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
   const trims = RECORDED_TRIM[style];
   for (const part of Object.keys(trims) as Part[]) {
-    const recorded = part === 'kick' || part === 'hat' || (style === 'boombap' && part === 'clap') ? sound.drums : sound.perc;
+    const recorded = part === 'kick' || part === 'hat' || part === 'snare' || (style === 'boombap' && part === 'clap') ? sound.drums : sound.perc;
     if (recorded === 'recorded') mix[part] = { ...mix[part], fader: mix[part].fader + (trims[part] ?? 0) };
   }
   return mix;
@@ -220,7 +228,7 @@ export function buildSession(
   });
   mixer.output.connect(destination);
   const recordedDrums = sound.drums === 'recorded';
-  const recordedPerc = sound.perc === 'recorded' && style === 'house';
+  const recordedPerc = sound.perc === 'recorded';
   const instruments: Record<Part, Instrument> = {
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.
@@ -240,7 +248,7 @@ export function buildSession(
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
-    bass: new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : new Bass(ctx),
     keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: new Pad(ctx),
     hook: sound.hook === 'pluck' ? new Pluck(ctx) : sampler(sound.hook),
@@ -272,7 +280,7 @@ export function buildSession(
     bpm,
     variationAt: (part, time) => vary(part, time),
     playNote(part, note) {
-      if (part === 'kick' && style === 'house') mixer.duck(note.time);
+      if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time);
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part]) / 1000;
       instruments[part].play({ ...note, time, vary: v });

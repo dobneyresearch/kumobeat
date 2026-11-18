@@ -2,6 +2,8 @@
 // timeline at once (show the future); every response is remembered for the taste model.
 
 import { BAR, LivePlayer, type Piece, type Steering } from './engine/live.ts';
+import type { Composition } from './compose/compose.ts';
+import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
 import { BEAT, type Phase } from './engine/build-drop.ts';
 import { FAMILIES, family as getFamily } from './families/index.ts';
@@ -88,7 +90,7 @@ function mark(tick: number, text: string): void {
 
 function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
-  play.innerHTML = on ? 'Stop <kbd>Space</kbd>' : 'Play <kbd>Space</kbd>';
+  play.textContent = on ? 'Stop' : 'Play';
   play.setAttribute('aria-pressed', String(on));
   for (const id of ['#next', '#like', '#stay', '#keep', '#build', '#record']) $<HTMLButtonElement>(id).disabled = !on;
   if (!on) setStaying(false);
@@ -136,7 +138,7 @@ async function switchPiece(kind: ResponseKind | null, label: string): Promise<vo
 function setStaying(on: boolean): void {
   const b = $<HTMLButtonElement>('#stay');
   b.setAttribute('aria-pressed', String(on));
-  b.innerHTML = on ? 'Move on <kbd>S</kbd>' : 'Stay here <kbd>S</kbd>';
+  b.textContent = on ? 'Move on' : 'Stay here';
 }
 
 async function steerChanged(label: string): Promise<void> {
@@ -172,10 +174,9 @@ function describeNow(): string {
   return `${fam.name} · ${key} · ${sketch.bpm} BPM${round} · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
 }
 
-function ordinal(n: number): string {
-  const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-  return words[n - 1] ?? `${n}th`;
-}
+
+/** The last bar heard, to notice a new time round as it starts. */
+let heard: { segment: unknown; chapter: number; composition: Composition } | null = null;
 
 function draw(): void {
   if (!player?.playing) return;
@@ -184,6 +185,8 @@ function draw(): void {
     requestAnimationFrame(draw);
     return;
   }
+  if (heard && heard.segment === pos.segment && pos.chapter > heard.chapter) say(describeRound(heard.composition.sketch, pos.composition.sketch), 6000);
+  heard = { segment: pos.segment, chapter: pos.chapter, composition: pos.composition };
   const tick = pos.tick;
   pending = pending.filter((p) => p.tick > tick - BEAT);
   if (build && tick > build.drop + 2 * BAR) build = null;
@@ -245,9 +248,12 @@ function draw(): void {
 
 // ---- Styles and library --------------------------------------------------------------------------------------
 
+const GROUPS = ['Dance', 'Hip-hop', 'Pop & global'] as const;
+
 function renderStyles(): void {
   const box = $('#styles');
   box.innerHTML = '';
+  let row = box;
   const chip = (id: string, label: string) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -261,10 +267,20 @@ function renderStyles(): void {
       renderStyles();
       void switchPiece(null, getFamily(familyId).name.toUpperCase());
     });
-    box.append(b);
+    b.title = id === 'surprise' ? 'Any other style' : getFamily(id).description;
+    row.append(b);
   };
-  for (const f of Object.values(FAMILIES)) chip(f.id, f.name);
-  chip('surprise', 'Surprise me');
+  for (const group of GROUPS) {
+    row = document.createElement('div');
+    row.className = 'style-group';
+    const name = document.createElement('span');
+    name.className = 'style-group-name';
+    name.textContent = group;
+    row.append(name);
+    for (const f of Object.values(FAMILIES)) if (f.group === group) chip(f.id, f.name);
+    if (group === GROUPS[GROUPS.length - 1]) chip('surprise', 'Surprise me');
+    box.append(row);
+  }
 }
 
 function pickOther(): string {
@@ -331,7 +347,7 @@ function showRecordButton(): void {
   const b = $<HTMLButtonElement>('#record');
   const on = !!recorder?.recording;
   b.setAttribute('aria-pressed', String(on));
-  b.innerHTML = on ? `■ Stop recording ${clock((performance.now() - recordingSince) / 1000)} <kbd>R</kbd>` : '● Record <kbd>R</kbd>';
+  b.textContent = on ? `■ Stop ${clock((performance.now() - recordingSince) / 1000)}` : '● Record';
   if (on) setTimeout(showRecordButton, 250);
 }
 
@@ -460,6 +476,20 @@ function drawIdle(): void {
   g.textAlign = 'center';
   g.fillText('Press Play, and the music appears here as it’s made: one block per beat, height for energy.', canvas.clientWidth / 2, canvas.clientHeight / 2);
 }
+
+const more = $<HTMLDetailsElement>('#more');
+try {
+  more.open = localStorage.getItem('kumobeat.more') === 'open';
+} catch {
+  // No storage: the panel starts closed.
+}
+more.addEventListener('toggle', () => {
+  try {
+    localStorage.setItem('kumobeat.more', more.open ? 'open' : 'closed');
+  } catch {
+    // Not remembered; that's fine.
+  }
+});
 
 renderStyles();
 renderLibrary();

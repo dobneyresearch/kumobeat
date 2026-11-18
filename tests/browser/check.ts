@@ -144,6 +144,10 @@ async function toyCheck(): Promise<void> {
   );
   check('Keep remembers where you were', /·/.test(doc.querySelector('#library li')?.textContent ?? ''), doc.querySelector('#library li')?.textContent);
 
+  // Every style is offered, grouped.
+  const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);
+  check('the styles are offered in groups', groups.length === 3 && groups.reduce((a, b) => a + b, 0) === 13, groups.join(' + '));
+
   // A style at another tempo: a new run takes over at the bar line.
   const bpmBefore = position()!.segment.composition.sketch.bpm;
   const chip = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Boom-bap')!;
@@ -164,6 +168,14 @@ async function toyCheck(): Promise<void> {
   check('and keeps playing', position()!.tick > runTick, state().now);
   const handedOver = await until(() => toy()!.player()?.runCount === 1, 20000);
   check('then the old piece has gone', handedOver);
+
+  // A new style with its own groove: trap's half time and 808.
+  const trap = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Trap')!;
+  trap.click();
+  const trapped = await until(() => position()?.segment.piece.family.id === 'trap' && toy()!.player()?.runCount === 1, 25000);
+  const tpos = position();
+  const tplan = tpos && toy()!.player()!.planAt(tpos.tick + 2 * BAR);
+  check('a new style plays: trap', trapped && !!tplan, tpos ? `${tpos.segment.piece.family.name}, ${tpos.section.template}` : 'no position');
 
   click('#play');
   await sleep(300);

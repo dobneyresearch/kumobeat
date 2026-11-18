@@ -13,6 +13,7 @@ const houseSections: Family['sections'] = {
 export const EURO_HOUSE: Family = {
   id: 'euro-house',
   name: 'Euro house',
+  group: 'Dance',
   description: 'Minor-key melancholy over a dance beat: piano stabs, deep bass, synthesised drums and percussion',
   tempo: [118, 126],
   swing: [0.04, 0.1],
@@ -39,6 +40,7 @@ export const EURO_HOUSE: Family = {
 export const DEEP_HOUSE: Family = {
   id: 'deep-house',
   name: 'Deep house',
+  group: 'Dance',
   description: 'Warm and patient: minor sevenths and ninths, two-chord vamps, swung hats, a soft pad',
   tempo: [118, 124],
   swing: [0.06, 0.14],
