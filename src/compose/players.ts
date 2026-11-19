@@ -271,11 +271,11 @@ export function drums(ctx: BarContext): NoteEvent[] {
  * The bass note: the chord's root in the low register. House sits from E1 (28) to D♯2; hip-hop a little higher, from
  * G♯1 (32) to G2, clear of its deep sampled kick (they collided at 43 and 49 Hz).
  */
-function bassRoot(chord: Chord, lowest = 28): number {
+export function bassRoot(chord: Chord, lowest = 28): number {
   const r = pc(chord.root);
   return lowest + ((r - pc(lowest) + 12) % 12);
 }
-const bassLowest = (f: Family) =>
+export const bassLowest = (f: Family) =>
   f.playing.bass === 'log' ? 33 : f.playing.bass === 'locked' ? 32 : f.grammar.kick === 'houseKick' || f.groove ? 28 : 32;
 
 /** Two-bar riffs for the newer bass styles: [step, length in 16ths, interval above the root]. */

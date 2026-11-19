@@ -8,6 +8,8 @@
 
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
+import { bridgeInto } from '../compose/bridge.ts';
+import { chordAt } from '../compose/plan.ts';
 import { contrastWith, detourFrom, nextScene, type Scene } from '../compose/scenery.ts';
 import type { NoteEvent, PlannedSection } from '../compose/types.ts';
 import type { Role } from '../core/project.ts';
@@ -288,6 +290,15 @@ class Run {
         events = c.barAs(pieceBar, section);
       } else {
         events = c.bar(pieceBar);
+        // Where this chapter hands over to the next (a new time round, a change of scenery) on another chord, the
+        // last two beats turn towards it.
+        const after = this.segmentAt(bar + 1);
+        if (after.piece === segment.piece && !after.build) {
+          const n = pieceBarOf(after, bar + 1);
+          if (n.chapter !== chapter) {
+            events = bridgeInto(events, pieceBar, chordAt(c.sketch, pieceBar), chordAt(chapterOf(after, n.chapter).sketch, n.pieceBar), segment.piece.family);
+          }
+        }
       }
       // A chapter at another tempo (a detour slows or quickens a little): glide to it over two bars.
       if (this.followTempo && c.sketch.bpm !== this.chapterBpm) {
