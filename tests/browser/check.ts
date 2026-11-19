@@ -5,6 +5,7 @@
 import { PPQ, TempoMap } from '../../src/core/time.ts';
 import { clickSource } from '../../src/engine/clicktrack.ts';
 import type { LivePlayer } from '../../src/engine/live.ts';
+import { compose } from '../../src/compose/compose.ts';
 import { playClick } from '../../src/sound/click.ts';
 
 type Result = { name: string; ok: boolean; detail: string };
@@ -140,11 +141,17 @@ async function toyCheck(): Promise<void> {
   dialInput.dispatchEvent(new Event('input'));
   check('the dial steers the journey: up, fewer detours', (state() as ToyState & { wander: number }).wander < 0.3, `wander ${(state() as ToyState & { wander: number }).wander}`);
   const arrived = await until(() => (state() as ToyState & { scene: string }).scene === 'lake', 20000);
-  await sleep(2500);
+  await sleep(1500);
+  const announced = /lake/.test(state().hint);
+  // The lake is a little slower than the piece's own tempo; the tempo glides there over four bars.
+  const seg = position()!.segment;
+  const own = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, tonic: seg.steering.tonic }).sketch.bpm;
+  const lakeBpm = position()!.composition.sketch.bpm;
+  const glided = await until(() => Math.abs(position()!.run.bpm - lakeBpm) < 0.6, 12000);
   check(
     'the lake arrives, slower, and says so',
-    arrived && position()!.run.bpm < lakeBpmBefore && /lake/.test(state().hint),
-    `${lakeBpmBefore.toFixed(1)} → ${position()!.run.bpm.toFixed(1)} BPM: ${state().hint}`,
+    arrived && announced && glided && lakeBpm < own,
+    `piece ${own} BPM, lake ${lakeBpm}, playing ${position()!.run.bpm.toFixed(1)} (was ${lakeBpmBefore.toFixed(1)})`,
   );
   await until(() => state().dial.value < 0.62, 12000);
   check('left alone, the dial drifts back towards rest', state().dial.value < 0.62 && state().dial.value >= 0.45, `${state().dial.value.toFixed(3)}`);
