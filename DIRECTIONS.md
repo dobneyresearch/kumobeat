@@ -103,6 +103,7 @@ The newest and most important direction (19 Nov).
   variations on the main theme that may move to a different place, but I want to feel like I haven't changed cars."
   **Done:** the piece's theme now carries through every chapter and scene (developed, never replaced), and every
   detour passes through the hook. The principle: scenery changes the surroundings, not the car.
+- 19 Nov, night: "within a style we probably need to keep the tempo, but allow for tempo switching between styles/tracks." Scenery changes the surroundings, not the speed of the car either.
 - **Directions to explore:**
   - *See the road ahead:* the timeline as a landscape, with the motorway, hills and the lake drawn as you approach
     them, not just a coloured strip. "I think of these things like a picture or visually."

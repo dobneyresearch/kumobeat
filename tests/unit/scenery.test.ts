@@ -26,7 +26,7 @@ function hits(scene: Scene, voice: (v?: string) => boolean, step?: number, famil
 }
 
 describe('scenery', () => {
-  it('a detour is a short stretch through the hook, and changes the tempo only a little', () => {
+  it('a detour is a short stretch through the hook, at the piece’s own tempo', () => {
     const motorway = compose(house, 3, { chapter: 1, evolve: 0.5 });
     for (const scene of DETOURS) {
       const c = at(scene);
@@ -35,7 +35,7 @@ describe('scenery', () => {
       expect(afterIntro, scene).toBeLessThanOrEqual(32);
       expect(c.sketch.scene).toBe(scene);
       expect(c.sketch.sections.slice(1).some(fullHook), scene).toBe(true);
-      expect(Math.abs(c.sketch.bpm / motorway.sketch.bpm - 1), scene).toBeLessThanOrEqual(0.06);
+      expect(c.sketch.bpm, scene).toBe(motorway.sketch.bpm);
     }
     expect(motorway.sketch.scene).toBeUndefined();
   });
@@ -237,5 +237,52 @@ describe('the same car: the theme carries through', () => {
     }
     // On average the tune moves the same way at four steps in five.
     expect(kept.reduce((x, y) => x + y, 0) / kept.length).toBeGreaterThan(0.8);
+  });
+});
+
+describe('changing scenery without a jolt', () => {
+  it('in every style, the bars either side of a change of scenery have no rubs (the turnaround included)', async () => {
+    const { bridgeInto } = await import('../../src/compose/bridge.ts');
+    const { chordAt } = await import('../../src/compose/plan.ts');
+    for (const f of Object.values(FAMILIES)) {
+      let rubs = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        for (const scene of DETOURS) {
+          const a = compose(f, seed, { chapter: 1, evolve: 0.5 });
+          const b = compose(f, seed, { chapter: 2, evolve: 0.5, scene, from: 'motorway' });
+          const outro = a.sketch.sections.at(-1)!;
+          const last = a.sketch.totalBars - (outro.template === 'outro' ? outro.bars : 0) - 1;
+          const start = b.sketch.sections[1]!.startBar;
+          const ev = [
+            ...bridgeInto(a.bar(last), last, chordAt(a.sketch, last), chordAt(b.sketch, start), f).map((e) => ({ ...e, tick: e.tick - last * BAR })),
+            ...[0, 1, 2].flatMap((k) => b.bar(start + k).map((e) => ({ ...e, tick: e.tick - start * BAR + (k + 1) * BAR }))),
+          ].filter((e) => e.role !== 'drums');
+          for (const x of ev) {
+            for (const y of ev) {
+              if (x === y || y.pitch <= x.pitch) continue;
+              const overlap = Math.min(x.tick + x.length, y.tick + y.length) - Math.max(x.tick, y.tick);
+              if (overlap >= STEP && (y.pitch - x.pitch) % 12 === 1) rubs++;
+            }
+          }
+        }
+      }
+      expect(rubs / (4 * 4 * 4), f.id).toBeLessThan(0.15);
+    }
+  });
+
+  it('into the hills (up a key) the theme moves as a whole: no leap it didn’t have', () => {
+    for (const f of Object.values(FAMILIES)) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const leap = (ps: number[]) => Math.max(...ps.slice(1).map((p, i) => Math.abs(p - ps[i]!)));
+        const own = compose(f, seed).motif.segments.flat().map((n) => n.pitch);
+        const hills = compose(f, seed, { chapter: 1, evolve: 0, scene: 'hills', from: 'motorway' }).motif.segments.flat().map((n) => n.pitch);
+        // The author heard a note jump out of the octave: nothing leaps an octave or more unless the theme did.
+        expect(leap(hills) < 12 || leap(hills) <= leap(own), `${f.id} ${seed}: ${leap(own)} → ${leap(hills)}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the piece’s tempo in every scene', () => {
+    for (const scene of DETOURS) expect(at(scene).sketch.bpm, scene).toBe(compose(house, 3, { chapter: 1, evolve: 0.5 }).sketch.bpm);
   });
 });

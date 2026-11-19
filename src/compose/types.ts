@@ -51,6 +51,8 @@ export interface Sketch {
   scene?: import('./scenery.ts').Scene;
   /** The piece's theme (its first chapter's tune contour), which a later chapter carries rather than writing anew. */
   theme?: number[];
+  /** The key the theme was first heard in (its home note), so it moves to this chapter's key by the nearest step. */
+  themeTonic?: number;
   /** The scenery of the chapter before, when different: this chapter slides in from it over its first bars. */
   fromScene?: import('./scenery.ts').Scene;
 }

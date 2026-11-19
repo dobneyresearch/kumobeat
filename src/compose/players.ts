@@ -826,13 +826,16 @@ export function planMotif(sketch: Sketch): Motif {
     // A later chapter carries the piece's theme into its own key, mode and chords (developed, if this chapter
     // develops the tune), and the fitting below bends it onto the chords.
     const theme = sketch.motifVariant ? develop(sketch.theme, sketch.motifVariant, sketch.seed) : sketch.theme;
-    const root = 60 + (scale.tonic % 12);
-    best = theme.map((d: number) => {
-      let p = scale.degreeMidi(d, root);
-      while (p > 81) p -= 12;
-      while (p < 62) p += 12;
-      return inRange.reduce((x, n) => (Math.abs(n - p) < Math.abs(x - p) ? n : x), inRange[0]!);
-    });
+    // Into the new key by the nearest step (up a tone into the hills, not down a seventh), the whole phrase together:
+    // folding notes into range one by one put single notes an octave away from their neighbours (the author heard "a
+    // sudden note that seems to be out of the octave" in the hills).
+    const from = sketch.themeTonic ?? scale.tonic;
+    const delta = ((scale.tonic - from + 18) % 12) - 6;
+    const root = 60 + (from % 12) + delta;
+    const mapped = theme.map((d: number) => scale.degreeMidi(d, root));
+    const outside = (shift: number) => mapped.filter((p) => p + shift < 62 || p + shift > 81).length;
+    const shift = [0, -12, 12].reduce((best, x) => (outside(x) < outside(best) ? x : best), 0);
+    best = mapped.map((p) => inRange.reduce((x, n) => (Math.abs(n - (p + shift)) < Math.abs(x - (p + shift)) ? n : x), inRange[0]!));
   } else {
     let bestScore = -Infinity;
     for (let c = 0; c < 64; c++) {

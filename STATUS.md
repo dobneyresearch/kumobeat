@@ -141,6 +141,7 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Gap | Note |
 |---|---|
 | Not yet heard by the author | Scenery, the steering dial, Samey and Off, the six new tune instruments, the tune's new phrasing, and the slower bossa, café jazz and ska (19 Nov): checked by tests, measurements and screenshots, not by ear |
+| From play, 19 Nov (night) | Bossa dissonance at scene changes, an out-of-octave note in the hills, and tempo changes within a piece: fixed (tested: no rubs either side of a scene change in any style; no new octave leaps; scenes keep the tempo) |
 | Transitions (19 Nov, late) | Heard: "way way better". Since then: the theme carries through scenery (the same car), the four manoeuvres and the three listening modes: tested, not yet heard |
 | Carries (19 Nov, evening) | Fills, pickups, bass lead-ins, varied comping and pushes into chord changes added to the newer styles, and richer chords for bossa nova and café jazz: not yet heard |
 | From play, 19 Nov afternoon | The newer styles (especially bossa nova and ska) work less well than the originals and lack carries; the dial can't drift them towards what the author likes; the hook balance swings; transitions should slide; Off should be Ugh; scenery buttons need instant feedback; the lake was disappointing (its pad is silent in the hip-hop mix used by the mellow styles and ska) |

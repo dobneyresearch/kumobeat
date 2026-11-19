@@ -154,14 +154,14 @@ async function toyCheck(): Promise<void> {
   const arrived = await until(() => (state() as ToyState & { scene: string }).scene === 'lake', 20000);
   await sleep(1500);
   const announced = /lake/.test(state().hint);
-  // The lake is a little slower than the piece's own tempo; the tempo glides there over four bars.
+  // The lake keeps the piece's own tempo: within a piece the tempo holds (the author found a change disconcerting).
   const seg = position()!.segment;
   const own = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, tonic: seg.steering.tonic }).sketch.bpm;
   const lakeBpm = position()!.composition.sketch.bpm;
-  const glided = await until(() => Math.abs(position()!.run.bpm - lakeBpm) < 0.6, 12000);
+  const steady = await until(() => Math.abs(position()!.run.bpm - own) < 0.6, 12000);
   check(
-    'the lake arrives, slower, and says so',
-    arrived && announced && glided && lakeBpm < own,
+    'the lake arrives at the piece’s own tempo, and says so',
+    arrived && announced && steady && lakeBpm === own,
     `piece ${own} BPM, lake ${lakeBpm}, playing ${position()!.run.bpm.toFixed(1)} (was ${lakeBpmBefore.toFixed(1)})`,
   );
   await until(() => state().dial.value < 0.62, 12000);

@@ -21,7 +21,10 @@ export interface SceneInfo {
   name: string;
   /** What it does, in words, for the button and the line under the timeline. */
   words: string;
-  /** Tempo, as a share of the piece's own. */
+  /**
+   * Tempo, as a share of the piece's own. All 1 since 19 Nov: within a piece the tempo holds ("the switch from 117
+   * BPM motorway to 112 BPM lake is strangely disconcerting"); tempo changes between pieces and styles.
+   */
   tempo: number;
   /** Added to the piece's energy and density. */
   energy: number;
@@ -60,15 +63,15 @@ export const SCENES: Record<Scene, SceneInfo> = {
   },
   backroad: {
     name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
-    tempo: 0.97, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
+    tempo: 1, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
     name: 'Hills', words: 'into the hills, up a key, busier and climbing',
-    tempo: 1.03, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
+    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
     name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',
-    tempo: 0.95, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
+    tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',

@@ -23,10 +23,34 @@ export interface Composition {
   all(): NoteEvent[];
 }
 
+/**
+ * The accompaniment gives way to the tune, as a pianist or guitarist does under a singer: a chord or pad note a
+ * semitone from a tune note sounding with it is left out, so long as its chord keeps two notes. (Richer chords and a
+ * theme carried onto new chords made such rubs likelier: the author heard dissonance in bossa nova's scene changes.)
+ */
+function yieldToTune(events: NoteEvent[]): NoteEvent[] {
+  const tune = events.filter((e) => e.role === 'hook');
+  if (!tune.length) return events;
+  const STEP = PPQ / 4;
+  const rubs = (e: NoteEvent) =>
+    tune.some((h) => Math.min(e.tick + e.length, h.tick + h.length) - Math.max(e.tick, h.tick) >= STEP && (Math.abs(e.pitch - h.pitch) % 12 === 1 || Math.abs(e.pitch - h.pitch) % 12 === 11));
+  const out: NoteEvent[] = [];
+  const stroke = (e: NoteEvent) => events.filter((x) => x.role === e.role && x.tick === e.tick && x.voice === e.voice);
+  for (const e of events) {
+    if ((e.role === 'chords' || (e.role === 'texture' && e.voice === 'pad')) && rubs(e)) {
+      const others = stroke(e).filter((x) => x !== e && !rubs(x));
+      if (others.length >= 2) continue;
+    }
+    out.push(e);
+  }
+  return out;
+}
+
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
   const planned = planSketch(family, seed, options);
-  const sketch = options.chapter ? { ...planned, theme: themeOf(planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined })) } : planned;
+  const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
+  const sketch = first ? { ...planned, theme: themeOf(first), themeTonic: first.scale.tonic } : planned;
   const motif = planMotif(sketch);
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
@@ -40,7 +64,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     }
     const placed = playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
     // The feel of the pattern (straight, broken, half time), read continuously from the intent.
-    return playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
+    return yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed));
   };
   const bar = (b: number) => play(b);
   return {
