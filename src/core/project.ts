@@ -8,7 +8,8 @@ import type { TempoPoint } from './time.ts';
 
 export const PROJECT_VERSION = 1;
 
-export type Role = 'drums' | 'bass' | 'chords' | 'hook' | 'texture';
+/** 'backing': backing singers (harmonies, counter-melodies, oohs, echoes). 'accents': punches and answering fills. */
+export type Role = 'drums' | 'bass' | 'chords' | 'hook' | 'texture' | 'backing' | 'accents';
 
 export interface PlayerSpec {
   id: string;

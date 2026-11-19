@@ -61,7 +61,7 @@ export function proposeStyle(taste: Taste, current: string, random: () => number
   if (random() < explore || taste.evidence < 3) return ids[Math.floor(random() * ids.length)]!;
   // Softmax over the style leanings: liked styles come up most, unknown ones still do.
   // A style's own leaning, and its group's: liking bossa nova says something about café jazz.
-  const weights = ids.map((id) => Math.exp(3 * ((taste.leaning.get(`style:${id}`) ?? 0) + 0.7 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
+  const weights = ids.map((id) => Math.exp(3 * ((taste.leaning.get(`style:${id}`) ?? 0) + 1.2 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
   let x = random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < ids.length; i++) if ((x -= weights[i]!) < 0) return ids[i]!;
   return ids[ids.length - 1]!;

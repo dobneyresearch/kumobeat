@@ -115,6 +115,8 @@ const LOOSENESS: Record<Style, Looseness> = {
     keys: { ms: 14, lag: 6, dyn: 0.25 }, // Keys sit slightly behind the beat.
     pad: { ms: 0, lag: 0, dyn: 0 },
     hook: { ms: 10, lag: 3, dyn: 0.2 },
+    backing: { ms: 10, lag: 3, dyn: 0.2 },
+    accents: { ms: 6, lag: 0, dyn: 0.2 },
   },
   // Boom-bap is played lazily: the snare and keys lean well behind the beat, the hats wander.
   boombap: {
@@ -130,9 +132,11 @@ const LOOSENESS: Record<Style, Looseness> = {
     keys: { ms: 22, lag: 20, dyn: 0.25 },
     pad: { ms: 0, lag: 0, dyn: 0 },
     hook: { ms: 18, lag: 10, dyn: 0.2 },
+    backing: { ms: 18, lag: 10, dyn: 0.2 },
+    accents: { ms: 10, lag: 6, dyn: 0.2 },
   },
 };
-const PLAYER_INDEX: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11 };
+const PLAYER_INDEX: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11, backing: 12, accents: 13 };
 
 type Add = (bar: number, step: number, part: Part, pitch: number, velocity: number, length?: number) => void;
 

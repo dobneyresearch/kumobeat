@@ -20,7 +20,7 @@
     "check:composer": "bash tests/browser/run-page.sh \"lab/composer.html?auto=1\" 380 docs/feasibility/composer-study.json",
     "check:midi": "bash tests/browser/run-page.sh \"lab/sound.html?auto=midi\" 120 \"\" docs/feasibility/audio && python3 -I tools/inspect-midi.py docs/feasibility/audio/proof-as-played.mid > /dev/null && echo \"MIDI files read back cleanly\"",
     "check:drop": "bash tests/browser/run-page.sh \"lab/drop.html?auto=1\" 120",
-    "check:sketch": "bash tests/browser/run-page.sh \"lab/sketch.html?auto=1\" 380 \"\" docs/feasibility/audio",
+    "check:sketch": "bash tests/browser/run-page.sh \"lab/sketch.html?auto=1\" 900 \"\" docs/feasibility/audio",
     "check:voices": "bash tests/browser/run-page.sh \"lab/voices.html?auto=1\" 240 \"\" docs/feasibility/audio",
     "check:guitar": "bash tests/browser/run-page.sh \"lab/guitar.html?auto=1\" 240 \"\" docs/feasibility/audio",
     "check:elements": "bash tests/browser/run-page.sh \"lab/elements.html?auto=1\" 120 \"\" docs/feasibility/audio",

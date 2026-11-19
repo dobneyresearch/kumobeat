@@ -1,0 +1,115 @@
+// Soul and funk (19 Nov, the author: "three obvious omissions: Motown and James Brown soul and funk"): styles in the
+// spirit of those sounds, not anyone's songs. They share what the 60s and 70s rhythm sections did: a busy, melodic or
+// syncopated bass, guitar as rhythm (chops, the chicken scratch: the guitar's consonants), horns and strings picking
+// out the accents, backing singers answering the lead.
+
+import type { Family } from './types.ts';
+
+export const MOTOWN: Family = {
+  id: 'motown',
+  name: 'Motown',
+  group: 'Soul & funk',
+  description:
+    'The mid-60s Detroit sound: the snare on every beat with a tambourine on two and four, a busy melodic bass, guitar chops on the backbeat, strings and backing singers around a bright major tune',
+  tempo: [108, 128],
+  swing: [0.02, 0.06],
+  modes: ['ionian', 'mixolydian'],
+  tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
+  progressions: [
+    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–vi–IV–V' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'I–IV, two bars each' },
+    { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'ii–V–I' },
+    { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 2, note: 'I–iii–IV–V with sevenths' },
+  ],
+  richness: 0.3,
+  scat: 0.25,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    break: { bars: [4], intent: { energy: [0.5, 0.55] }, roles: ['drums', 'bass'], kind: 'break' },
+    outro: { bars: [4, 8], intent: { energy: [0.85, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'break', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'rockHats' },
+  groove: 'motown',
+  playing: { bass: 'motown', chords: 'chop', perc: 'none' },
+  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.75, order: 1, warmth: 0.6 },
+};
+
+export const SOUL: Family = {
+  id: 'soul',
+  name: 'Funky soul',
+  group: 'Soul & funk',
+  description:
+    'Late-60s funky soul: everything on the one, a single ninth chord vamped for bars on end, a chicken-scratch guitar, a syncopated bass with space in it, ghost notes on the snare, and horn hits; stripped back to the groove',
+  tempo: [104, 120],
+  swing: [0.04, 0.1],
+  modes: ['mixolydian', 'dorian'],
+  tonics: [2, 4, 9, 7], // D, E, A, G
+  progressions: [
+    { degrees: [0], barsPerChord: 4, notes: 5, colour: 'simple', weight: 4, note: 'the one-chord vamp, a ninth' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'I7–IV7, two bars each' },
+    { degrees: [0, 0, 0, 3], barsPerChord: 1, notes: 5, colour: 'simple', weight: 2, note: 'three bars on the one, then the four' },
+  ],
+  scat: 0.6,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
+    groove: { bars: [8, 16], intent: { energy: [0.7, 0.75], density: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    hits: { bars: [8], intent: { energy: [0.9, 0.9], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    bridge: { bars: [4, 8], intent: { energy: [0.75, 0.85] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    break: { bars: [4], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'bass'], kind: 'break' },
+    outro: { bars: [4], intent: { energy: [0.85, 0.7] }, roles: ['drums', 'bass', 'chords'] },
+  },
+  forms: [
+    ['intro', 'groove', 'hits', 'groove', 'bridge', 'hits', 'break', 'hits', 'outro'],
+    ['intro', 'groove', 'hits', 'break', 'hits', 'outro'],
+  ],
+  grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
+  groove: 'funk',
+  playing: { bass: 'funk', chords: 'scratch', perc: 'none' },
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  // Stripped back: the groove and the riff (the stripped end of the richness range is this style).
+  intent: { mood: 0.55, order: 1, richness: 0.3 },
+};
+
+export const FUNK: Family = {
+  id: 'funk',
+  name: 'Funk',
+  group: 'Soul & funk',
+  description:
+    '70s funk: a syncopated, popping bass, an electric piano stabbing round the beat, 16th hats with an open hat lifting into each bar, synth brass on the hits, minor and dorian sevenths, a deep pocket',
+  tempo: [96, 112],
+  swing: [0.06, 0.14],
+  modes: ['dorian', 'mixolydian'],
+  tonics: [4, 9, 2, 7], // E, A, D, G
+  progressions: [
+    { degrees: [0, 3], barsPerChord: 2, notes: 4, colour: 'simple', weight: 4, note: 'i7–IV7 in dorian, two bars each' },
+    { degrees: [0], barsPerChord: 4, notes: 5, colour: 'simple', weight: 3, note: 'the i9 vamp' },
+    { degrees: [0, 6, 3, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'i7–VII7–IV7–i7' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 5, colour: 'rich', weight: 1, note: 'the vamp with ninths' },
+  ],
+  richness: 0.2,
+  scat: 0.45,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.55, 0.65] }, roles: ['drums', 'bass', 'hook'], kind: 'intro' },
+    groove: { bars: [8, 16], intent: { energy: [0.65, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    break: { bars: [4], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass'], kind: 'break' },
+    outro: { bars: [4, 8], intent: { energy: [0.75, 0.55] }, roles: ['drums', 'bass', 'chords'] },
+  },
+  forms: [
+    ['intro', 'groove', 'chorus', 'groove', 'break', 'chorus', 'outro'],
+    ['intro', 'groove', 'chorus', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
+  groove: 'funk',
+  playing: { bass: 'funk', chords: 'stabs', perc: 'none' },
+  palette: { accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.4, order: 1, warmth: 0.6 },
+};

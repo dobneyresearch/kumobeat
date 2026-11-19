@@ -26,7 +26,7 @@ export const BOOM_BAP: Family = {
   forms: [['intro', 'verse', 'hook', 'verse', 'hook', 'outro']],
   grammar: { kick: 'boombapKick', snare: 'boombapSnare', hats: 'houseHats' },
   playing: { bass: 'locked', chords: 'held', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'upright', hook: 'vibes', bass: 'synth', warm: true, pump: false },
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'upright', hook: 'vibes', bass: 'synth', warm: true, pump: false },
   intent: { mood: 0.4, order: 1 },
 };
 
@@ -48,6 +48,6 @@ export const LO_FI: Family = {
   forms: [['intro', 'verse', 'hook', 'verse', 'hook', 'outro']],
   grammar: { kick: 'boombapKick', snare: 'boombapSnare', hats: 'houseHats' },
   playing: { bass: 'locked', chords: 'held', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'upright', hook: 'kalimba', bass: 'synth', warm: true, pump: false },
+  palette: { accent: 'vibes', drums: 'recorded', perc: 'none', chords: 'upright', hook: 'kalimba', bass: 'synth', warm: true, pump: false },
   intent: { mood: 0.8, order: 1, energy: 0.4 },
 };

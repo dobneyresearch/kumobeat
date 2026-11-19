@@ -29,7 +29,7 @@ export const EURO_POP: Family = {
   forms: [['intro', 'verse', 'pre', 'chorus', 'verse', 'pre', 'chorus', 'break', 'chorus', 'outro']],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'offbeat', chords: 'stabs', perc: 'house' },
-  palette: { drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'strings', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.3, order: 1 },
 };
 
@@ -64,7 +64,7 @@ export const AFRO_HOUSE: Family = {
   ],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'afro', chords: 'pad', perc: 'afro' },
-  palette: { drums: 'synth', perc: 'recorded', chords: 'pad', hook: 'marimba', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'horns', drums: 'synth', perc: 'recorded', chords: 'pad', hook: 'marimba', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.45, order: 1, density: 0.55 },
 };
 
@@ -95,6 +95,6 @@ export const NU_DISCO: Family = {
   forms: [['intro', 'groove', 'build', 'drop', 'break', 'drop', 'outro']],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'octave', chords: 'offbeat', perc: 'house' },
-  palette: { drums: 'synth', perc: 'synth', chords: 'piano', hook: 'vibes', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'strings', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'vibes', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.8, order: 1 },
 };

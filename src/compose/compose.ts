@@ -3,6 +3,7 @@
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { arrange } from './arrange.ts';
 import { varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { sectionAt } from './plan.ts';
@@ -47,6 +48,18 @@ function yieldToTune(events: NoteEvent[]): NoteEvent[] {
   return out;
 }
 
+/**
+ * The arrangement gives way to everything: a backing or accent note a semitone from the bass, a chord note or the
+ * pad sounding with it is left out (they were placed on the chord, but the bass walks and the chords push).
+ */
+function clearArrangement(events: NoteEvent[]): NoteEvent[] {
+  const band = events.filter((e) => e.role === 'bass' || e.role === 'chords' || e.role === 'texture' || e.role === 'hook');
+  const STEP = PPQ / 4;
+  const rub = (e: NoteEvent) =>
+    band.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= STEP / 2 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
+  return events.filter((e) => (e.role !== 'backing' && e.role !== 'accents') || !rub(e));
+}
+
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
   const planned = planSketch(family, seed, options);
@@ -59,6 +72,10 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     let events = [...drums(ctx), ...bass(ctx), ...chords(ctx), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
+    // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
+    // for them).
+    events.push(...arrange(ctx, motif, events, !!family.palette.accent && family.palette.accent !== 'none'));
+
     // A breath before the drop: the last half beat of some builds is silent.
     const s = section ?? sectionAt(sketch, b);
     if (s.kind === 'build' && b - s.startBar === s.bars - 1 && buildPlan(sketch, family, s.id).breath) {
@@ -67,7 +84,10 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     }
     const placed = playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
     // The feel of the pattern (straight, broken, half time), read continuously from the intent.
-    return yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed));
+    // The bass stops at the bar line (it plays the new chord's root on the one).
+    const barEnd = (b + 1) * 4 * PPQ;
+    for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd) e.length = Math.max(PPQ / 8, barEnd - e.tick - PPQ / 32);
+    return clearArrangement(yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed)));
   };
   const bar = (b: number) => play(b);
   return {

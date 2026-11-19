@@ -39,7 +39,7 @@ export const BRITISH_BEAT: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'rock',
   playing: { bass: 'beat', chords: 'strum', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'jangle', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'jangle', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.7, order: 1, warmth: 0.6 },
 };
 
@@ -74,7 +74,7 @@ export const GRUNGE: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'rock',
   playing: { bass: 'eighths', chords: 'power', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
   // The earth: gritty, close.
   intent: { mood: 0.25, order: 1, grit: 0.5, space: 0.4 },
 };
@@ -109,6 +109,6 @@ export const METAL: Family = {
   grammar: { kick: 'metalKick', snare: 'metalSnare', hats: 'metalHats' },
   groove: 'metal',
   playing: { bass: 'eighths', chords: 'chug', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'drive', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'drive', twin: true, hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.15, order: 1, grit: 0.7, space: 0.45 },
 };

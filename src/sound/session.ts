@@ -8,7 +8,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { Choir, Voice, type Tongue } from './instruments/voice.ts';
+import { Backing, Choir, Voice, type Tongue } from './instruments/voice.ts';
 import { Guitar, type Amp } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -30,7 +30,7 @@ const ridable = new WeakSet<BaseAudioContext>();
 export const HOOK_ABOVE_BAND = -2;
 
 /** The instruments a session has, one mixer channel each. */
-export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook';
+export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents';
 
 /** How the mix is built: house (pumping, bright) or boom-bap (no pumping, dusty, the snare in a room). */
 export type Style = 'house' | 'boombap';
@@ -44,6 +44,8 @@ export interface SoundOptions {
   hatTop: number;
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright' | 'guitar';
+  /** What plays the arrangement's accents (punches and answering fills); none if not set. */
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'none';
   /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
   amp?: Amp;
   /** What plays the hook. */
@@ -120,6 +122,12 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
     sets.add('trombone');
   }
   if (sound.hook === 'marimba') sets.add('marimba');
+  if (sound.accent === 'horns') {
+    sets.add('trumpet');
+    sets.add('trombone');
+  }
+  if (sound.accent === 'vibes') sets.add('vibes');
+  if (sound.accent === 'piano') sets.add('piano');
   if ((MORE_HOOKS as string[]).includes(sound.hook)) sets.add(sound.hook as WindOrString);
   // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
   sets.add('drumkit');
@@ -162,7 +170,9 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  * The rhythm guitar's channel: panned a little left, a short room, more reverb when clean, less when driven (a wall
  * of distortion smears in a long reverb).
  */
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -9, bass: -9 };
+// Driven guitars fill everything: 4 dB further back, so the tune and the twin lead sit on top (metal's tune was 5 dB
+// under the band, ridden, 19 Nov).
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
   const driven = amp === 'crunch' || amp === 'drive';
@@ -172,7 +182,7 @@ function guitarChannel(sound: SoundOptions): ChannelSettings {
 /** The lead guitar's amp: a step hotter than the rhythm's (a clean rhythm, a crunchy lead; driven stays driven). */
 export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' ? 'acoustic' : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
 
-function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
+function houseMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
   const warm = sound.warm;
   return {
     kick: { fader: -1, bus: 'drums', eq: [{ type: 'peaking', frequency: 3500, gain: 2, q: 1 }] },
@@ -220,7 +230,7 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
 const BOOMBAP_SYNTH_HOOK_TRIM = 0;
 
 /** Boom-bap: no pumping, a dusty top, the snare in a room, the keys soft and low-passed like a sample. */
-function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
+function boombapMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
   return {
     // High-passed at 40 Hz: below that is felt more than heard, and it made headphones distort (author, 17 Nov).
     kick: {
@@ -267,7 +277,8 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
 }
 
 export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record<Part, ChannelSettings> {
-  const mix = style === 'boombap' ? boombapMix(sound) : houseMix(sound);
+  const band = style === 'boombap' ? boombapMix(sound) : houseMix(sound);
+  const mix = { ...band, backing: band.hook, accents: band.hook } as Record<Part, ChannelSettings>;
   // The 808 is the low end and much of the body; the log drum a growl in the low middle. Neither ducks hard.
   if (sound.bass === '808') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 30, lowpass: 1800, drive: undefined, duck: 0.2 };
   // The acid line is the bass and a voice in the middle: its filter sweeps need the top the plain bass doesn't.
@@ -275,6 +286,18 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   // The bass guitar: its own growl in the low middle, no tape drive on top.
   if (sound.bass === 'electric') mix.bass = { ...mix.bass, highpass: 35, lowpass: 3500, drive: undefined, duck: 0.15 };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
+  // The arrangement: backing singers well under the lead (about 9 dB: two voices, set back), the accents a little
+  // under the tune instruments they are (horns, brass, a lead guitar), stabs from the strings at the pad's level.
+  const voiceFader = style === 'boombap' ? -1 + HOUSE_HOOK_FADER.voice - HOUSE_HOOK_FADER.flute : HOUSE_HOOK_FADER.voice;
+  mix.backing = { fader: voiceFader - 9, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
+  const ACCENT_FADER: Record<NonNullable<SoundOptions['accent']>, number> = {
+    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, none: -40,
+  };
+  const accent = sound.accent ?? 'none';
+  mix.accents = {
+    fader: ACCENT_FADER[accent] + (style === 'boombap' && accent !== 'horns' ? -2 : 0),
+    bus: 'music', highpass: 150, pan: 0.3, duck: 0.15, reverb: 0.25, delay: accent === 'guitar' ? 0.12 : 0.05,
+  };
   const trims = RECORDED_TRIM[style];
   for (const part of Object.keys(trims) as Part[]) {
     const recorded = part === 'kick' || part === 'hat' || part === 'snare' || (style === 'boombap' && part === 'clap') ? sound.drums : sound.perc;
@@ -338,7 +361,9 @@ class KitPart implements Instrument {
   }
 }
 
-export const PARTS: Part[] = ['kick', 'clap', 'snare', 'hat', 'shaker', 'conga', 'perc', 'crash', 'bass', 'keys', 'pad', 'hook'];
+/** The band's parts, before the arrangement's (backing singers and accents), which are mixed relative to them. */
+type BandPart = Exclude<Part, 'backing' | 'accents'>;
+export const PARTS: Part[] = ['kick', 'clap', 'snare', 'hat', 'shaker', 'conga', 'perc', 'crash', 'bass', 'keys', 'pad', 'hook', 'backing', 'accents'];
 
 export interface Session {
   mixer: Mixer;
@@ -419,7 +444,27 @@ export function buildSession(
   mixer.output.connect(destination);
   const recordedDrums = sound.drums === 'recorded';
   const recordedPerc = sound.perc === 'recorded';
+  const accent = (): Instrument => {
+    switch (sound.accent) {
+      case 'horns':
+        return new Horns(tune('trumpet'), tune('trombone'), ctx);
+      case 'strings':
+        return new Strings(ctx, colour);
+      case 'brass':
+        return new SynthBrass(ctx, colour);
+      case 'guitar':
+        return new Guitar(ctx, leadAmp(sound.amp), colour, 1.3);
+      case 'vibes':
+        return sampler('vibes');
+      case 'piano':
+        return sampler('piano');
+      default:
+        return { output: ctx.createGain(), play: () => {} };
+    }
+  };
   const instruments: Record<Part, Instrument> = {
+    backing: new Backing(ctx, colour),
+    accents: accent(),
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.
     // Its tail is damped from 80 ms: it rang for 300–600 ms into the bass, a "boom ring" (author, 17 Nov).
@@ -474,7 +519,7 @@ export function buildSession(
   // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
   const amount = options.variation ?? 0;
   const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
-  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11 };
+  const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11, backing: 12, accents: 13 };
   const vary = (part: Part, time: number) => {
     if (amount <= 0) return undefined;
     const tick = (time * bpm * PPQ) / 60;
@@ -485,7 +530,7 @@ export function buildSession(
   // breathe most. Timing on its own was too subtle to hear (listening tests), but with sound variation it adds to
   // the looseness the author liked.
   const DRIFT_MS: Record<Part, number> = {
-    kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10,
+    kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10, backing: 8, accents: 6,
   };
   return {
     mixer,

@@ -306,6 +306,9 @@ const RIFFS: Partial<Record<Family['playing']['bass'], [number, number, number][
     // Root on each 2/4 beat and the fifth answering, or the fifth anticipating beat 2: the classic bossa bass.
     [[0, 3, 0], [3, 5, 7], [8, 3, 0], [11, 5, 7]],
     [[0, 4, 0], [4, 4, 7], [8, 4, 0], [12, 4, 7]],
+    // More movement (the author, 19 Nov): the fifth below, the octave, a pickup back to the root.
+    [[0, 3, 0], [3, 5, -5], [8, 3, 0], [11, 3, 7], [14, 2, 12]],
+    [[0, 3, 0], [3, 3, 7], [6, 2, 12], [8, 3, 0], [11, 5, -5]],
   ],
   tresillo: [
     [[0, 3, 0], [3, 3, 0], [6, 2, 0], [8, 3, 0], [11, 3, 0], [14, 2, 7]],
@@ -336,12 +339,63 @@ function walking(ctx: BarContext, root: number): NoteEvent[] {
   const safe = (p: number) => ![...chordPcs, ...tune, ...pushed].some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
   const steps = rng.chance(0.6) ? [-1, 1, -2, 2] : [1, -1, 2, -2];
   const approach = steps.map((d) => nextRoot + d).find(safe) ?? fifth;
-  const middle = rng.chance(0.5) ? [third, fifth] : [fifth, rng.chance(0.5) ? third : root + 12];
-  const line = [root, ...middle, approach];
-  return line.map((pitch, beat) => {
-    const p = pitch > 52 ? pitch - 12 : pitch < 28 ? pitch + 12 : pitch;
-    return { tick: at(ctx, beat * 4), length: STEP * 3.6, pitch: p, velocity: beat % 2 === 0 ? 0.8 : 0.7, role: 'bass' as const };
+  // A vocabulary of walks, as a jazz bassist varies them bar to bar (the author, 19 Nov: café jazz "could benefit
+  // from a more creative bass line"): up the chord, up the scale, down from the octave, an enclosure round the next
+  // root, and in the quieter bars a two-feel (half notes). Beats one and three on the chord; two and four free, but
+  // never a semitone from what sounds with them.
+  const scaleUp = (from: number, n: number) => {
+    const out: number[] = [];
+    let p = from;
+    while (out.length < n) {
+      p++;
+      if (ctx.sketch.scale.contains(p) && safe(p)) out.push(p);
+      if (p > from + 12) break;
+    }
+    return out;
+  };
+  const scaleDown = (from: number, n: number) => {
+    const out: number[] = [];
+    let p = from;
+    while (out.length < n) {
+      p--;
+      if (ctx.sketch.scale.contains(p) && safe(p)) out.push(p);
+      if (p < from - 12) break;
+    }
+    return out;
+  };
+  const lean = 1 + 0.5 * ctx.lean('bass');
+  const kinds = ['chord', 'scale', 'down', 'enclose'] as const;
+  const kind = ctx.intent.energy < 0.45 && rng.chance(0.5) ? 'two' : rng.chance(Math.min(0.9, 0.35 * lean + 0.4 * ctx.intent.richness)) ? kinds[rng.int(1, 3)]! : 'chord';
+  let line: number[];
+  if (kind === 'two') line = [root, fifth];
+  else if (kind === 'scale') line = [root, ...scaleUp(root, 1), third, approach];
+  else if (kind === 'down') line = [root + 12, ...scaleDown(root + 12, 1), fifth, approach];
+  else if (kind === 'enclose') {
+    // Round the next root: a step above it, then the approach below (or the other way), after the fifth.
+    const above = [nextRoot + 2, nextRoot + 1].find(safe);
+    line = above !== undefined ? [root, fifth, above, approach === above ? nextRoot - 1 : approach] : [root, third, fifth, approach];
+  } else line = [root, ...(rng.chance(0.5) ? [third, fifth] : [fifth, rng.chance(0.5) ? third : root + 12]), approach];
+  const beats = kind === 'two' ? 2 : 4;
+  // Each beat listens to the tune sounding on it: a note that would rub there gives way to a chord tone that doesn't.
+  const tuneNotes = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)) : [];
+  const clearOn = (p: number, step: number, length: number) =>
+    !tuneNotes.some((n) => n.tick < at(ctx, step) + length && at(ctx, step) < n.tick + n.length && [1, 11].includes(Math.abs(n.pitch - p) % 12)) &&
+    !chordPcs.some((t) => [1, 11].includes((pc(p) - t + 12) % 12));
+  const out: NoteEvent[] = line.slice(0, beats).map((pitch, beat) => {
+    let p = pitch > 52 ? pitch - 12 : pitch < 28 ? pitch + 12 : pitch;
+    const step = beat * (16 / beats);
+    if (beat > 0 && !clearOn(p, step, STEP * (16 / beats - 0.4))) p = [third, fifth, root, root + 12].map((x) => (x > 52 ? x - 12 : x)).find((x) => clearOn(x, step, STEP * (16 / beats - 0.4))) ?? p;
+    return { tick: at(ctx, step), length: STEP * (16 / beats - 0.4), pitch: p, velocity: beat % 2 === 0 ? 0.8 : 0.7, role: 'bass' as const };
   });
+  // The skip: now and then a ghosted triplet pickup into beat three or four, the same note again ("da-dum").
+  if (kind !== 'two' && rng.chance(0.2 * lean)) {
+    const into = rng.pick([2, 3]);
+    const prev = out[into - 1]!;
+    const tick = at(ctx, into * 4) - Math.round(PPQ / 3);
+    prev.length = Math.min(prev.length, tick - prev.tick - STEP / 8);
+    out.push({ tick, length: Math.round(PPQ / 3) - STEP / 8, pitch: prev.pitch, velocity: 0.42, role: 'bass' });
+  }
+  return out.sort((x, y) => x.tick - y.tick);
 }
 
 /** The piece's motif, planned once per sketch. */
@@ -411,7 +465,8 @@ function leadIn(ctx: BarContext, notes: NoteEvent[], chance = 0.55): NoteEvent[]
   const step = last && last.tick >= at(ctx, 12) ? Math.round((last.tick - ctx.bar * BAR) / STEP) : 15;
   const pitch = approachNote(ctx, step, next);
   if (pitch === null) return notes;
-  if (last && step !== 15) return [...notes.slice(0, -1), { ...last, pitch, velocity: last.velocity * 0.9 }];
+  // A lead-in stops at the bar line: it leads into the new chord, it doesn't ring over it.
+  if (last && step !== 15) return [...notes.slice(0, -1), { ...last, pitch, velocity: last.velocity * 0.9, length: Math.min(last.length, (ctx.bar + 1) * BAR - last.tick - STEP / 8) }];
   // Shorten anything still ringing into the last 16th, then add the lead-in.
   const cut = at(ctx, 15);
   const trimmed = notes.map((n) => (n.tick < cut && n.tick + n.length > cut ? { ...n, length: Math.max(STEP / 2, cut - n.tick) } : n));
@@ -424,12 +479,15 @@ function riff(ctx: BarContext, root: number): NoteEvent[] {
   const main = makeRng(ctx.sketch.seed, 'bass/riff').int(0, riffs.length - 1);
   const answer = ctx.inSection % 2 === 1;
   const vary = ctx.rng('bass/riff');
-  return riffs[main]!.map(([step, length, interval], i, all) => {
+  // The end of a phrase turns to another of the style's riffs, and in a bold stretch (the noise map) any bar may.
+  const other = (main + 1 + vary.int(0, Math.max(0, riffs.length - 2))) % riffs.length;
+  const which = riffs.length > 1 && (ctx.inSection % 4 === 3 || vary.chance(0.15 * (1 + ctx.lean('bass')))) ? other : main;
+  return riffs[which]!.map(([step, length, interval], i, all) => {
     // The answer bar sometimes lifts its last note to the octave or fifth, a question answered.
     const last = i === all.length - 1;
     const lift = answer && last && vary.chance(0.5) ? vary.pick([7, 12]) : interval;
     // Leaps that would climb out of the bass range fold down an octave.
-    const pitch = root + lift > 52 ? root + lift - 12 : root + lift;
+    const pitch = root + lift > 52 ? root + lift - 12 : root + lift < 28 ? root + lift + 12 : root + lift;
     return { tick: at(ctx, step), length: STEP * length, pitch, velocity: step % 4 === 0 ? 0.92 : 0.82, role: 'bass' as const };
   });
 }
@@ -473,6 +531,99 @@ function pushWith(ctx: BarContext, notes: NoteEvent[]): NoteEvent[] {
   });
 }
 
+/**
+ * A melodic bass, as the 60s bassists (Motown's above all, and the British players who learned from them) played
+ * it: the root on the one, chord tones on the beats, passing notes from the scale between them, octave leaps and
+ * now and then a ghost note, in a rhythm of 8ths and 16ths that changes from bar to bar within the piece's own
+ * feel. The chord's notes on the beats keep it from ever rubbing; the notes between walk to the next one.
+ */
+function melodicBass(ctx: BarContext, root: number, kind: 'beat' | 'motown'): NoteEvent[] {
+  const rng = ctx.rng('bass/melodic');
+  const rhythms: number[][] =
+    kind === 'motown'
+      ? [
+          [0, 3, 4, 6, 7, 8, 10, 11, 12, 14],
+          [0, 2, 3, 4, 6, 8, 9, 10, 12, 14, 15],
+          [0, 3, 4, 5, 6, 8, 11, 12, 14],
+        ]
+      : [
+          [0, 3, 4, 6, 8, 10, 12, 14],
+          [0, 4, 6, 7, 8, 12, 14],
+          [0, 2, 4, 6, 8, 11, 12, 14],
+        ];
+  // The piece's own rhythm; another on the last bar of a phrase, and a note dropped or added now and then.
+  const main = makeRng(ctx.sketch.seed, `bass/melodic/${kind}`).int(0, rhythms.length - 1);
+  let steps = rhythms[ctx.inSection % 4 === 3 ? (main + 1) % rhythms.length : main]!.filter((s, i) => i === 0 || !rng.chance(0.08 + 0.1 * (0.5 - ctx.intent.richness)));
+  if (rng.chance(0.25 + 0.3 * ctx.intent.richness)) steps = [...new Set([...steps, rng.pick([5, 9, 13])])].sort((a, b) => a - b);
+  const scale = ctx.sketch.scale;
+  const tones = ctx.chord.tones.slice(0, 4).map((t) => pc(t));
+  const avoid = avoidNotes(ctx.chord);
+  // Never below the low E string (E1).
+  const inRange = (p: number) => p >= Math.max(28, root - 5) && p <= Math.min(52, root + 14);
+  // On the beats: root, third and fifth (a seventh in the bass sits a semitone under the chord's root above it).
+  const triad = tones.slice(0, 3);
+  const chordNotes = Array.from({ length: 24 }, (_, i) => root - 5 + i).filter((p) => inRange(p) && triad.includes(pc(p)));
+  // Passing notes from the scale, but none a semitone from a chord tone (it would rub against the chords above).
+  const nearTone = (p: number) => tones.some((t) => [1, 11].includes((pc(p) - t + 12) % 12));
+  const scaleNotes = Array.from({ length: 24 }, (_, i) => root - 5 + i).filter((p) => inRange(p) && scale.contains(p) && !avoid.has(pc(p)) && !nearTone(p));
+  const out: NoteEvent[] = [];
+  let last = root;
+  // The tune in this bar: no note of the line a semitone from a tune note sounding with it.
+  const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)) : [];
+  const clear = (p: number, step: number, length: number) =>
+    !tune.some((t) => t.tick < at(ctx, step) + length && at(ctx, step) < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - p) % 12));
+  steps.forEach((step, i) => {
+    const next = steps[i + 1] ?? 16;
+    const length = STEP * Math.max(0.6, Math.min(next - step, 3) - 0.35);
+    let pitch: number;
+    if (step === 0) pitch = root;
+    else if (step % 4 === 0) {
+      // On a beat: a chord tone, by a leap now and then (the octave, the fifth), otherwise the nearest new one.
+      const leap = rng.chance(0.3);
+      const options = chordNotes.filter((p) => p !== last);
+      pitch = leap ? rng.pick(options.length ? options : chordNotes) : options.reduce((a, p) => (Math.abs(p - last) < Math.abs(a - last) ? p : a), options[0] ?? root);
+    } else {
+      // Between: a step towards where the line is heading (the next beat's likely chord tone), or the octave.
+      const target = chordNotes[rng.int(0, chordNotes.length - 1)] ?? root;
+      const dir = Math.sign(target - last) || (rng.chance(0.5) ? 1 : -1);
+      const stepTo = scaleNotes.filter((p) => Math.sign(p - last) === dir).sort((a, b) => Math.abs(a - last) - Math.abs(b - last))[0];
+      pitch = rng.chance(0.15) && inRange(last + 12 * (last < root + 5 ? 1 : -1)) ? last + 12 * (last < root + 5 ? 1 : -1) : stepTo ?? last;
+    }
+    if (!clear(pitch, step, length)) pitch = [root, root + 12, root + 7].find((p) => inRange(p) && triad.includes(pc(p)) && clear(p, step, length)) ?? root;
+    // A ghost note: a quick, muted 16th on the same note, felt more than heard.
+    const ghost = step % 2 === 1 && rng.chance(0.3);
+    out.push({ tick: at(ctx, step), length: ghost ? STEP / 2 : length, pitch: ghost ? last : pitch, velocity: ghost ? 0.45 : step % 4 === 0 ? 0.88 : 0.74, role: 'bass' });
+    if (!ghost) last = pitch;
+  });
+  return out;
+}
+
+/**
+ * The funk bass: the one hit hard ("on the one"), then syncopated 16ths with rests between, octave pops, the minor
+ * seventh, and ghost notes: space as much as notes. A two-bar figure a piece, the second bar answering.
+ */
+function funkBass(ctx: BarContext, root: number): NoteEvent[] {
+  const rng = ctx.rng('bass/funk');
+  const figures: [number, number, number][][] = [
+    // [step, length in 16ths, interval above the root; -1 a ghost on the root]
+    [[0, 2, 0], [3, 1, 0], [6, 1, 12], [7, 1, -1], [10, 1, 0], [11, 1, 10], [14, 1, 7]],
+    [[0, 3, 0], [4, 1, -1], [6, 1, 12], [9, 1, 0], [10, 1, -1], [12, 2, 7], [15, 1, 10]],
+    [[0, 2, 0], [2, 1, -1], [3, 1, 12], [8, 1, 0], [10, 1, 12], [11, 1, 0], [13, 1, 7], [14, 1, 10]],
+  ];
+  const main = makeRng(ctx.sketch.seed, 'bass/funk/figure').int(0, figures.length - 1);
+  const fig = figures[ctx.inSection % 2 === 1 ? (main + 1) % figures.length : main]!;
+  const tones = ctx.chord.tones.slice(0, 4).map((t) => pc(t - ctx.chord.root));
+  const out: NoteEvent[] = [];
+  for (const [step, length, d] of fig) {
+    if (step > 0 && rng.chance(0.08)) continue;
+    // The seventh and the fifth only where the chord has them; else the root or octave.
+    const interval = d === 10 && !tones.includes(10) ? 12 : d === 7 && !tones.includes(7) ? 0 : d;
+    const ghost = d === -1;
+    out.push({ tick: at(ctx, step), length: ghost ? STEP / 2 : STEP * (length - 0.25), pitch: root + (ghost ? 0 : interval), velocity: step === 0 ? 1 : ghost ? 0.4 : 0.8, role: 'bass' });
+  }
+  return out;
+}
+
 function bassLine(ctx: BarContext): NoteEvent[] {
   const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const kick = kickPattern(ctx);
@@ -490,18 +641,8 @@ function bassLine(ctx: BarContext): NoteEvent[] {
     }
     return leadIn(ctx, out, 0.3);
   }
-  if (style === 'beat') {
-    // The 60s beat group's bass: melodic, root and fifth and octave in quarters and 8ths, a pattern a piece.
-    const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7) ? 7 : 12;
-    const shapes: [number, number, number][][] = [
-      [[0, 3, 0], [4, 2, fifth], [6, 2, 12], [8, 3, 0], [12, 4, fifth]],
-      [[0, 4, 0], [4, 4, fifth], [8, 2, 12], [10, 2, fifth], [12, 4, 0]],
-      [[0, 2, 0], [2, 2, 0], [4, 4, fifth], [8, 2, 12], [10, 2, 12], [12, 4, fifth]],
-    ];
-    const shape = shapes[makeRng(ctx.sketch.seed, 'bass/beat').int(0, shapes.length - 1)]!;
-    for (const [step, length, d] of shape) out.push({ tick: at(ctx, step), length: STEP * (length - 0.3), pitch: root + d, velocity: step % 4 === 0 ? 0.88 : 0.75, role: 'bass' });
-    return leadIn(ctx, out, 0.6);
-  }
+  if (style === 'beat' || style === 'motown') return leadIn(ctx, melodicBass(ctx, root, style), 0.7);
+  if (style === 'funk') return funkBass(ctx, root);
   if (style === 'sub') {
     // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
     const steps = kick.map((v, s) => (v > 0.55 ? s : -1)).filter((s) => s >= 0);
@@ -602,7 +743,12 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug', { quiet: string[]; loud: string[] }> = {
+export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch', { quiet: string[]; loud: string[] }> = {
+  // Motown: short chops on two and four, with the snare and tambourine.
+  chop: { quiet: ['....D-......D-..'], loud: ['....D-......D-..', '....D-.U....D-..'] },
+  // The chicken scratch: 16ths of dead strokes, the chord cutting through on its accents (soul and funk), on the
+  // top strings.
+  scratch: { quiet: ['x.x.D.x.x.x.D.x.', 'x.D.x.x.x.D.x.x.'], loud: ['xxDxxxUxxDxxxUxx', 'xDxxxxDUxxDxxxUx', 'DxxxxUxDxxDxxUxx'] },
   // The beat-group strum: the chk on 2 and 4, ups between.
   strum: { quiet: ['D---xU-UD---xU-U', 'D-D-xU-UD-D-xU-U'], loud: ['D-D-xUDUD-DUxUDU', 'D-DUxUDUD-DUxU-U'] },
   // Power chords: palm-muted and tense in the verse, ringing open in the chorus (grunge's quiet, then loud).
@@ -612,8 +758,10 @@ export const STRUMS: Record<'strum' | 'power' | 'chug', { quiet: string[]; loud:
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug'): NoteEvent[] {
-  const voicing = style === 'strum' ? guitarVoicing(ctx.chord) : powerChord(ctx.chord);
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch'): NoteEvent[] {
+  // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
+  const full = guitarVoicing(ctx.chord);
+  const voicing = style === 'strum' ? full : style === 'chop' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
   const own = ctx.family.strums;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
@@ -651,7 +799,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug'): NoteEvent
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {
@@ -996,6 +1144,12 @@ export function planMotif(sketch: Sketch): Motif {
   return { segments, a, b };
 }
 
+/** The first time the full hook comes in a piece (and the intro's taste of it): played plain, so it can be learned. */
+export function firstStatement(ctx: BarContext): boolean {
+  const firstFull = ctx.sketch.sections.find(fullHook);
+  return !ctx.sketch.chapter && (!firstFull || ctx.section.id === firstFull.id || ctx.section.kind === 'intro');
+}
+
 /** Whether a section plays the hook in full (drops and hook sections) or a lighter version of it. */
 export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook' || s.template === 'strip';
 
@@ -1296,7 +1450,11 @@ export function texture(ctx: BarContext): NoteEvent[] {
   while (root > v[0]! - 3) root -= 12;
   // The pad leaves out any note a semitone from the tune in this bar, as a keyboard player would under a melody.
   const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).map((n) => pc(n.pitch)) : [];
-  const notes = [root, ...v].filter((p, i) => i === 0 || !tune.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1));
+  // And any a semitone from what the chords are playing (a guitar's shape holds other notes of the chord than the
+  // pad's voicing: a major seventh under the pad's root).
+  const held = ctx.section.roles.includes('chords') ? chords(ctx).map((n) => pc(n.pitch)) : [];
+  const rubsAny = (p: number, list: number[]) => list.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
+  const notes = [root, ...v].filter((p, i) => (i === 0 ? !rubsAny(p, held) || held.length === 0 : !rubsAny(p, tune) && !rubsAny(p, held)));
   // When the chords push into the next chord, the pad lets go as they do.
   const length = anticipates(ctx) ? 14 * STEP : 16 * STEP;
   return notes.map((pitch) => ({ tick: at(ctx, 0), length, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));

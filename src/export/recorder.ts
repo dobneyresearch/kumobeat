@@ -96,6 +96,8 @@ const ROLES: [NoteEvent['role'], string, number, number?][] = [
   ['chords', 'Chords', 2, 0],
   ['hook', 'Hook', 3, 81],
   ['texture', 'Pad', 4, 89],
+  ['backing', 'Backing vocals', 5, 54],
+  ['accents', 'Accents', 6, 61],
 ];
 const DRUM_PITCH: Record<string, number> = { kick: 36, clap: 39, snare: 38, hat: 42, openhat: 46, shaker: 70, conga: 63, crash: 49, perc: 76 };
 

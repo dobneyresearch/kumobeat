@@ -47,12 +47,13 @@ export interface PlayingStyle {
    * syncopated, root and fifth. garage: a skipping two-bar riff. bossa: root and a fifth that anticipates the beat.
    * walking: a jazz walking bass in quarters, chord tones leading by step into the next chord. sub: long held notes under breakbeats. 808: long
    * notes on the kick, sliding now and then. log: the amapiano log drum's syncopated tune. tresillo: 3+3+2.
-   * eighths: rock, driving 8ths on the root. beat: the 60s beat group's melodic bass, root, fifth and octave.
+   * eighths: rock, driving 8ths on the root. beat and motown: a melodic bass, chord tones on the beats and passing
+   * notes between, octave leaps and ghost notes (Motown's busier). funk: on the one, syncopated 16ths and space.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug';
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -63,6 +64,13 @@ export interface Palette {
   /** Hand percussion. */
   perc: 'synth' | 'recorded' | 'none';
   chords: 'piano' | 'upright' | 'epiano' | 'pad' | 'guitar';
+  /**
+   * What plays the accents (punches with the drums, fills answering the tune): horns, a string section, synth brass,
+   * a guitar, vibes, a piano, or none.
+   */
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'none';
+  /** The harmony on the accent instrument instead of the backing singers, and more often: metal's twin guitars. */
+  twin?: boolean;
   /** For guitar chords: the amp (an acoustic, clean, jangle, crunch, drive). */
   amp?: import('../sound/instruments/guitar.ts').Amp;
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
@@ -81,7 +89,7 @@ export interface Family {
   id: string;
   name: string;
   /** Where the style sits in the toy's style picker. */
-  group: 'Dance' | 'Hip-hop' | 'Mellow' | 'Pop & global' | 'Guitar bands';
+  group: 'Dance' | 'Hip-hop' | 'Mellow' | 'Pop & global' | 'Guitar bands' | 'Soul & funk';
   description: string;
   tempo: [number, number];
   /** Share of a 16th the off-beats are delayed (or of an 8th, when the swing is on eighths). */
@@ -123,7 +131,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk';
   playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */

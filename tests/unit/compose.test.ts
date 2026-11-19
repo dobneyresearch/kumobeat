@@ -42,7 +42,9 @@ describe.each(cases)('$label', ({ f, seed }) => {
     for (const e of events) {
       expect(e.tick).toBeGreaterThanOrEqual(0);
       expect(e.tick).toBeLessThan(c.sketch.totalBars * BAR);
-      expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(e.role);
+      // The arrangement (backing singers, accents) plays around the tune, wherever there is one.
+      const role = e.role === 'backing' || e.role === 'accents' ? 'hook' : e.role;
+      expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(role);
     }
     for (const s of c.sketch.sections) {
       for (const role of s.roles) {

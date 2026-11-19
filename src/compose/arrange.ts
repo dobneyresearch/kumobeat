@@ -1,0 +1,250 @@
+// The arrangement (19 Nov, the author): what a band does around the tune, so the top line stands out.
+//
+// - Backing singers: a harmony a third (or sixth) under the tune, singing its syllables with it; soft "oohs" held on
+//   the chord; an echo of the tune's last notes in the gap after it (a "pseudo-echo", shading the lead).
+// - A counter-melody: a second line that moves while the tune holds and holds while it moves, above it (a descant)
+//   or below, never a second or a seventh from it.
+// - Accents: an instrument of the style's (horns in ska, strings in disco, a guitar in a guitar band) punching the
+//   ends of phrases with the drums, and answering the tune with a short fill where it rests.
+//
+// None of it in an intro, a build or the first statement of the tune (it is learned plain first); more of it the
+// richer the music, and in stretches, by the noise map (the lean), so a chorus gets its backing singers for a while
+// and then lets them go.
+
+import { makeRng } from '../core/rng.ts';
+import { PPQ } from '../core/time.ts';
+import type { Inflection, Vowel } from '../core/inflection.ts';
+import { avoidNotes, isChordTone } from '../theory/chords.ts';
+import { pc } from '../theory/pitch.ts';
+import { brightness } from '../theory/scales.ts';
+import { firstStatement, fullHook, type BarContext, type Motif } from './players.ts';
+import type { NoteEvent } from './types.ts';
+
+const STEP = PPQ / 4;
+const BAR = 4 * PPQ;
+const at = (ctx: BarContext, step: number) => ctx.bar * BAR + Math.round(step * STEP);
+const stepOf = (ctx: BarContext, tick: number) => (tick - ctx.bar * BAR) / STEP;
+const interval = (a: number, b: number) => Math.abs(a - b) % 12;
+/** Seconds and sevenths (and the semitone either way) rub between two lines sung together. */
+const rubs = (a: number, b: number) => [1, 2, 10, 11].includes(interval(a, b));
+
+/** What the backing parts do in a two-bar phrase: chosen once for both bars, so they come and go by phrases. */
+export interface Plan {
+  harmony: boolean;
+  counter: boolean;
+  oohs: boolean;
+  echo: boolean;
+  punches: boolean;
+  answers: boolean;
+}
+
+export function planFor(ctx: BarContext): Plan {
+  const none = { harmony: false, counter: false, oohs: false, echo: false, punches: false, answers: false };
+  if (!ctx.section.roles.includes('hook') || ctx.section.kind === 'intro' || ctx.section.kind === 'build' || firstStatement(ctx)) return none;
+  const phrase = Math.floor(ctx.inSection / 2);
+  const rng = makeRng(ctx.sketch.seed, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
+  const r = ctx.intent.richness;
+  const lean = 1 + 0.6 * ctx.lean('arrange');
+  const full = fullHook(ctx.section);
+  // A section heard before (the second chorus, a later chapter) may take a counter-melody.
+  const heard = (ctx.sketch.chapter ?? 0) > 0 || ctx.sketch.sections.some((s) => s.startBar < ctx.section.startBar && s.template === ctx.section.template);
+  // Twin guitars (metal) harmonise most of the time.
+  const harmony = full && rng.chance((ctx.family.palette.twin ? 0.7 : 0.25 + 0.35 * r) * lean);
+  const counter = full && heard && !harmony && rng.chance((0.2 + 0.3 * r) * lean);
+  return {
+    harmony,
+    counter,
+    oohs: !counter && rng.chance((0.15 + 0.3 * r) * lean),
+    echo: rng.chance((0.3 + 0.3 * r) * lean),
+    punches: full && rng.chance(0.45 + 0.35 * ctx.intent.energy),
+    answers: rng.chance((0.3 + 0.3 * r) * lean),
+  };
+}
+
+/** The vowel the backing singers sing on: darker music ooh, brighter aah. */
+function backingVowel(ctx: BarContext): Vowel {
+  return 0.7 * brightness(ctx.sketch.scale.mode) + 0.3 * ctx.intent.mood < 0.45 ? 'oo' : 'ah';
+}
+
+/** Scale notes from `low` to `high`. */
+function scaleNotes(ctx: BarContext, low: number, high: number): number[] {
+  const out: number[] = [];
+  for (let p = low; p <= high; p++) if (ctx.sketch.scale.contains(p)) out.push(p);
+  return out;
+}
+
+/** A note fits under the chord: a chord tone on a beat; never an avoid note. */
+function fits(ctx: BarContext, pitch: number, step: number): boolean {
+  if (avoidNotes(ctx.chord).has(pc(pitch))) return false;
+  return step % 4 === 0 ? isChordTone(ctx.chord, pitch) : true;
+}
+
+/** A harmony: a third under each note of the tune (a sixth if the third doesn't fit), singing its syllables. */
+function harmony(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  const notes = scaleNotes(ctx, 40, 96);
+  for (const n of tune) {
+    const i = notes.indexOf(n.pitch);
+    if (i < 0) continue;
+    const step = stepOf(ctx, n.tick);
+    const choice = [notes[i - 2], notes[i - 5]].find((p) => p !== undefined && p >= 50 && fits(ctx, p, Math.round(step)));
+    if (choice === undefined) continue;
+    const sing: Inflection = { ...(n.sing ?? {}), scoop: undefined, fall: undefined, ghost: undefined };
+    // On the twin guitar (metal) or with the backing singers.
+    const twin = !!ctx.family.palette.twin;
+    out.push({ tick: n.tick, length: n.length, pitch: choice, velocity: n.velocity * (twin ? 0.85 : 0.72), role: twin ? 'accents' : 'backing', voice: 'harmony', sing });
+  }
+  return out;
+}
+
+/**
+ * A counter-melody: a note on each beat where the tune isn't starting one (it moves while the tune holds), going
+ * the other way from the tune, on chord tones, never a second or seventh from the tune note sounding with it.
+ */
+function counter(ctx: BarContext, tune: NoteEvent[], motif: Motif): NoteEvent[] {
+  const all = motif.segments.flat().map((n) => n.pitch);
+  const top = Math.max(...all);
+  const bottom = Math.min(...all);
+  // Above the tune (a descant) when there's room up there; otherwise below it.
+  const [low, high] = top <= 76 ? [top + 3, Math.min(86, top + 12)] : [Math.max(48, bottom - 12), bottom - 3];
+  const tones = scaleNotes(ctx, low, high).filter((p) => isChordTone(ctx.chord, p));
+  if (!tones.length) return [];
+  const rng = ctx.rng('arrange/counter');
+  const out: NoteEvent[] = [];
+  let last = tones[Math.floor(tones.length / 2)]!;
+  let lastTune = tune[0]?.pitch ?? last;
+  for (let beat = 0; beat < 4; beat++) {
+    const tick = at(ctx, beat * 4);
+    const starts = tune.some((n) => Math.abs(n.tick - tick) < STEP);
+    if (starts && beat > 0) continue;
+    const sounding = tune.find((n) => n.tick <= tick + STEP && n.tick + n.length > tick);
+    const way = sounding ? Math.sign(sounding.pitch - lastTune) : 0;
+    if (sounding) lastTune = sounding.pitch;
+    // Contrary motion: the counter goes the other way from the tune, by the nearest chord tone.
+    const options = tones.filter((p) => p !== last && (!sounding || (!rubs(p, sounding.pitch) && p !== sounding.pitch)));
+    if (!options.length) continue;
+    const wanted = way > 0 ? options.filter((p) => p < last) : way < 0 ? options.filter((p) => p > last) : options;
+    const pool = wanted.length ? wanted : options;
+    const pitch = pool.reduce((a, p) => (Math.abs(p - last) < Math.abs(a - last) ? p : a), pool[0]!);
+    last = pitch;
+    out.push({ tick, length: 0, pitch, velocity: 0.5 + 0.08 * rng.next(), role: 'backing', voice: 'counter', sing: { vowel: backingVowel(ctx), vibrato: 0.6 } });
+  }
+  // Each note holds until the next, or to the end of the bar.
+  out.forEach((n, i) => (n.length = (out[i + 1]?.tick ?? (ctx.bar + 1) * BAR) - n.tick - STEP / 4));
+  // A counter note the tune lands on with a rub, later in the note, is cut short where the tune arrives.
+  return out.filter((n) => n.length >= STEP * 2).map((n) => {
+    const clash = tune.find((t) => t.tick > n.tick && t.tick < n.tick + n.length && rubs(t.pitch, n.pitch));
+    return clash ? { ...n, length: clash.tick - n.tick - STEP / 4 } : n;
+  }).filter((n) => n.length >= STEP);
+}
+
+/** Backing "oohs": the chord, soft, in the singers' middle register, held through the bar. */
+function oohs(ctx: BarContext): NoteEvent[] {
+  const tones = [...new Set(ctx.chord.tones.slice(0, 4).map((t) => pc(t)))];
+  const notes = scaleNotes(ctx, 55, 71).filter((p) => tones.includes(pc(p)));
+  // Three voices, spread: the lowest, the middle, the highest of what's there.
+  const pick = notes.length <= 3 ? notes : [notes[0]!, notes[Math.floor(notes.length / 2)]!, notes[notes.length - 1]!];
+  return pick.map((pitch) => ({ tick: at(ctx, 0), length: 15.5 * STEP, pitch, velocity: 0.42, role: 'backing' as const, voice: 'ooh', sing: { vowel: backingVowel(ctx), swell: 0.4 } }));
+}
+
+/** The echo: in a bar where the tune rests, the backing singers repeat the end of its call, softer, on the chord. */
+function echo(ctx: BarContext, motif: Motif): NoteEvent[] {
+  const call = motif.a.filter((n) => n.step < 16);
+  const tail = call.slice(-3);
+  if (tail.length < 2) return [];
+  // From beat two of the resting bar.
+  const shift = 4 - tail[0]!.step;
+  const out: NoteEvent[] = [];
+  tail.forEach((n, i) => {
+    const step = Math.min(14, n.step + shift);
+    // Moved onto the chord beneath, keeping its place in the tune.
+    const options = scaleNotes(ctx, n.pitch - 4, n.pitch + 4).filter((p) => fits(ctx, p, step) && (step % 4 !== 0 || isChordTone(ctx.chord, p)));
+    if (!options.length) return;
+    const pitch = options.reduce((a, p) => (Math.abs(p - n.pitch) < Math.abs(a - n.pitch) ? p : a), options[0]!);
+    const length = Math.min(n.length, 4) * STEP;
+    out.push({ tick: at(ctx, step), length: Math.min(length, (ctx.bar + 1) * BAR - at(ctx, step) - STEP / 4), pitch, velocity: 0.4 - 0.04 * i, role: 'backing', voice: 'echo', sing: { vowel: backingVowel(ctx) } });
+  });
+  return out;
+}
+
+/** The accent instrument's chord: three notes, close, high in the middle. */
+function stab(ctx: BarContext): number[] {
+  const tones = [...new Set(ctx.chord.tones.slice(0, 3).map((t) => pc(t)))];
+  return scaleNotes(ctx, 62, 77).filter((p) => tones.includes(pc(p))).slice(0, 3);
+}
+
+/** Punches: the accent instrument hits the end of a phrase with the drums, and the downbeat of a new section. */
+function punches(ctx: BarContext): NoteEvent[] {
+  const chord = stab(ctx);
+  if (!chord.length) return [];
+  const rng = ctx.rng('arrange/punch');
+  const figures: [number, number][][] = [
+    [[12, 1.5], [14, 1.5]],
+    [[14, 1], [15, 1.5]],
+    [[10, 1], [11, 1], [14, 2]],
+    [[6, 1.5], [14, 1.5]],
+  ];
+  const out: NoteEvent[] = [];
+  const hit = (step: number, length: number, v: number) =>
+    chord.forEach((pitch) => out.push({ tick: at(ctx, step), length: length * STEP, pitch, velocity: v, role: 'accents', voice: 'punch', sing: { consonant: 't', stop: 't' } }));
+  if (ctx.inSection === 0) hit(0, 2, 0.85);
+  if (ctx.inSection % 4 === 3) for (const [step, length] of rng.pick(figures)) hit(step, length, 0.8);
+  return out;
+}
+
+/**
+ * An answer: where the tune rests (from beat three, or a whole bar), the accent instrument plays a short run that
+ * lands on a chord tone: up or down the scale in 8ths, as a horn section or a guitarist fills the gap.
+ */
+function answer(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
+  const end = tune.length ? Math.max(...tune.map((n) => stepOf(ctx, n.tick + n.length))) : 0;
+  if (end > 9) return [];
+  const rng = ctx.rng('arrange/answer');
+  const start = Math.max(8, Math.ceil(end / 2) * 2);
+  const count = Math.min(4, Math.floor((16 - start) / 2));
+  if (count < 2) return [];
+  const notes = scaleNotes(ctx, 57, 79);
+  const from = tune.length ? tune[tune.length - 1]!.pitch : notes[Math.floor(notes.length / 2)]!;
+  const up = rng.chance(0.5);
+  // The target: a chord tone near where the run will end.
+  let i = notes.reduce((best, p, k) => (Math.abs(p - from) < Math.abs(notes[best]! - from) ? k : best), 0);
+  const out: NoteEvent[] = [];
+  for (let k = 0; k < count; k++) {
+    const step = start + 2 * k;
+    let pitch = notes[Math.max(0, Math.min(notes.length - 1, i))]!;
+    const lastOne = k === count - 1;
+    if (lastOne || step % 4 === 0) {
+      // On a beat, and at the end, a chord tone: the nearest one.
+      const options = notes.filter((p) => isChordTone(ctx.chord, p) && !avoidNotes(ctx.chord).has(pc(p)));
+      pitch = options.reduce((a, p) => (Math.abs(p - pitch) < Math.abs(a - pitch) ? p : a), options[0] ?? pitch);
+    }
+    if (avoidNotes(ctx.chord).has(pc(pitch))) continue;
+    out.push({ tick: at(ctx, step), length: (lastOne ? Math.min(3, 16 - step) : 1.6) * STEP, pitch, velocity: 0.62 + (lastOne ? 0.08 : 0), role: 'accents', voice: 'answer', sing: { consonant: k === 0 ? 't' : 'd' } });
+    i += up ? 1 : -1;
+  }
+  return out;
+}
+
+/**
+ * The arrangement for a bar, from the tune as it is played there. Each part only where its plan says, and only
+ * notes that don't rub with the tune.
+ */
+export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], accents: boolean): NoteEvent[] {
+  const plan = planFor(ctx);
+  const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
+  const out: NoteEvent[] = [];
+  if (tune.length) {
+    if (plan.harmony) out.push(...harmony(ctx, tune));
+    if (plan.counter) out.push(...counter(ctx, tune, motif));
+    if (plan.oohs) out.push(...oohs(ctx));
+  } else if (plan.echo) out.push(...echo(ctx, motif));
+  if (accents) {
+    if (plan.punches) out.push(...punches(ctx));
+    if (plan.answers) out.push(...answer(ctx, tune));
+  }
+  // Everything ends in its bar: the next may be on another chord.
+  for (const e of out) e.length = Math.min(e.length, (ctx.bar + 1) * BAR - e.tick - STEP / 8);
+  // Nothing a semitone or tone from a tune note sounding with it, except the harmony and counter, already chosen.
+  const sounding = (e: NoteEvent) => tune.filter((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length);
+  return out.filter((e) => e.voice === 'harmony' || e.voice === 'counter' || !sounding(e).some((t) => interval(t.pitch, e.pitch) === 1 || interval(t.pitch, e.pitch) === 11));
+}

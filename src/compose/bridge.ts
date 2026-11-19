@@ -48,7 +48,7 @@ export function bridgeInto(events: NoteEvent[], bar: number, current: Chord, nex
         const c = e.tick + e.length > from && rubs(e.pitch) ? cut(e) : e;
         if (c) out.push(c);
       }
-    } else if (e.role === 'hook') {
+    } else if (e.role === 'hook' || e.role === 'backing' || e.role === 'accents') {
       if (e.tick + e.length > from && rubs(e.pitch)) {
         const c = cut(e);
         if (c) out.push(c);

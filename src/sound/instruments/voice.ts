@@ -284,7 +284,7 @@ export function mouth(
   const air = ctx.createBiquadFilter();
   air.type = 'highshelf';
   air.frequency.value = 3200;
-  air.gain.value = vowel === 'mm' ? 0 : 9 + 6 * brightness;
+  air.gain.value = vowel === 'mm' ? 0 : 11 + 6 * brightness;
   const level = ctx.createGain();
   // Every note as loud as any other: a harmonic landing on a resonance would otherwise jump out.
   level.gain.value = 0.5 * levelling(ctx, target, f0, vowel === 'mm');
@@ -433,12 +433,13 @@ export class Voice implements Instrument {
     breath.connect(hp).connect(air).connect(into);
     // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
     const v0 = 0.5 * v;
-    const crisp = 0.22 * v0 * (0.8 + 0.4 * this.colour.bright);
+    // Crisper after the author's listen (19 Nov: "a bit more crispness").
+    const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
     if (consonant) consonantNoise(ctx, this.output, consonant, t, crisp);
     if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp);
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
-    const attack = slide ? 0.03 : how === 'hard' ? 0.006 : how === 'medium' ? 0.01 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
+    const attack = slide ? 0.03 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + attack);
@@ -454,6 +455,30 @@ export class Voice implements Instrument {
       o.start(t);
       o.stop(end);
     }
+  }
+}
+
+/**
+ * Backing singers: two voices on every note, a little apart in pitch, time and place (left and right), singing what
+ * the arrangement gives them (harmonies, a counter-melody, oohs, echoes), softer and further back than the lead.
+ */
+export class Backing implements Instrument {
+  readonly output: GainNode;
+  private readonly singers: { voice: Voice; cents: number; delay: number }[];
+
+  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour()) {
+    this.output = ctx.createGain();
+    this.singers = ([[-0.55, -6, 0], [0.55, 7, 0.012]] as const).map(([pan, cents, delay]) => {
+      const voice = new Voice(ctx, colour);
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      voice.output.connect(p).connect(this.output);
+      return { voice, cents, delay };
+    });
+  }
+
+  play(note: Note): void {
+    for (const s of this.singers) s.voice.play({ ...note, time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents, velocity: note.velocity * 0.9 });
   }
 }
 

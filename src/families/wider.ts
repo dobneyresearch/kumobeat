@@ -34,7 +34,7 @@ export const UK_GARAGE: Family = {
   grammar: { kick: 'garageKick', snare: 'garageSnare', hats: 'garageHats' },
   groove: 'garage',
   playing: { bass: 'garage', chords: 'stabs', perc: 'none' },
-  palette: { drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'strings', drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.45, order: 1, density: 0.55 },
 };
 
@@ -65,7 +65,7 @@ export const LIQUID_DNB: Family = {
   grammar: { kick: 'breakKick', snare: 'breakSnare', hats: 'breakHats' },
   groove: 'breakbeat',
   playing: { bass: 'sub', chords: 'held', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'vibes', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'vibes', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.55, order: 1 },
 };
 
@@ -98,7 +98,7 @@ export const TRAP: Family = {
   grammar: { kick: 'trapKick', snare: 'trapSnare', hats: 'trapHats' },
   groove: 'trap',
   playing: { bass: '808', chords: 'pad', perc: 'none' },
-  palette: { drums: 'synth', perc: 'recorded', chords: 'pad', hook: 'piano', bass: '808', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'strings', drums: 'synth', perc: 'recorded', chords: 'pad', hook: 'piano', bass: '808', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.25, order: 1 },
 };
 
@@ -132,7 +132,7 @@ export const AMAPIANO: Family = {
   grammar: { kick: 'amapianoKick', snare: 'amapianoSnare', hats: 'amapianoHats' },
   groove: 'amapiano',
   playing: { bass: 'log', chords: 'stabs', perc: 'none' },
-  palette: { drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'vibes', bass: 'log', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'piano', drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'vibes', bass: 'log', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.6, order: 1, density: 0.5 },
 };
 
@@ -166,6 +166,6 @@ export const REGGAETON: Family = {
   grammar: { kick: 'dembowKick', snare: 'dembowSnare', hats: 'dembowHats' },
   groove: 'dembow',
   playing: { bass: 'tresillo', chords: 'tresillo', perc: 'none' },
-  palette: { drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'marimba', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'brass', drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'marimba', bass: 'synth', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.4, order: 1 },
 };

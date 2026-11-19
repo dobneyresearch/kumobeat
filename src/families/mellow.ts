@@ -39,7 +39,7 @@ export const BOSSA_NOVA: Family = {
   grammar: { kick: 'bossaKick', snare: 'bossaClave', hats: 'bossaHats' },
   groove: 'bossa',
   playing: { bass: 'bossa', chords: 'bossa', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap' },
+  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.65, order: 1, energy: 0.45 },
 };
 
@@ -73,7 +73,7 @@ export const CAFE_JAZZ: Family = {
   grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'comp', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.6, order: 1, energy: 0.45 },
 };
 
@@ -116,6 +116,6 @@ export const SKA: Family = {
   grammar: { kick: 'skaKick', snare: 'skaSnare', hats: 'skaHats' },
   groove: 'ska',
   playing: { bass: 'walking', chords: 'offbeat', perc: 'none' },
-  palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'horns', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.75, order: 1 },
 };

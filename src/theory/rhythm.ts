@@ -264,6 +264,36 @@ export const GRAMMARS = {
   metalHats(rng: Rng, density: number): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 0.85 : i % 2 === 0 && density > 0.45 ? 0.55 : 0));
   },
+  // ---- Added 19 Nov: Motown, soul and funk ----
+
+  /** Motown: the kick on every beat, light, with a pickup before three now and then. */
+  motownKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x...x...x...x...', 0.85, 0.7);
+    if (density > 0.5 && rng.chance(0.35)) p[7] = 0.5;
+    return p;
+  },
+  /** The Motown snare: on every beat, two and four hard (the tambourine doubles them). */
+  motownSnare(): Pattern {
+    return [0.45, 0, 0, 0, 1, 0, 0, 0, 0.45, 0, 0, 0, 1, 0, 0, 0];
+  },
+  /** Funk: the one hit hard, then the kick dances round the snare: a different place each bar. */
+  funkKick(rng: Rng, density: number): Pattern {
+    const p: Pattern = new Array(16).fill(0);
+    p[0] = 1;
+    for (const s of rng.pick([[6, 10], [3, 10], [6, 9, 14], [7, 10, 15], [3, 6, 11]])) p[s] = 0.8;
+    if (density > 0.6 && rng.chance(0.4)) p[rng.pick([13, 14])] = 0.6;
+    return p;
+  },
+  /** The backbeat with ghost notes on the 16ths around it: the funk drummer's left hand. */
+  funkSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...', 1, 1);
+    for (const s of [1, 3, 6, 7, 9, 11, 14, 15]) if (rng.chance(0.15 + 0.35 * density)) p[s] = 0.22 + 0.08 * rng.next();
+    return p;
+  },
+  /** 16th hats, accented on the 8ths. */
+  funkHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 0.8 : i % 2 === 0 ? 0.6 : density > 0.35 ? 0.35 + 0.1 * rng.next() : 0));
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

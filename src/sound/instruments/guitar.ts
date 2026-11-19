@@ -20,7 +20,8 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // matched to the soft pluck.
   acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 2.14, pluck: 0.7, lead: 0.3 },
   clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 4.37, pluck: 0.55, lead: 0.3 },
-  jangle: { drive: 1.6, pickup: 5500, q: 1.8, cab: 8000, level: 3.74, pluck: 0.85, lead: 0.3 },
+  // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
+  jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
   crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1600, q: 0.9, cab: 3200, level: 4.2, pluck: 0.3, lead: 1 },
@@ -180,9 +181,19 @@ export class Guitar implements Instrument {
     this.makeup.gain.value = out(base) / out(d);
   }
 
+  /** The twelve-string's paired strings, played by the jangle (so they aren't paired again). */
+  private readonly pairs = new WeakSet<Note>();
+
   play(note: Note): void {
     const ctx = this.ctx;
     this.setDrive();
+    if (this.amp === 'jangle' && !this.sings && !note.stroke?.mute && !this.pairs.has(note)) {
+      // A twelve-string: each of the four low strings has a thin partner an octave up, the two top ones a partner in
+      // unison, a hair out of tune and a moment later. The shimmer of the 60s beat groups.
+      const pair: Note = { ...note, pitch: note.pitch + (note.pitch < 55 ? 12 : 0), velocity: note.velocity * 0.7, detune: (note.detune ?? 0) + 6, time: note.time + 0.004 };
+      this.pairs.add(pair);
+      this.play(pair);
+    }
     const a = AMPS[this.amp];
     const { time: t, pitch, velocity, detune = 0 } = note;
     const vr = variation(note);

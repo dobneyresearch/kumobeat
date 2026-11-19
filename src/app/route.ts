@@ -26,12 +26,16 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'euro-pop': ['pluck', 'clarinet', 'marimba', 'vibes', 'violin', 'harmonica', 'ocarina', 'lead', 'voice', 'brass'],
   'amapiano': ['vibes', 'marimba', 'kalimba', 'flute', 'voice'],
   'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina', 'lead'],
-  'ska': ['horns', 'harmonica', 'clarinet', 'sax'],
+  // The voice carries the tune and the horns pick out the accents (the author, 19 Nov); or the horns take the tune.
+  'ska': ['voice', 'horns', 'horns', 'harmonica', 'clarinet', 'sax'],
   // The guitar bands: the lead guitar, or a voice ("ba ba ba", or the dark ooh of grunge), or a harmonica.
   // The style's own first; the lead guitar listed more than once comes up as often.
   'british-beat': ['voice', 'guitar', 'guitar', 'harmonica'],
   'grunge': ['voice', 'guitar'],
   'metal': ['voice', 'guitar', 'guitar', 'guitar'],
+  'motown': ['voice', 'sax', 'violin', 'vibes'],
+  'soul': ['voice', 'horns', 'sax', 'guitar'],
+  'funk': ['voice', 'talkbox', 'lead', 'brass', 'sax'],
 };
 
 /**
@@ -91,6 +95,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
       ...(p.amp ? { amp: p.amp } : {}),
+      ...(p.accent ? { accent: p.accent } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       pad: seed === undefined ? 'saw' : padFor(f, seed),
       warm: p.warm,
@@ -113,6 +118,8 @@ export function partOf(e: NoteEvent, style: Style, padChords = false): { part: P
   if (e.role === 'bass') return { part: 'bass', pitch: e.pitch };
   if (e.role === 'chords') return { part: padChords ? 'pad' : 'keys', pitch: e.pitch };
   if (e.role === 'hook') return { part: 'hook', pitch: e.pitch };
+  if (e.role === 'backing') return { part: 'backing', pitch: e.pitch };
+  if (e.role === 'accents') return { part: 'accents', pitch: e.pitch };
   // The build's rising arpeggio is played by the hook's instrument: quick and clear, where a pad would smear it.
   if (e.role === 'texture') return { part: e.voice === 'rise' ? 'hook' : 'pad', pitch: e.pitch };
   switch (e.voice) {

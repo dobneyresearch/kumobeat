@@ -33,7 +33,7 @@ export const EURO_HOUSE: Family = {
   ],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'offbeat', chords: 'stabs', perc: 'house' },
-  palette: { drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'brass', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.35, order: 1 },
 };
 
@@ -56,6 +56,6 @@ export const DEEP_HOUSE: Family = {
   forms: [['intro', 'groove', 'build', 'drop', 'break', 'drop']],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'offbeat', chords: 'stabs', perc: 'house' },
-  palette: { drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
+  palette: { accent: 'strings', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.4, order: 1, density: 0.45 },
 };

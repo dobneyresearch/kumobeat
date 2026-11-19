@@ -103,6 +103,7 @@ export class Mixer {
     clean: GainNode;
     musicGrit: GainNode;
     drumGrit: GainNode;
+    sheen: BiquadFilterNode;
   };
   private readonly duckCurves = new Map<number, Float32Array<ArrayBuffer>>();
   private lastDuck = -Infinity;
@@ -210,8 +211,12 @@ export class Mixer {
     crunch.oversample = '2x';
     const crunchTone = ctx.createBiquadFilter();
     crunchTone.type = 'lowpass';
-    crunchTone.frequency.value = 6000;
-    drumMakeup.connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
+    crunchTone.frequency.value = 5000;
+    // The kick's boom stays clean; the crunch is in the shells and the room.
+    const crunchLow = ctx.createBiquadFilter();
+    crunchLow.type = 'highpass';
+    crunchLow.frequency.value = 180;
+    drumMakeup.connect(crunchLow).connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
 
     this.musicBus = ctx.createGain();
     const musicDrive = ctx.createWaveShaper();
@@ -244,30 +249,45 @@ export class Mixer {
     fuzz.oversample = '2x';
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';
-    cab.frequency.value = 4800;
-    cab.Q.value = 0.9;
+    cab.frequency.value = 3800;
+    cab.Q.value = 0.7;
+    // A second pole off the top: the fizz of a fuzz is what sounds scratchy (the author, 19 Nov).
+    const cab2 = ctx.createBiquadFilter();
+    cab2.type = 'lowpass';
+    cab2.frequency.value = 5500;
+    cab2.Q.value = 0.6;
     const body = ctx.createBiquadFilter();
     body.type = 'peaking';
     body.frequency.value = 850;
     body.Q.value = 0.8;
     body.gain.value = 4;
+    // Only the middle is driven: the bass and the kick's low end stay clean (driven, they were "too scratchy at the
+    // bottom end", the author, 19 Nov). Two poles, so the lows really stay out.
     const lowCut = ctx.createBiquadFilter();
     lowCut.type = 'highpass';
-    lowCut.frequency.value = 70;
+    lowCut.frequency.value = 220;
+    const lowCut2 = ctx.createBiquadFilter();
+    lowCut2.type = 'highpass';
+    lowCut2.frequency.value = 220;
     this.musicBus.connect(musicDrive).connect(musicComp);
     musicComp.connect(clean).connect(split);
     // The bus runs well below full scale: pushed up into the fuzz so it really breaks up, as an amp does.
     const push = ctx.createGain();
     push.gain.value = 6;
-    musicComp.connect(lowCut).connect(push).connect(fuzz).connect(cab).connect(body).connect(musicGrit).connect(split);
-    merge.connect(master);
+    musicComp.connect(lowCut).connect(lowCut2).connect(push).connect(fuzz).connect(cab).connect(cab2).connect(body).connect(musicGrit).connect(split);
+    // The air's top: a little more sheen as the space opens (the author: air "could be more open").
+    const sheen = ctx.createBiquadFilter();
+    sheen.type = 'highshelf';
+    sheen.frequency.value = 7500;
+    sheen.gain.value = 0;
+    merge.connect(sheen).connect(master);
 
     this.reverb = createReverb(ctx, options.reverbSeconds ?? 1.8);
     this.reverbReturn = ctx.createGain();
     this.reverbReturn.gain.value = dbToGain(0);
     this.reverb.output.connect(this.reverbReturn).connect(this.musicBus);
     // The air: a long, bright hall fed from the same sends, silent until the space opens up.
-    const hall = createReverb(ctx, 5.5, 0.045, 31);
+    const hall = createReverb(ctx, 7, 0.06, 31);
     const airReturn = ctx.createGain();
     airReturn.gain.value = 0;
     this.reverb.input.connect(hall.input);
@@ -283,7 +303,7 @@ export class Mixer {
     const delayReturn = ctx.createGain();
     delayReturn.gain.value = dbToGain(-6);
     this.delay.output.connect(delayReturn).connect(this.musicBus);
-    this.elements = { reverbReturn: this.reverbReturn, airReturn, delayReturn, near, across, clean, musicGrit, drumGrit };
+    this.elements = { reverbReturn: this.reverbReturn, airReturn, delayReturn, near, across, clean, musicGrit, drumGrit, sheen };
   }
 
   /**
@@ -298,12 +318,13 @@ export class Mixer {
     const g = Math.max(0, Math.min(1, grit));
     const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, Math.max(time, this.ctx.currentTime), 0.4);
     ease(e.reverbReturn.gain, Math.min(1, 2 * s) * (s > 0.5 ? 1 - 0.3 * (s - 0.5) : 1));
-    ease(e.airReturn.gain, s > 0.5 ? dbToGain(-3) * (s - 0.5) * 2 : 0);
+    ease(e.airReturn.gain, s > 0.5 ? (s - 0.5) * 2 : 0);
+    ease(e.sheen.gain, s > 0.5 ? 6 * (s - 0.5) : 0);
     ease(e.delayReturn.gain, dbToGain(-6) * (0.4 + 1.2 * s));
-    const w = 0.55 + 0.9 * s;
+    const w = 0.55 + 0.9 * s + 0.6 * Math.max(0, s - 0.5);
     for (const n of e.near) ease(n.gain, (1 + w) / 2);
     for (const a of e.across) ease(a.gain, (1 - w) / 2);
-    ease(e.clean.gain, 1 - 0.5 * g);
+    ease(e.clean.gain, 1 - 0.3 * g);
     ease(e.musicGrit.gain, 0.17 * g);
     ease(e.drumGrit.gain, 0.2 * g);
   }
