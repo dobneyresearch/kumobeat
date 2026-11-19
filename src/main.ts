@@ -87,6 +87,7 @@ function steering(): Steering {
     variation: Number($<HTMLInputElement>('#variation').value),
     hook: (($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined) ?? (pieceHook?.seed === seed ? pieceHook.hook : undefined),
     evolve: Number($<HTMLInputElement>('#evolve').value),
+    richness: Number($<HTMLInputElement>('#richness').value),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
   };
 }
@@ -478,6 +479,7 @@ async function playKept(k: Kept): Promise<void> {
   if (k.steering.energy !== null) $<HTMLInputElement>('#energy').value = String(k.steering.energy);
   $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
   $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
+  $<HTMLInputElement>('#richness').value = String(k.steering.richness ?? 0.5);
   pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
   renderStyles();
   const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
@@ -815,6 +817,7 @@ $<HTMLInputElement>('#follow').addEventListener('change', (e) => {
 });
 $<HTMLInputElement>('#energy').addEventListener('input', () => steerSoon('ENERGY'));
 $<HTMLInputElement>('#mood').addEventListener('input', () => steerSoon('MOOD'));
+$<HTMLInputElement>('#richness').addEventListener('input', () => steerSoon('RICHNESS'));
 $<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));
 $<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));

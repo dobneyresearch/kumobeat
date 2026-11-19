@@ -9,7 +9,7 @@ import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import { isPayoff, templateOf, varyForm } from './forms.ts';
-import { SCENES, SLIDE_BARS, type Scene } from './scenery.ts';
+import { SCENES, slideBars, type Scene } from './scenery.ts';
 import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
@@ -211,14 +211,17 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
     }
     bus.set({ id: `section/${s.id}`, source: 'section', blend: 'override', curves, range: [from, to] });
   }
-  // The scenery moves the energy and density of everything (the hills climb, the lake is still), sliding over the
-  // first four bars from where the chapter before left them.
+  // The scenery is a place in the colour space: it moves the energy, density, richness, feel and warmth of
+  // everything (the hills climb, the lake is still and lush, the castle stomps in half time), sliding from where the
+  // chapter before left them over the bars it takes to get there.
   const to = SCENES[sketch.scene ?? 'motorway'];
   const from = SCENES[sketch.fromScene ?? sketch.scene ?? 'motorway'];
-  if (to.energy || to.density || from.energy || from.density) {
-    const start = (sketch.sections[1]?.startBar ?? 0) * BAR;
-    const slide = (a: number, b: number) => (a === b ? constant(b) : [{ tick: 0, value: a }, { tick: start, value: a }, { tick: start + SLIDE_BARS * BAR, value: b }]);
-    bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: { energy: slide(from.energy, to.energy), density: slide(from.density, to.density) } });
+  const start = (sketch.sections[1]?.startBar ?? 0) * BAR;
+  const bars = slideBars(sketch.fromScene, sketch.scene);
+  const slide = (a: number, b: number) => (a === b ? constant(b) : [{ tick: 0, value: a }, { tick: start, value: a }, { tick: start + bars * BAR, value: b }]);
+  const dims = ['energy', 'density', 'richness', 'feel', 'warmth'] as const;
+  if (dims.some((d) => to[d] || from[d])) {
+    bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: Object.fromEntries(dims.map((d) => [d, slide(from[d], to[d])])) });
   }
   return bus;
 }

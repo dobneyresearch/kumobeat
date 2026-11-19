@@ -168,6 +168,8 @@ export function carries(ctx: BarContext, groove: Groove, lastBar: boolean): Note
   const { section } = ctx;
   const out: NoteEvent[] = [];
   const rng = ctx.rng('drums/carry');
+  // Richer, the drummer fills and picks up more; stripped back, less.
+  const more = 0.5 + ctx.intent.richness;
   const back = BACKBEAT[groove];
   const soft = groove === 'jazz' || groove === 'bossa';
   const next = ctx.sketch.sections.find((s) => s.startBar === section.startBar + section.bars);
@@ -207,14 +209,14 @@ export function carries(ctx: BarContext, groove: Groove, lastBar: boolean): Note
     }
     return out;
   }
-  if (phrase8 && rng.chance(0.75)) {
+  if (phrase8 && rng.chance(Math.min(1, 0.75 * more))) {
     // A short fill on the last beat, different every time.
     const shape = soft ? rng.pick([[13, 15], [14, 15], [12, 14.5, 15]]) : rng.pick([[13, 14, 15], [14, 14.5, 15, 15.5], [12, 14, 15], [13, 15]]);
     shape.forEach((st, i) => note(st, back.voice, back.pitch, (soft ? 0.24 : 0.38) + 0.06 * i));
     if (!soft && rng.chance(0.4)) tom(15, rng.int(0, 2), 0.55);
     return out;
   }
-  if (phrase4 && rng.chance(0.6)) {
+  if (phrase4 && rng.chance(Math.min(1, 0.6 * more))) {
     // A pickup: a ghost note or two before the new phrase, sometimes a kick or an open hat to lift into it.
     const ghost = rng.pick([[15], [14.5, 15.5], [13, 15]]);
     for (const st of ghost) note(st, back.voice, back.pitch, soft ? 0.18 : 0.26);

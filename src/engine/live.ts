@@ -49,6 +49,8 @@ export interface Steering {
   evolve?: number;
   /** The piece's key (home note), when set to blend with what played before it. */
   tonic?: number;
+  /** Stripped (0) ↔ rich (1); 0.5, the default, leaves the piece as it is. */
+  richness?: number;
 }
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
@@ -132,7 +134,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   let c = seg.chapters.get(chapter);
   if (!c) {
     c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic });
-    applyEnergy(c, seg.steering.energy);
+    applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
   return c;
@@ -175,6 +177,8 @@ export function pieceBarOf(seg: Segment, bar: number): { pieceBar: number; build
 /** A run's own path to the speakers: a fader and two filters, for transitions and builds. */
 interface Bus {
   input: GainNode;
+  /** Warmth: a gentle low-pass that closes as the music moves somewhere warm. */
+  tone: BiquadFilterNode;
   low: BiquadFilterNode;
   high: BiquadFilterNode;
   fader: GainNode;
@@ -182,6 +186,10 @@ interface Bus {
 
 function makeBus(ctx: AudioContext, out: AudioNode): Bus {
   const input = ctx.createGain();
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 20000;
+  tone.Q.value = 0.5;
   const low = ctx.createBiquadFilter();
   low.type = 'lowpass';
   low.frequency.value = 20000;
@@ -191,8 +199,8 @@ function makeBus(ctx: AudioContext, out: AudioNode): Bus {
   high.frequency.value = 10;
   high.Q.value = 0.8;
   const fader = ctx.createGain();
-  input.connect(low).connect(high).connect(fader).connect(out);
-  return { input, low, high, fader };
+  input.connect(tone).connect(low).connect(high).connect(fader).connect(out);
+  return { input, tone, low, high, fader };
 }
 
 /** One tempo's worth of playing: a scheduler, its segments, its bus and the bars composed so far. */
@@ -308,6 +316,10 @@ class Run {
         this.chapterBpm = c.sketch.bpm;
         this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 4 * BAR, c.sketch.bpm));
       }
+      // Warmth: above the middle, the top softens (to about 5 kHz at the warmest), easing in over a second.
+      const warmth = c.intent.at(pieceBar * BAR, 'warmth');
+      const tone = warmth <= 0.5 ? 20000 : 20000 * 0.25 ** ((warmth - 0.5) * 2);
+      this.bus.tone.frequency.setTargetAtTime(tone, this.scheduler.timeOf(bar * BAR), 0.8);
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
       this.composed.set(bar, hit);
@@ -583,14 +595,14 @@ export class LivePlayer {
     const current = run.segmentAt(bar);
     const { pieceBar, chapter } = pieceBarOf(current, bar);
     const was = current.steering;
-    const onlyEnergy = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5);
-    if (onlyEnergy) {
-      applyEnergy(current.composition, steering.energy);
+    // Energy and richness only move the intent: no new composition or sound needed.
+    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic;
+    if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
-        applyEnergy(sg.composition, steering.energy);
-        for (const c of sg.chapters.values()) applyEnergy(c, steering.energy);
-        sg.steering = { ...sg.steering, energy: steering.energy };
+        sg.steering = { ...sg.steering, energy: steering.energy, richness: steering.richness };
+        applyLevers(sg.composition, sg.steering);
+        for (const c of sg.chapters.values()) applyLevers(c, sg.steering);
       }
       run.forget(bar);
       return bar * BAR;
@@ -720,7 +732,7 @@ export class LivePlayer {
     const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
     const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic });
-    applyEnergy(composition, steering.energy);
+    applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {}, piece.seed);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id;
@@ -738,6 +750,14 @@ export class LivePlayer {
         });
     return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
   }
+}
+
+/** The levers as intent layers: energy (and density with it) pulled towards the lever; richness moved by it. */
+function applyLevers(c: Composition, steering: Steering): void {
+  applyEnergy(c, steering.energy);
+  const r = steering.richness ?? 0.5;
+  if (r === 0.5) c.intent.remove('lever/richness');
+  else c.intent.set({ id: 'lever/richness', source: 'lever', blend: 'add', curves: { richness: constant(r - 0.5) } });
 }
 
 function applyEnergy(c: Composition, energy: number | null): void {

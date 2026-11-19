@@ -7,11 +7,16 @@
 import { valueAt, type Curve } from './curves.ts';
 import { PPQ } from './time.ts';
 
-export const DIMENSIONS = ['energy', 'mood', 'tension', 'order', 'density', 'tempo'] as const;
+/**
+ * The colour space's dimensions (19 Nov added richness, feel and warmth: DESIGN_PLAN section 5a). Richness: stripped
+ * (James Brown) ↔ rich (jazz). Feel: the pattern itself, straight (0) ↔ broken (0.5) ↔ half time (1). Warmth: clean ↔
+ * warm (a softer top).
+ */
+export const DIMENSIONS = ['energy', 'mood', 'tension', 'order', 'density', 'tempo', 'richness', 'feel', 'warmth'] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
 /** Neutral values: what the music does with no intent at all. Tempo 0.5 means no push either way. */
-export const NEUTRAL: Record<Dimension, number> = { energy: 0.5, mood: 0.5, tension: 0.3, order: 1, density: 0.5, tempo: 0.5 };
+export const NEUTRAL: Record<Dimension, number> = { energy: 0.5, mood: 0.5, tension: 0.3, order: 1, density: 0.5, tempo: 0.5, richness: 0.5, feel: 0, warmth: 0.5 };
 
 /**
  * How a layer combines with the layers below it:

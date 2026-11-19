@@ -394,7 +394,8 @@ function approachNote(ctx: BarContext, step: number, next: Chord): number | null
 function leadIn(ctx: BarContext, notes: NoteEvent[], chance = 0.55): NoteEvent[] {
   const next = nextChange(ctx);
   const phraseEnd = ctx.inSection % 4 === 3;
-  if (!next || !ctx.rng('bass/lead-in').chance(phraseEnd ? Math.min(0.9, chance + 0.3) : chance)) return notes;
+  const rich = 0.6 + 0.8 * ctx.intent.richness;
+  if (!next || !ctx.rng('bass/lead-in').chance(Math.min(0.95, (phraseEnd ? Math.min(0.9, chance + 0.3) : chance) * rich))) return notes;
   const last = notes[notes.length - 1];
   const step = last && last.tick >= at(ctx, 12) ? Math.round((last.tick - ctx.bar * BAR) / STEP) : 15;
   const pitch = approachNote(ctx, step, next);
@@ -424,7 +425,23 @@ function riff(ctx: BarContext, root: number): NoteEvent[] {
 
 export function bass(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('bass')) return [];
-  return pushWith(ctx, bassLine(ctx));
+  return stripBass(ctx, pushWith(ctx, bassLine(ctx)));
+}
+
+/**
+ * Stripped back (low richness), the bass keeps to the main beats: the notes on the one and the three, on the root,
+ * the rest left out more often the further it is stripped (James Brown's one).
+ */
+function stripBass(ctx: BarContext, notes: NoteEvent[]): NoteEvent[] {
+  const s = (0.35 - ctx.intent.richness) / 0.35;
+  if (s <= 0 || notes.length === 0) return notes;
+  const rng = ctx.rng('bass/strip');
+  const root = bassRoot(ctx.chord, bassLowest(ctx.family));
+  const kept = notes.filter((n) => {
+    const st = Math.round((n.tick - ctx.bar * BAR) / STEP);
+    return st === 0 || st === 8 || !rng.chance(s * 0.8);
+  });
+  return kept.map((n) => (Math.round((n.tick - ctx.bar * BAR) / STEP) === 0 && rng.chance(s) ? { ...n, pitch: root } : n));
 }
 
 /**
@@ -611,7 +628,62 @@ export function chords(ctx: BarContext): NoteEvent[] {
     add(0, 6, 0.75);
     add(6, 3, 0.6);
   }
-  // Pushing into the change: the last stroke before a new chord plays the new chord, an 8th early.
+  return richen(ctx, pushInto(ctx, out, voicing));
+}
+
+/**
+ * Richness in the chords. Stripped back: the sevenths and ninths fall away (to the triad) and the comping thins to
+ * its first stroke and a few others. Rich: a ninth joins the chord where it rubs with nothing, and a soft extra stroke
+ * fills a gap now and then.
+ */
+function richen(ctx: BarContext, out: NoteEvent[]): NoteEvent[] {
+  const r = ctx.intent.richness;
+  if (out.length === 0 || (r >= 0.35 && r <= 0.65)) return out;
+  const rng = ctx.rng('chords/richness');
+  const ticks = [...new Set(out.map((e) => e.tick))].sort((a, b) => a - b);
+  const rootPc = pc(ctx.chord.root);
+  if (r < 0.35) {
+    const s = (0.35 - r) / 0.35;
+    const keepTicks = new Set(ticks.filter((t, i) => i === 0 || !rng.chance(s * 0.6)));
+    const triad = rng.chance(s);
+    return out.filter((e) => {
+      if (!keepTicks.has(e.tick)) return false;
+      if (!triad) return true;
+      const iv = (pc(e.pitch) - rootPc + 12) % 12;
+      const extension = iv === 10 || iv === 11 || iv === 1 || iv === 2;
+      return !extension || out.filter((x) => x.tick === e.tick).length <= 3;
+    });
+  }
+  const t = (r - 0.65) / 0.35;
+  const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).map((n) => pc(n.pitch)) : [];
+  const ninth = (rootPc + 2) % 12;
+  const tones = ctx.chord.tones.map((x) => pc(x));
+  const clashes = (p: number, others: number[]) => [...others, ...tune].some((o) => Math.abs(p - o) % 12 === 1 || Math.abs(o - p) % 12 === 11);
+  const extra: NoteEvent[] = [];
+  if (!tones.includes(ninth) && !tones.some((x) => (x - ninth + 12) % 12 === 1 || (ninth - x + 12) % 12 === 1) && rng.chance(t)) {
+    for (const tick of ticks) {
+      const stroke = out.filter((e) => e.tick === tick);
+      const top = Math.max(...stroke.map((e) => e.pitch));
+      const options = [top - 12, top - 24, top + 12].map((p) => p - (pc(p) - ninth + 12) % 12).filter((p) => p >= 55 && p <= 84);
+      const p = options.find((q) => !clashes(q, stroke.map((e) => e.pitch)));
+      if (p !== undefined) extra.push({ ...stroke[0]!, pitch: p, velocity: stroke[0]!.velocity * 0.85 });
+    }
+  }
+  // A soft extra stroke in a gap (comping styles only), a little of the time.
+  const style = ctx.family.playing.chords;
+  if ((style === 'bossa' || style === 'comp' || style === 'stabs' || style === 'offbeat' || style === 'tresillo') && rng.chance(0.5 * t)) {
+    const first = out.filter((e) => e.tick === ticks[0]);
+    const gaps = [2, 6, 10].map((st) => at(ctx, st)).filter((tk) => !out.some((e) => e.tick <= tk && e.tick + e.length > tk));
+    if (gaps.length && first.length) {
+      const tk = gaps[rng.int(0, gaps.length - 1)]!;
+      for (const e of first) extra.push({ ...e, tick: tk, length: STEP * 1.5, velocity: e.velocity * 0.7 });
+    }
+  }
+  return [...out, ...extra].sort((a, b) => a.tick - b.tick);
+}
+
+/** Pushing into the change: the last stroke before a new chord plays the new chord, an 8th early. */
+function pushInto(ctx: BarContext, out: NoteEvent[], voicing: number[]): NoteEvent[] {
   const pushed = anticipates(ctx);
   if (pushed) {
     const cut = at(ctx, 14);
@@ -858,7 +930,8 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
   // The first time the full hook comes in a piece it is played straight, so it can be learned; after that, freely.
   const firstFull = ctx.sketch.sections.find(fullHook);
   const straight = !ctx.sketch.chapter && (!firstFull || ctx.section.id === firstFull.id || ctx.section.kind === 'intro');
-  const free = (p: number) => !straight && rng.chance(p);
+  // Richer, the tune is ornamented more; stripped back, it is played plainly.
+  const free = (p: number) => !straight && rng.chance(p * (0.4 + 1.2 * ctx.intent.richness));
   const high = Math.max(...phrase.map((n) => n.pitch));
   const low = Math.min(...phrase.map((n) => n.pitch));
   // How this bar is played: a little shorter and crisper, or longer and smoother.

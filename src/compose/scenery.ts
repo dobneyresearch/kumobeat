@@ -30,8 +30,17 @@ export interface SceneInfo {
   mood: number;
   /** Semitones up. */
   lift: number;
-  /** What happens to the drum pattern. */
-  drums: 'own' | 'half' | 'broken' | 'light' | 'busy';
+  /**
+   * Where the place sits in the rest of the colour space: added to the piece's richness (stripped ↔ rich) and warmth,
+   * and the feel of the pattern (0 straight, 0.5 broken, 1 half time).
+   */
+  richness: number;
+  feel: number;
+  warmth: number;
+  /** How many bars it takes to get there (or back): gentle places are slip roads, dramatic ones quick. */
+  slide: number;
+  /** What else happens to the drums: down to a whisper, or busier. (Broken and half time are the feel.) */
+  drums: 'own' | 'light' | 'busy';
   /** What happens to the hook. */
   hook: 'own' | 'developed' | 'soft' | 'doubled';
   /** Another of the style's progressions. */
@@ -47,23 +56,23 @@ export interface SceneInfo {
 export const SCENES: Record<Scene, SceneInfo> = {
   motorway: {
     name: 'Motorway', words: 'back on the motorway, the piece’s own groove',
-    tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, drums: 'own', hook: 'own', colour: '#868e96',
+    tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, richness: 0, feel: 0, warmth: 0, slide: 4, drums: 'own', hook: 'own', colour: '#868e96',
   },
   backroad: {
     name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
-    tempo: 0.97, energy: -0.05, density: -0.15, mood: 0, lift: 0, drums: 'broken', hook: 'developed', otherChords: true, colour: '#b08968',
+    tempo: 0.97, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
     name: 'Hills', words: 'into the hills, up a key, busier and climbing',
-    tempo: 1.03, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, drums: 'busy', hook: 'own', colour: '#40c057',
+    tempo: 1.03, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
     name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',
-    tempo: 0.95, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
+    tempo: 0.95, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',
-    tempo: 1, energy: 0.1, density: 0, mood: -0.25, lift: 0, drums: 'half', hook: 'doubled', otherChords: true, colour: '#7048e8',
+    tempo: 1, energy: 0.1, density: 0, mood: -0.25, lift: 0, richness: 0.2, feel: 1, warmth: -0.05, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
   },
 };
 
@@ -102,8 +111,10 @@ export function contrastWith(current: Scene, r: number): Scene {
 const STEP = PPQ / 4;
 const BAR = 4 * PPQ;
 
-/** How many bars a change of scenery takes to slide in (and out again). */
-export const SLIDE_BARS = 4;
+/** How many bars a change of scenery takes, between two places: the longer of the two (a lake is a slip road). */
+export function slideBars(from: Scene | undefined, to: Scene | undefined): number {
+  return Math.max(SCENES[from ?? 'motorway'].slide, SCENES[to ?? 'motorway'].slide);
+}
 
 /**
  * A bar's events as the scene plays them, sliding from the scene before over the first bars of the chapter (from
@@ -114,26 +125,81 @@ export const SLIDE_BARS = 4;
 export function playScene(events: NoteEvent[], scene: Scene | undefined, bar: number, seed: number, slide?: { from?: Scene; start: number }): NoteEvent[] {
   const to = sceneEvents(events, scene, bar, seed);
   if (!slide?.from || slide.from === (scene ?? 'motorway') || bar < slide.start) return to;
-  const k = (bar - slide.start + 1) / SLIDE_BARS;
+  const k = (bar - slide.start + 1) / slideBars(slide.from, scene);
   if (k >= 1) return to;
   const from = sceneEvents(events, slide.from, bar, seed);
-  const key = (e: NoteEvent) => `${e.tick}/${e.role}/${e.voice ?? ''}/${e.pitch}`;
-  const before = new Map(from.map((e) => [key(e), e]));
-  const after = new Set(to.map(key));
-  const rng = makeRng(seed, `scene/slide/${bar}`);
-  const out: NoteEvent[] = [];
-  for (const e of to) {
-    const old = before.get(key(e));
-    if (old) out.push({ ...e, velocity: old.velocity + (e.velocity - old.velocity) * k });
-    else if (rng.chance(k)) out.push(e);
-  }
-  for (const e of from) if (!after.has(key(e)) && rng.chance(1 - k)) out.push(e);
+  const out = crossfade(from, to, k, makeRng(seed, `scene/slide/${bar}`));
   return out.sort((a, b) => a.tick - b.tick);
 }
 const isKick = (e: NoteEvent) => e.voice === 'kick';
 // The backbeat: claps and snares, and bossa's side stick.
 const isBackbeat = (e: NoteEvent) => e.voice === 'clap' || e.voice === 'snare' || (e.voice === 'perc' && e.pitch === 37);
 const stepOf = (e: NoteEvent, bar: number) => Math.round((e.tick - bar * BAR) / STEP);
+
+/** Half time: the backbeat moves from 2 and 4 to 3, and the kick keeps only the one and its syncopations. */
+function halfTime(drums: NoteEvent[], bar: number): NoteEvent[] {
+  const back = drums.filter(isBackbeat);
+  const kicks = drums.filter(isKick);
+  const keptKicks = kicks.filter((e) => {
+    const s = stepOf(e, bar);
+    return s === 0 || (s % 4 !== 0 && s !== 8);
+  });
+  if (!keptKicks.some((e) => stepOf(e, bar) > 8) && kicks.length) keptKicks.push({ ...kicks[0]!, tick: bar * BAR + 10 * STEP, velocity: kicks[0]!.velocity * 0.85 });
+  const strongest = back.length ? back.reduce((a, b) => (b.velocity > a.velocity ? b : a)) : null;
+  const backbeat = strongest ? [{ ...strongest, tick: bar * BAR + 8 * STEP }] : [];
+  return [...drums.filter((e) => !isKick(e) && !isBackbeat(e)), ...keptKicks, ...backbeat];
+}
+
+/** A broken beat: kicks on the quarters after the one move to the off-beat before or after; a ghost snare. */
+function brokenBeat(drums: NoteEvent[], bar: number, seed: number): NoteEvent[] {
+  const rng = makeRng(seed, `feel/broken/${bar}`);
+  const out = drums.map((e) => {
+    if (!isKick(e)) return e;
+    const s = stepOf(e, bar);
+    if (s === 0 || s % 4 !== 0) return e;
+    const to = s === 8 ? 10 : s + (rng.chance(0.5) ? 2 : -2);
+    return { ...e, tick: bar * BAR + to * STEP, velocity: e.velocity * 0.9 };
+  });
+  const back = drums.filter(isBackbeat);
+  if (back.length && rng.chance(0.6)) {
+    const ghost = back.reduce((a, b) => (b.velocity > a.velocity ? b : a));
+    out.push({ ...ghost, tick: bar * BAR + (rng.chance(0.5) ? 7 : 15) * STEP, velocity: ghost.velocity * 0.4 });
+  }
+  return out;
+}
+
+/** Hit by hit from one version of a bar to another: shared hits blend their strength, the rest come and go by chance. */
+function crossfade(a: NoteEvent[], b: NoteEvent[], k: number, rng: { chance(p: number): boolean }): NoteEvent[] {
+  if (k <= 0) return a;
+  if (k >= 1) return b;
+  const key = (e: NoteEvent) => `${e.tick}/${e.role}/${e.voice ?? ''}/${e.pitch}`;
+  const before = new Map(a.map((e) => [key(e), e]));
+  const after = new Set(b.map(key));
+  const out: NoteEvent[] = [];
+  for (const e of b) {
+    const old = before.get(key(e));
+    if (old) out.push({ ...e, velocity: old.velocity + (e.velocity - old.velocity) * k });
+    else if (rng.chance(k)) out.push(e);
+  }
+  for (const e of a) if (!after.has(key(e)) && rng.chance(1 - k)) out.push(e);
+  return out;
+}
+
+/**
+ * The feel of the pattern, a dimension of the colour space: 0 straight, 0.5 a broken beat, 1 half time, and every
+ * point between, hit by hit. As the feel moves (a place's coordinates sliding in), the drums ease from one to the
+ * next like a drummer changing feel, never at a stroke.
+ */
+export function playFeel(events: NoteEvent[], feel: number, bar: number, seed: number): NoteEvent[] {
+  if (feel <= 0.01) return events;
+  const drums = events.filter((e) => e.role === 'drums');
+  const rest = events.filter((e) => e.role !== 'drums');
+  const rng = makeRng(seed, `feel/${bar}`);
+  const broken = brokenBeat(drums, bar, seed);
+  let out = crossfade(drums, broken, Math.min(1, feel * 2), rng);
+  if (feel > 0.5) out = crossfade(out, halfTime(drums, bar), (feel - 0.5) * 2, rng);
+  return [...out, ...rest].sort((a, b) => a.tick - b.tick);
+}
 
 /**
  * A bar's events as the scene plays them: the drum pattern reshaped and the hook thinned or doubled. Pure: the
@@ -147,37 +213,7 @@ function sceneEvents(events: NoteEvent[], scene: Scene | undefined, bar: number,
   const drums = out.filter((e) => e.role === 'drums');
   const rest = out.filter((e) => e.role !== 'drums');
   let reshaped = drums;
-  const strongest = (list: NoteEvent[]) => list.reduce((a, b) => (b.velocity > a.velocity ? b : a));
   switch (info.drums) {
-    case 'half': {
-      // Half time: the backbeat moves from 2 and 4 to 3, and the kick keeps only the one and its syncopations.
-      const back = drums.filter(isBackbeat);
-      const kicks = drums.filter(isKick);
-      const keptKicks = kicks.filter((e) => {
-        const s = stepOf(e, bar);
-        return s === 0 || (s % 4 !== 0 && s !== 8);
-      });
-      if (!keptKicks.some((e) => stepOf(e, bar) > 8) && kicks.length) keptKicks.push({ ...kicks[0]!, tick: bar * BAR + 10 * STEP, velocity: kicks[0]!.velocity * 0.85 });
-      const backbeat = back.length ? [{ ...strongest(back), tick: bar * BAR + 8 * STEP }] : [];
-      reshaped = [...drums.filter((e) => !isKick(e) && !isBackbeat(e)), ...keptKicks, ...backbeat];
-      break;
-    }
-    case 'broken': {
-      // A broken beat: kicks on the quarters after the one move to the off-beat before or after; some ghost snares.
-      reshaped = drums.map((e) => {
-        if (!isKick(e)) return e;
-        const s = stepOf(e, bar);
-        if (s === 0 || s % 4 !== 0) return e;
-        const to = s === 8 ? 10 : s - 2 < 0 ? s : s + (rng.chance(0.5) ? 2 : -2);
-        return { ...e, tick: bar * BAR + to * STEP, velocity: e.velocity * 0.9 };
-      });
-      const back = drums.filter(isBackbeat);
-      if (back.length && rng.chance(0.6)) {
-        const ghost = strongest(back);
-        reshaped.push({ ...ghost, tick: bar * BAR + (rng.chance(0.5) ? 7 : 15) * STEP, velocity: ghost.velocity * 0.4 });
-      }
-      break;
-    }
     case 'light': {
       // Down to a whisper: no backbeat, a kick only on the first beat of every other bar, everything else soft.
       reshaped = drums

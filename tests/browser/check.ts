@@ -102,6 +102,17 @@ async function toyCheck(): Promise<void> {
   const e = plan.composition.intent.at(plan.pieceBar * BAR, 'energy');
   check('the energy lever steers the music', e < 0.35, `energy ${e.toFixed(2)} two bars ahead`);
 
+  // Richness: stripped back reaches the composition from the next bar, and back to the middle leaves it as it was.
+  const richness = doc.querySelector<HTMLInputElement>('#richness')!;
+  richness.value = '0.05';
+  richness.dispatchEvent(new Event('input'));
+  await sleep(600);
+  const rp = toy()!.player()!.planAt((Math.floor(position()!.tick / BAR) + 2) * BAR)!;
+  const rv = rp.composition.intent.at(rp.pieceBar * BAR, 'richness');
+  check('the richness lever strips the music back', rv < 0.2, `richness ${rv.toFixed(2)} two bars ahead`);
+  richness.value = '0.5';
+  richness.dispatchEvent(new Event('input'));
+
   // Evolution: further on, the piece is in a later chapter rather than looping.
   const far = toy()!.player()!.planAt(position()!.tick + 120 * BAR)!;
   check('the piece evolves: it goes on into new chapters', far.chapter >= 1 && far.segment === toy()!.player()!.planAt(position()!.tick + 2 * BAR)!.segment, `chapter ${far.chapter + 1} in 120 bars`);

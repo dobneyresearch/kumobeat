@@ -51,6 +51,7 @@ whether you left it open). Hover over a button or style for what it does.
 | ● Record | R | Records what you hear; when stopped, a mastered WAV and a MIDI file to download |
 | Energy | | Follows the piece, or untick "follow the piece" to drive it |
 | Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
+| Richness | | Stripped ↔ rich (jazz to James Brown and back): stripped keeps the groove, the riff and plain chords; rich adds ninths, more comping, ornaments, lead-ins and fills. The middle is the piece as it is |
 | Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
 | Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |
 | Hook sound (More controls) | | The melody's instrument. Left at "the style's own", each piece picks one of its style's (half the time the style's usual one). Fourteen: soft pluck, vibraphone, kalimba, marimba, grand piano, flute, tenor sax, horns, clarinet, violin, harp, glockenspiel, harmonica, ocarina |
