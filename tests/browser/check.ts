@@ -257,6 +257,33 @@ async function toyCheck(): Promise<void> {
   const tplan = tpos && toy()!.player()!.planAt(tpos.tick + 2 * BAR);
   check('a new style plays: trap', trapped && !!tplan, tpos ? `${tpos.segment.piece.family.name}, ${tpos.section.template}` : 'no position');
 
+  // Listening modes: an album turns from one track to the next, with a breath between; a DJ set goes through a tunnel
+  // into a new style.
+  type Switch = { how: string; at: number; start: number } | null;
+  const lastSwitch = () => (state() as ToyState & { lastSwitch: Switch }).lastSwitch;
+  check('three ways to listen are offered', doc.querySelectorAll('#modes .chip').length === 3);
+  click('#modes [data-mode="album"]');
+  click('#next');
+  const turned = await until(() => lastSwitch()?.how === 'turn', 5000);
+  const sw = lastSwitch();
+  check('an album turns to the next track: it ends, a breath, a fresh start', turned && !!sw && sw.start - sw.at >= 0.3, sw ? `${(sw.start - sw.at).toFixed(2)} s between` : 'no switch');
+  const restarted = await until(() => toy()!.player()!.runCount === 1 && /Intro/.test(state().now), 25000);
+  check('the next track starts from its intro', restarted, state().now);
+  click('#modes [data-mode="set"]');
+  [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((b) => b.textContent === 'Euro pop')!.click();
+  const tunnelled = await until(() => lastSwitch()?.how === 'tunnel', 5000);
+  check('a DJ set changes style through a tunnel', tunnelled, lastSwitch()?.how ?? 'none');
+  const out = await until(() => position()?.segment.piece.family.id === 'euro-pop' && toy()!.player()!.runCount === 1, 25000);
+  check('and comes out playing the new style', out, state().now);
+  // The fade-out an album track ends with (it comes by itself after a few minutes; here, asked for directly).
+  const here = position()!.segment;
+  await toy()!.player()!.switchTo(here.piece, here.steering, undefined, 'fade');
+  const fade = lastSwitch();
+  check('a track can fade out, with a moment of silence before the next', fade?.how === 'fade' && fade.start - fade.at >= 1.4, fade ? `${(fade.start - fade.at).toFixed(2)} s of silence` : 'none');
+  const faded = await until(() => toy()!.player()!.runCount === 1 && /Intro/.test(state().now), 40000);
+  check('and the next starts afresh', faded, state().now);
+  click('#modes [data-mode="drive"]');
+
   click('#play');
   await sleep(300);
   check('Stop stops', !state().playing);

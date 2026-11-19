@@ -28,6 +28,9 @@ import type { PlayedNote } from '../export/recorder.ts';
 export const BAR = 4 * PPQ;
 const STEP = PPQ / 4;
 
+/** How one piece gives way to the next: a lane change, a tunnel, a turn at an intersection, or a fade-out. */
+export type Manoeuvre = 'lane' | 'tunnel' | 'turn' | 'fade';
+
 export interface Piece {
   family: Family;
   seed: number;
@@ -440,7 +443,17 @@ export class LivePlayer {
    * bass, chords and pads swap over and the old piece stops; three quarters of the way the new hook arrives.
    * Returns the change's tick.
    */
-  async switchTo(piece: Piece, steering: Steering, place?: Place, bars = 8): Promise<number> {
+  /**
+   * Another piece, by one of four manoeuvres (DESIGN_PLAN section 5a), landing on a phrase line of what's playing:
+   * - lane: a DJ's blend over eight bars, one tempo gliding, the parts handed over in turn (drums first, the old hook
+   *   leaving early, bass and chords swapping halfway, the new hook last);
+   * - tunnel: everything muffles and narrows over two bars, then the new piece bursts out at its own tempo;
+   * - turn: the old piece slows over two bars, its last bar rings out without drums, a breath, then the new piece
+   *   starts fresh from its intro;
+   * - fade: the old piece fades over about eight bars, a moment of silence, then a fresh start, as album tracks do.
+   * Returns the change's tick (in the run playing now).
+   */
+  async switchTo(piece: Piece, steering: Steering, place?: Place, how: Manoeuvre = 'lane'): Promise<number> {
     const run = this.latest;
     if (!run) {
       await this.start(piece, steering, place);
@@ -448,54 +461,110 @@ export class LivePlayer {
     }
     // Blending in, a piece enters at its first full section, not its intro: the intro is a taste for starting from
     // silence, and under a blend it left nothing strong playing (the author: "the immediate start point can leave the
-    // music feeling off").
-    const at = place ?? { chapter: 0, pieceBar: compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
+    // music feeling off"). After a turn or a fade it starts afresh, from its intro.
+    const fresh = how === 'turn' || how === 'fade';
+    const at = place ?? { chapter: 0, pieceBar: fresh ? 0 : compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
-    // On a phrase line of the piece playing, so the old phrase finishes and the new one starts with it.
-    const boundaryBar = this.phraseBar(run);
-    const boundary = boundaryBar * BAR;
-    const quarter = Math.max(1, Math.round(bars / 4));
     const toBpm = seg.composition.sketch.bpm;
-    const fromBpm = run.scheduler.tempo.bpmAt(boundary);
     run.followTempo = false;
-    run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
-    const startTime = run.scheduler.timeOf(boundary);
-    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
-    // The old piece: its hook leaves first, everything else at the halfway swap, easing down in the bar before.
-    run.silences = [...run.silences, { roles: ['hook'], from: boundaryBar + quarter, to: Infinity }];
-    run.cutoff = Math.min(run.cutoff, (boundaryBar + 2 * quarter) * BAR);
-    const swapTime = run.scheduler.timeOf(run.cutoff);
-    const easeFrom = run.scheduler.timeOf(run.cutoff - BAR);
-    run.bus.fader.gain.cancelScheduledValues(easeFrom);
-    run.bus.fader.gain.setValueAtTime(run.bus.fader.gain.value || 1, easeFrom);
-    run.bus.fader.gain.linearRampToValueAtTime(0.7, swapTime);
-    // The new piece: drums only until the swap, thinned of their low end so two kicks don't fight; the hook last.
-    next.silences = [
-      { roles: ['bass', 'chords', 'texture'], from: 0, to: 2 * quarter },
-      { roles: ['hook'], from: 0, to: 3 * quarter },
-    ];
-    const swapNew = next.scheduler.timeOf(2 * quarter * BAR);
-    bus.high.frequency.setValueAtTime(180, startTime);
-    bus.high.frequency.setValueAtTime(180, swapNew - 0.03);
-    bus.high.frequency.exponentialRampToValueAtTime(10, swapNew);
-    bus.fader.gain.setValueAtTime(0.6, startTime);
-    bus.fader.gain.linearRampToValueAtTime(1, swapNew);
+    const fader = run.bus.fader.gain;
+    const retire = (when: number) => {
+      const old = run;
+      setTimeout(() => {
+        old.stop();
+        this.runs = this.runs.filter((r) => r !== old);
+      }, Math.max(0, (when - this.ctx.currentTime) * 1000) + 1500);
+    };
+    this.lastSwitch = { how, at: 0, start: 0 };
+
+    if (how === 'lane') {
+      const bars = 8;
+      // On a phrase line of the piece playing, so the old phrase finishes and the new one starts with it.
+      const boundaryBar = this.phraseBar(run);
+      const boundary = boundaryBar * BAR;
+      const quarter = bars / 4;
+      const fromBpm = run.scheduler.tempo.bpmAt(boundary);
+      run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
+      const startTime = run.scheduler.timeOf(boundary);
+      const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
+      // The old piece: its hook leaves first, everything else at the halfway swap, easing down in the bar before.
+      run.silences = [...run.silences, { roles: ['hook'], from: boundaryBar + quarter, to: Infinity }];
+      run.cutoff = Math.min(run.cutoff, (boundaryBar + 2 * quarter) * BAR);
+      const swapTime = run.scheduler.timeOf(run.cutoff);
+      const easeFrom = run.scheduler.timeOf(run.cutoff - BAR);
+      fader.cancelScheduledValues(easeFrom);
+      fader.setValueAtTime(fader.value || 1, easeFrom);
+      fader.linearRampToValueAtTime(0.7, swapTime);
+      // The new piece: drums only until the swap, thinned of their low end so two kicks don't fight; the hook last.
+      next.silences = [
+        { roles: ['bass', 'chords', 'texture'], from: 0, to: 2 * quarter },
+        { roles: ['hook'], from: 0, to: 3 * quarter },
+      ];
+      const swapNew = next.scheduler.timeOf(2 * quarter * BAR);
+      bus.high.frequency.setValueAtTime(180, startTime);
+      bus.high.frequency.setValueAtTime(180, swapNew - 0.03);
+      bus.high.frequency.exponentialRampToValueAtTime(10, swapNew);
+      bus.fader.gain.setValueAtTime(0.6, startTime);
+      bus.fader.gain.linearRampToValueAtTime(1, swapNew);
+      this.runs.push(next);
+      retire(swapTime);
+      this.lastSwitch = { how, at: startTime, start: startTime };
+      return boundary;
+    }
+
+    // The others need room to happen: two bars (eight for a fade) before the phrase line where the old piece ends.
+    const lead = how === 'fade' ? 6 : 2;
+    const boundaryBar = this.phraseBar(run, run.nextBar() + lead);
+    const boundary = boundaryBar * BAR;
+    const leadFrom = (boundaryBar - (how === 'fade' ? Math.max(lead, boundaryBar - run.nextBar()) : 2)) * BAR;
+    const fromBpm = run.scheduler.tempo.bpmAt(leadFrom);
+    if (how === 'turn') run.scheduler.setTempo(run.scheduler.tempo.withGlide(leadFrom, 2 * BAR, fromBpm * 0.84));
+    run.cutoff = Math.min(run.cutoff, boundary);
+    const t0 = run.scheduler.timeOf(leadFrom);
+    const end = run.scheduler.timeOf(boundary);
+    let startTime = end;
+    if (how === 'tunnel') {
+      run.bus.low.frequency.cancelScheduledValues(t0);
+      run.bus.low.frequency.setValueAtTime(18000, t0);
+      run.bus.low.frequency.exponentialRampToValueAtTime(320, end);
+      run.bus.high.frequency.setValueAtTime(10, t0);
+      run.bus.high.frequency.exponentialRampToValueAtTime(140, end);
+      fader.cancelScheduledValues(end - 0.05);
+      fader.setTargetAtTime(0, end, 0.03);
+      // Out of the tunnel: the new piece opens up over its first bar.
+      bus.low.frequency.setValueAtTime(500, startTime);
+      bus.low.frequency.exponentialRampToValueAtTime(20000, startTime + (60 / toBpm) * 4);
+    } else if (how === 'turn') {
+      // The band stops: the drums drop out for the last bar and everything rings out after it; a breath of two beats.
+      run.silences = [...run.silences, { roles: ['drums'], from: boundaryBar - 1, to: Infinity }];
+      fader.cancelScheduledValues(end);
+      fader.setValueAtTime(fader.value || 1, end);
+      fader.setTargetAtTime(0, end, 0.35);
+      startTime = end + (2 * 60) / (fromBpm * 0.84);
+    } else {
+      // A fade-out over the last bars, then a moment of silence.
+      fader.cancelScheduledValues(t0);
+      fader.setValueAtTime(fader.value || 1, t0);
+      fader.linearRampToValueAtTime(0.0001, end);
+      startTime = end + 1.5;
+    }
+    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(toBpm), this.tell);
     this.runs.push(next);
-    const old = run;
-    setTimeout(() => {
-      old.stop();
-      this.runs = this.runs.filter((r) => r !== old);
-    }, Math.max(0, (swapTime - this.ctx.currentTime) * 1000) + 1500);
+    retire(end + 2);
+    this.lastSwitch = { how, at: end, start: startTime };
     return boundary;
   }
+
+  /** The last change of piece: how, when the old piece ended and when the new one started (audio clock). For checks. */
+  lastSwitch: { how: Manoeuvre; at: number; start: number } | null = null;
 
   /**
    * The next phrase line of what's playing: the next bar that starts a four-bar phrase of its section (or the
    * section's end, if sooner), unless that is more than two bars off, then the next two-bar line.
    */
-  private phraseBar(run: Run): number {
-    const bar = run.nextBar();
+  private phraseBar(run: Run, from = run.nextBar()): number {
+    const bar = from;
     const seg = run.segmentAt(bar);
     const { pieceBar, chapter } = pieceBarOf(seg, bar);
     const sections = chapterOf(seg, chapter).sketch.sections;

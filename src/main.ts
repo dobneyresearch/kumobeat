@@ -1,7 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
-import { BAR, LivePlayer, type Piece, type Steering } from './engine/live.ts';
+import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
 import type { Composition } from './compose/compose.ts';
 import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
@@ -167,21 +167,104 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   }
   $('#now').textContent = 'Composing…';
   await player.start(piece(), steering(), at);
+  newPieceClock();
   log('play');
   setPlaying(true);
   requestAnimationFrame(draw);
 }
 
-/** A new piece (a new seed, or a new style) from the next bar line. */
-async function switchPiece(kind: ResponseKind | null, label: string): Promise<void> {
+// ---- Listening modes ------------------------------------------------------------------------------------------
+
+/**
+ * How to listen (DESIGN_PLAN section 5a): one continuous drive (the piece goes on, its scenery changing; a new piece
+ * comes only when asked for, by a lane change); a DJ set (a new piece every few minutes, blended in, a tunnel when the
+ * style changes); an album (each piece a track, ending with a fade or a turn before the next one starts).
+ */
+type Mode = 'drive' | 'set' | 'album';
+const MODES: Record<Mode, { name: string; title: string }> = {
+  drive: { name: 'Drive', title: 'One continuous piece that keeps changing scenery; new pieces blend in when you ask' },
+  set: { name: 'DJ set', title: 'A new piece every few minutes, blended in as a DJ would' },
+  album: { name: 'Album', title: 'Tracks: each piece ends (a fade or a turn) and the next starts afresh' },
+};
+let mode: Mode = 'drive';
+try {
+  const saved = localStorage.getItem('kumobeat.mode');
+  if (saved === 'drive' || saved === 'set' || saved === 'album') mode = saved;
+} catch {
+  // No storage: start with the drive.
+}
+/** When the piece now playing began (performance.now), and how long it should last in a set or album. */
+let pieceClock = { since: 0, minutes: 4 };
+
+function renderModes(): void {
+  const box = $('#modes');
+  box.innerHTML = '';
+  for (const m of Object.keys(MODES) as Mode[]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.mode = m;
+    b.textContent = MODES[m].name;
+    b.title = MODES[m].title;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(m === mode));
+    b.addEventListener('click', () => {
+      mode = m;
+      try {
+        localStorage.setItem('kumobeat.mode', m);
+      } catch {
+        // Not remembered.
+      }
+      renderModes();
+      newPieceClock();
+      say(`Listening as ${MODES[m].name.toLowerCase()}: ${MODES[m].title.toLowerCase()}.`, 5000);
+    });
+    box.append(b);
+  }
+}
+
+function newPieceClock(): void {
+  pieceClock = { since: performance.now(), minutes: mode === 'album' ? 2.5 + Math.random() : 3 + 1.5 * Math.random() };
+}
+
+/** How a new piece arrives in this mode: a style change travels further than another piece in the same style. */
+function manoeuvreFor(styleChange: boolean, ending = false): Manoeuvre {
+  if (mode === 'album') return ending ? 'fade' : 'turn';
+  if (mode === 'set') return styleChange ? 'tunnel' : 'lane';
+  return 'lane';
+}
+
+const MANOEUVRE_WORDS: Record<Manoeuvre, string> = {
+  lane: 'blending in over eight bars',
+  tunnel: 'through a tunnel: muffled, then out into it',
+  turn: 'a turn: this one slows and rings out, then a fresh start',
+  fade: 'this track fades out, then the next begins',
+};
+
+/** In a set or an album, the next piece comes by itself when this one has had its time. */
+function autoNext(): void {
+  if (mode === 'drive' || !player?.playing || pending.some((p) => p.text === 'NEXT PIECE' || p.text === 'NEXT TRACK')) return;
+  if (performance.now() - pieceClock.since < pieceClock.minutes * 60000) return;
+  // A set sometimes moves to another style the listener likes; an album keeps to its style.
+  if (mode === 'set' && Math.random() < 0.35) {
+    familyId = proposeStyle(learn(tasteResponses()), familyId);
+    $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+    renderStyles();
+    void switchPiece(null, 'NEXT PIECE', 'tunnel');
+  } else void switchPiece(null, mode === 'album' ? 'NEXT TRACK' : 'NEXT PIECE', manoeuvreFor(false, true));
+}
+
+/** A new piece (a new seed, or a new style) from the next phrase line, by the mode's manoeuvre. */
+async function switchPiece(kind: ResponseKind | null, label: string, how: Manoeuvre = manoeuvreFor(false)): Promise<void> {
   if (!player?.playing) return;
   if (kind) log(kind);
   const why = propose();
   // In a key that blends with what's playing: the style's key sharing the most notes with it.
   const now = player.planAt(player.nextBar() * BAR);
   if (now) pieceTonic = { seed, tonic: blendTonic(getFamily(familyId), steering().mood, now.composition.sketch.scale) };
-  const tick = await player.switchTo(piece(), steering());
-  say(why);
+  const tick = await player.switchTo(piece(), steering(), undefined, how);
+  newPieceClock();
+  say(how === 'lane' ? why : `${why} Then ${MANOEUVRE_WORDS[how]}.`, how === 'lane' ? 3500 : 6000);
   pending = [];
   build = null;
   marks = [];
@@ -242,6 +325,7 @@ function draw(): void {
   }
   if (heard && heard.piece === pos.segment.piece && pos.chapter > heard.chapter) say(describeRound(heard.composition.sketch, pos.composition.sketch), 6000);
   driftDial();
+  autoNext();
   sampleDial(pos);
   if (heard && heard.piece === pos.segment.piece && heard.section !== pos.section.id) lowDialDetour();
   showScenery(pos.composition.sketch.scene ?? 'motorway', pos.tick);
@@ -337,7 +421,7 @@ function renderStyles(): void {
       familyId = id === 'surprise' ? proposeStyle(learn(tasteResponses()), familyId) : id;
       $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
       renderStyles();
-      void switchPiece(null, getFamily(familyId).name.toUpperCase());
+      void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
     });
     b.title = id === 'surprise' ? 'Any other style' : getFamily(id).description;
     row.append(b);
@@ -787,6 +871,7 @@ more.addEventListener('toggle', () => {
 renderStyles();
 renderReactions();
 renderScenery();
+renderModes();
 setDial(DIAL_REST);
 renderLibrary();
 showTaste();
@@ -801,5 +886,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };
