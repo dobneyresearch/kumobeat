@@ -52,6 +52,10 @@ export interface Colour {
   energy: number;
   /** Clean to warm: softer tops, more drift. */
   warmth: number;
+  /** Close (0) to vast (1), 0.5 as mixed: the air. A voice is breathier in it. */
+  space?: number;
+  /** Clean (0) to driven (1): the earth. */
+  grit?: number;
 }
 
 export const neutralColour = (): Colour => ({ bright: 0.5, energy: 0.5, warmth: 0.5 });

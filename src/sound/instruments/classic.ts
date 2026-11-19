@@ -4,7 +4,7 @@
 // timbre continuously: brighter music opens the filters, more intense music adds bite and resonance, warmer music
 // softens the top. The leads bend as a singer would (see voice.ts).
 
-import { mouth, sing, swellNode, tongue } from './voice.ts';
+import { mouth, plunger, sing, swellNode, tongue } from './voice.ts';
 import { midiToHz, neutralColour, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** A low-pass made steeper by stacking two (24 dB per octave, like a ladder filter). */
@@ -207,8 +207,11 @@ export class SynthBrass implements Instrument {
     else filter.output.connect(amp);
     // Tongued like a horn section: a blat on a "t", soft on a "d".
     const tg = tongue(ctx, note, off, this.output, 'brass');
-    if (tg) amp.connect(tg).connect(this.output);
-    else amp.connect(this.output);
+    // And on a "w", the plunger: "wah".
+    const wah = plunger(ctx, note, off);
+    const tail: AudioNode = wah ? amp.connect(wah) : amp;
+    if (tg) tail.connect(tg).connect(this.output);
+    else tail.connect(this.output);
     const oscs: OscillatorNode[] = [];
     for (const [cents, pan] of [[-8, -0.4], [0, 0], [8, 0.4]] as const) {
       const o = ctx.createOscillator();

@@ -178,6 +178,23 @@ export class ColourMap {
     g.fillStyle = 'rgba(255,255,255,0.9)';
     g.fillText('intense', w / 2, 13);
     g.fillText('calm', w / 2, h - 12);
+    // The four humours in the corners (DIRECTIONS: the old temperaments are this map's quarters): fierce and dark,
+    // cheerful and bright, thoughtful and dark, calm and bright.
+    g.font = 'italic 600 11px system-ui, sans-serif';
+    g.globalAlpha = 0.55;
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    g.fillStyle = '#fff';
+    g.fillText('choleric', 10, 10);
+    g.textBaseline = 'bottom';
+    g.fillText('melancholic', 10, h - 8);
+    g.textAlign = 'right';
+    g.fillStyle = 'rgba(40,40,40,0.9)';
+    g.fillText('phlegmatic', w - 10, h - 8);
+    g.textBaseline = 'top';
+    g.fillText('sanguine', w - 10, 10);
+    g.globalAlpha = 1;
+    g.font = '600 12px system-ui, sans-serif';
 
     // The places.
     for (const p of this.state.places) {

@@ -3,7 +3,7 @@
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
-import { sing, swellNode, tongue, type Tongue } from './voice.ts';
+import { plunger, sing, swellNode, tongue, type Tongue } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -200,6 +200,11 @@ export class Sampler implements Instrument {
       if (tg) {
         tg.connect(into);
         into = tg;
+      }
+      const wah = this.options.tongue === 'brass' ? plunger(ctx, note, off) : null;
+      if (wah) {
+        wah.connect(into);
+        into = wah;
       }
     }
     if (this.options.colour && note.vary) {

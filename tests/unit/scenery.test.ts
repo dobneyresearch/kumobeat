@@ -2,7 +2,7 @@
 
 import { describe, expect, it, test } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
-import { DETOURS, SCENES, contrastWith, nextScene, type Scene } from '../../src/compose/scenery.ts';
+import { DETOURS, SCENE_ORDER, SCENES, contrastWith, nextScene, type Scene } from '../../src/compose/scenery.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { chapterOf, pieceBarOf, type Segment } from '../../src/engine/live.ts';
 import { FAMILIES } from '../../src/families/index.ts';
@@ -98,7 +98,7 @@ describe('scenery', () => {
       // It always comes back to the motorway now and then.
       expect(restless.slice(1).filter((s) => s === 'motorway').length).toBeGreaterThan(5);
       // Every kind of scenery turns up.
-      expect(new Set(restless).size).toBe(5);
+      expect(new Set(restless).size).toBe(SCENE_ORDER.length);
     }
   });
 
@@ -284,5 +284,29 @@ describe('changing scenery without a jolt', () => {
 
   it('keeps the piece’s tempo in every scene', () => {
     for (const scene of DETOURS) expect(at(scene).sketch.bpm, scene).toBe(compose(house, 3, { chapter: 1, evolve: 0.5 }).sketch.bpm);
+  });
+});
+
+describe('the elements: air and earth', () => {
+  const house = FAMILIES['euro-house']!;
+  const at = (c: ReturnType<typeof compose>, dim: 'space' | 'grit') => c.intent.at((c.sketch.sections[1]!.startBar + 10) * BAR, dim);
+
+  it('the clouds open the space and the quarry adds grit and closes it in, sliding there', () => {
+    const road = compose(house, 2, { chapter: 1 });
+    const clouds = compose(house, 2, { chapter: 1, scene: 'clouds', from: 'motorway' });
+    const quarry = compose(house, 2, { chapter: 1, scene: 'quarry', from: 'motorway' });
+    expect(at(clouds, 'space')).toBeGreaterThan(at(road, 'space') + 0.3);
+    expect(at(quarry, 'grit')).toBeGreaterThan(at(road, 'grit') + 0.5);
+    expect(at(quarry, 'space')).toBeLessThan(at(road, 'space'));
+    // Sliding: the clouds' space grows over the first bars rather than jumping.
+    const start = clouds.sketch.sections[1]!.startBar * BAR;
+    expect(clouds.intent.at(start, 'space')).toBeLessThan(clouds.intent.at(start + 8 * BAR, 'space'));
+  });
+
+  it('the clouds have a pad and a light beat; the quarry keeps the drums', () => {
+    expect(SCENES.clouds.pad).toBe(true);
+    const quarry = compose(house, 2, { chapter: 1, scene: 'quarry', from: 'motorway' });
+    const kicks = quarry.all().filter((e) => e.voice === 'kick').length;
+    expect(kicks).toBeGreaterThan(quarry.sketch.totalBars * 2);
   });
 });

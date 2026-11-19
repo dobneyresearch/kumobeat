@@ -275,6 +275,10 @@ async function check(port: string): Promise<void> {
       const lu = loudness(await render(VOICES[name]!.make, SCAT), FS).integrated - loudness(await render(VOICES[name]!.make, PHRASES.tune), FS).integrated;
       add(`${VOICES[name]!.title}: scat as loud as sung`, Math.abs(lu) <= 2, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }
+    // The plunger: synth brass on a "w" opens from dark to bright ("wah").
+    const wah = (await render(VOICES.brass!.make, [[0, 64, 0.8, { consonant: 'w' }]], neutralColour(), 1.2))[0]!;
+    const [shut, opened] = [centroid(wah, 0.1, 0.04), centroid(wah, 0.35, 0.2)];
+    add('Synth brass: a "w" says "wah" (plunger)', opened > shut * 1.3, `centroid ${shut.toFixed(0)} Hz closed, ${opened.toFixed(0)} Hz open`);
     const leadAccent = async (consonant: 't' | 'd') => peakOf(await render(VOICES.lead!.make, [[0, 67, 0.4, { consonant }]], neutralColour(), 0.6));
     const [lt, ld] = [await leadAccent('t'), await leadAccent('d')];
     add('Analog lead: a "t" accents, a "d" is soft', lt > ld * 1.1, `peak ${lt.toFixed(2)} on t, ${ld.toFixed(2)} on d`);

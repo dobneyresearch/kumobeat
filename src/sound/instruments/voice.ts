@@ -227,6 +227,27 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
 }
 
 /**
+ * A plunger mute: a brass player's hand or a plunger over the bell, opened as the note sounds, so the horn says
+ * "wah" (on a "w") and closes again on a final "m" ("wah-um"). The most vocal thing brass does. Null when the note
+ * doesn't ask for it.
+ */
+export function plunger(ctx: BaseAudioContext, note: Note, off: number): BiquadFilterNode | null {
+  const s = note.sing;
+  if (!s || s.slideFrom || (s.consonant !== 'w' && s.stop !== 'm')) return null;
+  const t = note.time;
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.Q.value = 4;
+  const open = 3200;
+  if (s.consonant === 'w') {
+    f.frequency.setValueAtTime(450, t);
+    f.frequency.setTargetAtTime(open, t + 0.02, 0.06);
+  } else f.frequency.setValueAtTime(open, t);
+  if (s.stop === 'm') f.frequency.setTargetAtTime(500, Math.max(t + 0.05, off - 0.12), 0.05);
+  return f;
+}
+
+/**
  * A mouth: three resonances in a row (a cascade, as speech synthesisers since Klatt's have it), set to a vowel and
  * moving there from a consonant if given. In a row, each resonance lifts the harmonics near it and the ones between
  * fall away, so the vowel's shape comes out of the frequencies alone. The first formant rises with the note when it
@@ -405,7 +426,8 @@ export class Voice implements Instrument {
     hp.type = 'highpass';
     hp.frequency.value = 900;
     const air = ctx.createGain();
-    const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth;
+    // More breath in the air (a wide, ethereal space), as singers sing airier there.
+    const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5);
     air.gain.setValueAtTime(slide ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
     air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
     breath.connect(hp).connect(air).connect(into);

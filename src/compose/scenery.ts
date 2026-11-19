@@ -12,10 +12,10 @@ import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { NoteEvent } from './types.ts';
 
-export type Scene = 'motorway' | 'backroad' | 'hills' | 'lake' | 'castle';
+export type Scene = 'motorway' | 'backroad' | 'hills' | 'lake' | 'castle' | 'clouds' | 'quarry';
 
-export const SCENE_ORDER: Scene[] = ['motorway', 'backroad', 'hills', 'lake', 'castle'];
-export const DETOURS: Scene[] = ['backroad', 'hills', 'lake', 'castle'];
+export const SCENE_ORDER: Scene[] = ['motorway', 'backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry'];
+export const DETOURS: Scene[] = ['backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry'];
 
 export interface SceneInfo {
   name: string;
@@ -40,6 +40,9 @@ export interface SceneInfo {
   richness: number;
   feel: number;
   warmth: number;
+  /** The elements: added to the space (air: wide, long echoes) and the grit (earth: driven, crunchy). */
+  space: number;
+  grit: number;
   /** How many bars it takes to get there (or back): gentle places are slip roads, dramatic ones quick. */
   slide: number;
   /** What else happens to the drums: down to a whisper, or busier. (Broken and half time are the feel.) */
@@ -59,23 +62,32 @@ export interface SceneInfo {
 export const SCENES: Record<Scene, SceneInfo> = {
   motorway: {
     name: 'Motorway', words: 'back on the motorway, the piece’s own groove',
-    tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, richness: 0, feel: 0, warmth: 0, slide: 4, drums: 'own', hook: 'own', colour: '#868e96',
+    tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, richness: 0, feel: 0, warmth: 0, space: 0, grit: 0, slide: 4, drums: 'own', hook: 'own', colour: '#868e96',
   },
   backroad: {
     name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
-    tempo: 1, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
+    tempo: 1, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
     name: 'Hills', words: 'into the hills, up a key, busier and climbing',
-    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
+    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, space: 0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
     name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',
-    tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
+    tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, space: 0.2, grit: 0, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',
-    tempo: 1, energy: 0.1, density: 0, mood: -0.25, lift: 0, richness: 0.2, feel: 1, warmth: -0.05, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
+    tempo: 1, energy: 0.1, density: 0, mood: -0.25, lift: 0, richness: 0.2, feel: 1, warmth: -0.05, space: 0.15, grit: 0.15, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
+  },
+  // The elements (19 Nov): air and earth, the two ends of the palette.
+  clouds: {
+    name: 'Clouds', words: 'up in the clouds: airy, wide and floating, long echoes, the beat broken and light',
+    tempo: 1, energy: -0.15, density: -0.25, mood: 0.15, lift: 0, richness: 0.2, feel: 0.5, warmth: 0, space: 0.45, grit: -0.3, slide: 8, drums: 'light', hook: 'own', pad: true, colour: '#a5d8ff',
+  },
+  quarry: {
+    name: 'Quarry', words: 'down in the quarry: earthy and gritty, driven and close, stripped to the riff',
+    tempo: 1, energy: 0.15, density: 0.1, mood: -0.15, lift: 0, richness: -0.3, feel: 0, warmth: 0.15, space: -0.3, grit: 0.65, slide: 4, drums: 'own', hook: 'own', colour: '#a0785a',
   },
 };
 
@@ -101,11 +113,13 @@ export function detourFrom(rng: Rng | (() => number), current: Scene): Scene {
 /** For "this feels off": a detour with a contrasting colour, away from the one you're in. */
 export function contrastWith(current: Scene, r: number): Scene {
   const contrast: Record<Scene, Scene[]> = {
-    motorway: ['lake', 'castle', 'backroad'],
-    backroad: ['lake', 'hills'],
-    hills: ['lake', 'backroad'],
-    lake: ['castle', 'hills', 'motorway'],
-    castle: ['lake', 'motorway'],
+    motorway: ['lake', 'castle', 'backroad', 'clouds', 'quarry'],
+    backroad: ['lake', 'hills', 'clouds'],
+    hills: ['lake', 'backroad', 'quarry'],
+    lake: ['castle', 'hills', 'motorway', 'quarry'],
+    castle: ['lake', 'motorway', 'clouds'],
+    clouds: ['quarry', 'castle', 'motorway'],
+    quarry: ['clouds', 'lake', 'motorway'],
   };
   const options = contrast[current];
   return options[Math.floor(r * options.length)]!;

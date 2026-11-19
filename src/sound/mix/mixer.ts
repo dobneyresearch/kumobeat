@@ -93,6 +93,17 @@ export class Mixer {
   private readonly delay;
   private readonly reverbReturn: GainNode;
   private readonly room;
+  /** The elements: the air's long reverb and width, the earth's drive (see setElements). */
+  private readonly elements: {
+    reverbReturn: GainNode;
+    airReturn: GainNode;
+    delayReturn: GainNode;
+    near: GainNode[];
+    across: GainNode[];
+    clean: GainNode;
+    musicGrit: GainNode;
+    drumGrit: GainNode;
+  };
   private readonly duckCurves = new Map<number, Float32Array<ArrayBuffer>>();
   private lastDuck = -Infinity;
 
@@ -191,6 +202,16 @@ export class Mixer {
     const drumMakeup = ctx.createGain();
     drumMakeup.gain.value = dbToGain(2);
     this.drumBus.connect(drumComp).connect(drumMakeup).connect(master);
+    // Grit on the drums: crunched in parallel, as a drummer's room mics are driven in grunge and garage rock.
+    const drumGrit = ctx.createGain();
+    drumGrit.gain.value = 0;
+    const crunch = ctx.createWaveShaper();
+    crunch.curve = saturationCurve(3.5);
+    crunch.oversample = '2x';
+    const crunchTone = ctx.createBiquadFilter();
+    crunchTone.type = 'lowpass';
+    crunchTone.frequency.value = 6000;
+    drumMakeup.connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
 
     this.musicBus = ctx.createGain();
     const musicDrive = ctx.createWaveShaper();
@@ -202,12 +223,55 @@ export class Mixer {
     musicComp.knee.value = 12;
     musicComp.attack.value = 0.02;
     musicComp.release.value = 0.3;
-    this.musicBus.connect(musicDrive).connect(musicComp).connect(master);
+    // Width (the air): the music bus mid/side, its sides widened or narrowed: left = L·(1+w)/2 + R·(1−w)/2.
+    const split = ctx.createChannelSplitter(2);
+    const merge = ctx.createChannelMerger(2);
+    const near = [ctx.createGain(), ctx.createGain()];
+    const across = [ctx.createGain(), ctx.createGain()];
+    for (const g of near) g.gain.value = 1;
+    for (const g of across) g.gain.value = 0;
+    split.connect(near[0]!, 0).connect(merge, 0, 0);
+    split.connect(across[0]!, 1).connect(merge, 0, 0);
+    split.connect(near[1]!, 1).connect(merge, 0, 1);
+    split.connect(across[1]!, 0).connect(merge, 0, 1);
+    // Grit (the earth): the music driven hard in parallel, through an amp-like tone (the fizz off the top, the
+    // low-mids pushed), blended in as the grit rises while the clean signal steps back a little.
+    const clean = ctx.createGain();
+    const musicGrit = ctx.createGain();
+    musicGrit.gain.value = 0;
+    const fuzz = ctx.createWaveShaper();
+    fuzz.curve = saturationCurve(12);
+    fuzz.oversample = '2x';
+    const cab = ctx.createBiquadFilter();
+    cab.type = 'lowpass';
+    cab.frequency.value = 4800;
+    cab.Q.value = 0.9;
+    const body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = 850;
+    body.Q.value = 0.8;
+    body.gain.value = 4;
+    const lowCut = ctx.createBiquadFilter();
+    lowCut.type = 'highpass';
+    lowCut.frequency.value = 70;
+    this.musicBus.connect(musicDrive).connect(musicComp);
+    musicComp.connect(clean).connect(split);
+    // The bus runs well below full scale: pushed up into the fuzz so it really breaks up, as an amp does.
+    const push = ctx.createGain();
+    push.gain.value = 6;
+    musicComp.connect(lowCut).connect(push).connect(fuzz).connect(cab).connect(body).connect(musicGrit).connect(split);
+    merge.connect(master);
 
     this.reverb = createReverb(ctx, options.reverbSeconds ?? 1.8);
     this.reverbReturn = ctx.createGain();
     this.reverbReturn.gain.value = dbToGain(0);
     this.reverb.output.connect(this.reverbReturn).connect(this.musicBus);
+    // The air: a long, bright hall fed from the same sends, silent until the space opens up.
+    const hall = createReverb(ctx, 5.5, 0.045, 31);
+    const airReturn = ctx.createGain();
+    airReturn.gain.value = 0;
+    this.reverb.input.connect(hall.input);
+    hall.output.connect(airReturn).connect(this.musicBus);
 
     this.room = createReverb(ctx, 0.45, 0.004, 99);
     const roomReturn = ctx.createGain();
@@ -219,6 +283,29 @@ export class Mixer {
     const delayReturn = ctx.createGain();
     delayReturn.gain.value = dbToGain(-6);
     this.delay.output.connect(delayReturn).connect(this.musicBus);
+    this.elements = { reverbReturn: this.reverbReturn, airReturn, delayReturn, near, across, clean, musicGrit, drumGrit };
+  }
+
+  /**
+   * Where the music is between air and earth, from `time`, easing over about a second. Space 0.5 is the mix as it
+   * is: below it the reverb dries up and the image narrows (close, in the room); above it a long hall opens, the
+   * echoes grow and the image widens. Grit 0 is clean; up to 1 the music and drums are driven harder, blended in
+   * parallel, at about the same loudness.
+   */
+  setElements(space: number, grit: number, time: number): void {
+    const e = this.elements;
+    const s = Math.max(0, Math.min(1, space));
+    const g = Math.max(0, Math.min(1, grit));
+    const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, Math.max(time, this.ctx.currentTime), 0.4);
+    ease(e.reverbReturn.gain, Math.min(1, 2 * s) * (s > 0.5 ? 1 - 0.3 * (s - 0.5) : 1));
+    ease(e.airReturn.gain, s > 0.5 ? dbToGain(-3) * (s - 0.5) * 2 : 0);
+    ease(e.delayReturn.gain, dbToGain(-6) * (0.4 + 1.2 * s));
+    const w = 0.55 + 0.9 * s;
+    for (const n of e.near) ease(n.gain, (1 + w) / 2);
+    for (const a of e.across) ease(a.gain, (1 - w) / 2);
+    ease(e.clean.gain, 1 - 0.5 * g);
+    ease(e.musicGrit.gain, 0.17 * g);
+    ease(e.drumGrit.gain, 0.2 * g);
   }
 
   channel(name: string, settings: ChannelSettings): Channel {

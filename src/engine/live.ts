@@ -51,6 +51,8 @@ export interface Steering {
   tonic?: number;
   /** Stripped (0) ↔ rich (1); 0.5, the default, leaves the piece as it is. */
   richness?: number;
+  /** Earth (0: gritty, close) ↔ air (1: vast, ethereal); 0.5, the default, leaves the piece as it is. */
+  element?: number;
 }
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
@@ -325,7 +327,11 @@ class Run {
       const tone = warmth <= 0.5 ? 20000 : 20000 * 0.25 ** ((warmth - 0.5) * 2);
       this.bus.tone.frequency.setTargetAtTime(tone, this.scheduler.timeOf(bar * BAR), 0.8);
       // The synths' timbres follow the colour: brighter with the mood, more bite with the energy, softer when warm.
-      segment.session.setColour({ bright: c.intent.at(pieceBar * BAR, 'mood'), energy: c.intent.at(pieceBar * BAR, 'energy'), warmth });
+      // And the mix sits between air (space: a long hall, wider) and earth (grit: driven), from this bar.
+      segment.session.setColour(
+        { bright: c.intent.at(pieceBar * BAR, 'mood'), energy: c.intent.at(pieceBar * BAR, 'energy'), warmth, space: c.intent.at(pieceBar * BAR, 'space'), grit: c.intent.at(pieceBar * BAR, 'grit') },
+        this.scheduler.timeOf(bar * BAR),
+      );
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
       this.composed.set(bar, hit);
@@ -607,7 +613,7 @@ export class LivePlayer {
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
-        sg.steering = { ...sg.steering, energy: steering.energy, richness: steering.richness };
+        sg.steering = { ...sg.steering, energy: steering.energy, richness: steering.richness, element: steering.element };
         applyLevers(sg.composition, sg.steering);
         for (const c of sg.chapters.values()) applyLevers(c, sg.steering);
       }
@@ -769,6 +775,17 @@ function applyLevers(c: Composition, steering: Steering): void {
   const r = steering.richness ?? 0.5;
   if (r === 0.5) c.intent.remove('lever/richness');
   else c.intent.set({ id: 'lever/richness', source: 'lever', blend: 'add', curves: { richness: constant(r - 0.5) } });
+  // Earth ↔ air: towards earth the grit rises and the space closes in; towards air the space opens and grit falls
+  // away, and the music thins a little to let the air in.
+  const el = steering.element ?? 0.5;
+  if (el === 0.5) c.intent.remove('lever/element');
+  else {
+    const d = el - 0.5;
+    c.intent.set({
+      id: 'lever/element', source: 'lever', blend: 'add',
+      curves: { space: constant(0.9 * d), grit: constant(d < 0 ? -1.6 * d : -0.6 * d), density: constant(d > 0 ? -0.3 * d : 0) },
+    });
+  }
 }
 
 function applyEnergy(c: Composition, energy: number | null): void {

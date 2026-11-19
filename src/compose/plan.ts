@@ -225,7 +225,7 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
   const start = (sketch.sections[1]?.startBar ?? 0) * BAR;
   const bars = slideBars(sketch.fromScene, sketch.scene);
   const slide = (a: number, b: number) => (a === b ? constant(b) : [{ tick: 0, value: a }, { tick: start, value: a }, { tick: start + bars * BAR, value: b }]);
-  const dims = ['energy', 'density', 'richness', 'feel', 'warmth'] as const;
+  const dims = ['energy', 'density', 'richness', 'feel', 'warmth', 'space', 'grit'] as const;
   if (dims.some((d) => to[d] || from[d])) {
     bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: Object.fromEntries(dims.map((d) => [d, slide(from[d], to[d])])) });
   }

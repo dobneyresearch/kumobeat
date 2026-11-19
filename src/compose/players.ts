@@ -14,6 +14,7 @@ import { brightness } from '../theory/scales.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
+import { SCENES } from './scenery.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
 const STEP = PPQ / 4;
@@ -1192,9 +1193,11 @@ export function texture(ctx: BarContext): NoteEvent[] {
     }
     return out;
   }
-  if (!ctx.section.roles.includes('texture') && ctx.sketch.scene !== 'lake') return [];
-  // By a lake, a pad lies under everything. The hip-hop mix's styles have no pad otherwise (it was silent there).
-  const lake = ctx.sketch.scene === 'lake' && ctx.section.kind !== 'intro';
+  // By a lake or in the clouds (a place with a pad), a pad lies under everything.
+  const padded = !!ctx.sketch.scene && !!SCENES[ctx.sketch.scene].pad;
+  if (!ctx.section.roles.includes('texture') && !padded) return [];
+  // The hip-hop mix's styles have no pad otherwise (it was silent there).
+  const lake = padded && ctx.section.kind !== 'intro';
   const hipHopMix = (ctx.family.palette.mix ?? (ctx.family.palette.pump ? 'house' : 'boombap')) === 'boombap';
   if (hipHopMix && !lake) return [];
   if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || lake)) return [];

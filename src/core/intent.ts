@@ -10,13 +10,14 @@ import { PPQ } from './time.ts';
 /**
  * The colour space's dimensions (19 Nov added richness, feel and warmth: DESIGN_PLAN section 5a). Richness: stripped
  * (James Brown) ↔ rich (jazz). Feel: the pattern itself, straight (0) ↔ broken (0.5) ↔ half time (1). Warmth: clean ↔
- * warm (a softer top).
+ * warm (a softer top). Space and grit (19 Nov, the elements): air ↔ earth. Space: close and dry (0) ↔ as mixed (0.5) ↔
+ vast, wide and ethereal (1). Grit: clean (0) ↔ driven, crunchy, grungy (1).
  */
-export const DIMENSIONS = ['energy', 'mood', 'tension', 'order', 'density', 'tempo', 'richness', 'feel', 'warmth'] as const;
+export const DIMENSIONS = ['energy', 'mood', 'tension', 'order', 'density', 'tempo', 'richness', 'feel', 'warmth', 'space', 'grit'] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
 /** Neutral values: what the music does with no intent at all. Tempo 0.5 means no push either way. */
-export const NEUTRAL: Record<Dimension, number> = { energy: 0.5, mood: 0.5, tension: 0.3, order: 1, density: 0.5, tempo: 0.5, richness: 0.5, feel: 0, warmth: 0.5 };
+export const NEUTRAL: Record<Dimension, number> = { energy: 0.5, mood: 0.5, tension: 0.3, order: 1, density: 0.5, tempo: 0.5, richness: 0.5, feel: 0, warmth: 0.5, space: 0.5, grit: 0 };
 
 /**
  * How a layer combines with the layers below it:

@@ -329,8 +329,11 @@ export interface Session {
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
   rider: AudioWorkletNode | null;
-  /** Move the synths' timbres to a place in the colour space (from the next notes they play). */
-  setColour(c: Partial<Colour>): void;
+  /**
+   * Move the synths' timbres to a place in the colour space (from the next notes they play), and the mix to its place
+   * between air and earth (space and grit) from `at` (seconds; now if omitted).
+   */
+  setColour(c: Partial<Colour>, at?: number): void;
 }
 
 export function buildSession(
@@ -464,8 +467,9 @@ export function buildSession(
     bpm,
     variationAt: (part, time) => vary(part, time),
     rider,
-    setColour(c) {
+    setColour(c, at) {
       Object.assign(colour, c);
+      if (c.space !== undefined || c.grit !== undefined) mixer.setElements(colour.space ?? 0.5, colour.grit ?? 0, at ?? ctx.currentTime);
     },
     playNote(part, note) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
