@@ -50,10 +50,10 @@ export interface PlayingStyle {
    * eighths: rock, driving 8ths on the root. beat and motown: a melodic bass, chord tones on the beats and passing
    * notes between, octave leaps and ghost notes (Motown's busier). funk: on the one, syncopated 16ths and space.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch';
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -68,7 +68,9 @@ export interface Palette {
    * What plays the accents (punches with the drums, fills answering the tune): horns, a string section, synth brass,
    * a guitar, vibes, a piano, or none.
    */
-  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'none';
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'none';
+  /** The backing singers stacked in two harmonies (a third and a sixth under the tune), often: the 70s pop sound. */
+  stacked?: boolean;
   /** The harmony on the accent instrument instead of the backing singers, and more often: metal's twin guitars. */
   twin?: boolean;
   /** For guitar chords: the amp (an acoustic, clean, jangle, crunch, drive). */
@@ -131,7 +133,9 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco';
+  /** How much arrangement (backing singers, accents) the style takes, relative to others (default 1). */
+  arrange?: number;
   playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */

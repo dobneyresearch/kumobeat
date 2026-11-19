@@ -27,7 +27,8 @@ export function dominantOf(chord: Chord): Chord {
 export function bridgeInto(events: NoteEvent[], bar: number, current: Chord, next: Chord, family: Family): NoteEvent[] {
   if (pc(current.root) === pc(next.root) && current.symbol === next.symbol) return events;
   const dom = dominantOf(next);
-  if (pc(dom.root) === pc(current.root)) return events;
+  // Already the dominant: unchanged. A minor chord on the same root (v) turns major (V7), as players do.
+  if (pc(dom.root) === pc(current.root) && current.tones.some((t) => pc(t) === pc(dom.tones[1]!))) return events;
   const from = bar * BAR + 8 * STEP;
   const end = (bar + 1) * BAR;
   const domPcs = dom.tones.map((t) => pc(t));

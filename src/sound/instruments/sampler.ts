@@ -3,7 +3,7 @@
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
-import { plunger, sing, swellNode, tongue, type Tongue } from './voice.ts';
+import { bite, brassy, plunger, sing, swellNode, tongue, type Tongue } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -147,7 +147,9 @@ export class Sampler implements Instrument {
     return takes[n % takes.length];
   }
 
-  play(note: Note): void {
+  play(played: Note): void {
+    // Horns tongue every note and stop the short ones (see brassy).
+    const note = this.options.tongue === 'brass' && this.set.kind === 'pitched' ? brassy(played) : played;
     const { time: t, pitch, velocity, duration, detune = 0 } = note;
     const vr = variation(note);
     const ctx = this.ctx;
@@ -205,6 +207,11 @@ export class Sampler implements Instrument {
       if (wah) {
         wah.connect(into);
         into = wah;
+      }
+      if (this.options.tongue === 'brass') {
+        const edge = bite(ctx, note);
+        edge.connect(into);
+        into = edge;
       }
     }
     if (this.options.colour && note.vary) {

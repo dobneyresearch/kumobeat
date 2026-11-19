@@ -44,12 +44,13 @@ export function planFor(ctx: BarContext): Plan {
   const phrase = Math.floor(ctx.inSection / 2);
   const rng = makeRng(ctx.sketch.seed, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
   const r = ctx.intent.richness;
-  const lean = 1 + 0.6 * ctx.lean('arrange');
+  // The style's appetite for arrangement (a piano alone in furniture music; layers of voices in a Celtic air).
+  const lean = (1 + 0.6 * ctx.lean('arrange')) * (ctx.family.arrange ?? 1);
   const full = fullHook(ctx.section);
   // A section heard before (the second chorus, a later chapter) may take a counter-melody.
   const heard = (ctx.sketch.chapter ?? 0) > 0 || ctx.sketch.sections.some((s) => s.startBar < ctx.section.startBar && s.template === ctx.section.template);
   // Twin guitars (metal) harmonise most of the time.
-  const harmony = full && rng.chance((ctx.family.palette.twin ? 0.7 : 0.25 + 0.35 * r) * lean);
+  const harmony = full && rng.chance((ctx.family.palette.twin || ctx.family.palette.stacked ? 0.7 : 0.25 + 0.35 * r) * lean);
   const counter = full && heard && !harmony && rng.chance((0.2 + 0.3 * r) * lean);
   return {
     harmony,
@@ -87,8 +88,13 @@ function harmony(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
     const i = notes.indexOf(n.pitch);
     if (i < 0) continue;
     const step = stepOf(ctx, n.tick);
-    const choice = [notes[i - 2], notes[i - 5]].find((p) => p !== undefined && p >= 50 && fits(ctx, p, Math.round(step)));
+    const fitting = [notes[i - 2], notes[i - 5]].filter((p): p is number => p !== undefined && p >= 50 && fits(ctx, p, Math.round(step)));
+    const choice = fitting[0];
     if (choice === undefined) continue;
+    // Stacked (70s pop, a Celtic air): both, a third and a sixth under, three voices in all.
+    if (ctx.family.palette.stacked && fitting[1] !== undefined && !rubs(fitting[0]!, fitting[1])) {
+      out.push({ tick: n.tick, length: n.length, pitch: fitting[1], velocity: n.velocity * 0.62, role: 'backing', voice: 'harmony', sing: { ...(n.sing ?? {}), scoop: undefined, fall: undefined, ghost: undefined } });
+    }
     const sing: Inflection = { ...(n.sing ?? {}), scoop: undefined, fall: undefined, ghost: undefined };
     // On the twin guitar (metal) or with the backing singers.
     const twin = !!ctx.family.palette.twin;

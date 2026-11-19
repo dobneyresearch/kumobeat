@@ -45,7 +45,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright' | 'guitar';
   /** What plays the arrangement's accents (punches and answering fills); none if not set. */
-  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'none';
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'none';
   /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
   amp?: Amp;
   /** What plays the hook. */
@@ -128,6 +128,7 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
   }
   if (sound.accent === 'vibes') sets.add('vibes');
   if (sound.accent === 'piano') sets.add('piano');
+  if (sound.accent === 'harp') sets.add('harp');
   if ((MORE_HOOKS as string[]).includes(sound.hook)) sets.add(sound.hook as WindOrString);
   // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
   sets.add('drumkit');
@@ -291,7 +292,7 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   const voiceFader = style === 'boombap' ? -1 + HOUSE_HOOK_FADER.voice - HOUSE_HOOK_FADER.flute : HOUSE_HOOK_FADER.voice;
   mix.backing = { fader: voiceFader - 9, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
   const ACCENT_FADER: Record<NonNullable<SoundOptions['accent']>, number> = {
-    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, none: -40,
+    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, none: -40,
   };
   const accent = sound.accent ?? 'none';
   mix.accents = {
@@ -458,6 +459,8 @@ export function buildSession(
         return sampler('vibes');
       case 'piano':
         return sampler('piano');
+      case 'harp':
+        return sampler('harp');
       default:
         return { output: ctx.createGain(), play: () => {} };
     }

@@ -5,6 +5,8 @@ import type { Family } from './types.ts';
 import { BOSSA_NOVA, CAFE_JAZZ, SKA } from './mellow.ts';
 import { BRITISH_BEAT, GRUNGE, METAL } from './guitar.ts';
 import { FUNK, MOTOWN, SOUL } from './soul.ts';
+import { DISCO, EURO_DISCO } from './disco.ts';
+import { CELTIC, FURNITURE } from './air.ts';
 import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
 
 export const FAMILIES: Record<string, Family> = {
@@ -29,6 +31,10 @@ export const FAMILIES: Record<string, Family> = {
   [MOTOWN.id]: MOTOWN,
   [SOUL.id]: SOUL,
   [FUNK.id]: FUNK,
+  [DISCO.id]: DISCO,
+  [EURO_DISCO.id]: EURO_DISCO,
+  [FURNITURE.id]: FURNITURE,
+  [CELTIC.id]: CELTIC,
 };
 
 export function family(id: string): Family {

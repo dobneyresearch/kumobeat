@@ -306,6 +306,25 @@ async function check(port: string): Promise<void> {
     };
     const [vt, vd] = [await bitten('t'), await bitten('d')];
     add('Violin (recorded): bites a "t", eases into a "d"', vt > vd * 1.3, `start energy ×${(vt / Math.max(1e-12, vd)).toFixed(2)}`);
+    // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.
+    const trumpet = await loadSampleSet('/sounds/trumpet');
+    const horn = async (notes: Sung[], tongued: boolean) => {
+      const off = new OfflineAudioContext(2, 3 * FS, FS);
+      const s = new Sampler(off, trumpet, { sings: 0.45, ...(tongued ? { tongue: 'brass' as const } : {}) });
+      s.output.connect(off.destination);
+      for (const [at, pitch, length, sing] of notes) s.play({ time: 0.1 + at, pitch, velocity: 0.8, duration: length, sing });
+      const b = await off.startRendering();
+      return [b.getChannelData(0), b.getChannelData(1)];
+    };
+    const riff: Sung[] = [[0, 67, 0.15, { vowel: 'ah' }], [0.25, 69, 0.15, { slideFrom: -2 }], [0.5, 72, 0.6, { vowel: 'ah' }], [1.25, 71, 0.15], [1.5, 67, 0.15]];
+    const [plainH, tonguedH] = [await horn(riff, false), await horn(riff, true)];
+    await save('horns-tongued', tonguedH);
+    const slurAttack = (x: Float32Array[]) => highEnergy(x[0]!, 0.1 + 0.25, 0.04, 0) / Math.max(1e-12, highEnergy(x[0]!, 0.1 + 0.2, 0.04, 0));
+    add('Horns: a slurred note is tongued afresh', slurAttack(tonguedH) > 1.15 * slurAttack(plainH), `attack over the note before ×${slurAttack(plainH).toFixed(2)} plain, ×${slurAttack(tonguedH).toFixed(2)} tongued`);
+    const tailOf = (x: Float32Array[]) => highEnergy(x[0]!, 0.1 + 1.25 + 0.2, 0.05, 0);
+    add('Horns: a short note stops dead ("bip")', tailOf(tonguedH) < 0.5 * tailOf(plainH), `sound just after a short note ×${(tailOf(tonguedH) / Math.max(1e-12, tailOf(plainH))).toFixed(2)}`);
+    const hornLu = loudness(tonguedH, FS).integrated - loudness(plainH, FS).integrated;
+    add('Horns: tongued at much the same level', Math.abs(hornLu) <= 2, `${hornLu >= 0 ? '+' : ''}${hornLu.toFixed(1)} LU`);
   } catch (e) {
     add('voices check completed', false, String(e));
   }

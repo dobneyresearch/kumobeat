@@ -643,6 +643,14 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   }
   if (style === 'beat' || style === 'motown') return leadIn(ctx, melodicBass(ctx, root, style), 0.7);
   if (style === 'funk') return funkBass(ctx, root);
+  if (style === 'drone') {
+    // A drone: the home note and its fifth held through every bar, whatever the chord, as pipes or a harmonium hold
+    // them. A drone note a semitone from the chord gives way (the progressions are chosen so it rarely must).
+    const tonic = bassRoot({ root: ctx.sketch.scale.tonic, tones: [], intervals: [], symbol: '' }, bassLowest(ctx.family));
+    const tones = ctx.chord.tones.map((t) => pc(t));
+    const clash = (p: number) => tones.some((t) => [1, 11].includes((pc(p) - t + 12) % 12));
+    return [tonic, tonic + 7].filter((p) => !clash(p)).map((pitch, i) => ({ tick: at(ctx, 0), length: 15.8 * STEP, pitch, velocity: i ? 0.42 : 0.55, role: 'bass' as const }));
+  }
   if (style === 'sub') {
     // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
     const steps = kick.map((v, s) => (v > 0.55 ? s : -1)).filter((s) => s >= 0);
@@ -839,6 +847,12 @@ export function chords(ctx: BarContext): NoteEvent[] {
     // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
     const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
     rhythm.forEach(([step, length]) => add(step, length, 0.7));
+  } else if (style === 'pulse') {
+    // The pumping piano: chords on every 8th, the beats a little stronger (the 70s pop piano).
+    for (let step = 0; step < 16; step += 2) add(step, 1.6, step % 4 === 0 ? 0.64 : 0.54);
+  } else if (style === 'sway') {
+    // Furniture music: the chord comes on beat two, soft, and is held, over the bass's low note on one.
+    add(4, 11.5, 0.4 + 0.08 * ctx.intent.energy);
   } else if (style === 'comp') {
     // Jazz comping: a pianist's left hand, a different rhythm each bar from a small vocabulary (the Charleston, its
     // reverse, on the and of one, pushes), short and light, with a rest bar now and then.

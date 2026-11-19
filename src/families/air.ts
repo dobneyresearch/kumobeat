@@ -1,0 +1,78 @@
+// The air styles (19 Nov, the author: "something more ethereal: either Clannad or in towards classical like Satie
+// (furniture music)"): styles in the spirit of those sounds, not anyone's music. Both live at the air end of the
+// palette: wide, slow, with space between the notes and a long hall around them; no drums.
+
+import type { Family } from './types.ts';
+
+export const FURNITURE: Family = {
+  id: 'furniture',
+  name: 'Furniture music',
+  group: 'Mellow',
+  description:
+    'Music to be in the room with, after the French piano miniatures of the 1880s–1910s: slow, no drums, a low bass note held under soft seventh chords that sway between two without resolving, a plain tune on the piano, lots of space',
+  tempo: [60, 76],
+  swing: [0, 0],
+  modes: ['ionian', 'lydian', 'dorian', 'mixolydian'],
+  tonics: [2, 7, 0, 5], // D, G, C, F
+  progressions: [
+    { degrees: [3, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'IVmaj7–Imaj7, swaying, never resolving' },
+    { degrees: [0, 1], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'I–ii, two bars each' },
+    { degrees: [0, 6], barsPerChord: 2, notes: 4, colour: 'simple', weight: 2, note: 'I–♭VII (in mixolydian)' },
+    { degrees: [0, 5, 3, 0], barsPerChord: 2, notes: 4, colour: 'rich', weight: 1, note: 'I–vi–IV–I, two bars each' },
+  ],
+  richness: 0.4,
+  scat: 0,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.15, 0.2] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
+    hook: { bars: [8], intent: { energy: [0.22, 0.25], density: [0.2, 0.2] }, roles: ['bass', 'chords', 'hook'] },
+    // The other chords, the tune resting (it was fitted to the main ones).
+    b: { bars: [8], intent: { energy: [0.2, 0.25] }, roles: ['bass', 'chords'], harmony: 'bridge' },
+    rest: { bars: [4], intent: { energy: [0.15, 0.15] }, roles: ['bass', 'chords'], kind: 'break' },
+    outro: { bars: [4], intent: { energy: [0.2, 0.1] }, roles: ['bass', 'chords'] },
+  },
+  forms: [
+    ['intro', 'hook', 'b', 'hook', 'rest', 'hook', 'outro'],
+    ['intro', 'hook', 'hook', 'rest', 'b', 'hook', 'outro'],
+  ],
+  grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
+  playing: { bass: 'sub', chords: 'sway', perc: 'none' },
+  palette: { accent: 'none', drums: 'synth', perc: 'none', chords: 'upright', hook: 'piano', bass: 'synth', warm: true, pump: false, mix: 'house' },
+  // The air: vast and still; barely an arrangement (a piano alone, mostly).
+  arrange: 0.25,
+  intent: { mood: 0.5, order: 1, energy: 0.2, density: 0.2, space: 0.8 },
+};
+
+export const CELTIC: Family = {
+  id: 'celtic-air',
+  name: 'Celtic air',
+  group: 'Mellow',
+  description:
+    'An Irish air through a long hall: a drone on the home note, a soft choir, a harp answering, a voice carrying a modal tune with layered harmonies around it, slow and wide, no drums',
+  tempo: [68, 88],
+  swing: [0, 0.03],
+  modes: ['dorian', 'aeolian', 'mixolydian'],
+  tonics: [2, 9, 4, 7], // D, A, E, G
+  progressions: [
+    { degrees: [0, 6], barsPerChord: 2, notes: 3, colour: 'simple', weight: 4, note: 'i–VII, two bars each, over the drone' },
+    { degrees: [0, 6, 5, 6], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'i–VII–VI–VII' },
+    { degrees: [0, 2, 6, 0], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'i–III–VII–i' },
+  ],
+  scat: 0,
+  sections: {
+    intro: { bars: [4], intent: { energy: [0.2, 0.25] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.3, 0.35], density: [0.3, 0.3] }, roles: ['bass', 'chords', 'hook'] },
+    hook: { bars: [8], intent: { energy: [0.45, 0.5], density: [0.4, 0.4] }, roles: ['bass', 'chords', 'hook'] },
+    rest: { bars: [4], intent: { energy: [0.2, 0.2] }, roles: ['bass', 'chords'], kind: 'break' },
+    outro: { bars: [4, 8], intent: { energy: [0.3, 0.15] }, roles: ['bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'hook', 'verse', 'hook', 'rest', 'hook', 'outro'],
+    ['intro', 'hook', 'verse', 'hook', 'outro'],
+  ],
+  grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
+  playing: { bass: 'drone', chords: 'pad', perc: 'none' },
+  palette: { accent: 'harp', stacked: true, drums: 'synth', perc: 'none', chords: 'pad', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  // Layers of voices: more of the arrangement than anywhere.
+  arrange: 1.4,
+  intent: { mood: 0.45, order: 1, energy: 0.3, density: 0.3, space: 0.9, warmth: 0.55 },
+};

@@ -50,6 +50,7 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   motown: { voice: 'snare', pitch: 38 },
   funk: { voice: 'snare', pitch: 38 },
   metal: { voice: 'snare', pitch: 38 },
+  disco: { voice: 'clap', pitch: 39 },
 };
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
@@ -174,6 +175,19 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       hits(out, ctx, hats, 'hat', 42, level);
       if (ctx.inSection % 2 === 1 || vary.chance(0.4)) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.55, role: 'drums', voice: 'openhat' });
       break;
+    case 'disco': {
+      // The open hat on every off-beat, closed 16ths under it as it lifts, the tambourine in 8ths where there is one.
+      for (const s of [2, 6, 10, 14]) out.push({ tick: at(ctx, s), length: STEP * 2, pitch: 46, velocity: 0.55 + 0.1 * intent.energy, role: 'drums', voice: 'openhat' });
+      if (intent.energy > 0.6) for (let s = 0; s < 16; s++) if (s % 4 !== 2) out.push({ tick: at(ctx, s), length: STEP, pitch: 42, velocity: s % 2 ? 0.3 : 0.45, role: 'drums', voice: 'hat' });
+      if (family.palette.perc === 'recorded' && intent.energy > 0.7) for (let s = 0; s < 16; s += 2) perc(out, ctx, s, 54, s % 4 === 0 ? 0.35 : 0.5);
+      // The snare doubles the clap on two and four when it's up.
+      if (intent.energy > 0.75) hits(out, ctx, snare.map((v) => (v > 0.5 ? 0.6 : 0)), 'snare', 38);
+      // A ghost snare or a dropped open hat now and then: no two bars quite alike.
+      if (vary.chance(0.45)) out.push({ tick: at(ctx, vary.pick([7, 11, 15])), length: STEP, pitch: 38, velocity: 0.25, role: 'drums', voice: 'snare' });
+      const dropped = vary.chance(0.25) ? out.findIndex((e) => e.voice === 'openhat' && e.tick === at(ctx, 6)) : -1;
+      if (dropped >= 0) out.splice(dropped, 1);
+      break;
+    }
     case 'dembow':
       hits(out, ctx, hats, 'hat', 42, level);
       if (intent.energy > 0.6) for (const s of [3, 11]) perc(out, ctx, s, 76, 0.45);

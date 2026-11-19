@@ -36,6 +36,10 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'motown': ['voice', 'sax', 'violin', 'vibes'],
   'soul': ['voice', 'horns', 'sax', 'guitar'],
   'funk': ['voice', 'talkbox', 'lead', 'brass', 'sax'],
+  'disco': ['voice', 'violin', 'brass', 'flute'],
+  'euro-disco': ['voice', 'piano', 'violin'],
+  'furniture': ['piano', 'harp', 'clarinet'],
+  'celtic-air': ['voice', 'flute', 'violin', 'harp'],
 };
 
 /**
@@ -54,6 +58,9 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'euro-pop': ['strings', 'saw'],
   'amapiano': ['saw', 'choir'],
   'trap': ['saw', 'choir'],
+  'disco': ['strings'],
+  'euro-disco': ['strings', 'choir'],
+  'celtic-air': ['choir'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */

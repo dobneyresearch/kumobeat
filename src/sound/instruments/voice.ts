@@ -187,8 +187,8 @@ const TONGUES: Record<Tongue, { noise: number; pitch: number }> = {
   // A flute's or ocarina's chiff is breathy and high; a reed's is a little lower and quieter (the reed takes it).
   wind: { noise: 0.05, pitch: 1 },
   reed: { noise: 0.03, pitch: 0.75 },
-  // A brass player's tongue makes a blat, lower.
-  brass: { noise: 0.035, pitch: 0.5 },
+  // A brass player's tongue makes a blat, lower; louder after the author's listen (ska's horns "need more punch").
+  brass: { noise: 0.07, pitch: 0.55 },
   // A bow biting the string: a short scratch, low-mid.
   bow: { noise: 0.04, pitch: 0.4 },
   // A synth: only the faintest click with the filter's accent.
@@ -210,7 +210,7 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
   const v = velocityGain(note.velocity);
   if (how === 'hard' || how === 'medium') {
     // An accent: a little over the note's level, settling within 60 ms.
-    const accent = how === 'hard' ? 1.3 : 1.12;
+    const accent = kind === 'brass' ? (how === 'hard' ? 1.6 : 1.3) : how === 'hard' ? 1.3 : 1.12;
     g.gain.setValueAtTime(accent, t);
     g.gain.setTargetAtTime(1, t + 0.01, 0.035);
   } else if (how === 'soft') {
@@ -224,6 +224,34 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
     g.gain.setTargetAtTime(0, off - 0.004, 0.008);
   }
   return g;
+}
+
+/**
+ * The singer's phrasing as a horn section plays it (the author, 19 Nov: ska's horns "slide a bit like a violin… need
+ * a bit more bip"): every note tongued (a slur becomes a soft "d", a fresh note a "t"), short notes stopped dead by the
+ * tongue ("bip", "toot"); the scoops and falls stay, which brass does well.
+ */
+export function brassy(note: Note): Note {
+  const s = note.sing ?? {};
+  const consonant = s.consonant ?? (s.slideFrom ? 'd' : 't');
+  const short = note.duration < 0.3;
+  const { slideFrom: _slur, ...rest } = s;
+  return { ...note, sing: { ...rest, consonant, ...(short && !s.stop ? { stop: 't' as const } : {}) } };
+}
+
+/**
+ * The bite of a horn as it speaks: the top bright for an instant, settling (the brassy edge). A high shelf to put
+ * the note through, louder the harder the note is tongued.
+ */
+export function bite(ctx: BaseAudioContext, note: Note): BiquadFilterNode {
+  const f = ctx.createBiquadFilter();
+  f.type = 'highshelf';
+  f.frequency.value = 2200;
+  const how = hardness(note.sing?.consonant);
+  const peak = how === 'hard' ? 7 : how === 'medium' ? 5 : 3;
+  f.gain.setValueAtTime(peak * (0.6 + 0.6 * note.velocity), note.time);
+  f.gain.setTargetAtTime(0, note.time + 0.015, 0.04);
+  return f;
 }
 
 /**

@@ -16,10 +16,15 @@ export const SHARED_SECTIONS: Record<string, SectionTemplate & { harmony?: 'brid
 };
 
 /** A section template by name: the style's own, or a shared one. */
+/** Does the style have drums at all (furniture music and the Celtic air don't)? */
+export const hasDrums = (family: Family) => Object.values(family.sections).some((t) => t.roles.includes('drums'));
+
 export function templateOf(family: Family, name: string): SectionTemplate & { harmony?: 'bridge' } {
-  const t = family.sections[name] ?? SHARED_SECTIONS[name];
+  const own = family.sections[name];
+  const t = own ?? SHARED_SECTIONS[name];
   if (!t) throw new Error(`No section '${name}' in ${family.id}`);
-  return t;
+  // A shared section in a style without drums plays without them.
+  return own || hasDrums(family) ? t : { ...t, roles: t.roles.filter((r) => r !== 'drums') };
 }
 
 /** Is this section where the hook plays in full (a drop, a chorus, a hook)? */
@@ -51,6 +56,7 @@ const MOVES: Record<string, Move> = {
   },
   // A drum break after a chorus that isn't the last.
   drumbreak: (form, family, rng) => {
+    if (!hasDrums(family)) return null;
     const payoffs = form.map((n, i) => (isPayoff(family, n) && i < lastPayoff(form, family) ? i : -1)).filter((i) => i >= 0);
     // Not where the drums are soft (jazz brushes, a bossa side stick): there a drum break is a bass on its own, which
     // sounded odd (the author, café jazz, 19 Nov).
