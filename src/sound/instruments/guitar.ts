@@ -12,7 +12,7 @@ import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
-export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive';
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass';
 
 const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
   // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
@@ -22,6 +22,8 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 4.37, pluck: 0.55, lead: 0.3 },
   jangle: { drive: 1.6, pickup: 5500, q: 1.8, cab: 8000, level: 3.74, pluck: 0.85, lead: 0.3 },
   crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
+  // The bass guitar: round, picked with the fingers, a little hair from the amp.
+  bass: { drive: 1.5, pickup: 1600, q: 0.9, cab: 3200, level: 4.2, pluck: 0.3, lead: 1 },
   drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
 };
 

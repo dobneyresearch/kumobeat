@@ -36,6 +36,8 @@ export interface SectionTemplate {
    * (roll and filter), 'drop' (impact on bar 1), 'break'.
    */
   kind?: 'intro' | 'build' | 'drop' | 'break';
+  /** 'bridge': plays the middle eight's chords (another progression of the style). */
+  harmony?: 'bridge';
 }
 
 /** How the players play: bass, chords and hand percussion. */
@@ -45,8 +47,9 @@ export interface PlayingStyle {
    * syncopated, root and fifth. garage: a skipping two-bar riff. bossa: root and a fifth that anticipates the beat.
    * walking: a jazz walking bass in quarters, chord tones leading by step into the next chord. sub: long held notes under breakbeats. 808: long
    * notes on the kick, sliding now and then. log: the amapiano log drum's syncopated tune. tresillo: 3+3+2.
+   * eighths: rock, driving 8ths on the root. beat: the 60s beat group's melodic bass, root, fifth and octave.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
   chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug';
@@ -65,7 +68,7 @@ export interface Palette {
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
   hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | import('../sound/session.ts').SoundOptions['hook'];
   /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
-  bass: 'synth' | '808' | 'log';
+  bass: 'synth' | '808' | 'log' | 'electric';
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
   warm: boolean;
   /** Kick-driven ducking of the music (house pumping). */
@@ -78,7 +81,7 @@ export interface Family {
   id: string;
   name: string;
   /** Where the style sits in the toy's style picker. */
-  group: 'Dance' | 'Hip-hop' | 'Mellow' | 'Pop & global';
+  group: 'Dance' | 'Hip-hop' | 'Mellow' | 'Pop & global' | 'Guitar bands';
   description: string;
   tempo: [number, number];
   /** Share of a 16th the off-beats are delayed (or of an 8th, when the swing is on eighths). */
@@ -120,7 +123,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal';
   playing: PlayingStyle;
   palette: Palette;
   /** Defaults for intent dimensions this family cares about. */

@@ -46,6 +46,8 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   bossa: { voice: 'perc', pitch: 37 },
   jazz: { voice: 'snare', pitch: 38 },
   ska: { voice: 'snare', pitch: 38 },
+  rock: { voice: 'snare', pitch: 38 },
+  metal: { voice: 'snare', pitch: 38 },
 };
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
@@ -145,6 +147,21 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       hits(out, ctx, hats, 'hat', 42, level);
       if (ctx.inSection % 2 === 1) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
       break;
+    case 'rock': {
+      // Hats in the verses; the ride (and a crash at each phrase) when it opens up; an open hat lifts every other bar.
+      if (drop && intent.energy > 0.7) {
+        hits(out, ctx, hats, 'ride', 51, level);
+        if (ctx.inSection % 4 === 0 && ctx.inSection > 0) out.push({ tick: at(ctx, 0), length: 4 * BAR, pitch: 49, velocity: 0.85, role: 'drums', voice: 'crash' });
+      } else hits(out, ctx, hats, 'hat', 42, level);
+      if (ctx.inSection % 2 === 1 && !drop) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
+      break;
+    }
+    case 'metal': {
+      // The ride's bell driving the beats, a crash on every bar's one when it's at full tilt.
+      hits(out, ctx, hats, drop ? 'ride' : 'hat', drop ? 51 : 42, level);
+      if (drop && intent.energy > 0.8 && ctx.inSection > 0) out.push({ tick: at(ctx, 0), length: BAR, pitch: 49, velocity: 0.8, role: 'drums', voice: 'crash' });
+      break;
+    }
     case 'dembow':
       hits(out, ctx, hats, 'hat', 42, level);
       if (intent.energy > 0.6) for (const s of [3, 11]) perc(out, ctx, s, 76, 0.45);
@@ -179,8 +196,10 @@ export function carries(ctx: BarContext, groove: Groove, lastBar: boolean): Note
   const note = (step: number, voice: string, pitch: number, velocity: number) =>
     out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: Math.min(1, velocity), role: 'drums', voice });
   // Toms: the kit's own where the style has recorded hand drums (congas and tumba), a tuned drum otherwise.
-  const toms = ctx.family.palette.perc === 'recorded' ? [63, 64, 85] : [50, 45, 41];
-  const tom = (step: number, which: number, v: number) => note(step, 'perc', toms[which]!, v);
+  // A kit without hand drums (ska and the guitar bands) has its own toms.
+  const kitToms = ctx.family.palette.drums === 'recorded' && ctx.family.palette.perc === 'none';
+  const toms = ctx.family.palette.perc === 'recorded' ? [63, 64, 85] : kitToms ? [50, 45, 43] : [50, 45, 41];
+  const tom = (step: number, which: number, v: number) => note(step, kitToms ? 'tom' : 'perc', toms[which]!, v);
 
   if (intoNew) {
     if (soft) {

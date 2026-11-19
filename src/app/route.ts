@@ -27,6 +27,11 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'amapiano': ['vibes', 'marimba', 'kalimba', 'flute', 'voice'],
   'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina', 'lead'],
   'ska': ['horns', 'harmonica', 'clarinet', 'sax'],
+  // The guitar bands: the lead guitar, or a voice ("ba ba ba", or the dark ooh of grunge), or a harmonica.
+  // The style's own first; the lead guitar listed more than once comes up as often.
+  'british-beat': ['voice', 'guitar', 'guitar', 'harmonica'],
+  'grunge': ['voice', 'guitar'],
+  'metal': ['voice', 'guitar', 'guitar', 'guitar'],
 };
 
 /**
@@ -120,6 +125,9 @@ export function partOf(e: NoteEvent, style: Style, padChords = false): { part: P
       return { part: style === 'boombap' ? 'clap' : 'snare', pitch: 38 };
     case 'crash':
       return { part: 'crash', pitch: 49 };
+    case 'tom':
+      // The kit's toms, played on the snare's channel (the kit part maps them to its tom samples).
+      return { part: 'snare', pitch: e.pitch };
     case 'hat':
       return { part: 'hat', pitch: 42 };
     case 'openhat':

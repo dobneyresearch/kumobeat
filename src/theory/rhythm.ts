@@ -222,6 +222,48 @@ export const GRAMMARS = {
     if (rng.chance(density * 0.4)) p[10] = 0.25;
     return p;
   },
+  // ---- Added 19 Nov: the guitar bands (British beat, grunge, metal) ----
+
+  /** Rock: kick on 1 and 3 with the "and" of 3; more pushes as it gets denser. */
+  rockKick(rng: Rng, density: number): Pattern {
+    const p = pattern('x.......x.x.....', 0.95, 0.85);
+    if (density > 0.55 && rng.chance(0.5)) p[rng.pick([6, 14])] = 0.7;
+    if (density > 0.75 && rng.chance(0.4)) p[3] = 0.6;
+    return p;
+  },
+  /** The backbeat on 2 and 4, hard; a ghost before 4 now and then. */
+  rockSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...', 1, 1);
+    if (rng.chance(0.15 + 0.3 * density)) p[rng.pick([7, 15])] = 0.25;
+    return p;
+  },
+  /** 8th hats, the beats leaning in. */
+  rockHats(): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 0.8 : i % 2 === 0 ? 0.6 : 0));
+  },
+  /** Metal: the double kick, 16ths when it's driving, 8ths otherwise. */
+  metalKick(rng: Rng, density: number): Pattern {
+    if (density > 0.6) {
+      const p: Pattern = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? 0.9 : 0.75));
+      // The double kick breaks off for a beat now and then, to let a stop hit.
+      if (rng.chance(0.35)) p.fill(0, 12).splice(12, 4, 0.95, 0, 0, 0);
+      return p;
+    }
+    const p = pattern('x.x.....x.x.....', 0.95, 0.85);
+    if (rng.chance(0.4)) p[rng.pick([5, 13])] = 0.75;
+    return p;
+  },
+  /** Metal's snare on 2 and 4. */
+  metalSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('....x.......x...', 1, 1);
+    // A flam-like double before the backbeat, or a snare on the last 16th, as it drives.
+    if (rng.chance(0.2 + 0.3 * density)) p[rng.pick([11, 15, 14])] = 0.55;
+    return p;
+  },
+  /** On the ride (the bell on the beats) or hats in quarters, 8ths when denser. */
+  metalHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 0.85 : i % 2 === 0 && density > 0.45 ? 0.55 : 0));
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

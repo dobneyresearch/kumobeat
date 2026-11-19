@@ -7,7 +7,7 @@ import { STRUMS } from '../src/compose/players.ts';
 import { encodeWav } from '../src/export/wav.ts';
 import { Guitar, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
-import { Pluck } from '../src/sound/instruments/synths.ts';
+import { Bass, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { leadAmp } from '../src/sound/session.ts';
@@ -88,7 +88,7 @@ function pitchAt(x: Float32Array, from: number, seconds = 0.08): number {
   const a = Math.round(from * FS);
   const seg = x.subarray(a, a + Math.round(seconds * FS));
   const minLag = Math.floor(FS / 1500);
-  const maxLag = Math.floor(FS / 60);
+  const maxLag = Math.floor(FS / 38);
   const values: number[] = [];
   let top = -Infinity;
   for (let lag = minLag; lag <= maxLag; lag++) {
@@ -167,6 +167,17 @@ async function check(port: string): Promise<void> {
       const lu = loudness(await render((c, k) => new Guitar(c, leadAmp(amp), k, 1.3), LEAD), FS).integrated - pluckLu;
       add(`Lead guitar (with a ${amp} rhythm): as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }
+
+    // The bass guitar: as loud as the synth bass playing the same line.
+    const line: Ev[] = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75].map((t, i) => ({ at: t, pitch: [36, 36, 43, 48, 41, 41, 36, 43][i % 8]!, length: 0.22, velocity: 0.85 }));
+    const synthBass = loudness(await render((c) => new Bass(c), line), FS).integrated;
+    const bassGuitar = await render((c, k) => new Guitar(c, 'bass', k), line);
+    await save('bass', bassGuitar);
+    const bl = loudness(bassGuitar, FS).integrated - synthBass;
+    add('Bass guitar: as loud as the synth bass', Math.abs(bl) <= 1.5, `${bl >= 0 ? '+' : ''}${bl.toFixed(1)} LU`);
+    const lowE = (await render((c, k) => new Guitar(c, 'bass', k), [{ at: 0, pitch: 28, length: 1, velocity: 0.8 }], neutralColour(), 1.3))[0]!;
+    const lowOff = cents(pitchAt(lowE, 0.4, 0.2), 28);
+    add('Bass guitar: in tune down to the low E', Math.abs(lowOff) <= 10, `${lowOff.toFixed(1)} cents (E1)`);
 
     // A down stroke sweeps low to high: on a C chord (C3 at the bottom, E4 on top, which isn't one of C3's
     // harmonics), the top string's own frequency arrives after the bottom one's.

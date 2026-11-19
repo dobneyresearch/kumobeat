@@ -13,10 +13,12 @@ import { brightness } from '../theory/scales.ts';
 import { hookFor } from './route.ts';
 import type { Response, ResponseKind } from './store.ts';
 
-export type Feature = 'style' | 'tempo' | 'mood' | 'chords' | 'tune';
+export type Feature = 'style' | 'group' | 'tempo' | 'mood' | 'chords' | 'tune';
 
 export interface Features {
   style: string;
+  /** The style's group (Dance, Mellow, Guitar bands…): a liking for one style says something about its neighbours. */
+  group: string;
   tempo: 'slow' | 'medium' | 'fast';
   mood: 'dark' | 'in between' | 'bright';
   chords: 'simple' | 'rich';
@@ -38,6 +40,7 @@ export function featuresOf(sketch: Sketch, tune: string): Features {
   const mode = brightness(sketch.scale.mode);
   return {
     style: sketch.familyId,
+    group: FAMILIES[sketch.familyId]?.group ?? '',
     tempo: sketch.bpm < 100 ? 'slow' : sketch.bpm <= 126 ? 'medium' : 'fast',
     mood: mode < 0.4 ? 'dark' : mode > 0.7 ? 'bright' : 'in between',
     chords: sketch.progression.notes >= 5 ? 'rich' : 'simple',
@@ -128,6 +131,8 @@ function phrase(feature: Feature, value: string): string {
   switch (feature) {
     case 'style':
       return FAMILIES[value]?.name ?? value;
+    case 'group':
+      return value === 'Pop & global' ? 'pop and global styles' : value === 'Guitar bands' ? 'guitar bands' : `${value.toLowerCase()} styles`;
     case 'tempo':
       return `${value} tempos`;
     case 'mood':

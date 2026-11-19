@@ -480,6 +480,28 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   const style = ctx.family.playing.bass;
   if (style === 'garage' || style === 'log' || style === 'tresillo' || style === 'bossa') return leadIn(ctx, riff(ctx, root));
   if (style === 'walking') return walking(ctx, root);
+  if (style === 'eighths') {
+    // Rock: driving 8ths on the root, the beats leaning in; the fifth now and then on the last beat of a phrase.
+    const rng = ctx.rng('bass/eighths');
+    const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
+    for (let step = 0; step < 16; step += 2) {
+      const up = ctx.inSection % 4 === 3 && step >= 12 && fifth && rng.chance(0.5);
+      out.push({ tick: at(ctx, step), length: STEP * 1.7, pitch: root + (up ? 7 : 0), velocity: step % 4 === 0 ? 0.92 : 0.78, role: 'bass' });
+    }
+    return leadIn(ctx, out, 0.3);
+  }
+  if (style === 'beat') {
+    // The 60s beat group's bass: melodic, root and fifth and octave in quarters and 8ths, a pattern a piece.
+    const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7) ? 7 : 12;
+    const shapes: [number, number, number][][] = [
+      [[0, 3, 0], [4, 2, fifth], [6, 2, 12], [8, 3, 0], [12, 4, fifth]],
+      [[0, 4, 0], [4, 4, fifth], [8, 2, 12], [10, 2, fifth], [12, 4, 0]],
+      [[0, 2, 0], [2, 2, 0], [4, 4, fifth], [8, 2, 12], [10, 2, 12], [12, 4, fifth]],
+    ];
+    const shape = shapes[makeRng(ctx.sketch.seed, 'bass/beat').int(0, shapes.length - 1)]!;
+    for (const [step, length, d] of shape) out.push({ tick: at(ctx, step), length: STEP * (length - 0.3), pitch: root + d, velocity: step % 4 === 0 ? 0.88 : 0.75, role: 'bass' });
+    return leadIn(ctx, out, 0.6);
+  }
   if (style === 'sub') {
     // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
     const steps = kick.map((v, s) => (v > 0.55 ? s : -1)).filter((s) => s >= 0);
@@ -629,7 +651,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug'): NoteEvent
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if ((playing === 'strum' || playing === 'power' || playing === 'chug') && ctx.section.kind !== 'build') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {

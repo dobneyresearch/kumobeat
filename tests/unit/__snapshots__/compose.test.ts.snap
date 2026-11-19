@@ -96,6 +96,30 @@ exports[`'Bossa nova, seed 3' > matches its snapshot (so any change to the music
 }
 `;
 
+exports[`'British beat, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3555,
+  "hash": 1535372292,
+  "plan": "135 BPM, mixolydian on 9, A D Em D, intro:2 chorus:8 verse:8 chorus:8 strip:8 chorus:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'British beat, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3228,
+  "hash": 3104689421,
+  "plan": "124 BPM, mixolydian on 7, G C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 strip:4 chorus:8 outro:4",
+}
+`;
+
+exports[`'British beat, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3894,
+  "hash": 383570975,
+  "plan": "132 BPM, mixolydian on 7, G C, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
+}
+`;
+
 exports[`'Café jazz, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1151,
@@ -216,6 +240,30 @@ exports[`'Euro pop, seed 3' > matches its snapshot (so any change to the music i
 }
 `;
 
+exports[`'Grunge, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1704,
+  "hash": 4213906372,
+  "plan": "97 BPM, aeolian on 9, Am Dm, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'Grunge, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1968,
+  "hash": 3447338930,
+  "plan": "122 BPM, aeolian on 0, Cm Bb Ab Ab, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'Grunge, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2684,
+  "hash": 1757534084,
+  "plan": "100 BPM, aeolian on 4, Em Am, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 strip:4 chorus:8 chorus:8 outro:4",
+}
+`;
+
 exports[`'Lo-fi hip-hop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1763,
@@ -237,6 +285,30 @@ exports[`'Lo-fi hip-hop, seed 3' > matches its snapshot (so any change to the mu
   "events": 1165,
   "hash": 1848507326,
   "plan": "83 BPM, ionian on 5, Gm7 C7 Fmaj7 Dm7, intro:2 verse:8 hook:8 verse:8 strip:8 hook:8 outro:4",
+}
+`;
+
+exports[`'Metal, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2581,
+  "hash": 2606061357,
+  "plan": "138 BPM, phrygian on 9, Am F Gm Am, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'Metal, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 4284,
+  "hash": 2240666493,
+  "plan": "133 BPM, phrygian on 4, Em F, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 riff:8 chorus:8 bridge:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2511,
+  "hash": 3109672502,
+  "plan": "120 BPM, phrygian on 2, Dm Eb, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
@@ -291,7 +363,7 @@ exports[`'Reggaeton, seed 3' > matches its snapshot (so any change to the music 
 exports[`'Ska, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1319,
-  "hash": 2437416510,
+  "hash": 1229877656,
   "plan": "118 BPM, ionian on 0, C F G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
 }
 `;
@@ -299,7 +371,7 @@ exports[`'Ska, seed 1' > matches its snapshot (so any change to the music is del
 exports[`'Ska, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1031,
-  "hash": 1082851193,
+  "hash": 2858951807,
   "plan": "119 BPM, ionian on 2, D G A G, intro:2 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
@@ -307,7 +379,7 @@ exports[`'Ska, seed 2' > matches its snapshot (so any change to the music is del
 exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1032,
-  "hash": 3812641095,
+  "hash": 915862483,
   "plan": "117 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;

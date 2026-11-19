@@ -55,7 +55,7 @@ export interface SoundOptions {
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
   perc: 'synth' | 'recorded';
   /** What plays the bass: the plucked synth, an 808 or a log drum. */
-  bass: 'synth' | '808' | 'log' | 'acid';
+  bass: 'synth' | '808' | 'log' | 'acid' | 'electric';
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
   pump: boolean;
 }
@@ -162,7 +162,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  * The rhythm guitar's channel: panned a little left, a short room, more reverb when clean, less when driven (a wall
  * of distortion smears in a long reverb).
  */
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -9 };
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -9, bass: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
   const driven = amp === 'crunch' || amp === 'drive';
@@ -272,6 +272,8 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   if (sound.bass === '808') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 30, lowpass: 1800, drive: undefined, duck: 0.2 };
   // The acid line is the bass and a voice in the middle: its filter sweeps need the top the plain bass doesn't.
   if (sound.bass === 'acid') mix.bass = { ...mix.bass, lowpass: 7000, drive: undefined, duck: 0.35 };
+  // The bass guitar: its own growl in the low middle, no tape drive on top.
+  if (sound.bass === 'electric') mix.bass = { ...mix.bass, highpass: 35, lowpass: 3500, drive: undefined, duck: 0.15 };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
   const trims = RECORDED_TRIM[style];
   for (const part of Object.keys(trims) as Part[]) {
@@ -430,13 +432,14 @@ export function buildSession(
         : recordedPerc
           ? kit('percussion', () => 39)
           : new Clap(ctx),
-    snare: recordedDrums ? kit('drumkit', () => 38) : new Snare(ctx),
+    // The kit's toms come through the snare's channel (fills in the styles without hand drums).
+    snare: recordedDrums ? kit('drumkit', (p) => (p === 50 ? 50 : p === 45 || p === 43 ? 45 : 38)) : new Snare(ctx),
     crash: options.sets?.drumkit ? kit('drumkit', () => 49) : new HiHat(ctx),
     hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
-    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
     hook:
