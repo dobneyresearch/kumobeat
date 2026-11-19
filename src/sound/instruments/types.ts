@@ -1,5 +1,7 @@
 // The instrument contract. Instruments make sound and know nothing about music theory.
 
+import type { Inflection } from '../../core/inflection.ts';
+
 export interface Note {
   /** Audio-clock start time, seconds. */
   time: number;
@@ -16,6 +18,8 @@ export interface Note {
    * come from the order map's smooth noise, so they drift as a player's touch does rather than jittering.
    */
   vary?: Variation;
+  /** How it is sung: honoured by the instruments that can bend a note (voices, leads, winds, bowed strings). */
+  sing?: Inflection;
 }
 
 export interface Variation {
@@ -36,6 +40,21 @@ export interface Instrument {
   readonly output: AudioNode;
   play(note: Note): void;
 }
+
+/**
+ * Where the music is in the colour space, for synth timbres to follow continuously (step 24): brighter, more
+ * driven, warmer. Each 0–1, 0.5 neutral. A session shares one with its synths and changes it as the music moves.
+ */
+export interface Colour {
+  /** Dark to bright (the mood): filters open, vowels open from oo to ah. */
+  bright: number;
+  /** Calm to intense: more resonance and bite, faster vibrato. */
+  energy: number;
+  /** Clean to warm: softer tops, more drift. */
+  warmth: number;
+}
+
+export const neutralColour = (): Colour => ({ bright: 0.5, energy: 0.5, warmth: 0.5 });
 
 export const midiToHz = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12);
 

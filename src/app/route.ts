@@ -12,29 +12,50 @@ import { requiredSets, resolveSound, type Part, type SetName, type SoundOptions,
  * tune isn't always the same few sounds (the author, 19 Nov: "we need more hook sounds").
  */
 export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
-  'euro-house': ['pluck', 'marimba', 'vibes', 'clarinet', 'violin', 'glock'],
-  'deep-house': ['pluck', 'vibes', 'piano', 'clarinet', 'harp'],
-  'afro-house': ['marimba', 'kalimba', 'flute', 'pluck'],
-  'nu-disco': ['vibes', 'pluck', 'violin', 'glock'],
-  'uk-garage': ['pluck', 'vibes', 'marimba', 'harp', 'glock'],
-  'liquid-dnb': ['vibes', 'piano', 'harp', 'flute'],
-  'boom-bap': ['vibes', 'piano', 'sax', 'harp'],
-  'trap': ['piano', 'glock', 'flute', 'violin'],
-  'lo-fi': ['kalimba', 'vibes', 'piano', 'harp', 'clarinet'],
-  'bossa-nova': ['flute', 'clarinet', 'vibes', 'harmonica'],
-  'cafe-jazz': ['sax', 'clarinet', 'vibes', 'violin'],
-  'euro-pop': ['pluck', 'clarinet', 'marimba', 'vibes', 'violin', 'harmonica', 'ocarina'],
-  'amapiano': ['vibes', 'marimba', 'kalimba', 'flute'],
-  'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina'],
+  'euro-house': ['pluck', 'marimba', 'vibes', 'clarinet', 'violin', 'glock', 'lead', 'voice'],
+  'deep-house': ['pluck', 'vibes', 'piano', 'clarinet', 'harp', 'voice', 'square', 'bells'],
+  'afro-house': ['marimba', 'kalimba', 'flute', 'pluck', 'voice'],
+  'nu-disco': ['vibes', 'pluck', 'violin', 'glock', 'brass', 'talkbox', 'lead'],
+  'uk-garage': ['pluck', 'vibes', 'marimba', 'harp', 'glock', 'voice', 'square'],
+  'liquid-dnb': ['vibes', 'piano', 'harp', 'flute', 'voice', 'square'],
+  'boom-bap': ['vibes', 'piano', 'sax', 'harp', 'square'],
+  'trap': ['piano', 'glock', 'flute', 'violin', 'bells', 'lead'],
+  'lo-fi': ['kalimba', 'vibes', 'piano', 'harp', 'clarinet', 'square', 'voice'],
+  'bossa-nova': ['flute', 'clarinet', 'vibes', 'harmonica', 'voice'],
+  'cafe-jazz': ['sax', 'clarinet', 'vibes', 'violin', 'voice'],
+  'euro-pop': ['pluck', 'clarinet', 'marimba', 'vibes', 'violin', 'harmonica', 'ocarina', 'lead', 'voice', 'brass'],
+  'amapiano': ['vibes', 'marimba', 'kalimba', 'flute', 'voice'],
+  'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina', 'lead'],
   'ska': ['horns', 'harmonica', 'clarinet', 'sax'],
 };
+
+/**
+ * What plays the pad in each style (where it isn't the detuned saws): the string ensemble for disco and pop, a
+ * choir for the deep, liquid and mellow styles (and the lake). A piece plays one, chosen by its seed.
+ */
+export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
+  'euro-house': ['saw', 'strings'],
+  'deep-house': ['saw', 'choir'],
+  'nu-disco': ['strings', 'saw'],
+  'uk-garage': ['saw', 'choir'],
+  'liquid-dnb': ['choir', 'saw', 'strings'],
+  'lo-fi': ['saw', 'choir'],
+  'bossa-nova': ['saw', 'choir'],
+  'cafe-jazz': ['saw', 'strings'],
+  'euro-pop': ['strings', 'saw'],
+  'amapiano': ['saw', 'choir'],
+  'trap': ['saw', 'choir'],
+};
+
+/** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */
+export const ACID_STYLES = ['euro-house', 'deep-house'];
 
 /**
  * How often each tune instrument comes up when nobody has chosen one, relative to the rest. The author finds plinky
  * or squeaky sounds grating (19 Nov: the glockenspiel, ocarina, harmonica and the soft synth pluck), so they come up
  * rarely; chosen under More controls, any instrument plays.
  */
-export const HOOK_PREFERENCE: Partial<Record<SoundOptions['hook'], number>> = { glock: 0.1, ocarina: 0.1, harmonica: 0.1, pluck: 0.2 };
+export const HOOK_PREFERENCE: Partial<Record<SoundOptions['hook'], number>> = { glock: 0.1, ocarina: 0.1, harmonica: 0.1, pluck: 0.2, bells: 0.2 };
 
 /**
  * The tune instrument a piece plays when the listener hasn't chosen one: one of its style's, by its seed. The style's
@@ -49,6 +70,12 @@ export function hookFor(f: Family, seed: number): SoundOptions['hook'] {
   return choices[choices.length - 1]!;
 }
 
+/** The pad a piece plays: one of its style's, by its seed (the detuned saws where the style has no others). */
+export function padFor(f: Family, seed: number): SoundOptions['pad'] {
+  const choices = STYLE_PADS[f.id] ?? ['saw'];
+  return choices[Math.floor(makeRng(seed, 'pad-sound').next() * choices.length)]!;
+}
+
 /** The family's palette as a session style and sound options (with a seed, the piece's own tune instrument). */
 export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?: number): { style: Style; sound: Partial<SoundOptions> } {
   const p = f.palette;
@@ -59,8 +86,9 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
       hook: seed === undefined ? p.hook : hookFor(f, seed),
+      pad: seed === undefined ? 'saw' : padFor(f, seed),
       warm: p.warm,
-      bass: p.bass,
+      bass: seed !== undefined && ACID_STYLES.includes(f.id) && (p.bass ?? 'synth') === 'synth' && makeRng(seed, 'acid').chance(0.2) ? 'acid' : p.bass,
       pump: p.pump,
       ...overrides,
     },

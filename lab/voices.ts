@@ -1,0 +1,249 @@
+// Synth voices lab (step 24): the classic synths and the wordless voice, to audition and to check.
+// Each voice sings a short phrase with a singer's inflections; the colour sliders move its timbre.
+// ?auto=1 renders every voice and checks it sounds, is in tune, sings its vowels, bends as asked, follows the
+// colour, and sits at the loudness of the sound it stands beside (the soft pluck for tunes, the saw pad for pads).
+
+import type { Inflection } from '../src/core/inflection.ts';
+import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from '../src/sound/instruments/classic.ts';
+import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
+import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
+import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
+import { Choir, Voice } from '../src/sound/instruments/voice.ts';
+import { loudness } from '../src/sound/master/loudness.ts';
+import { encodeWav } from '../src/export/wav.ts';
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+const FS = 48000;
+
+type Make = (ctx: BaseAudioContext, colour: Colour) => Instrument;
+const VOICES: Record<string, { title: string; make: Make; kind: 'tune' | 'pad' | 'bass' }> = {
+  voice: { title: 'Voice (wordless)', make: (c, k) => new Voice(c, k), kind: 'tune' },
+  lead: { title: 'Analog lead', make: (c, k) => new Lead(c, k), kind: 'tune' },
+  square: { title: 'Soft square', make: (c, k) => new SoftSquare(c, k), kind: 'tune' },
+  brass: { title: 'Synth brass', make: (c, k) => new SynthBrass(c, k), kind: 'tune' },
+  talkbox: { title: 'Talk box', make: (c, k) => new TalkBox(c, k), kind: 'tune' },
+  bells: { title: 'FM bells', make: (c, k) => new Bells(c, k), kind: 'tune' },
+  strings: { title: 'String ensemble', make: (c, k) => new Strings(c, k), kind: 'pad' },
+  choir: { title: 'Choir', make: (c, k) => new Choir(c, k), kind: 'pad' },
+  acid: { title: 'Acid line', make: (c, k) => new Acid(c, k), kind: 'bass' },
+};
+/** What each kind is measured against. */
+const REFERENCE: Record<'tune' | 'pad' | 'bass', Make> = { tune: (c) => new Pluck(c), pad: (c) => new Pad(c), bass: (c) => new Bass(c) };
+
+type Sung = [at: number, pitch: number, length: number, sing?: Inflection];
+const PHRASES: Record<'tune' | 'pad' | 'bass', Sung[]> = {
+  // A tune at 100 BPM: a pickup, a slide, a leap reached for, a held note that shakes, a fall at the end.
+  tune: [
+    [0, 67, 0.28, { vowel: 'doo' }],
+    [0.3, 69, 0.28, { vowel: 'oo', slideFrom: -2 }],
+    [0.6, 72, 0.9, { vowel: 'ah', scoop: 100, vibrato: 0.8 }],
+    [1.5, 71, 0.3, { vowel: 'la' }],
+    [1.8, 69, 0.3, { vowel: 'ah', slideFrom: 2 }],
+    [2.1, 67, 1.2, { vowel: 'oh', vibrato: 1, swell: 0.5 }],
+    [3.4, 64, 0.6, { vowel: 'mm', fall: 220 }],
+  ],
+  pad: [[0, 57, 3.6], [0, 60, 3.6], [0, 64, 3.6], [0, 67, 3.6]],
+  bass: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25].map((t, i): Sung => [t, [36, 48, 36, 43, 46, 36, 48, 41][i % 8]!, 0.24]),
+};
+
+async function render(make: Make, notes: Sung[], colour: Colour = neutralColour(), seconds = 5, velocity = 0.8): Promise<Float32Array[]> {
+  const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
+  const inst = make(off, colour);
+  inst.output.connect(off.destination);
+  for (const [at, pitch, length, sing] of notes) inst.play({ time: 0.1 + at, pitch, velocity, duration: length, sing });
+  const buf = await off.startRendering();
+  return [buf.getChannelData(0), buf.getChannelData(1)];
+}
+
+/** The pitch of a stretch of sound, Hz, by autocorrelation (between 50 and 1500 Hz). */
+function pitchAt(x: Float32Array, from: number, seconds = 0.05): number {
+  const a = Math.round(from * FS);
+  const n = Math.round(seconds * FS);
+  const seg = x.subarray(a, a + n);
+  let best = 0;
+  let bestLag = 0;
+  const corr = (lag: number) => {
+    let s = 0;
+    for (let i = 0; i + lag < seg.length; i++) s += seg[i]! * seg[i + lag]!;
+    return s / (seg.length - lag);
+  };
+  const minLag = Math.floor(FS / 1500);
+  const maxLag = Math.floor(FS / 50);
+  const values: number[] = [];
+  for (let lag = minLag; lag <= maxLag; lag++) values[lag] = corr(lag);
+  // The shortest lag nearly as strong as the strongest: the period (not a multiple of it, nor a formant's ringing).
+  let top = -Infinity;
+  for (let lag = minLag; lag <= maxLag; lag++) top = Math.max(top, values[lag]!);
+  for (let lag = minLag + 1; lag < maxLag; lag++) {
+    const v = values[lag]!;
+    if (v > values[lag - 1]! && v >= values[lag + 1]! && v >= 0.9 * top) {
+      best = v;
+      bestLag = lag;
+      break;
+    }
+  }
+  // Parabolic interpolation for a fractional lag.
+  const l = values[bestLag - 1] ?? best;
+  const r = values[bestLag + 1] ?? best;
+  const shift = (l - r) / (2 * (l - 2 * best + r) || 1);
+  return FS / (bestLag + shift);
+}
+
+const cents = (hz: number, pitch: number) => 1200 * Math.log2(hz / (440 * 2 ** ((pitch - 69) / 12)));
+
+/** Spectral centroid of a stretch, Hz: where the sound's weight sits, low (dark) to high (bright). */
+function centroid(x: Float32Array, from: number, seconds = 0.2): number {
+  const a = Math.round(from * FS);
+  const n = 2048;
+  let num = 0;
+  let den = 0;
+  const hops = Math.max(1, Math.floor((seconds * FS) / n));
+  for (let h = 0; h < hops; h++) {
+    const seg = x.subarray(a + h * n, a + (h + 1) * n);
+    for (let k = 1; k < n / 2; k += 2) {
+      let re = 0;
+      let im = 0;
+      const w = (2 * Math.PI * k) / n;
+      for (let i = 0; i < seg.length; i++) {
+        const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+        re += seg[i]! * win * Math.cos(w * i);
+        im -= seg[i]! * win * Math.sin(w * i);
+      }
+      const mag = Math.hypot(re, im);
+      num += mag * ((k * FS) / n);
+      den += mag;
+    }
+  }
+  return den ? num / den : 0;
+}
+
+const peakOf = (ch: Float32Array[]) => Math.max(...ch.map((c) => c.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+
+// ---- Audition -------------------------------------------------------------------------------------------------
+
+let audio: AudioContext | null = null;
+const colourNow = (): Colour => ({
+  bright: Number($<HTMLInputElement>('#bright').value),
+  energy: Number($<HTMLInputElement>('#energy').value),
+  warmth: Number($<HTMLInputElement>('#warmth').value),
+});
+
+async function play(name: string): Promise<void> {
+  audio ??= new AudioContext();
+  if (audio.state !== 'running') await audio.resume();
+  const v = VOICES[name]!;
+  const inst = v.make(audio, colourNow());
+  const verb = audio.createGain();
+  verb.gain.value = 0.8;
+  inst.output.connect(verb).connect(audio.destination);
+  const t0 = audio.currentTime + 0.05;
+  for (const [at, pitch, length, sing] of PHRASES[v.kind]) inst.play({ time: t0 + at, pitch, velocity: 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? sing : undefined });
+}
+
+function main(): void {
+  for (const [name, v] of Object.entries(VOICES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `▶ ${v.title}`;
+    b.addEventListener('click', () => void play(name));
+    $('#voices').append(b);
+  }
+}
+
+// ---- Checks -----------------------------------------------------------------------------------------------------
+
+async function check(port: string): Promise<void> {
+  const results: { name: string; ok: boolean; detail: string }[] = [];
+  const add = (name: string, ok: boolean, detail: string) => results.push({ name, ok, detail });
+  const save = (name: string, ch: Float32Array[]) =>
+    fetch(`http://127.0.0.1:${port}/file/voice-${name}.wav`, { method: 'POST', body: encodeWav(ch, FS, 24) as BlobPart, mode: 'no-cors' });
+  try {
+    const refs: Record<string, number> = {};
+    for (const kind of ['tune', 'pad', 'bass'] as const) refs[kind] = loudness(await render(REFERENCE[kind], PHRASES[kind]), FS).integrated;
+    for (const [name, v] of Object.entries(VOICES)) {
+      const ch = await render(v.make, PHRASES[v.kind]);
+      await save(name, ch);
+      const peak = peakOf(ch);
+      const bad = ch.some((c) => c.some((x) => !Number.isFinite(x)));
+      let first = -1;
+      for (let i = 0; i < ch[0]!.length; i++) if (Math.abs(ch[0]![i]!) > peak * 0.02) { first = i; break; }
+      const lateMs = (first / FS - 0.1) * 1000;
+      const lu = loudness(ch, FS).integrated - refs[v.kind]!;
+      add(`${v.title}: sounds, on time, without clipping`, !bad && peak > 0.01 && peak < 1 && lateMs > -1 && lateMs < 40, `peak ${peak.toFixed(2)}, onset ${lateMs.toFixed(1)} ms`);
+      // Within 1.5 LU of the sound it stands beside, so swapping it in keeps the mix.
+      add(`${v.title}: as loud as the ${v.kind === 'tune' ? 'soft pluck' : v.kind === 'pad' ? 'saw pad' : 'synth bass'}`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+      // In tune: a held note, unbent, measured after any attack.
+      const pitch = v.kind === 'bass' ? 48 : 69;
+      const held = await render(v.make, [[0, pitch, 1.4]], neutralColour(), 2);
+      const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), pitch));
+      const mean = off.reduce((a, b) => a + b, 0) / off.length;
+      add(`${v.title}: in tune`, Math.abs(mean) <= (v.kind === 'pad' ? 15 : 10), `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents (A${v.kind === 'bass' ? 2 : 4})`);
+    }
+
+    // The voice's vowels: "aah" sits higher in the spectrum than "ooh", and "mm" lowest.
+    const vowelCentroid = async (vowel: Inflection['vowel']) => centroid((await render(VOICES.voice!.make, [[0, 67, 1, { vowel }]], neutralColour(), 1.5))[0]!, 0.4, 0.3);
+    const [oo, ah, mm] = [await vowelCentroid('oo'), await vowelCentroid('ah'), await vowelCentroid('mm')];
+    add('Voice: sings different vowels (ooh, aah, mm)', ah > oo * 1.3 && oo > mm, `centroid mm ${mm.toFixed(0)} Hz, oo ${oo.toFixed(0)} Hz, ah ${ah.toFixed(0)} Hz`);
+
+    // Even across the range: no note jumps out where a harmonic lands on a resonance (the voice, every vowel).
+    for (const name of ['voice', 'talkbox'] as const) {
+      const levels: number[] = [];
+      for (const vowel of ['oo', 'ah', 'eh'] as const) {
+        for (let p = 53; p <= 89; p += 3) levels.push(loudness(await render(VOICES[name]!.make, [[0, p, 0.9, { vowel }]], neutralColour(), 1.2), FS).integrated);
+      }
+      const range = Math.max(...levels) - Math.min(...levels);
+      add(`${VOICES[name]!.title}: even from low to high, on every vowel`, range <= 8, `${range.toFixed(1)} LU between the loudest and softest note (F3 to F6)`);
+    }
+
+    // A scoop starts low and arrives; a slide starts from the last note; vibrato waits, then shakes.
+    const track = (x: Float32Array, from: number, to: number, pitch: number) => {
+      const out: number[] = [];
+      for (let t = from; t < to; t += 0.02) out.push(cents(pitchAt(x, 0.1 + t, 0.04), pitch));
+      return out;
+    };
+    const spread = (xs: number[]) => {
+      const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+      return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
+    };
+    for (const name of ['voice', 'lead'] as const) {
+      const make = VOICES[name]!.make;
+      const scooped = (await render(make, [[0, 69, 0.8, { scoop: 120 }]], neutralColour(), 1.5))[0]!;
+      const start = cents(pitchAt(scooped, 0.11, 0.03), 69);
+      const settled = cents(pitchAt(scooped, 0.45, 0.06), 69);
+      add(`${VOICES[name]!.title}: scoops up into a note`, start < -40 && Math.abs(settled) < 12, `${start.toFixed(0)} cents at the start, ${settled.toFixed(0)} after 0.35 s`);
+      const shaken = (await render(make, [[0, 69, 1.8, { vibrato: 1 }]], neutralColour(), 2.5))[0]!;
+      const early = spread(track(shaken, 0.04, 0.2, 69));
+      const late = spread(track(shaken, 0.9, 1.7, 69));
+      add(`${VOICES[name]!.title}: vibrato waits, then grows`, early < 6 && late > 8, `spread ${early.toFixed(1)} cents in the first 0.2 s, ${late.toFixed(1)} later`);
+    }
+
+    // The colour moves the timbre: the same note brighter and darker.
+    for (const name of ['lead', 'brass', 'square', 'voice'] as const) {
+      const make = VOICES[name]!.make;
+      const at = async (bright: number) => centroid((await render(make, [[0, 64, 1]], { bright, energy: 0.5, warmth: 0.5 }, 1.5))[0]!, 0.5, 0.3);
+      const [dark, light] = [await at(0), await at(1)];
+      add(`${VOICES[name]!.title}: follows the colour (dark to bright)`, light > dark * 1.2, `centroid ${dark.toFixed(0)} Hz dark, ${light.toFixed(0)} Hz bright`);
+    }
+
+    // The recorded winds and strings bend too: a violin's held note with vibrato shakes, without it doesn't.
+    const violin = await loadSampleSet('/sounds/violin');
+    const bow = async (sing?: Inflection) => {
+      const off = new OfflineAudioContext(2, 2.5 * FS, FS);
+      const s = new Sampler(off, violin, { sings: 0.75 });
+      s.output.connect(off.destination);
+      s.play({ time: 0.1, pitch: 69, velocity: 0.8, duration: 1.8, sing });
+      return (await off.startRendering()).getChannelData(0);
+    };
+    const plain = spread(track(await bow(), 0.9, 1.6, 69));
+    const sung = spread(track(await bow({ vibrato: 1 }), 0.9, 1.6, 69));
+    add('Violin (recorded): bends as a singer when asked', sung > plain + 4, `spread ${plain.toFixed(1)} cents plain, ${sung.toFixed(1)} with vibrato`);
+  } catch (e) {
+    add('voices check completed', false, String(e));
+  }
+  await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+}
+
+const params = new URLSearchParams(location.search);
+const port = params.get('report');
+if (params.get('auto') === '1' && port) void check(port);
+else main();

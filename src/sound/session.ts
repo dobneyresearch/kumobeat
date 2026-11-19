@@ -5,8 +5,10 @@ import { makeOrderField } from '../core/order.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
+import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
-import type { Instrument, Note } from './instruments/types.ts';
+import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
+import { Choir, Voice } from './instruments/voice.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
 
@@ -42,20 +44,22 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright';
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString;
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
+  /** What plays the pad: the detuned saws, a string ensemble or a choir. */
+  pad: 'saw' | 'strings' | 'choir';
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
   perc: 'synth' | 'recorded';
   /** What plays the bass: the plucked synth, an 808 or a log drum. */
-  bass: 'synth' | '808' | 'log';
+  bass: 'synth' | '808' | 'log' | 'acid';
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
   pump: boolean;
 }
 
 /** After listening tests 1 and 2: a darker top, and grand piano chords with the synth pluck hook. */
 export const DEFAULT_SOUND: SoundOptions = {
-  warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck', drums: 'synth', perc: 'synth', bass: 'synth', pump: true,
+  warm: false, air: -6, hatTop: 9000, keys: 'piano', hook: 'pluck', pad: 'saw', drums: 'synth', perc: 'synth', bass: 'synth', pump: true,
 };
 
 /** What each style sounds like unless told otherwise. */
@@ -67,6 +71,19 @@ export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
 /** Tune instruments added 19 Nov, each a recorded set of its own name. */
 export type WindOrString = 'clarinet' | 'violin' | 'harp' | 'glock' | 'harmonica' | 'ocarina';
 export const MORE_HOOKS: WindOrString[] = ['clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
+
+/** Synthesised tune voices (step 24): the classic synths and the wordless voice. */
+export type SynthHook = 'lead' | 'square' | 'brass' | 'voice' | 'talkbox' | 'bells';
+export const SYNTH_HOOKS: SynthHook[] = ['lead', 'square', 'brass', 'voice', 'talkbox', 'bells'];
+const isSynthHook = (h: string): h is SynthHook => (SYNTH_HOOKS as string[]).includes(h);
+
+/**
+ * The recorded tune instruments that bend their notes as a singer would, and how wide their vibrato is next to a
+ * voice's. Struck and plucked instruments can't, so they play the tune as written.
+ */
+export const SINGING_SETS: Partial<Record<SetName, number>> = {
+  clarinet: 0.35, violin: 0.75, flute: 0.5, sax: 0.8, harmonica: 0.5, ocarina: 0.45, trumpet: 0.45, trombone: 0.4,
+};
 
 /**
  * Where each recorded tune instrument can play, MIDI: a tune note outside it moves by octaves to fit, as a player
@@ -129,6 +146,8 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
   // Marimba raised 8 dB on 19 Nov (see the boom-bap mix). Measured 19 Nov against the flute (stems, Euro house): all within half a LU of it; the glockenspiel 2 LU under,
   // as it is so bright.
   clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
+  // The synth voices (step 24), measured against the band with the hook rider off (stems, 19 Nov).
+  lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4,
 };
 
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
@@ -163,9 +182,18 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
             fader: HOUSE_HOOK_FADER.pluck, bus: 'music', highpass: 250, pan: 0.08, duck: 0.2, chorus: 0.3, reverb: 0.18, delay: 0.22,
             eq: [{ type: 'peaking', frequency: 3000, gain: 2, q: 1 }], lowpass: warm ? 6000 : undefined,
           }
-        : { fader: HOUSE_HOOK_FADER[sound.hook], bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: sound.hook === 'piano' ? 0.25 : 0.3, delay: 0.18 },
+        : isSynthHook(sound.hook)
+          ? {
+              fader: HOUSE_HOOK_FADER[sound.hook], bus: 'music', highpass: 180, pan: 0.08, duck: 0.2,
+              chorus: sound.hook === 'lead' || sound.hook === 'square' ? 0.25 : 0, reverb: sound.hook === 'voice' ? 0.35 : 0.25,
+              delay: sound.hook === 'bells' ? 0.25 : 0.18, lowpass: warm ? 6500 : undefined,
+            }
+          : { fader: HOUSE_HOOK_FADER[sound.hook], bus: 'music', highpass: 200, pan: 0.08, duck: 0.15, reverb: sound.hook === 'piano' ? 0.25 : 0.3, delay: 0.18 },
   };
 }
+
+/** The synth voices in the boom-bap mix, next to where the house mix puts them (dB). */
+const BOOMBAP_SYNTH_HOOK_TRIM = 0;
 
 /** Boom-bap: no pumping, a dusty top, the snare in a room, the keys soft and low-passed like a sample. */
 function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
@@ -191,7 +219,13 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     // Silent until 19 Nov: the hip-hop styles had no pads. Now the lake lays one under the mellow styles: soft, dark, distant.
     pad: { fader: -16, bus: 'music', highpass: 200, lowpass: 3500, reverb: 0.35, room: 0.2 },
     hook:
-      sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
+      isSynthHook(sound.hook)
+        ? {
+            // Placed against the flute, as the house mix has them.
+            fader: -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute + BOOMBAP_SYNTH_HOOK_TRIM,
+            bus: 'music', highpass: 150, pan: -0.1, reverb: sound.hook === 'voice' ? 0.35 : 0.25, delay: 0.12, room: 0.2, lowpass: 9000,
+          }
+        : sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
         ? {
             // The new tune instruments sit where the house mix puts them, relative to the flute.
             fader: sound.hook === 'flute' ? -1 : sound.hook === 'sax' || sound.hook === 'horns' ? -12 : -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute,
@@ -212,6 +246,8 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   const mix = style === 'boombap' ? boombapMix(sound) : houseMix(sound);
   // The 808 is the low end and much of the body; the log drum a growl in the low middle. Neither ducks hard.
   if (sound.bass === '808') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 30, lowpass: 1800, drive: undefined, duck: 0.2 };
+  // The acid line is the bass and a voice in the middle: its filter sweeps need the top the plain bass doesn't.
+  if (sound.bass === 'acid') mix.bass = { ...mix.bass, lowpass: 7000, drive: undefined, duck: 0.35 };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
   const trims = RECORDED_TRIM[style];
   for (const part of Object.keys(trims) as Part[]) {
@@ -288,6 +324,8 @@ export interface Session {
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
   rider: AudioWorkletNode | null;
+  /** Move the synths' timbres to a place in the colour space (from the next notes they play). */
+  setColour(c: Partial<Colour>): void;
 }
 
 export function buildSession(
@@ -317,7 +355,25 @@ export function buildSession(
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
   // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
-  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 } });
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name] });
+  // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
+  const colour: Colour = neutralColour();
+  const synthHook = (h: SynthHook): Instrument => {
+    switch (h) {
+      case 'lead':
+        return new Lead(ctx, colour);
+      case 'square':
+        return new SoftSquare(ctx, colour);
+      case 'brass':
+        return new SynthBrass(ctx, colour);
+      case 'voice':
+        return new Voice(ctx, colour);
+      case 'talkbox':
+        return new TalkBox(ctx, colour);
+      case 'bells':
+        return new Bells(ctx, colour);
+    }
+  };
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
     new KitPart(new Sampler(ctx, set(name), opts), map, tune);
   const mixer = new Mixer(ctx, {
@@ -350,12 +406,14 @@ export function buildSession(
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
-    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : new Bass(ctx),
     keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
-    pad: new Pad(ctx),
+    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
     hook:
       sound.hook === 'pluck'
         ? new Pluck(ctx)
+        : isSynthHook(sound.hook)
+          ? synthHook(sound.hook)
         : sound.hook === 'horns'
           ? new Horns(tune('trumpet'), tune('trombone'), ctx)
           : HOOK_RANGE[sound.hook]
@@ -401,6 +459,9 @@ export function buildSession(
     bpm,
     variationAt: (part, time) => vary(part, time),
     rider,
+    setColour(c) {
+      Object.assign(colour, c);
+    },
     playNote(part, note) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time);

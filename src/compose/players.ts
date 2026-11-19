@@ -2,6 +2,7 @@
 // They listen to each other where it matters: the bass reads the kick.
 
 import { buildKeeps, buildStep } from '../engine/build-drop.ts';
+import type { Inflection, Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
@@ -9,6 +10,7 @@ import type { Family } from '../families/types.ts';
 import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
+import { brightness } from '../theory/scales.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
@@ -946,6 +948,7 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
   // How this bar is played: a little shorter and crisper, or longer and smoother.
   const legato = 0.75 + 0.3 * rng.next();
   const out: NoteEvent[] = [];
+  const singing = inflections(ctx, notes, straight);
   notes.forEach((n, i) => {
     const last = i === notes.length - 1;
     const strong = n.step % 4 === 0;
@@ -964,11 +967,54 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
       const up = n.pitch <= 78 && (n.pitch <= 62 || rng.chance(0.6));
       let g = n.pitch + (up ? 1 : -1);
       while (!ctx.sketch.scale.contains(g)) g += up ? 1 : -1;
-      out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook' });
+      out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook', sing: { vowel: singing[i]!.vowel } });
+      // A voice turns through a grace note into the note, without a new attack.
+      out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, slideFrom: g - n.pitch, vowel: openVowel(singing[i]!.vowel) } });
+      return;
     }
-    out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook' });
+    out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i] });
   });
   return out;
+}
+
+/** The vowel a syllable opens onto ("la" sings "ah"), for notes joined to the one before. */
+function openVowel(v: Vowel | undefined): Vowel | undefined {
+  return v === 'la' ? 'ah' : v === 'doo' ? 'oo' : v;
+}
+
+/**
+ * How each note of the tune in this bar is sung (DIRECTIONS 6b): the order map heard as a singer's phrasing. Notes
+ * joined to the one before slide from it; a leap up is reached for with a scoop; a held note gets a vibrato that
+ * grows, and the longest swell; a phrase's last held note sometimes falls away. Each section sings on a syllable of
+ * its own (darker music on ooh, mm and doo; brighter on aah and la), with a consonant only where a phrase starts.
+ * Played straight (the first time the tune is heard), only the vibrato and the syllables are kept.
+ * Instruments that can't bend a note (struck, plucked) ignore all of it.
+ */
+export function inflections(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], straight: boolean): Inflection[] {
+  const rng = ctx.rng('hook/sing');
+  const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness));
+  // The section's syllable: chosen once per section, leaning with the mood.
+  const pick = makeRng(ctx.sketch.seed, `${ctx.section.id}/vowel`).next();
+  // The mood as heard: the piece's mode (where steering the mood shows), leaning on the style's own.
+  const mood = 0.7 * brightness(ctx.sketch.scale.mode) + 0.3 * ctx.intent.mood;
+  const choices: Vowel[] = mood < 0.4 ? ['oo', 'doo', 'mm', 'oh'] : mood > 0.6 ? ['ah', 'la', 'eh', 'oh'] : ['oh', 'la', 'oo', 'ah', 'doo'];
+  const vowel = choices[Math.floor(pick * choices.length)]!;
+  return notes.map((n, i) => {
+    const prev = i > 0 ? notes[i - 1]! : null;
+    const joined = !!prev && prev.step + prev.length >= n.step && prev.pitch !== n.pitch;
+    const leap = prev ? n.pitch - prev.pitch : 0;
+    const sixteenths = n.length;
+    const sung: Inflection = { vowel: joined ? openVowel(vowel) : vowel };
+    // Joined notes a step or two apart slide; wider ones are re-sung.
+    if (joined && Math.abs(leap) <= 5 && (straight ? rng.chance(0.3) : free(0.55))) sung.slideFrom = -leap;
+    else if (leap >= 3 && free(0.45)) sung.scoop = 60 + 80 * rng.next();
+    else if (!prev && sixteenths >= 3 && free(0.25)) sung.scoop = 40 + 50 * rng.next();
+    if (sixteenths >= 3) sung.vibrato = straight ? 0.5 : 0.45 + 0.55 * rng.next();
+    if (sixteenths >= 6 && free(0.5)) sung.swell = 0.35 + 0.4 * rng.next();
+    const last = i === notes.length - 1 && n.step + n.length <= 16;
+    if (last && sixteenths >= 2 && free(0.18)) sung.fall = 120 + 180 * rng.next();
+    return sung;
+  });
 }
 
 // ---- Catches ---------------------------------------------------------------------------------------------------

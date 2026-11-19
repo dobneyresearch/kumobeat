@@ -324,6 +324,8 @@ class Run {
       const warmth = c.intent.at(pieceBar * BAR, 'warmth');
       const tone = warmth <= 0.5 ? 20000 : 20000 * 0.25 ** ((warmth - 0.5) * 2);
       this.bus.tone.frequency.setTargetAtTime(tone, this.scheduler.timeOf(bar * BAR), 0.8);
+      // The synths' timbres follow the colour: brighter with the mood, more bite with the energy, softer when warm.
+      segment.session.setColour({ bright: c.intent.at(pieceBar * BAR, 'mood'), energy: c.intent.at(pieceBar * BAR, 'energy'), warmth });
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
       this.composed.set(bar, hit);
@@ -353,6 +355,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
     pitch: target.pitch,
     velocity: e.velocity,
     duration: (e.length / STEP) * sixteenth * 0.95,
+    sing: e.sing,
   });
 }
 

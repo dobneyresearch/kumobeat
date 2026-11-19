@@ -215,6 +215,15 @@ The newest and most important direction (19 Nov).
 - **Thinking:** a wordless voice (ooh, aah, mm) is quite easy and could come early as a tune instrument or choir; a
   vocoder-style robot voice is moderate; intelligible sung words are hard and a project of their own. See DESIGN_PLAN
   section 8, Phase 8.
+- 19 Nov (evening): "add the classic synth voices and the wordless voice… using ideas about voices and how voices are
+  shaped for singing to provide ways of altering the sound of other instruments."
+  **Built (step 24):** the composer now marks how each tune note is sung: a scoop up into a leap, a slide from a
+  joined neighbour, a vibrato that waits then grows on held notes, a swell on long ones, a fall at a phrase's end, and
+  a syllable per section (darker music on ooh, mm, doo; brighter on aah, la). Plain the first time the tune is heard,
+  freer later and with richness. The voice sings it; so do the synth leads, the talk box (a synth through a mouth),
+  and the recorded clarinet, violin, flute, sax, horns, harmonica and ocarina. Struck instruments play as before.
+  **Next to discuss:** whether the phrasing should be steerable (a "sung ↔ played" lever, or part of feel), and the
+  same flow applied to words.
 
 ### 7. Visual first
 

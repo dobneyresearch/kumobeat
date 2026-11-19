@@ -155,6 +155,7 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
 | Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
 | Sound library | Added 18 Nov from Versilian's public-domain libraries: trumpet and trombone (ska's horns), flute (bossa), tenor sax (café jazz). 19 Nov: clarinet, solo violin, harp, glockenspiel, harmonica and ocarina. Still missing: nylon guitar, electric piano, real room reverbs. VSCO 2 CE also has string sections, oboe and French horn, not yet used. Leads from Linux music software: the FluidR3 and MuseScore General sound fonts (believed MIT, licence to verify before use) for nylon guitar and electric piano |
+| Synth voices and the voice (step 24, 19 Nov) | Built: analog lead, soft square, synth brass, talk box, soft FM bells and a wordless voice for tunes; a string ensemble and a choir for pads; an acid line for some house basses. Each follows the colour space and is level-matched (`npm run check:voices`, and the lab page `lab/voices.html` to audition them with colour sliders). The tune is now sung: scoops, slides, vibrato, swells and falls, carried out by the voices, leads and recorded winds and bowed strings. Not yet heard by the author; blind A/B against the recorded instruments still to do |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
@@ -164,14 +165,17 @@ The plan from here is **milestone C, the drive** in [BUILD_STEPS.md](BUILD_STEPS
 DESIGN_PLAN section 5a), starting with quick fixes from play (Ugh, button feedback, the lake's missing pad in the
 hip-hop mix, a hook rider) and deeper styles (carries, a stripped-to-rich range). Then:
 
-1. **Drive it**: try the scenery buttons and the dial as steering. Do the detours feel like a change of scenery, and
+1. **Listen to the new voices** (under More controls, Hook sound: Voice, Analog lead, Soft square, Synth brass, Talk box,
+   FM bells; or `lab/voices.html`). Is the voice pleasant or uncanny? Does the sung phrasing make the recorded
+   instruments feel more alive, or too wobbly?
+2. **Drive it**: try the scenery buttons and the dial as steering. Do the detours feel like a change of scenery, and
    does the motorway feel like home when it comes back? Is a detour the right length (16–24 bars)? Which scene is
    missing? Are the new tune instruments and the tune's looser phrasing better, and which still grate? Do bossa, café
    jazz and ska still feel rushed, and which others do?
-2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
-3. **Demonstrations** of each control on first use.
-4. **Player lanes:** keep this bass, new drums.
-5. **A session with other listeners.**
+3. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
+4. **Demonstrations** of each control on first use.
+5. **Player lanes:** keep this bass, new drums.
+6. **A session with other listeners.**
 
 ## Where things are
 

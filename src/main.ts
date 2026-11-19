@@ -655,10 +655,11 @@ const LAG_SECONDS = 1.5;
 const lagTicks = (bpm: number) => (LAG_SECONDS * bpm * PPQ) / 60;
 
 /** The tune instruments Ugh can swap between. */
-const HOOK_SOUNDS: SoundOptions['hook'][] = ['pluck', 'vibes', 'kalimba', 'marimba', 'piano', 'flute', 'sax', 'horns', 'clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
+const HOOK_SOUNDS: SoundOptions['hook'][] = ['pluck', 'vibes', 'kalimba', 'marimba', 'piano', 'flute', 'sax', 'horns', 'clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina', 'lead', 'square', 'brass', 'voice', 'talkbox', 'bells'];
 const HOOK_NAMES: Record<SoundOptions['hook'], string> = {
   pluck: 'soft pluck', vibes: 'vibraphone', kalimba: 'kalimba', marimba: 'marimba', piano: 'grand piano', flute: 'flute', sax: 'tenor sax', horns: 'horns',
   clarinet: 'clarinet', violin: 'violin', harp: 'harp', glock: 'glockenspiel', harmonica: 'harmonica', ocarina: 'ocarina',
+  lead: 'analog lead', square: 'soft square', brass: 'synth brass', voice: 'voice', talkbox: 'talk box', bells: 'FM bells',
 };
 
 /** The scenery planned from the next bar line (what a change would be a change from). */

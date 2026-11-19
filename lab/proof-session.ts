@@ -42,6 +42,7 @@ export function buildSession(
         velocity: event.velocity,
         duration: event.length * sixteenth * 0.95,
         detune: event.detune,
+        sing: event.sing,
         // Variation follows the event's place in the loop, as before.
         vary: session.variationAt(event.part, eventTime(event)),
       });

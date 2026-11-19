@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Synth Voices</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      #voices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #voices button {
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Synth voices</h1>
+        <p class="tagline">Kumobeat · step 24 · the classic synths and the wordless voice</p>
+      </header>
+      <section class="controls">
+        <label>Dark → bright <input id="bright" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+        <label>Calm → intense <input id="energy" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+        <label>Clean → warm <input id="warmth" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+        <label><input id="sung" type="checkbox" checked /> Sung (scoops, slides, vibrato, falls)</label>
+      </section>
+      <div id="voices"></div>
+    </main>
+    <script type="module" src="./voices.ts"></script>
+  </body>
+</html>

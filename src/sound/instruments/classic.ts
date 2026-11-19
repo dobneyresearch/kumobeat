@@ -1,0 +1,447 @@
+// Classic synth voices (step 24): the analog lead, a soft square, synth brass, a string ensemble, an acid line, a
+// soft FM bell, and a talk box. What made analog synths warm was that nothing held still: oscillators drifted, filters
+// and envelopes moved. Here the order map supplies that drift (each note's variation), and the colour space moves the
+// timbre continuously: brighter music opens the filters, more intense music adds bite and resonance, warmer music
+// softens the top. The leads bend as a singer would (see voice.ts).
+
+import { mouth, sing, swellNode } from './voice.ts';
+import { midiToHz, neutralColour, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
+
+/** A low-pass made steeper by stacking two (24 dB per octave, like a ladder filter). */
+function ladder(ctx: BaseAudioContext, q: number): { input: BiquadFilterNode; output: BiquadFilterNode; frequency: AudioParam[] } {
+  const a = ctx.createBiquadFilter();
+  const b = ctx.createBiquadFilter();
+  a.type = b.type = 'lowpass';
+  a.Q.value = 0.7;
+  b.Q.value = q;
+  a.connect(b);
+  return { input: a, output: b, frequency: [a.frequency, b.frequency] };
+}
+
+/** A filter sweep on several frequency parameters at once. */
+function sweep(params: AudioParam[], fn: (p: AudioParam) => void): void {
+  for (const p of params) fn(p);
+}
+
+const clampHz = (hz: number) => Math.max(60, Math.min(16000, hz));
+
+/**
+ * The analog lead: two saws a few cents apart and a square with them, through a ladder filter that opens on each
+ * note and follows the note up (key tracking). Monophonic in feel: slurred notes glide.
+ */
+export class Lead implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.1 * vr.decay);
+    const end = off + 0.6;
+    const slur = !!note.sing?.slideFrom;
+
+    const filter = ladder(ctx, 1.2 + 3 * c.energy);
+    const open = clampHz(f * (2.2 + 4 * c.bright - 1.5 * (c.warmth - 0.5)) * (1 + 0.15 * vr.tone));
+    sweep(filter.frequency, (p) => {
+      p.setValueAtTime(slur ? open : clampHz(open * (1.6 + 1.2 * v)), t);
+      p.setTargetAtTime(open, t + 0.005, 0.12 * (1 + 0.3 * vr.decay));
+    });
+    const amp = ctx.createGain();
+    const level = 0.16 * v;
+    amp.gain.setValueAtTime(slur ? level * 0.8 : 0, t);
+    amp.gain.linearRampToValueAtTime(level, t + (slur ? 0.02 : 0.008));
+    amp.gain.setTargetAtTime(level * 0.8, t + 0.02, 0.3);
+    amp.gain.setTargetAtTime(0, off, 0.06);
+    const sw = swellNode(ctx, note, off);
+    if (sw) filter.output.connect(sw).connect(amp);
+    else filter.output.connect(amp);
+    amp.connect(this.output);
+
+    const oscs: OscillatorNode[] = [];
+    // Analog drift: each oscillator a little off, by an amount that wanders with the order map.
+    const drift = 4 + 3 * c.warmth;
+    for (const [type, ratio, cents, gain] of [
+      ['sawtooth', 1, -drift + 2 * vr.tone, 0.45],
+      ['sawtooth', 1, drift + 2 * vr.decay, 0.45],
+      // At the note, not an octave down: a sub-octave made the tune sound an octave low.
+      ['square', 1, 0, 0.3],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f * ratio;
+      o.detune.value = cents + detune;
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(filter.input);
+      oscs.push(o);
+    }
+    sing(ctx, oscs.map((o) => o.detune), note, off, c);
+    for (const o of oscs) {
+      o.start(t);
+      o.stop(end);
+    }
+  }
+}
+
+const squares = new WeakMap<BaseAudioContext, PeriodicWave>();
+
+/** A square whose upper harmonics fall away faster than a true square's: hollow and soft rather than buzzy. */
+function softSquare(ctx: BaseAudioContext): PeriodicWave {
+  let w = squares.get(ctx);
+  if (!w) {
+    const n = 32;
+    const real = new Float32Array(n);
+    const imag = new Float32Array(n);
+    for (let k = 1; k < n; k += 2) imag[k] = 1 / k ** 1.5;
+    // A trace of the even harmonics: a pulse just off square, warmer.
+    for (let k = 2; k < n; k += 2) imag[k] = 0.12 / k ** 2;
+    w = ctx.createPeriodicWave(real, imag);
+    squares.set(ctx, w);
+  }
+  return w;
+}
+
+/** A soft square lead: hollow, round and gentle, for the mellow styles. Bends and slides as a voice does. */
+export class SoftSquare implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.1 * vr.decay);
+    const slur = !!note.sing?.slideFrom;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.6;
+    lp.frequency.value = clampHz(f * (3 + 4 * c.bright - 2 * (c.warmth - 0.5)) * (1 + 0.2 * vr.tone));
+    const amp = ctx.createGain();
+    const level = 0.088 * v;
+    amp.gain.setValueAtTime(slur ? level * 0.8 : 0, t);
+    amp.gain.linearRampToValueAtTime(level, t + (slur ? 0.02 : 0.025));
+    amp.gain.setTargetAtTime(level * 0.85, t + 0.03, 0.5);
+    amp.gain.setTargetAtTime(0, off, 0.08);
+    const sw = swellNode(ctx, note, off);
+    if (sw) lp.connect(sw).connect(amp);
+    else lp.connect(amp);
+    amp.connect(this.output);
+    const o = ctx.createOscillator();
+    o.setPeriodicWave(softSquare(ctx));
+    o.frequency.value = f;
+    o.detune.value = detune + 4 * vr.tone;
+    o.connect(lp);
+    sing(ctx, [o.detune], note, off, c);
+    o.start(t);
+    o.stop(off + 0.6);
+  }
+}
+
+/**
+ * Synth brass: three saws through a filter that blooms open on the attack and settles, with a small scoop up into
+ * each note, as the big polysynths' brass did. A section, not a solo: brighter and more biting with the energy.
+ */
+export class SynthBrass implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.1 * vr.decay);
+    const end = off + 0.6;
+    const filter = ladder(ctx, 0.9 + 1.5 * c.energy);
+    const body = clampHz(f * (2 + 2.5 * c.bright - (c.warmth - 0.5)));
+    // The bloom: the filter opens over a moment (slower than a pluck's), overshoots, and settles.
+    const peak = clampHz(body * (1.5 + 1.2 * v + 0.6 * c.energy) * (1 + 0.15 * vr.tone));
+    sweep(filter.frequency, (p) => {
+      p.setValueAtTime(clampHz(f * 1.1), t);
+      p.linearRampToValueAtTime(peak, t + 0.06 + 0.03 * (1 - v));
+      p.setTargetAtTime(body, t + 0.09, 0.25);
+    });
+    const amp = ctx.createGain();
+    const level = 0.115 * v;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.035);
+    amp.gain.setTargetAtTime(level * 0.85, t + 0.06, 0.4);
+    amp.gain.setTargetAtTime(0, off, 0.07);
+    const sw = swellNode(ctx, note, off);
+    if (sw) filter.output.connect(sw).connect(amp);
+    else filter.output.connect(amp);
+    amp.connect(this.output);
+    const oscs: OscillatorNode[] = [];
+    for (const [cents, pan] of [[-8, -0.4], [0, 0], [8, 0.4]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = cents * (1 + 0.3 * c.warmth) + detune + 2 * vr.tone;
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      o.connect(p).connect(filter.input);
+      oscs.push(o);
+    }
+    // Brass always reaches up into a note a little, unless it is slurred from the last.
+    const own = note.sing ?? {};
+    const inflection = own.slideFrom || own.scoop ? own : { ...own, scoop: 22 + 10 * (1 - v) };
+    sing(ctx, oscs.map((o) => o.detune), { ...note, sing: inflection }, off, c, 0.6);
+    for (const o of oscs) {
+      o.start(t);
+      o.stop(end);
+    }
+  }
+}
+
+/**
+ * A string ensemble, as the string machines made it: saws chorused by slow and fast wobbles (the "ensemble"),
+ * thin at the bottom, slow in and out. A pad for disco, pop and the open road.
+ */
+export class Strings implements Instrument {
+  readonly output: GainNode;
+  /** The ensemble's wobbles, shared by every note (as in the machines): started when first needed. */
+  private wobble: { slow: OscillatorNode; fast: OscillatorNode }[] | null = null;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  private wobbles(t: number): { slow: OscillatorNode; fast: OscillatorNode }[] {
+    if (!this.wobble) {
+      this.wobble = [0.61, 0.83, 0.97].map((rate, i) => {
+        const slow = this.ctx.createOscillator();
+        slow.frequency.value = rate;
+        const fast = this.ctx.createOscillator();
+        fast.frequency.value = 5.6 + 0.7 * i;
+        slow.start(Math.max(0, t - 1));
+        fast.start(Math.max(0, t - 1));
+        return { slow, fast };
+      });
+    }
+    return this.wobble;
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.1 * vr.decay);
+    const end = off + 2;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 220;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.5;
+    lp.frequency.value = clampHz(2200 + 4500 * c.bright - 1500 * (c.warmth - 0.5));
+    const amp = ctx.createGain();
+    const level = 0.09 * v;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.35 + 0.1 * vr.decay);
+    amp.gain.setValueAtTime(level, off);
+    amp.gain.setTargetAtTime(0, off, 0.45);
+    hp.connect(lp).connect(amp).connect(this.output);
+    const wob = this.wobbles(t);
+    for (const [i, pan] of [-0.6, 0, 0.6].entries()) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = detune + (i - 1) * 3 + 2 * vr.tone;
+      const slowDepth = ctx.createGain();
+      slowDepth.gain.value = 9;
+      const fastDepth = ctx.createGain();
+      fastDepth.gain.value = 2.5;
+      wob[i]!.slow.connect(slowDepth).connect(o.detune);
+      wob[i]!.fast.connect(fastDepth).connect(o.detune);
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      o.connect(p).connect(hp);
+      o.start(t);
+      o.stop(end);
+      o.onended = () => {
+        slowDepth.disconnect();
+        fastDepth.disconnect();
+      };
+    }
+  }
+}
+
+/**
+ * An acid line: one saw through a resonant filter with a sharp envelope; accented notes (loud ones) open it further
+ * and ring more; notes that run into each other slide (a monophonic synth's glide). Kept on the round side of
+ * squelchy: the resonance and sweep grow with the energy.
+ */
+export class Acid implements Instrument {
+  readonly output: GainNode;
+  private readonly shaper: WaveShaperNode;
+  private last: { pitch: number; off: number } | null = null;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+    // Matched to the synth bass's loudness (voices lab, 19 Nov).
+    this.output.gain.value = 1.4;
+    this.shaper = ctx.createWaveShaper();
+    this.shaper.curve = saturationCurve(1.6);
+    this.shaper.oversample = '2x';
+    this.shaper.connect(this.output);
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const accent = velocity > 0.82;
+    const off = t + note.duration * (1 + 0.08 * vr.decay);
+    // A note joined to the last (within a few milliseconds) sometimes slides from it, as the 303's slide switch did.
+    const joined = this.last && this.last.off > t - 0.03 && this.last.pitch !== pitch && Math.abs(this.last.pitch - pitch) <= 7;
+    const slide = joined && (Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1) < 0.35 ? this.last!.pitch - pitch : 0;
+    this.last = { pitch, off };
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 4 + 6 * c.energy + (accent ? 3 : 0);
+    const base = clampHz(f * (1.5 + 1.5 * c.bright) * (1 + 0.15 * vr.tone));
+    const peak = clampHz(base * (2.5 + 3 * c.energy + (accent ? 2.5 : 0)));
+    lp.frequency.setValueAtTime(slide ? base * 1.5 : peak, t);
+    lp.frequency.setTargetAtTime(base, t + 0.003, (accent ? 0.11 : 0.07) * (1 + 0.25 * vr.decay));
+    const amp = ctx.createGain();
+    const level = 0.24 * (accent ? 1 : 0.75);
+    amp.gain.setValueAtTime(slide ? level : 0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.004);
+    amp.gain.setTargetAtTime(0, off, 0.02);
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = f;
+    o.detune.setValueAtTime(detune + slide * 100, t);
+    if (slide) o.detune.setTargetAtTime(detune, t, 0.025);
+    // A sine under it, so it still holds the bottom when the filter closes.
+    const sub = ctx.createOscillator();
+    sub.frequency.value = f;
+    sub.detune.value = detune;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.35;
+    o.connect(lp).connect(amp);
+    sub.connect(subGain).connect(amp);
+    amp.connect(this.shaper);
+    for (const x of [o, sub]) {
+      x.start(t);
+      x.stop(off + 0.2);
+    }
+  }
+}
+
+/**
+ * A soft FM bell: a sine with a gently struck harmonic partner and a faint inharmonic shimmer that fades quickly,
+ * then a long, round tail. Kept mellow (the author finds bright struck sounds grating), and rarely chosen.
+ */
+export class Bells implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const f = midiToHz(pitch);
+    const v = velocityGain(velocity);
+    const off = t + Math.max(note.duration, 0.4);
+    const end = off + 2.5;
+    const carrier = ctx.createOscillator();
+    carrier.frequency.value = f;
+    const mod = ctx.createOscillator();
+    mod.frequency.value = f * 2;
+    const index = ctx.createGain();
+    index.gain.setValueAtTime(f * (0.8 + 0.8 * v + 0.6 * c.bright) * (1 + 0.15 * vr.tone), t);
+    index.gain.setTargetAtTime(f * 0.15, t + 0.003, 0.35);
+    mod.connect(index).connect(carrier.frequency);
+    const shimmer = ctx.createOscillator();
+    shimmer.frequency.value = f * 3.5;
+    const shimmerIndex = ctx.createGain();
+    shimmerIndex.gain.setValueAtTime(f * 0.5 * v, t);
+    shimmerIndex.gain.setTargetAtTime(0, t + 0.002, 0.05);
+    shimmer.connect(shimmerIndex).connect(carrier.frequency);
+    const amp = ctx.createGain();
+    const level = 0.14 * v;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.006);
+    amp.gain.setTargetAtTime(level * 0.3, t + 0.01, 0.6 * (1 + 0.2 * vr.decay));
+    amp.gain.setTargetAtTime(0, off, 0.5);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = clampHz(f * 6);
+    carrier.connect(lp).connect(amp).connect(this.output);
+    for (const o of [carrier, mod, shimmer]) {
+      o.detune.value = detune + 3 * vr.tone;
+      o.start(t);
+      o.stop(end);
+    }
+  }
+}
+
+/**
+ * A talk box: the analog lead played through a mouth. Each note opens from a closed "oo" to its vowel (the classic
+ * "wow"), so the synth seems to sing syllables; slurred notes keep the mouth open.
+ */
+export class TalkBox implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const slur = !!note.sing?.slideFrom;
+    const v = note.sing?.vowel;
+    const vowel = v === 'oo' || v === 'doo' ? 'oh' : v === 'eh' ? 'eh' : v === 'mm' ? 'oo' : 'ah';
+    const sink = ctx.createGain();
+    // Through the mouth, made up for what the narrow resonances take away.
+    sink.gain.value = 2.05;
+    sink.connect(this.output);
+    const into = mouth(ctx, note.time, midiToHz(note.pitch), vowel, slur ? null : 'oo', sink, this.colour.bright);
+    // A lead per note, so each note's mouth shapes only that note.
+    const voice = new Lead(ctx, this.colour);
+    voice.output.connect(into);
+    voice.play(note);
+  }
+}

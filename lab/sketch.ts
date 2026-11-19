@@ -69,7 +69,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     if (!target) continue;
     const step = e.tick / STEP;
     const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
-    const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth };
+    const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth, sing: e.sing };
     session.play(event, LEAD_IN);
   }
   let rider: { mean: number | null; raw: number | null; gain: number } | null = null;

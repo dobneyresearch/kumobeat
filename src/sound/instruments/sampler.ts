@@ -3,6 +3,7 @@
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
+import { sing, swellNode } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -89,6 +90,11 @@ export interface SamplerOptions {
    * when the variation leans dark, and a little more out of tune with itself (cents at full variation).
    */
   colour?: { cents: number };
+  /**
+   * The instrument can bend its notes as a singer does (winds, bowed strings): it carries out the composer's scoops,
+   * slides, vibrato, swells and falls. The number scales the vibrato's width (a violin's is narrower than a voice's).
+   */
+  sings?: number;
 }
 
 export class Sampler implements Instrument {
@@ -179,15 +185,26 @@ export class Sampler implements Instrument {
       // Kits: some hits are damped a little sooner.
       amp.gain.setTargetAtTime(0, t + sample.buffer.duration * (0.6 + 0.4 * (1 + vr.decay)) / rate, 0.08);
     }
+    let into: AudioNode = amp;
+    if (this.options.sings && note.sing && this.set.kind === 'pitched') {
+      const off = t + duration * (1 + 0.12 * vr.decay);
+      sing(ctx, [src.detune], note, off, undefined, this.options.sings);
+      const sw = swellNode(ctx, note, off);
+      if (sw) {
+        sw.connect(amp);
+        into = sw;
+      }
+    }
     if (this.options.colour && note.vary) {
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.Q.value = 0.5;
       lp.frequency.value = Math.min(18000, 7000 * 2 ** (1.3 * vr.tone + 1.5 * (velocity - 0.7)));
-      src.connect(lp).connect(amp).connect(this.output);
+      src.connect(lp).connect(into);
     } else {
-      src.connect(amp).connect(this.output);
+      src.connect(into);
     }
+    amp.connect(this.output);
     // Starting a fraction of a millisecond later changes the attack slightly, like a different strike.
     src.start(t, Math.max(0, 0.0006 * vr.tone));
     src.stop(end);

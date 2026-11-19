@@ -29,6 +29,8 @@ export interface LoopEvent {
   offset?: number;
   /** Pitch deviation, cents (analogue drift). */
   detune?: number;
+  /** How the note is sung (the tune). */
+  sing?: import('../src/core/inflection.ts').Inflection;
 }
 
 export interface LoopOptions {

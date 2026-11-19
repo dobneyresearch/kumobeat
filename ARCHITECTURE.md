@@ -420,14 +420,23 @@ articulations and controls follow when players need them. Instruments know nothi
 Synthesised drums and bass are preferred where they sound as good, because they avoid licensing limits and download
 size.
 
-**Classic synth voices (step 24):** analog-style lead, chorused pad and strings, brass, string ensemble, acid line,
-soft square, FM bells. The order map drives each voice's oscillator drift, filter and envelope per note; timbre
-parameters (cutoff, detune, chorus depth) also follow the colour space, so a voice can change continuously along the
-journey, which samples can't.
+**Classic synth voices (step 24, built 19 Nov):** `sound/instruments/classic.ts` has the analog lead, soft square,
+synth brass, string ensemble (pad), acid line (bass), soft FM bells and a talk box (the lead through a mouth). The order
+map drives each voice's oscillator drift, filter and envelope per note. A session shares one `Colour` (bright, energy,
+warmth) with its synths, set each bar from the intent (`Session.setColour`), so filters open with the mood, resonance
+and bite grow with the energy, and warmth softens the top: a voice changes continuously along the journey.
 
-**A synthesised voice (Phase 8, possibly earlier):** a source (glottal pulse and breath noise) through formant filters
-for the vowels, with vibrato, scoops and breath from the order map: a wordless singing voice as a tune instrument or
-choir.
+**The wordless voice (step 24, built 19 Nov):** `sound/instruments/voice.ts`. A throat (a periodic buzz, softer or
+fuller by touch) and breath noise through a mouth: three formant resonators in cascade (Klatt-style low-pass
+resonators), set to the vowel and moving there from a consonant for "la" and "doo". The first formant follows a high
+note up (formant tuning), and each note is levelled by the mouth's response at its harmonics, so no note jumps out.
+`Voice` sings the tune; `Choir` (four detuned singers, one vowel chosen by the colour) is a pad.
+
+**The singer's phrasing (`core/inflection.ts`):** the composer marks each tune note with how it is sung (scoop, slide
+from the last note, a vibrato that waits then grows, swell, fall, and a syllable), in `players.ts` `inflections()`:
+plain the first time the tune is heard, freer later and with richness. `sing()` carries it out on any detune parameter,
+so the synth voices, the voice and the recorded winds and bowed strings (`SamplerOptions.sings`, with a vibrato width
+per instrument) all phrase alike; struck and plucked instruments ignore it.
 
 ### Mix
 
