@@ -785,7 +785,13 @@ function degreeFromTonic(sketch: Sketch, pitch: number): number {
  * half a step higher or lower (a sequence), turning its last notes the other way (an inversion), or a new ending.
  */
 function develop(theme: number[], variant: number, seed: number): number[] {
-  const rng = makeRng(seed, `hook/develop/${variant}`);
+  // The further the journey has gone (later chapters), the further the theme travels: two developments, not one.
+  const once = developOnce(theme, variant, seed, 0);
+  return variant >= 4 ? developOnce(once, variant, seed, 1) : once;
+}
+
+function developOnce(theme: number[], variant: number, seed: number, pass: number): number[] {
+  const rng = makeRng(seed, `hook/develop/${variant}/${pass}`);
   const half = Math.floor(theme.length / 2);
   switch (rng.int(0, 2)) {
     case 0: {
@@ -958,6 +964,46 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
       out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook' });
     }
     out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook' });
+  });
+  return out;
+}
+
+// ---- Catches ---------------------------------------------------------------------------------------------------
+
+/**
+ * Catches: small things to notice that keep you listening (DESIGN_PLAN section 5a). In a bar where the tune rests,
+ * the keys sometimes answer it: a soft echo of the end of its call, an octave above the chords, each note moved onto
+ * the chord beneath. Seeded per bar, and more often the richer the music.
+ */
+export function catches(ctx: BarContext, motif: Motif): NoteEvent[] {
+  if (!ctx.section.roles.includes('hook') || !ctx.section.roles.includes('chords') || ctx.section.kind === 'build' || ctx.section.kind === 'intro') return [];
+  if (hook(ctx, motif).length > 0) return [];
+  const rng = ctx.rng('catch');
+  if (!rng.chance(0.15 + 0.3 * ctx.intent.richness)) return [];
+  const call = motif.a.filter((n) => n.step < 16);
+  const tail = call.slice(-3);
+  if (tail.length < 2) return [];
+  const tones = ctx.chord.tones.map((t) => pc(t));
+  // Never a semitone from the bass sounding with it (a walking bass passes through notes off the chord).
+  const low = bass(ctx);
+  const shift = 8 - tail[0]!.step;
+  const out: NoteEvent[] = [];
+  tail.forEach((n, i) => {
+    const tick = at(ctx, Math.min(15, n.step + shift));
+    // Within the bar: the next bar may be on another chord.
+    const length = Math.min(Math.min(n.length, 3) * STEP, (ctx.bar + 1) * BAR - tick - STEP / 4);
+    const under = low.filter((b) => b.tick < tick + length && tick < b.tick + b.length).map((b) => pc(b.pitch));
+    const target = n.pitch + 12 > 86 ? n.pitch : n.pitch + 12;
+    let pitch: number | null = null;
+    for (let d = 0; d <= 6 && pitch === null; d++) {
+      for (const q of [target - d, target + d]) {
+        if (tones.includes(pc(q)) && !under.some((u) => Math.abs(pc(q) - u) % 12 === 1 || Math.abs(pc(q) - u) % 12 === 11)) {
+          pitch = q;
+          break;
+        }
+      }
+    }
+    if (pitch !== null) out.push({ tick, length, pitch, velocity: 0.42 - 0.04 * i, role: 'chords', voice: 'answer' });
   });
   return out;
 }

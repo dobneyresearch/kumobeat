@@ -129,8 +129,9 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     chapter,
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
-    // A chapter may develop the hook: the same rhythm with a new contour (a backroad always does).
-    motifVariant: scene.hook === 'developed' || (!detour && crng.chance(0.5 * evolve)) ? chapter : 0,
+    // A chapter may develop the theme (a backroad always does). Back on the motorway after a detour, the theme comes
+    // home exactly as it was first heard: head, travel, head.
+    motifVariant: scene.hook === 'developed' || (!detour && !(options.from && options.from !== 'motorway') && crng.chance(0.5 * evolve)) ? chapter : 0,
   };
 }
 
