@@ -136,6 +136,38 @@ def map_sax(name):
     return entry(vsco_midi(m.group(1), m.group(2)), 0.7) if m else None
 
 
+def map_clarinet(name):
+    m = re.fullmatch(r'DCClar_susLong_([A-G]#?)(\d)_v(\d)_rr1_sum\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), {'1': 0.4, '2': 0.7, '3': 0.95}[m.group(3)]) if m else None
+
+
+def map_violin(name):
+    # Named in scientific pitch (checked by pitch detection, 19 Nov), unlike the winds.
+    m = re.fullmatch(r'LLVln_ArcoVib_([A-G]#?)(\d)_(p|f)\.wav', name)
+    return entry(midi(m.group(1), m.group(2)), {'p': 0.5, 'f': 0.9}[m.group(3)]) if m else None
+
+
+def map_harp(name):
+    # Named in scientific pitch (checked by pitch detection, 19 Nov), unlike the winds.
+    m = re.fullmatch(r'KSHarp_([A-G]#?)(\d)_(mf|f)1\.wav', name)
+    return entry(midi(m.group(1), m.group(2)), {'mf': 0.6, 'f': 0.9}[m.group(3)]) if m else None
+
+
+def map_glock(name):
+    m = re.fullmatch(r'glock_(soft|medium|loud)_([A-G]#?)(\d)_\d+\.wav', name)
+    return entry(vsco_midi(m.group(2), m.group(3)), {'soft': 0.35, 'medium': 0.65, 'loud': 0.95}[m.group(1)]) if m else None
+
+
+def map_harmonica(name):
+    m = re.fullmatch(r'Hohner-Special20(?:-F)?_Normal_([A-G]#?)(\d)\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), 0.7) if m else None
+
+
+def map_ocarina(name):
+    m = re.fullmatch(r'StdOcarina_SusVib_([A-G]#?)(\d)\.wav', name)
+    return entry(vsco_midi(m.group(1), m.group(2)), 0.7) if m else None
+
+
 CC0 = {'license': 'CC0-1.0', 'licenseUrl': 'https://creativecommons.org/publicdomain/zero/1.0/'}
 VSCO = {'author': 'Versilian Studios (VSCO 2 Community Edition)', 'source': 'https://github.com/sgossner/VSCO-2-CE', **CC0}
 VCSL = {'author': 'Versilian Studios and contributors (VCSL)', 'source': 'https://github.com/sgossner/VCSL', **CC0}
@@ -177,6 +209,18 @@ SETS = {
               'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
     'sax': {'name': 'VCSL tenor saxophone, with vibrato', **VCSL, 'kind': 'pitched', 'map': map_sax,
             'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'clarinet': {'name': 'VSCO 2 CE clarinet, long sustains', **VSCO, 'kind': 'pitched', 'map': map_clarinet,
+                 'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'violin': {'name': 'VSCO 2 CE solo violin, arco with vibrato', **VSCO, 'kind': 'pitched', 'map': map_violin,
+               'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'harp': {'name': 'VCSL concert harp', **VCSL, 'kind': 'pitched', 'map': map_harp,
+             'seconds': 5.0, 'bitrate': '160k', 'levels': 'set'},
+    'glock': {'name': 'VCSL glockenspiel', **VCSL, 'kind': 'pitched', 'map': map_glock,
+              'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'harmonica': {'name': 'VCSL Hohner Special 20 harmonicas (C and F)', **VCSL, 'kind': 'pitched', 'map': map_harmonica,
+                  'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
+    'ocarina': {'name': 'VCSL ocarina, with vibrato', **VCSL, 'kind': 'pitched', 'map': map_ocarina,
+                'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
     'marimba': {'name': 'VCSL marimba', **VCSL, 'kind': 'pitched', 'map': map_marimba,
                 'seconds': 3.0, 'bitrate': '160k', 'levels': 'set'},
 }

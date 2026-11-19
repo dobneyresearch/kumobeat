@@ -2,12 +2,43 @@
 // instrument plays each composed note.
 
 import type { NoteEvent } from '../compose/types.ts';
+import { makeRng } from '../core/rng.ts';
 import type { Family } from '../families/types.ts';
 import { loadSampleSet, type SampleSet } from '../sound/instruments/sampler.ts';
 import { requiredSets, resolveSound, type Part, type SetName, type SoundOptions, type Style } from '../sound/session.ts';
 
-/** The family's palette as a session style and sound options. */
-export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}): { style: Style; sound: Partial<SoundOptions> } {
+/**
+ * The tune instruments that suit each style, its own first. A piece plays one of them, chosen by its seed, so the
+ * tune isn't always the same few sounds (the author, 19 Nov: "we need more hook sounds").
+ */
+export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
+  'euro-house': ['pluck', 'piano', 'marimba', 'glock', 'violin'],
+  'deep-house': ['pluck', 'vibes', 'piano', 'clarinet', 'harp'],
+  'afro-house': ['marimba', 'kalimba', 'flute', 'pluck'],
+  'nu-disco': ['vibes', 'pluck', 'violin', 'glock'],
+  'uk-garage': ['pluck', 'vibes', 'piano', 'glock'],
+  'liquid-dnb': ['vibes', 'piano', 'harp', 'flute'],
+  'boom-bap': ['vibes', 'piano', 'sax', 'harp'],
+  'trap': ['piano', 'glock', 'flute', 'violin'],
+  'lo-fi': ['kalimba', 'vibes', 'piano', 'harp', 'clarinet'],
+  'bossa-nova': ['flute', 'clarinet', 'vibes', 'harmonica'],
+  'cafe-jazz': ['sax', 'clarinet', 'vibes', 'violin'],
+  'euro-pop': ['pluck', 'harmonica', 'clarinet', 'piano', 'marimba', 'ocarina'],
+  'amapiano': ['vibes', 'marimba', 'kalimba', 'flute'],
+  'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina'],
+  'ska': ['horns', 'harmonica', 'clarinet', 'sax'],
+};
+
+/** The tune instrument a piece plays when the listener hasn't chosen one: one of its style's, by its seed. */
+export function hookFor(f: Family, seed: number): SoundOptions['hook'] {
+  const choices = STYLE_HOOKS[f.id] ?? [f.palette.hook];
+  // Half the pieces keep the style's own sound; the rest spread over the others.
+  const r = makeRng(seed, 'hook-sound').next();
+  return r < 0.5 || choices.length === 1 ? choices[0]! : choices[1 + Math.floor(((r - 0.5) / 0.5) * (choices.length - 1))]!;
+}
+
+/** The family's palette as a session style and sound options (with a seed, the piece's own tune instrument). */
+export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?: number): { style: Style; sound: Partial<SoundOptions> } {
   const p = f.palette;
   return {
     style: p.mix ?? (p.pump ? 'house' : 'boombap'),
@@ -15,7 +46,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}): { st
       drums: p.drums,
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
-      hook: p.hook,
+      hook: seed === undefined ? p.hook : hookFor(f, seed),
       warm: p.warm,
       bass: p.bass,
       pump: p.pump,

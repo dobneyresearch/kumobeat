@@ -1,0 +1,242 @@
+{
+ "name": "VSCO 2 CE clarinet, long sustains",
+ "author": "Versilian Studios (VSCO 2 Community Edition)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VSCO-2-CE",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "50-v40-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_D2_v1_rr1_sum.wav"
+  },
+  {
+   "file": "50-v70-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_D2_v2_rr1_sum.wav"
+  },
+  {
+   "file": "50-v95-rr1.ogg",
+   "pitch": 50,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_D2_v3_rr1_sum.wav"
+  },
+  {
+   "file": "53-v40-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_F2_v1_rr1_sum.wav"
+  },
+  {
+   "file": "53-v70-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_F2_v2_rr1_sum.wav"
+  },
+  {
+   "file": "53-v95-rr1.ogg",
+   "pitch": 53,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_F2_v3_rr1_sum.wav"
+  },
+  {
+   "file": "58-v40-rr1.ogg",
+   "pitch": 58,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_A#2_v1_rr1_sum.wav"
+  },
+  {
+   "file": "58-v70-rr1.ogg",
+   "pitch": 58,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_A#2_v2_rr1_sum.wav"
+  },
+  {
+   "file": "58-v95-rr1.ogg",
+   "pitch": 58,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_A#2_v3_rr1_sum.wav"
+  },
+  {
+   "file": "62-v40-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_D3_v1_rr1_sum.wav"
+  },
+  {
+   "file": "62-v70-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_D3_v2_rr1_sum.wav"
+  },
+  {
+   "file": "62-v95-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_D3_v3_rr1_sum.wav"
+  },
+  {
+   "file": "65-v40-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_F3_v1_rr1_sum.wav"
+  },
+  {
+   "file": "65-v70-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_F3_v2_rr1_sum.wav"
+  },
+  {
+   "file": "65-v95-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_F3_v3_rr1_sum.wav"
+  },
+  {
+   "file": "70-v40-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_A#3_v1_rr1_sum.wav"
+  },
+  {
+   "file": "70-v70-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_A#3_v2_rr1_sum.wav"
+  },
+  {
+   "file": "70-v95-rr1.ogg",
+   "pitch": 70,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_A#3_v3_rr1_sum.wav"
+  },
+  {
+   "file": "74-v40-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_D4_v1_rr1_sum.wav"
+  },
+  {
+   "file": "74-v70-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_D4_v2_rr1_sum.wav"
+  },
+  {
+   "file": "74-v95-rr1.ogg",
+   "pitch": 74,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_D4_v3_rr1_sum.wav"
+  },
+  {
+   "file": "77-v40-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_F4_v1_rr1_sum.wav"
+  },
+  {
+   "file": "77-v70-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_F4_v2_rr1_sum.wav"
+  },
+  {
+   "file": "77-v95-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_F4_v3_rr1_sum.wav"
+  },
+  {
+   "file": "82-v40-rr1.ogg",
+   "pitch": 82,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_A#4_v1_rr1_sum.wav"
+  },
+  {
+   "file": "82-v70-rr1.ogg",
+   "pitch": 82,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_A#4_v2_rr1_sum.wav"
+  },
+  {
+   "file": "82-v95-rr1.ogg",
+   "pitch": 82,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_A#4_v3_rr1_sum.wav"
+  },
+  {
+   "file": "86-v40-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_D5_v1_rr1_sum.wav"
+  },
+  {
+   "file": "86-v70-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_D5_v2_rr1_sum.wav"
+  },
+  {
+   "file": "86-v95-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_D5_v3_rr1_sum.wav"
+  },
+  {
+   "file": "90-v40-rr1.ogg",
+   "pitch": 90,
+   "velocity": 0.4,
+   "rr": 1,
+   "source": "DCClar_susLong_F#5_v1_rr1_sum.wav"
+  },
+  {
+   "file": "90-v70-rr1.ogg",
+   "pitch": 90,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "DCClar_susLong_F#5_v2_rr1_sum.wav"
+  },
+  {
+   "file": "90-v95-rr1.ogg",
+   "pitch": 90,
+   "velocity": 0.95,
+   "rr": 1,
+   "source": "DCClar_susLong_F#5_v3_rr1_sum.wav"
+  }
+ ]
+}

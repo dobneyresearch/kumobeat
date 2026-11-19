@@ -10,6 +10,7 @@ import { planSketch } from '../compose/plan.ts';
 import type { Sketch } from '../compose/types.ts';
 import { FAMILIES } from '../families/index.ts';
 import { brightness } from '../theory/scales.ts';
+import { hookFor } from './route.ts';
 import type { Response, ResponseKind } from './store.ts';
 
 export type Feature = 'style' | 'tempo' | 'mood' | 'chords' | 'tune';
@@ -53,7 +54,7 @@ export function featuresFor(r: Pick<Response, 'familyId' | 'seed' | 'steering'>)
   const key = `${r.familyId}/${r.seed}/${r.steering.mood}/${r.steering.hook ?? ''}`;
   let f = cache.get(key);
   if (!f) {
-    f = featuresOf(planSketch(family, r.seed, { mood: r.steering.mood }), r.steering.hook ?? family.palette.hook);
+    f = featuresOf(planSketch(family, r.seed, { mood: r.steering.mood }), r.steering.hook ?? hookFor(family, r.seed));
     cache.set(key, f);
   }
   return f;
@@ -119,7 +120,8 @@ export function appeal(taste: Taste, f: Features, ignore: Feature[] = []): numbe
 
 const TUNES: Record<string, string> = {
   pluck: 'the soft pluck', vibes: 'vibraphone', kalimba: 'kalimba', marimba: 'marimba', piano: 'piano tunes', flute: 'flute',
-  sax: 'tenor sax', horns: 'horns',
+  sax: 'tenor sax', horns: 'horns', clarinet: 'clarinet', violin: 'violin', harp: 'harp', glock: 'glockenspiel',
+  harmonica: 'harmonica', ocarina: 'ocarina',
 };
 
 function phrase(feature: Feature, value: string): string {

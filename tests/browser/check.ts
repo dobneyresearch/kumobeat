@@ -138,11 +138,12 @@ async function toyCheck(): Promise<void> {
   dialInput.value = '0.92';
   dialInput.dispatchEvent(new Event('input'));
 
-  const hookBefore = doc.querySelector<HTMLSelectElement>('#hook')!.value;
+  const hookNow = () => (state() as ToyState & { hook: string | null }).hook;
+  const hookBefore = hookNow();
   click('#react-off');
   const offMarked = await until(() => /felt off/.test(state().hint), 3000);
   const offAt = state().pending.at(-1);
-  check('Off swaps the tune instrument and changes the colour', offMarked && doc.querySelector<HTMLSelectElement>('#hook')!.value !== hookBefore && !!offAt && sceneAt(offAt.tick).toUpperCase() === offAt.text, `${offAt?.text}: ${state().hint}`);
+  check('Off swaps the tune instrument and changes the colour', offMarked && hookNow() !== hookBefore && !!hookNow() && !!offAt && sceneAt(offAt.tick).toUpperCase() === offAt.text, `${offAt?.text}: ${state().hint}`);
 
   // The like dial: moving it moves the line on the timeline.
   dialInput.value = '0.3';

@@ -84,6 +84,11 @@ export interface SamplerOptions {
    * kick this way so its tail doesn't ring into the bass.
    */
   damp?: { after: number; tau: number };
+  /**
+   * A tune instrument's colour follows the touch: each note through its own low-pass, darker when played softly or
+   * when the variation leans dark, and a little more out of tune with itself (cents at full variation).
+   */
+  colour?: { cents: number };
 }
 
 export class Sampler implements Instrument {
@@ -149,7 +154,7 @@ export class Sampler implements Instrument {
     const src = ctx.createBufferSource();
     src.buffer = sample.buffer;
     // A few cents either way: a real instrument is never exactly in tune with itself.
-    src.detune.value = (pitch - sample.pitch) * 100 + detune + 3 * vr.tone;
+    src.detune.value = (pitch - sample.pitch) * 100 + detune + (this.options.colour?.cents ?? 3) * vr.tone;
     // Smooth between layers: softer than the recorded layer scales down; never louder than the recording, as a real
     // instrument can't be played louder than its hardest take.
     const level =
@@ -174,7 +179,15 @@ export class Sampler implements Instrument {
       // Kits: some hits are damped a little sooner.
       amp.gain.setTargetAtTime(0, t + sample.buffer.duration * (0.6 + 0.4 * (1 + vr.decay)) / rate, 0.08);
     }
-    src.connect(amp).connect(this.output);
+    if (this.options.colour && note.vary) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 0.5;
+      lp.frequency.value = Math.min(18000, 7000 * 2 ** (1.3 * vr.tone + 1.5 * (velocity - 0.7)));
+      src.connect(lp).connect(amp).connect(this.output);
+    } else {
+      src.connect(amp).connect(this.output);
+    }
     // Starting a fraction of a millisecond later changes the attack slightly, like a different strike.
     src.start(t, Math.max(0, 0.0006 * vr.tone));
     src.stop(end);

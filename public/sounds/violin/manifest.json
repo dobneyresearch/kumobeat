@@ -1,0 +1,221 @@
+{
+ "name": "VSCO 2 CE solo violin, arco with vibrato",
+ "author": "Versilian Studios (VSCO 2 Community Edition)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VSCO-2-CE",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "55-v50-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G3_p.wav"
+  },
+  {
+   "file": "55-v90-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G3_f.wav"
+  },
+  {
+   "file": "57-v50-rr1.ogg",
+   "pitch": 57,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A3_p.wav"
+  },
+  {
+   "file": "57-v90-rr1.ogg",
+   "pitch": 57,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A3_f.wav"
+  },
+  {
+   "file": "60-v50-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C4_p.wav"
+  },
+  {
+   "file": "60-v90-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C4_f.wav"
+  },
+  {
+   "file": "64-v50-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E4_p.wav"
+  },
+  {
+   "file": "64-v90-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E4_f.wav"
+  },
+  {
+   "file": "67-v50-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G4_p.wav"
+  },
+  {
+   "file": "67-v90-rr1.ogg",
+   "pitch": 67,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G4_f.wav"
+  },
+  {
+   "file": "69-v50-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A4_p.wav"
+  },
+  {
+   "file": "69-v90-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A4_f.wav"
+  },
+  {
+   "file": "72-v50-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C5_p.wav"
+  },
+  {
+   "file": "72-v90-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C5_f.wav"
+  },
+  {
+   "file": "76-v50-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E5_p.wav"
+  },
+  {
+   "file": "76-v90-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E5_f.wav"
+  },
+  {
+   "file": "79-v50-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G5_p.wav"
+  },
+  {
+   "file": "79-v90-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G5_f.wav"
+  },
+  {
+   "file": "81-v50-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A5_p.wav"
+  },
+  {
+   "file": "81-v90-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A5_f.wav"
+  },
+  {
+   "file": "84-v50-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C6_p.wav"
+  },
+  {
+   "file": "84-v90-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C6_f.wav"
+  },
+  {
+   "file": "88-v50-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E6_p.wav"
+  },
+  {
+   "file": "88-v90-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_E6_f.wav"
+  },
+  {
+   "file": "91-v50-rr1.ogg",
+   "pitch": 91,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G6_p.wav"
+  },
+  {
+   "file": "91-v90-rr1.ogg",
+   "pitch": 91,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_G6_f.wav"
+  },
+  {
+   "file": "93-v50-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A6_p.wav"
+  },
+  {
+   "file": "93-v90-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_A6_f.wav"
+  },
+  {
+   "file": "96-v50-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.5,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C7_p.wav"
+  },
+  {
+   "file": "96-v90-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "LLVln_ArcoVib_C7_f.wav"
+  }
+ ]
+}

@@ -634,9 +634,51 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;
   const phrase = motif.segments[segment]!;
   const half = inCycle % 2;
-  return phrase
-    .filter((n) => Math.floor(n.step / 16) === half)
-    .map((n) => ({ tick: at(ctx, n.step - half * 16), length: n.length * STEP, pitch: n.pitch, velocity, role: 'hook' as const }));
+  const notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  return phrased(ctx, notes.map((n) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch })), velocity, phrase);
+}
+
+/**
+ * The tune played as a player plays it, never quite the same twice (the author, 19 Nov: the beat had the order
+ * map's variation and the tune didn't). Accents follow the beat and the line's high points; each time round a note
+ * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
+ * All of it is seeded per bar, so a bar always plays the same way.
+ */
+function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], velocity: number, phrase: readonly { pitch: number }[]): NoteEvent[] {
+  if (notes.length === 0) return [];
+  const rng = ctx.rng('hook/feel');
+  // The first time the full hook comes in a piece it is played straight, so it can be learned; after that, freely.
+  const firstFull = ctx.sketch.sections.find(fullHook);
+  const straight = !ctx.sketch.chapter && (!firstFull || ctx.section.id === firstFull.id || ctx.section.kind === 'intro');
+  const free = (p: number) => !straight && rng.chance(p);
+  const high = Math.max(...phrase.map((n) => n.pitch));
+  const low = Math.min(...phrase.map((n) => n.pitch));
+  // How this bar is played: a little shorter and crisper, or longer and smoother.
+  const legato = 0.75 + 0.3 * rng.next();
+  const out: NoteEvent[] = [];
+  notes.forEach((n, i) => {
+    const last = i === notes.length - 1;
+    const strong = n.step % 4 === 0;
+    // Left out now and then: a short, weak note in the middle of the bar.
+    if (!strong && !last && i > 0 && n.length <= 1 && free(0.07)) return;
+    const accent = strong ? (n.step % 8 === 0 ? 0.06 : 0.03) : n.step % 2 === 0 ? 0 : -0.05;
+    const lift = high > low ? 0.06 * ((n.pitch - low) / (high - low) - 0.5) : 0;
+    const v = Math.max(0.3, Math.min(1, velocity + accent + lift + (last ? -0.04 : 0) + 0.08 * (rng.next() - 0.5)));
+    // Pushed: a strong-beat note (not the bar's first) arrives a 16th early, as singers do.
+    const push = strong && n.step >= 4 && i > 0 && notes[i - 1]!.step + notes[i - 1]!.length < n.step && free(0.12) ? 1 : 0;
+    const length = straight ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? legato : 1)));
+    const tick = at(ctx, n.step - push);
+    // A grace note: a quick neighbour from the scale just before a long note.
+    // Never before the bar's first 16th (it would fall in the bar before), and never outside the tune's range.
+    if (n.length >= 2 && !push && n.step >= 1 && free(0.1)) {
+      const up = n.pitch <= 78 && (n.pitch <= 62 || rng.chance(0.6));
+      let g = n.pitch + (up ? 1 : -1);
+      while (!ctx.sketch.scale.contains(g)) g += up ? 1 : -1;
+      out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook' });
+    }
+    out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook' });
+  });
+  return out;
 }
 
 // ---- Texture -----------------------------------------------------------------------------------------------

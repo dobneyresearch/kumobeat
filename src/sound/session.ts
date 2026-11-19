@@ -25,7 +25,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright';
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns';
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString;
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
@@ -47,7 +47,22 @@ export const STYLE_SOUND: Record<Style, Partial<SoundOptions>> = {
   boombap: { keys: 'upright', hook: 'vibes', warm: true, air: -3, drums: 'recorded' },
 };
 
-export type SetName = 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba' | 'trumpet' | 'trombone' | 'flute' | 'sax';
+/** Tune instruments added 19 Nov, each a recorded set of its own name. */
+export type WindOrString = 'clarinet' | 'violin' | 'harp' | 'glock' | 'harmonica' | 'ocarina';
+export const MORE_HOOKS: WindOrString[] = ['clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
+
+/**
+ * Where each recorded tune instrument can play, MIDI: a tune note outside it moves by octaves to fit, as a player
+ * would (a glockenspiel sounds two octaves above the written tune anyway).
+ */
+export const HOOK_RANGE: Partial<Record<SoundOptions['hook'], [number, number]>> = {
+  clarinet: [52, 88], violin: [55, 93], harp: [40, 96], glock: [79, 105], harmonica: [60, 91], ocarina: [69, 85],
+  flute: [60, 93], sax: [44, 77],
+};
+
+export type SetName =
+  | 'piano' | 'upright' | 'drumkit' | 'percussion' | 'vibes' | 'kalimba' | 'marimba' | 'trumpet' | 'trombone' | 'flute' | 'sax'
+  | WindOrString;
 
 /** The recorded sample sets a sound needs, so they can be loaded before building a session. */
 export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
@@ -63,6 +78,7 @@ export function requiredSets(sound: SoundOptions, style: Style): SetName[] {
     sets.add('trombone');
   }
   if (sound.hook === 'marimba') sets.add('marimba');
+  if ((MORE_HOOKS as string[]).includes(sound.hook)) sets.add(sound.hook as WindOrString);
   // The drum kit always loads: every style crashes into its drops with its recorded crash cymbal.
   sets.add('drumkit');
   if (sound.perc === 'recorded') sets.add('percussion');
@@ -91,7 +107,12 @@ export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
  * horns 18 Nov; flute and sax set from their boom-bap-mix measurements):
  * the grand-piano hook had been 7 LU under, the kalimba 10.
  */
-export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = { pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6, flute: 1, sax: -10, horns: -12 };
+export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
+  pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6, flute: 1, sax: -10, horns: -12,
+  // Measured 19 Nov against the flute (stems, Euro house): all within half a LU of it; the glockenspiel 2 LU under,
+  // as it is so bright.
+  clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
+};
 
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   const warm = sound.warm;
@@ -152,8 +173,12 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     keys: { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     pad: { fader: -40, bus: 'music' },
     hook:
-      sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns'
-        ? { fader: sound.hook === 'flute' ? -1 : -12, bus: 'music', highpass: 150, pan: -0.1, reverb: 0.3, delay: 0.1, room: 0.2 }
+      sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
+        ? {
+            // The new tune instruments sit where the house mix puts them, relative to the flute.
+            fader: sound.hook === 'flute' ? -1 : sound.hook === 'sax' || sound.hook === 'horns' ? -12 : -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute,
+            bus: 'music', highpass: 150, pan: -0.1, reverb: 0.3, delay: 0.1, room: 0.2,
+          }
         : sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
         ? { fader: sound.hook === 'vibes' ? -18 : -12, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
         : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
@@ -192,6 +217,23 @@ class Horns implements Instrument {
     this.trumpet.play(note);
     const low = note.pitch - (note.pitch - 12 > 67 ? 24 : 12);
     this.trombone.play({ ...note, pitch: low, velocity: note.velocity * 0.8, time: note.time + 0.006 });
+  }
+}
+
+/** A tune instrument that can only play so high or low: notes outside its range move by octaves into it. */
+class Ranged implements Instrument {
+  readonly output: AudioNode;
+  constructor(
+    private readonly inner: Instrument,
+    private readonly range: [number, number],
+  ) {
+    this.output = inner.output;
+  }
+  play(note: Note): void {
+    let p = note.pitch;
+    while (p < this.range[0]) p += 12;
+    while (p > this.range[1]) p -= 12;
+    this.inner.play({ ...note, pitch: p });
   }
 }
 
@@ -249,6 +291,8 @@ export function buildSession(
     return s;
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
+  // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 } });
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
     new KitPart(new Sampler(ctx, set(name), opts), map, tune);
   const mixer = new Mixer(ctx, {
@@ -284,7 +328,14 @@ export function buildSession(
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : new Bass(ctx),
     keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: new Pad(ctx),
-    hook: sound.hook === 'pluck' ? new Pluck(ctx) : sound.hook === 'horns' ? new Horns(sampler('trumpet'), sampler('trombone'), ctx) : sampler(sound.hook),
+    hook:
+      sound.hook === 'pluck'
+        ? new Pluck(ctx)
+        : sound.hook === 'horns'
+          ? new Horns(tune('trumpet'), tune('trombone'), ctx)
+          : HOOK_RANGE[sound.hook]
+            ? new Ranged(tune(sound.hook as SetName), HOOK_RANGE[sound.hook]!)
+            : tune(sound.hook as SetName),
   };
   const settings = mixSettings(sound, style);
   for (const part of PARTS) {

@@ -12,6 +12,7 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
+import { hookFor } from './app/route.ts';
 import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
@@ -71,13 +72,16 @@ function newSeed(): number {
   return 1 + Math.floor(Math.random() * 99999);
 }
 
+/** A tune instrument chosen by Off, for the piece it was chosen in only. */
+let pieceHook: { seed: number; hook: SoundOptions['hook'] } | null = null;
+
 function steering(): Steering {
   const follow = $<HTMLInputElement>('#follow').checked;
   return {
     energy: follow ? null : Number($<HTMLInputElement>('#energy').value),
     mood: Number($<HTMLInputElement>('#mood').value),
     variation: Number($<HTMLInputElement>('#variation').value),
-    hook: ($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined,
+    hook: (($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined) ?? (pieceHook?.seed === seed ? pieceHook.hook : undefined),
     evolve: Number($<HTMLInputElement>('#evolve').value),
   };
 }
@@ -474,9 +478,10 @@ const LAG_SECONDS = 1.5;
 const lagTicks = (bpm: number) => (LAG_SECONDS * bpm * PPQ) / 60;
 
 /** The tune instruments Off can swap between. */
-const HOOK_SOUNDS: SoundOptions['hook'][] = ['pluck', 'vibes', 'kalimba', 'marimba', 'piano', 'flute', 'sax', 'horns'];
+const HOOK_SOUNDS: SoundOptions['hook'][] = ['pluck', 'vibes', 'kalimba', 'marimba', 'piano', 'flute', 'sax', 'horns', 'clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
 const HOOK_NAMES: Record<SoundOptions['hook'], string> = {
   pluck: 'soft pluck', vibes: 'vibraphone', kalimba: 'kalimba', marimba: 'marimba', piano: 'grand piano', flute: 'flute', sax: 'tenor sax', horns: 'horns',
+  clarinet: 'clarinet', violin: 'violin', harp: 'harp', glock: 'glockenspiel', harmonica: 'harmonica', ocarina: 'ocarina',
 };
 
 /** The scenery planned from the next bar line (what a change would be a change from). */
@@ -508,10 +513,13 @@ async function react(r: Reaction): Promise<void> {
   }
   // Off: another tune instrument at once, and a scene of a different colour from the next phrase.
   const family = getFamily(familyId);
-  const now = (steering().hook ?? family.palette.hook) as SoundOptions['hook'];
+  const now = steering().hook ?? hookFor(family, seed);
   const others = HOOK_SOUNDS.filter((h) => h !== now);
   const hook = others[Math.floor(Math.random() * others.length)]!;
-  $<HTMLSelectElement>('#hook').value = hook;
+  // For this piece: the listener's own choice under More controls, if any, is replaced; otherwise the next piece
+  // goes back to its style's sounds.
+  if ($<HTMLSelectElement>('#hook').value) $<HTMLSelectElement>('#hook').value = hook;
+  else pieceHook = { seed, hook };
   await player!.steer(steering());
   const d = player!.detour(undefined, { contrast: true });
   if (!d) return;
@@ -766,5 +774,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };

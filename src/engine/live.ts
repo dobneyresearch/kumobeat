@@ -618,7 +618,7 @@ export class LivePlayer {
     const scene = sceneOf({ piece, journey } as Segment, chapter);
     const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene });
     applyEnergy(composition, steering.energy);
-    const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {});
+    const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {}, piece.seed);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id;
     const session = sameSound

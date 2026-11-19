@@ -65,6 +65,13 @@ SETS = {
     'trombone': lambda: vsco_files('Brass/Tenor Trombone', lambda p: '/sus/' in p),
     'flute': lambda: vsco_files('Woodwinds/Flute', lambda p: '/susvib/' in p),
     'sax': lambda: vcsl_files(['Tenor Saxophone'], lambda name, path: '/Vibrato/' in path),
+    # Added 19 Nov: more tune instruments, so the hook isn't always the same few sounds.
+    'clarinet': lambda: vsco_files('Woodwinds/Clarinet', lambda p: '/susLong/' in p),
+    'violin': lambda: vsco_files('Strings/Solo Violin', lambda p: '/Arco Vib/' in p),
+    'harp': lambda: vcsl_files(['Concert Harp'], lambda name, path: name.endswith(('_mf1.wav', '_f1.wav'))),
+    'glock': lambda: vcsl_files(['Glockenspiel'], lambda name, path: True),
+    'harmonica': lambda: vcsl_files(['Harmonica-Hohner-Special20-C', 'Harmonica-Hohner-Special20-F'], lambda name, path: '/Sustains/Normal/' in path),
+    'ocarina': lambda: vcsl_files(['Ocarina, Typical'], lambda name, path: '/Sustains/SusVib/' in path),
     'percussion': lambda: vcsl_files(
         ['Conga', 'Bongos', 'Claps', 'Shaker, Small', 'Shaker, Large', 'Tambourine 1', 'Cowbells', 'Claves', 'Cabasa',
          'Cajon', 'Agogo Bells', 'Guiro', 'Woodblock', 'Snare Drum, Modern 1'],

@@ -5,6 +5,7 @@
 import { compose } from '../compose/compose.ts';
 import { critique } from '../compose/critic.ts';
 import { FAMILIES } from '../families/index.ts';
+import { hookFor } from './route.ts';
 import { appeal, featuresOf, type Taste } from './taste.ts';
 
 export interface Proposal {
@@ -41,7 +42,7 @@ export function proposePiece(o: ProposeOptions): Proposal {
     const seed = 1 + Math.floor(random() * 99999);
     const c = compose(family, seed, { mood: o.mood });
     const craft = critique(c).score;
-    const taste = appeal(o.taste, featuresOf(c.sketch, o.hook ?? family.palette.hook), ['style']);
+    const taste = appeal(o.taste, featuresOf(c.sketch, o.hook ?? hookFor(family, seed)), ['style']);
     return { seed, craft, taste, total: craft + TASTE_WEIGHT * taste };
   });
   const explores = random() < (o.explore ?? 0.2);

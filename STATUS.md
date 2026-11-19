@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated at the end of 18 November 2026. Read this first when picking the project back up. The plan is in
+Handover note, updated 19 November 2026. Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md).
 
@@ -8,8 +8,10 @@ Handover note, updated at the end of 18 November 2026. Read this first when pick
 
 Kumobeat composes music live in fifteen styles and lets you steer it. Press Play and a piece starts in about a second;
 energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
-round is a new chapter, and every piece takes its own shape. A new piece or style morphs in over eight bars like a DJ
-mix. You can react to a moment (love, groove, calm, samey, wrong), turn a like dial as you listen, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
+round is a new chapter, and every piece takes its own shape. A piece is a journey: mostly on the motorway (its own
+groove), with detours that change the scenery (a backroad, hills, a lake, a castle) and come back. You can ask for
+scenery by name. A new piece or style morphs in over eight bars like a DJ mix. You can react to a moment (love,
+samey, off), turn a like dial that steers how restless the journey is, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
 a mastered WAV and MIDI. In the author's words it has gone from "telephone music" to "starting to sound like real
 music", and the variation (the random-sheet idea applied to sound) is "absolutely key". This is the toy, Phase 1 of
 the plan.
@@ -38,8 +40,9 @@ whether you left it open). Hover over a button or style for what it does.
 | Play / Stop | Space | Starts a piece in the chosen style |
 | Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
 | Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
-| Reactions: ♥ Love, ⚡ Groove, ≈ Calm, zz Samey, ! Wrong | 1–5 (L for Love) | A coloured badge on the timeline at that moment, each meaning something different to the taste model. Samey also makes the piece change more each time round; Wrong saves the bar's notes and chord so the harmony checks can learn what grates |
-| Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. Read with a 1.5 s delay (people react late) per section; when a piece ends it says where you peaked, and the taste model learns which kinds of section lift you |
+| Reactions: ♥ Love, zz Samey, ⇄ Off | 1–3 (L for Love) | A coloured badge on the timeline at that moment. Samey takes a detour from the next phrase; Off swaps the tune instrument for this piece and goes somewhere of another colour |
+| Scenery: Motorway, Backroad, Hills, Lake, Castle | | Go there from the next four-bar phrase; a coloured strip on the timeline shows it ahead, and it's announced when it arrives. Backroad: other chords, a broken beat, the tune developed, a touch slower. Hills: up a key, busier, a touch faster. Lake: brighter, slow chords, the drums a whisper, a pad, the tune resting. Castle: darker, half time, the tune doubled below |
+| Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. It steers: low, more detours (held low, a detour at the next section); high, it stays on course. Left alone it drifts back to rest, a little below the middle; at "love it" it stays. Read with a 1.5 s delay per section; when a piece ends it says where you peaked |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
 | Build & drop (More controls) | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
@@ -48,7 +51,7 @@ whether you left it open). Hover over a button or style for what it does.
 | Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
 | Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
 | Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |
-| Hook sound (More controls; now with flute, tenor sax and horns) | | The melody's instrument: the style's own, soft pluck, vibraphone, kalimba, marimba, grand piano |
+| Hook sound (More controls) | | The melody's instrument. Left at "the style's own", each piece picks one of its style's (half the time the style's usual one). Fourteen: soft pluck, vibraphone, kalimba, marimba, grand piano, flute, tenor sax, horns, clarinet, violin, harp, glockenspiel, harmonica, ocarina |
 
 **The lab pages**, for focused listening and checking (same server):
 
@@ -77,10 +80,15 @@ whether you left it open). Hover over a button or style for what it does.
   grammars, galant schemata). Hit craft built in: a taste of the hook in the first second, the full hook within 40
   seconds, chord tones on every strong beat of the hook, a hook colour apart from the chords.
 - **Sound:** synthesised drums and synths plus recorded instruments (grand and upright piano, a drum kit, hand
-  percussion, vibraphone, kalimba, marimba, trumpet, trombone, flute, tenor sax), all free licences and credited in `public/sounds/CREDITS.md`. A mixer,
+  percussion, vibraphone, kalimba, marimba, trumpet, trombone, flute, tenor sax, and from 19 Nov clarinet, violin,
+  harp, glockenspiel, harmonica and ocarina), all free licences and credited in `public/sounds/CREDITS.md`. A mixer,
   offline mastering to −14 LUFS, and analysis tools (`tools/analyse-audio.py`, `tools/squash.py`).
 - **The order map in sound:** every hit and note drifts in tone, length, level and (lightly) timing, smoothly per
   player.
+- **Scenery** (19 Nov, `src/compose/scenery.ts`): each chapter is the motorway or a short detour that changes mood,
+  harmony, tempo (glided) and sometimes the drum pattern; how often depends on the dial, and any can be asked for.
+- **The tune, played:** straight the first time, then with accents, pushed notes, grace notes, looser or tighter
+  phrasing and the odd note left out; each note's tone follows its touch.
 - **Evolution:** each time round a piece becomes a new chapter: maybe another progression, other section lengths and
   shape, a developed hook (same rhythm, new contour), or a key lift. The "Each time round" lever sets how much, and each new round says what changed.
 - **Shapes:** each style's form varied by moves: a middle eight with its own chords, a breakdown to chords and hook, a
@@ -91,14 +99,20 @@ whether you left it open). Hover over a button or style for what it does.
   with one gliding tempo and the parts handed over in turn.
 - **Proposals that get better:** each new piece is the best of six by a hit-craft critic (hook early, singable, on
   the chords, nothing jarring, comes home…) and your taste; the taste model learns from keeps, likes, recordings and
-  quick skips, the five reactions and the like dial, and says what it has learned under the Kept list (with Forget
+  quick skips, the reactions and the like dial, and says what it has learned under the Kept list (with Forget
   it): what you lean towards and skip, which styles make you move, and which kinds of section lift your dial.
 - **Exports:** Record in the toy (mastered WAV and MIDI of what you heard, tempo glides included); whole pieces from
   the sketch lab (WAV, and MIDI with named tracks, section markers and the intent curves).
 
 ## The author's taste so far
 
-Transitions and evolution over build and drop; Like and Stay here over Again! and That bit! (18 Nov). Natural,
+From playing the toy (19 Nov): Samey was the main complaint; Love rare, Wrong and Calm unused. Dance and hip-hop
+felt more varied than the mellow and pop styles. A slightly low dial felt good for background music. The hook sounds
+were getting grating and lacked the beat's variation; the rhythm's constancy got boring; some styles felt rushed.
+Euro pop "sounds really good… more of that sense of movement and journey". Wants to steer the colour (mood, harmony,
+a little timing, the pattern itself) like a drive with changes of scenery, not just react.
+
+Earlier: transitions and evolution over build and drop; Like and Stay here over Again! and That bit! (18 Nov). Natural,
 recorded sounds over synthetic ones (grand piano won 3–0); simple and direct (block chords, simple
 progressions); a catchy start ("if it's dull you give up"); visual first (the timeline made build and drop make
 sense); variation at 0.7 or more ("exact sounds like plastic cookie cutter stuff"); sensitive to low-end distortion on
@@ -113,32 +127,34 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 12 minutes): 820 unit tests and the browser checks in headless Firefox,
-including one that plays the toy end to end (32 checks: morphs, evolution, reactions, the like dial, stay, record, the
-style groups, proposals…). `npm run check:sketch` renders all fifteen styles to −14 LUFS; `npm run check:sounds` plays
-every recorded set. All passed at the last commit (0cde946).
+`npm run check:all` runs everything (about 12 minutes): 845 unit tests and the browser checks in headless Firefox,
+including one that plays the toy end to end (37 checks: morphs, evolution, scenery, reactions, the dial's steering and
+drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all fifteen styles to −14 LUFS;
+`npm run check:sounds` plays every recorded set (17). All passed on 19 Nov.
 
 ## Known gaps and open questions
 
 | Gap | Note |
 |---|---|
-| Not yet heard by the author | The eight new styles, the 808 and log drum, the winds, the calmer layout, and the reactions and like dial were checked by tests and screenshots, not by ear or hand |
+| Not yet heard by the author | Scenery, the steering dial, Samey and Off, the six new tune instruments, the tune's new phrasing, and the slower bossa, café jazz and ska (19 Nov): checked by tests, measurements and screenshots, not by ear |
+| Scenery on the timeline | A coloured strip and a name; no landscape picture yet. Scenes don't yet change the tune instrument (Off does) |
+| Mellow and pop variety | The author heard less variation there than in dance and hip-hop; scenery applies to all styles alike, which should help. Not yet checked by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
 | Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Critic and taste: by ear | Both built and tested by simulation; whether the critic's picks are better to the ear, and whether the taste note rings true, needs listening |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
 | Balance in the new styles | Measured part by part against Euro house (18 Nov): the 808 and log drum trimmed 3 dB, the recorded snare lifted 4 dB. Still a little off: the trap pad sits about 9 dB under the hook, the reggaeton marimba 3 dB under the house hooks |
-| Sound library | Added 18 Nov from Versilian's public-domain libraries: trumpet and trombone (ska's horns), flute (bossa), tenor sax (café jazz). Still missing: nylon guitar, electric piano, real room reverbs. VSCO 2 CE also has strings, clarinet, oboe and French horn, not yet used. Leads from Linux music software: the FluidR3 and MuseScore General sound fonts (believed MIT, licence to verify before use) for nylon guitar and electric piano |
+| Sound library | Added 18 Nov from Versilian's public-domain libraries: trumpet and trombone (ska's horns), flute (bossa), tenor sax (café jazz). 19 Nov: clarinet, solo violin, harp, glockenspiel, harmonica and ocarina. Still missing: nylon guitar, electric piano, real room reverbs. VSCO 2 CE also has string sections, oboe and French horn, not yet used. Leads from Linux music software: the FluidR3 and MuseScore General sound fonts (believed MIT, licence to verify before use) for nylon guitar and electric piano |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
 
-1. **Listen and react** to the new styles (bossa nova, café jazz, ska, trap, garage, drum & bass, amapiano,
-   reggaeton), the new tune instruments, and whether "Another one" now proposes better pieces. Try the like dial and
-   the five reactions: are they easy to reach for in the moment, and does the green line feel like your signal getting
-   through? Press Wrong (5) whenever something grates: each saves the clash for the harmony checks.
+1. **Drive it**: try the scenery buttons and the dial as steering. Do the detours feel like a change of scenery, and
+   does the motorway feel like home when it comes back? Is a detour the right length (16–24 bars)? Which scene is
+   missing? Are the new tune instruments and the tune's looser phrasing better, and which still grate? Do bossa, café
+   jazz and ska still feel rushed, and which others do?
 2. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
 3. **Demonstrations** of each control on first use.
 4. **Player lanes:** keep this bass, new drums.
@@ -150,7 +166,7 @@ every recorded set. All passed at the last commit (0cde946).
 src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, rhythm, schemata
 src/families/   the fifteen style recipes
-src/compose/    the planner, the players, the grooves, the forms and the hit-craft critic
+src/compose/    the planner, the players, the grooves, the forms, the scenery and the hit-craft critic
 src/engine/     scheduler, timers, build and drop, the live player
 src/sound/      instruments, sampler, mixer, effects, mastering, the sound session
 src/app/        routing from styles to sound, the kept library and responses, the taste model, proposals

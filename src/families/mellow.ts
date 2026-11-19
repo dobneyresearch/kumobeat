@@ -17,7 +17,7 @@ export const BOSSA_NOVA: Family = {
   name: 'Bossa nova',
   group: 'Mellow',
   description: 'Rio in the early sixties: the clave on a side stick, a soft surdo kick, a bass that anticipates the beat, gentle piano comping and a flute tune over major sevenths',
-  tempo: [124, 140],
+  tempo: [112, 126], // Slowed 19 Nov: the author found some styles a bit rushed.
   swing: [0, 0.04],
   modes: ['ionian', 'dorian', 'aeolian'],
   tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
@@ -44,7 +44,7 @@ export const CAFE_JAZZ: Family = {
   name: 'Café jazz',
   group: 'Mellow',
   description: 'A small jazz group in the corner of a café: swung ride and brushes, a walking bass, piano comping on the Charleston rhythm and a tenor sax tune',
-  tempo: [96, 126],
+  tempo: [92, 116], // Slowed 19 Nov: the author found some styles a bit rushed.
   swing: [0.22, 0.3],
   swingOn: 'eighths',
   modes: ['ionian', 'dorian', 'aeolian'],
@@ -72,7 +72,7 @@ export const SKA: Family = {
   name: 'Ska',
   group: 'Pop & global',
   description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, a trumpet and trombone on the tune, bright and bouncing',
-  tempo: [116, 138],
+  tempo: [108, 126], // Slowed 19 Nov: the author found some styles a bit rushed.
   swing: [0.04, 0.12],
   swingOn: 'eighths',
   modes: ['ionian', 'mixolydian', 'dorian'],

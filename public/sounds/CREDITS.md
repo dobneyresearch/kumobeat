@@ -15,6 +15,12 @@ Everything not listed here is synthesised in code.
 | `trombone/` | Tenor trombone, sustained, 31 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
 | `flute/` | Flute, sustained with vibrato, 10 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
 | `sax/` | Tenor saxophone, with vibrato, 19 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `clarinet/` | Clarinet, long sustains, 33 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
+| `violin/` | Solo violin, arco with vibrato, 30 recordings | VSCO 2 Community Edition | Versilian Studios | CC0 |
+| `harp/` | Concert harp, 40 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `glock/` | Glockenspiel, 18 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `harmonica/` | Hohner Special 20 harmonicas in C and F, 17 recordings | VCSL | Versilian Studios and contributors | CC0 |
+| `ocarina/` | Ocarina, with vibrato, 10 recordings | VCSL | Versilian Studios and contributors | CC0 |
 
 The wind samples are named an octave low in their sources (middle C as "C3"); the build corrects this, checked by
 pitch detection.

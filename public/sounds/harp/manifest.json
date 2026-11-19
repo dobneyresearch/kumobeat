@@ -1,0 +1,291 @@
+{
+ "name": "VCSL concert harp",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "28-v90-rr1.ogg",
+   "pitch": 28,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_E1_f1.wav"
+  },
+  {
+   "file": "31-v90-rr1.ogg",
+   "pitch": 31,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_G1_f1.wav"
+  },
+  {
+   "file": "35-v60-rr1.ogg",
+   "pitch": 35,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_B1_mf1.wav"
+  },
+  {
+   "file": "35-v90-rr1.ogg",
+   "pitch": 35,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_B1_f1.wav"
+  },
+  {
+   "file": "38-v60-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_D2_mf1.wav"
+  },
+  {
+   "file": "38-v90-rr1.ogg",
+   "pitch": 38,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_D2_f1.wav"
+  },
+  {
+   "file": "41-v60-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_F2_mf1.wav"
+  },
+  {
+   "file": "41-v90-rr1.ogg",
+   "pitch": 41,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_F2_f1.wav"
+  },
+  {
+   "file": "45-v60-rr1.ogg",
+   "pitch": 45,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_A2_mf1.wav"
+  },
+  {
+   "file": "45-v90-rr1.ogg",
+   "pitch": 45,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_A2_f1.wav"
+  },
+  {
+   "file": "52-v60-rr1.ogg",
+   "pitch": 52,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_E3_mf1.wav"
+  },
+  {
+   "file": "52-v90-rr1.ogg",
+   "pitch": 52,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_E3_f1.wav"
+  },
+  {
+   "file": "55-v60-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_G3_mf1.wav"
+  },
+  {
+   "file": "55-v90-rr1.ogg",
+   "pitch": 55,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_G3_f1.wav"
+  },
+  {
+   "file": "59-v60-rr1.ogg",
+   "pitch": 59,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_B3_mf1.wav"
+  },
+  {
+   "file": "59-v90-rr1.ogg",
+   "pitch": 59,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_B3_f1.wav"
+  },
+  {
+   "file": "62-v60-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_D4_mf1.wav"
+  },
+  {
+   "file": "62-v90-rr1.ogg",
+   "pitch": 62,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_D4_f1.wav"
+  },
+  {
+   "file": "65-v60-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_F4_mf1.wav"
+  },
+  {
+   "file": "65-v90-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_F4_f1.wav"
+  },
+  {
+   "file": "69-v60-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_A4_mf1.wav"
+  },
+  {
+   "file": "69-v90-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_A4_f1.wav"
+  },
+  {
+   "file": "72-v60-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_C5_mf1.wav"
+  },
+  {
+   "file": "72-v90-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_C5_f1.wav"
+  },
+  {
+   "file": "76-v60-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_E5_mf1.wav"
+  },
+  {
+   "file": "76-v90-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_E5_f1.wav"
+  },
+  {
+   "file": "79-v60-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_G5_mf1.wav"
+  },
+  {
+   "file": "79-v90-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_G5_f1.wav"
+  },
+  {
+   "file": "83-v60-rr1.ogg",
+   "pitch": 83,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_B5_mf1.wav"
+  },
+  {
+   "file": "83-v90-rr1.ogg",
+   "pitch": 83,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_B5_f1.wav"
+  },
+  {
+   "file": "86-v60-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_D6_mf1.wav"
+  },
+  {
+   "file": "86-v90-rr1.ogg",
+   "pitch": 86,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_D6_f1.wav"
+  },
+  {
+   "file": "89-v60-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_F6_mf1.wav"
+  },
+  {
+   "file": "89-v90-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_F6_f1.wav"
+  },
+  {
+   "file": "93-v60-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_A6_mf1.wav"
+  },
+  {
+   "file": "93-v90-rr1.ogg",
+   "pitch": 93,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_A6_f1.wav"
+  },
+  {
+   "file": "95-v60-rr1.ogg",
+   "pitch": 95,
+   "velocity": 0.6,
+   "rr": 1,
+   "source": "KSHarp_B6_mf1.wav"
+  },
+  {
+   "file": "95-v90-rr1.ogg",
+   "pitch": 95,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_B6_f1.wav"
+  },
+  {
+   "file": "98-v90-rr1.ogg",
+   "pitch": 98,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_D7_f1.wav"
+  },
+  {
+   "file": "101-v90-rr1.ogg",
+   "pitch": 101,
+   "velocity": 0.9,
+   "rr": 1,
+   "source": "KSHarp_F7_f1.wav"
+  }
+ ]
+}

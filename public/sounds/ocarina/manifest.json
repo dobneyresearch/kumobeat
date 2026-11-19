@@ -1,0 +1,81 @@
+{
+ "name": "VCSL ocarina, with vibrato",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "69-v70-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_A3.wav"
+  },
+  {
+   "file": "72-v70-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_C4.wav"
+  },
+  {
+   "file": "73-v70-rr1.ogg",
+   "pitch": 73,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_C#4.wav"
+  },
+  {
+   "file": "75-v70-rr1.ogg",
+   "pitch": 75,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_D#4.wav"
+  },
+  {
+   "file": "76-v70-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_E4.wav"
+  },
+  {
+   "file": "78-v70-rr1.ogg",
+   "pitch": 78,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_F#4.wav"
+  },
+  {
+   "file": "80-v70-rr1.ogg",
+   "pitch": 80,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_G#4.wav"
+  },
+  {
+   "file": "81-v70-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_A4.wav"
+  },
+  {
+   "file": "82-v70-rr1.ogg",
+   "pitch": 82,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_A#4.wav"
+  },
+  {
+   "file": "84-v70-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "StdOcarina_SusVib_C5.wav"
+  }
+ ]
+}

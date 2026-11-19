@@ -1,0 +1,130 @@
+{
+ "name": "VCSL Hohner Special 20 harmonicas (C and F)",
+ "author": "Versilian Studios and contributors (VCSL)",
+ "license": "CC0-1.0",
+ "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "source": "https://github.com/sgossner/VCSL",
+ "kind": "pitched",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "samples": [
+  {
+   "file": "60-v70-rr1.ogg",
+   "pitch": 60,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_C3.wav"
+  },
+  {
+   "file": "64-v70-rr1.ogg",
+   "pitch": 64,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_E3.wav"
+  },
+  {
+   "file": "65-v70-rr1.ogg",
+   "pitch": 65,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_F3.wav"
+  },
+  {
+   "file": "69-v70-rr1.ogg",
+   "pitch": 69,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_A3.wav"
+  },
+  {
+   "file": "72-v70-rr1.ogg",
+   "pitch": 72,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_C4.wav"
+  },
+  {
+   "file": "72-v70-rr2.ogg",
+   "pitch": 72,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Hohner-Special20_Normal_C4.wav"
+  },
+  {
+   "file": "76-v70-rr1.ogg",
+   "pitch": 76,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_E4.wav"
+  },
+  {
+   "file": "77-v70-rr1.ogg",
+   "pitch": 77,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_F4.wav"
+  },
+  {
+   "file": "79-v70-rr1.ogg",
+   "pitch": 79,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_G4.wav"
+  },
+  {
+   "file": "81-v70-rr1.ogg",
+   "pitch": 81,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_A4.wav"
+  },
+  {
+   "file": "84-v70-rr1.ogg",
+   "pitch": 84,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_C5.wav"
+  },
+  {
+   "file": "84-v70-rr2.ogg",
+   "pitch": 84,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Hohner-Special20_Normal_C5.wav"
+  },
+  {
+   "file": "88-v70-rr1.ogg",
+   "pitch": 88,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_E5.wav"
+  },
+  {
+   "file": "89-v70-rr1.ogg",
+   "pitch": 89,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_F5.wav"
+  },
+  {
+   "file": "91-v70-rr1.ogg",
+   "pitch": 91,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20_Normal_G5.wav"
+  },
+  {
+   "file": "96-v70-rr1.ogg",
+   "pitch": 96,
+   "velocity": 0.7,
+   "rr": 1,
+   "source": "Hohner-Special20-F_Normal_C6.wav"
+  },
+  {
+   "file": "96-v70-rr2.ogg",
+   "pitch": 96,
+   "velocity": 0.7,
+   "rr": 2,
+   "source": "Hohner-Special20_Normal_C6.wav"
+  }
+ ]
+}

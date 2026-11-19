@@ -5,7 +5,7 @@ import { loadSampleSet, Sampler, type SampleSet } from '../src/sound/instruments
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-export const SETS = ['drumkit', 'percussion', 'piano', 'upright', 'vibes', 'kalimba', 'marimba', 'trumpet', 'trombone', 'flute', 'sax'] as const;
+export const SETS = ['drumkit', 'percussion', 'piano', 'upright', 'vibes', 'kalimba', 'marimba', 'trumpet', 'trombone', 'flute', 'sax', 'clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'] as const;
 const TITLES: Record<(typeof SETS)[number], string> = {
   drumkit: 'Drum kit',
   percussion: 'Hand percussion',
@@ -18,6 +18,12 @@ const TITLES: Record<(typeof SETS)[number], string> = {
   trombone: 'Tenor trombone',
   flute: 'Flute',
   sax: 'Tenor saxophone',
+  clarinet: 'Clarinet',
+  violin: 'Solo violin',
+  harp: 'Concert harp',
+  glock: 'Glockenspiel',
+  harmonica: 'Harmonica',
+  ocarina: 'Ocarina',
 };
 
 type Hit = [step: number, pitch: number, velocity: number];
@@ -141,7 +147,10 @@ async function check(port: string): Promise<void> {
   try {
     await main();
     for (const [name, set] of loaded) {
-      const pitches = set.kind === 'kit' ? [...new Set(set.samples.map((s) => s.pitch))] : [45, 60, 72];
+      // Pitched sets: low, middle and high within what the instrument can play (a glockenspiel has no A2).
+      const range = set.samples.map((x) => x.pitch);
+      const [lo, hi] = [Math.min(...range), Math.max(...range)];
+      const pitches = set.kind === 'kit' ? [...new Set(set.samples.map((s) => s.pitch))] : [Math.max(lo, 45), Math.round((lo + hi) / 2), Math.min(hi, 84)];
       const bad: string[] = [];
       for (const pitch of pitches) {
         const off = new OfflineAudioContext(2, 48000, 48000);
