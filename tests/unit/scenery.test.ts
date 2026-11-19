@@ -7,6 +7,7 @@ import { PPQ } from '../../src/core/time.ts';
 import { chapterOf, pieceBarOf, type Segment } from '../../src/engine/live.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 import { describeRound } from '../../src/ui/rounds.ts';
+import { fullHook } from '../../src/compose/players.ts';
 
 const BAR = 4 * PPQ;
 const STEP = PPQ / 4;
@@ -25,7 +26,7 @@ function hits(scene: Scene, voice: (v?: string) => boolean, step?: number, famil
 }
 
 describe('scenery', () => {
-  it('a detour is a short stretch, and changes the tempo only a little', () => {
+  it('a detour is a short stretch through the hook, and changes the tempo only a little', () => {
     const motorway = compose(house, 3, { chapter: 1, evolve: 0.5 });
     for (const scene of DETOURS) {
       const c = at(scene);
@@ -33,6 +34,7 @@ describe('scenery', () => {
       expect(afterIntro, scene).toBeGreaterThanOrEqual(16);
       expect(afterIntro, scene).toBeLessThanOrEqual(32);
       expect(c.sketch.scene).toBe(scene);
+      expect(c.sketch.sections.slice(1).some(fullHook), scene).toBe(true);
       expect(Math.abs(c.sketch.bpm / motorway.sketch.bpm - 1), scene).toBeLessThanOrEqual(0.06);
     }
     expect(motorway.sketch.scene).toBeUndefined();
@@ -60,12 +62,17 @@ describe('scenery', () => {
     expect(hits('backroad', (v) => v === 'kick', 4)).toBeLessThan(hits('motorway', (v) => v === 'kick', 4));
   });
 
-  it('the lake rests the tune and lays a pad under it; the castle doubles the tune an octave down', () => {
+  it('the lake softens the tune and lays a pad under it; the castle doubles the tune an octave down', () => {
     const notes = (scene: Scene, role: string) => {
       const c = at(scene);
       return c.all().filter((e) => e.role === role).length / c.sketch.totalBars;
     };
-    expect(notes('lake', 'hook')).toBeLessThan(notes('motorway', 'hook'));
+    const loud = (scene: Scene) => {
+      const h = at(scene).all().filter((e) => e.role === 'hook');
+      return h.reduce((t, e) => t + e.velocity, 0) / h.length;
+    };
+    expect(loud('lake')).toBeLessThan(loud('motorway'));
+    expect(notes('lake', 'hook')).toBeGreaterThan(notes('motorway', 'hook') * 0.7);
     expect(notes('lake', 'texture')).toBeGreaterThan(0);
     expect(notes('castle', 'hook')).toBeGreaterThan(notes('motorway', 'hook') * 0.9);
   });
@@ -209,5 +216,26 @@ describe('blending keys', () => {
         }
       }
     }
+  });
+});
+
+describe('the same car: the theme carries through', () => {
+  it('every scene carries the theme: the same rhythm, and a contour that moves the same way', () => {
+    const shape = (ps: number[]) => ps.slice(1).map((p, i) => Math.sign(p - ps[i]!));
+    const kept: number[] = [];
+    for (const f of Object.values(FAMILIES)) {
+      const own = compose(f, 5).motif.a;
+      for (const scene of ['motorway', 'backroad', 'hills', 'lake', 'castle'] as const) {
+        const c = compose(f, 5, { chapter: 1, evolve: 0.5, scene });
+        expect(c.motif.a.map((n) => n.step), `${f.id} ${scene}`).toEqual(own.map((n) => n.step));
+        const a = shape(own.map((n) => n.pitch));
+        const b = shape(c.motif.a.map((n) => n.pitch));
+        const same = a.filter((d, i) => d === b[i]).length / a.length;
+        kept.push(same);
+        expect(same, `${f.id} ${scene}`).toBeGreaterThanOrEqual(0.5);
+      }
+    }
+    // On average the tune moves the same way at four steps in five.
+    expect(kept.reduce((x, y) => x + y, 0) / kept.length).toBeGreaterThan(0.8);
   });
 });

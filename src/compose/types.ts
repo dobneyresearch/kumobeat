@@ -49,6 +49,8 @@ export interface Sketch {
   motifVariant?: number;
   /** The chapter's scenery, when it is a detour from the motorway. */
   scene?: import('./scenery.ts').Scene;
+  /** The piece's theme (its first chapter's tune contour), which a later chapter carries rather than writing anew. */
+  theme?: number[];
   /** The scenery of the chapter before, when different: this chapter slides in from it over its first bars. */
   fromScene?: import('./scenery.ts').Scene;
 }

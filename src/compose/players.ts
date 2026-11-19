@@ -663,15 +663,79 @@ function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) 
 }
 
 /** The hook's motif for the whole sketch: chosen once, from many candidates, so the hook is the same every time. */
+/** The scale's notes the tune may use: G4 down to D4 at the bottom, up to A5, out of the tinkly top register. */
+function tuneTones(sketch: Sketch): number[] {
+  const scale = sketch.scale;
+  const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
+  return tones.filter((n) => n >= 62 && n <= 81);
+}
+
+/**
+ * The piece's theme: its tune's rhythm and contour, as steps of the scale counted from the tonic (0 is the tonic, 7
+ * the octave above), before it is fitted to any chords. Later chapters and changes of scenery carry the theme into
+ * their own key, mode and chords instead of writing a new tune, so the piece stays itself (the author, 19 Nov:
+ * "I want to feel like I haven't changed cars").
+ */
+export function themeOf(sketch: Sketch): number[] {
+  const base = makeRng(sketch.seed, 'hook/motif');
+  const rhythm = HOOK_RHYTHMS[base.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const inRange = tuneTones(sketch);
+  const strong = rhythm.map(([st]) => st % 4 === 0);
+  const { chords: cs, barsPerChord } = sketch.progression;
+  const chordFor = (step: number) => cs[Math.floor(Math.floor(step / 16) / barsPerChord) % cs.length]!;
+  let best: number[] = [];
+  let bestScore = -Infinity;
+  for (let c = 0; c < 64; c++) {
+    let i = base.int(2, inRange.length - 3);
+    const pitches = rhythm.map(() => {
+      i = Math.max(0, Math.min(inRange.length - 1, i + base.pick([-2, -1, -1, 0, 1, 1, 2])));
+      return inRange[i]!;
+    });
+    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
+    if (s > bestScore) {
+      bestScore = s;
+      best = pitches;
+    }
+  }
+  return best.map((p) => degreeFromTonic(sketch, p));
+}
+
+/** A tune note as steps of the scale from the tonic below middle C's octave (0 the tonic, 7 its octave). */
+function degreeFromTonic(sketch: Sketch, pitch: number): number {
+  const s = sketch.scale;
+  const root = 60 + (s.tonic % 12);
+  for (let d = -14; d <= 21; d++) if (s.degreeMidi(d, root) === pitch) return d;
+  return 0;
+}
+
+/**
+ * Developments of a theme for a later chapter: recognisably the same tune, moved somewhere new. Repeating its second
+ * half a step higher or lower (a sequence), turning its last notes the other way (an inversion), or a new ending.
+ */
+function develop(theme: number[], variant: number, seed: number): number[] {
+  const rng = makeRng(seed, `hook/develop/${variant}`);
+  const half = Math.floor(theme.length / 2);
+  switch (rng.int(0, 2)) {
+    case 0: {
+      const by = rng.pick([1, -1]);
+      return theme.map((d, i) => (i >= half && i < theme.length - 1 ? d + by : d));
+    }
+    case 1: {
+      const pivot = theme[theme.length - 4] ?? 0;
+      return theme.map((d, i) => (i >= theme.length - 4 && i < theme.length - 1 ? 2 * pivot - d : d));
+    }
+    default:
+      return theme.map((d, i) => (i >= theme.length - 3 ? d + rng.pick([-1, 1, 2]) : d));
+  }
+}
+
 export function planMotif(sketch: Sketch): Motif {
   const base = makeRng(sketch.seed, 'hook/motif');
   const rhythm = HOOK_RHYTHMS[base.int(0, HOOK_RHYTHMS.length - 1)]!;
   // A developed hook keeps the rhythm (what makes it recognisable) and draws a new contour.
   const rng = sketch.motifVariant ? makeRng(sketch.seed, `hook/motif/${sketch.motifVariant}`) : base;
   const scale = sketch.scale;
-  const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
-  // G4 down to D4 at the bottom, up to A5: lower than at first, out of the tinkly top register.
-  const inRange = tones.filter((n) => n >= 62 && n <= 81);
+  const inRange = tuneTones(sketch);
   /** The chord under a step of the phrase that starts `offsetBars` into the four-bar cycle. */
   const chordFor = (step: number, offsetBars = 0) => {
     const bar = Math.floor(step / 16) + offsetBars;
@@ -680,17 +744,30 @@ export function planMotif(sketch: Sketch): Motif {
   };
   const strong = rhythm.map(([s]) => s % 4 === 0);
   let best: number[] = [];
-  let bestScore = -Infinity;
-  for (let c = 0; c < 64; c++) {
-    let i = rng.int(2, inRange.length - 3);
-    const pitches = rhythm.map(() => {
-      i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
-      return inRange[i]!;
+  if (sketch.theme) {
+    // A later chapter carries the piece's theme into its own key, mode and chords (developed, if this chapter
+    // develops the tune), and the fitting below bends it onto the chords.
+    const theme = sketch.motifVariant ? develop(sketch.theme, sketch.motifVariant, sketch.seed) : sketch.theme;
+    const root = 60 + (scale.tonic % 12);
+    best = theme.map((d: number) => {
+      let p = scale.degreeMidi(d, root);
+      while (p > 81) p -= 12;
+      while (p < 62) p += 12;
+      return inRange.reduce((x, n) => (Math.abs(n - p) < Math.abs(x - p) ? n : x), inRange[0]!);
     });
-    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
-    if (s > bestScore) {
-      bestScore = s;
-      best = pitches;
+  } else {
+    let bestScore = -Infinity;
+    for (let c = 0; c < 64; c++) {
+      let i = rng.int(2, inRange.length - 3);
+      const pitches = rhythm.map(() => {
+        i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
+        return inRange[i]!;
+      });
+      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
+      if (s > bestScore) {
+        bestScore = s;
+        best = pitches;
+      }
     }
   }
   const nearestTone = (pitch: number, chord: Chord) => {
@@ -707,11 +784,24 @@ export function planMotif(sketch: Sketch): Motif {
     const options = inRange.filter((n) => !avoid.has(pc(n)));
     return options.reduce((x, n) => (Math.abs(n - pitch) < Math.abs(x - pitch) || (Math.abs(n - pitch) === Math.abs(x - pitch) && n < x) ? n : x), options[0] ?? pitch);
   };
-  const fit = (pitches: number[], offsetBars: number) =>
-    pitches.map((pitch, k) => {
+  // A carried theme keeps its contour: a strong-beat note moving onto a chord tone prefers one that still goes the
+  // same way from the note before as the theme did.
+  const keepsWay = (n: number, k: number, out: number[], pitches: number[]) =>
+    k === 0 ? true : Math.sign(n - out[k - 1]!) === Math.sign(pitches[k]! - pitches[k - 1]!);
+  const fit = (pitches: number[], offsetBars: number) => {
+    const out: number[] = [];
+    pitches.forEach((pitch, k) => {
       const chord = chordFor(rhythm[k]![0], offsetBars);
-      return strong[k] && !isChordTone(chord, pitch) ? nearestTone(pitch, chord) : clear(pitch, chord);
+      if (!(strong[k] && !isChordTone(chord, pitch))) out.push(clear(pitch, chord));
+      else if (!sketch.theme) out.push(nearestTone(pitch, chord));
+      else {
+        const options = inRange.filter((n) => isChordTone(chord, n));
+        const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : 3);
+        out.push(options.reduce((x, n) => (cost(n) < cost(x) ? n : x), options[0] ?? pitch));
+      }
     });
+    return out;
+  };
   const { chords: cs, barsPerChord } = sketch.progression;
   const cycleBars = Math.max(4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
   const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(best, 2 * k));
@@ -831,7 +921,9 @@ export function texture(ctx: BarContext): NoteEvent[] {
   const v = voicingAt(ctx).slice(1);
   let root = bassRoot(ctx.chord, bassLowest(ctx.family)) + 24;
   while (root > v[0]! - 3) root -= 12;
-  const notes = [root, ...v];
+  // The pad leaves out any note a semitone from the tune in this bar, as a keyboard player would under a melody.
+  const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).map((n) => pc(n.pitch)) : [];
+  const notes = [root, ...v].filter((p, i) => i === 0 || !tune.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1));
   // When the chords push into the next chord, the pad lets go as they do.
   const length = anticipates(ctx) ? 14 * STEP : 16 * STEP;
   return notes.map((pitch) => ({ tick: at(ctx, 0), length, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));

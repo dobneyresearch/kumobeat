@@ -98,6 +98,11 @@ The newest and most important direction (19 Nov).
 - **Agreed (19 Nov):** this is the direction. It became milestone C, the drive (BUILD_STEPS steps 18–27; DESIGN_PLAN
   section 5a; ARCHITECTURE sections 7a and 13a): a continuous colour space with places, a journey with drivers,
   manoeuvres for transitions, three listening modes, and the timeline, a colour map and a road as views of one map.
+- 19 Nov, night: transitions "way way better", but changing scenery "I feel like I lose the hook… like it's switching
+  to a different piece of music completely… I'm expecting continuation with variations, e.g. making it richer or
+  variations on the main theme that may move to a different place, but I want to feel like I haven't changed cars."
+  **Done:** the piece's theme now carries through every chapter and scene (developed, never replaced), and every
+  detour passes through the hook. The principle: scenery changes the surroundings, not the car.
 - **Directions to explore:**
   - *See the road ahead:* the timeline as a landscape, with the motorway, hills and the lake drawn as you approach
     them, not just a coloured strip. "I think of these things like a picture or visually."

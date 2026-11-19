@@ -3,7 +3,7 @@
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
-import { bass, barContext, buildPlan, chords, drums, hook, planMotif, texture, type Motif } from './players.ts';
+import { bass, barContext, buildPlan, chords, drums, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { sectionAt } from './plan.ts';
 import { playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -24,7 +24,9 @@ export interface Composition {
 }
 
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
-  const sketch = planSketch(family, seed, options);
+  // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
+  const planned = planSketch(family, seed, options);
+  const sketch = options.chapter ? { ...planned, theme: themeOf(planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined })) } : planned;
   const motif = planMotif(sketch);
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {

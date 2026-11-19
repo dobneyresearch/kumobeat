@@ -33,7 +33,7 @@ export interface SceneInfo {
   /** What happens to the drum pattern. */
   drums: 'own' | 'half' | 'broken' | 'light' | 'busy';
   /** What happens to the hook. */
-  hook: 'own' | 'developed' | 'sparse' | 'doubled';
+  hook: 'own' | 'developed' | 'soft' | 'doubled';
   /** Another of the style's progressions. */
   otherChords?: boolean;
   /** Each chord lasts twice as long. */
@@ -50,7 +50,7 @@ export const SCENES: Record<Scene, SceneInfo> = {
     tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, drums: 'own', hook: 'own', colour: '#868e96',
   },
   backroad: {
-    name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune wandering',
+    name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
     tempo: 0.97, energy: -0.05, density: -0.15, mood: 0, lift: 0, drums: 'broken', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
@@ -58,8 +58,8 @@ export const SCENES: Record<Scene, SceneInfo> = {
     tempo: 1.03, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
-    name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper',
-    tempo: 0.95, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, drums: 'light', hook: 'sparse', slowChords: true, pad: true, colour: '#339af0',
+    name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',
+    tempo: 0.95, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',
@@ -205,9 +205,9 @@ function sceneEvents(events: NoteEvent[], scene: Scene | undefined, bar: number,
       break;
   }
   let music = rest;
-  if (info.hook === 'sparse') {
-    // The tune rests every other pair of bars, and plays softly when it comes.
-    music = music.filter((e) => e.role !== 'hook' || Math.floor(bar / 2) % 2 === 0).map((e) => (e.role === 'hook' ? { ...e, velocity: e.velocity * 0.85 } : e));
+  if (info.hook === 'soft') {
+    // The tune carries on, softer (it used to rest every other pair of bars, which lost the thread).
+    music = music.map((e) => (e.role === 'hook' ? { ...e, velocity: e.velocity * 0.82 } : e));
   } else if (info.hook === 'doubled') {
     // The tune doubled an octave below: weightier, grander. A doubled note that would sit a semitone under a chord
     // or bass note sounding with it is left out (an octave down can turn a seventh into a rub).

@@ -98,7 +98,10 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
       t.kind === 'intro'
         ? options.intro === 'long' ? Math.max(...t.bars) : shortest
         : evolve > 0 && crng.chance(evolve) ? chapterPick : i < firstHook ? shortest : pick;
-    // A detour is a short stretch: once 16 bars have passed after the intro, the road goes back.
+    // A detour is a short stretch through the piece's hook: from the first section with the full hook, and once 16
+    // bars have passed after the intro, the road goes back. (Starting with the verses, detours could end before the
+    // hook came, and felt like another piece.)
+    if (detour && i > 0 && i < firstHook) return;
     if (detour && i > 0 && bar - (sections[0]?.bars ?? 0) >= 16) return;
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles], ...(t.harmony ? { harmony: t.harmony } : {}) });
     bar += bars;
