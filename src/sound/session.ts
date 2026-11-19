@@ -9,6 +9,7 @@ import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from './i
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
 import { Choir, Voice, type Tongue } from './instruments/voice.ts';
+import { Guitar, type Amp } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
 
@@ -42,7 +43,9 @@ export interface SoundOptions {
   /** Hi-hat low-pass, Hz. */
   hatTop: number;
   /** What plays the chords. */
-  keys: 'epiano' | 'piano' | 'upright';
+  keys: 'epiano' | 'piano' | 'upright' | 'guitar';
+  /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
+  amp?: Amp;
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
@@ -73,8 +76,8 @@ export type WindOrString = 'clarinet' | 'violin' | 'harp' | 'glock' | 'harmonica
 export const MORE_HOOKS: WindOrString[] = ['clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
 
 /** Synthesised tune voices (step 24): the classic synths and the wordless voice. */
-export type SynthHook = 'lead' | 'square' | 'brass' | 'voice' | 'talkbox' | 'bells';
-export const SYNTH_HOOKS: SynthHook[] = ['lead', 'square', 'brass', 'voice', 'talkbox', 'bells'];
+export type SynthHook = 'lead' | 'square' | 'brass' | 'voice' | 'talkbox' | 'bells' | 'guitar';
+export const SYNTH_HOOKS: SynthHook[] = ['lead', 'square', 'brass', 'voice', 'talkbox', 'bells', 'guitar'];
 const isSynthHook = (h: string): h is SynthHook => (SYNTH_HOOKS as string[]).includes(h);
 
 /**
@@ -152,8 +155,22 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
   // as it is so bright.
   clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
   // The synth voices (step 24), measured against the band with the hook rider off (stems, 19 Nov).
-  lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4,
+  lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4, guitar: 2.4,
 };
+
+/**
+ * The rhythm guitar's channel: panned a little left, a short room, more reverb when clean, less when driven (a wall
+ * of distortion smears in a long reverb).
+ */
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -9 };
+function guitarChannel(sound: SoundOptions): ChannelSettings {
+  const amp = sound.amp ?? 'clean';
+  const driven = amp === 'crunch' || amp === 'drive';
+  return { fader: GUITAR_FADER[amp], bus: 'music', highpass: 90, pan: -0.25, duck: 0.2, reverb: driven ? 0.1 : 0.2, room: 0.2, delay: driven ? 0 : 0.05 };
+}
+
+/** The lead guitar's amp: a step hotter than the rhythm's (a clean rhythm, a crunchy lead; driven stays driven). */
+export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' ? 'acoustic' : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
 
 function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
   const warm = sound.warm;
@@ -169,7 +186,9 @@ function houseMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     perc: { fader: -10, bus: 'drums', pan: 0.25, reverb: 0.1, room: 0.25, highpass: 90 },
     bass: { fader: -8, bus: 'music', highpass: 32, lowpass: 2500, drive: warm ? 1.2 : 0.8, duck: 0.55 },
     keys:
-      sound.keys === 'epiano'
+      sound.keys === 'guitar'
+        ? guitarChannel(sound)
+        : sound.keys === 'epiano'
         ? {
             fader: -5, bus: 'music', highpass: 140, duck: 0.35, chorus: 0.7, reverb: 0.2, delay: 0.08,
             lowpass: warm ? 4500 : undefined, drive: warm ? 1 : undefined, room: warm ? 0.2 : 0,
@@ -220,7 +239,7 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     bass: { fader: -13, bus: 'music', highpass: 42, lowpass: 900, drive: 0.8, eq: [{ type: 'highpass', frequency: 42, q: 0.7 }] },
     // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
     // Set for the upright; the grand piano (bossa, café jazz) measured 2 to 4 LU louder in this mix.
-    keys: { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
+    keys: sound.keys === 'guitar' ? guitarChannel(sound) : { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
     // Silent until 19 Nov: the hip-hop styles had no pads. Now the lake lays one under the mellow styles: soft, dark, distant.
     pad: { fader: -16, bus: 'music', highpass: 200, lowpass: 3500, reverb: 0.35, room: 0.2 },
     hook:
@@ -380,6 +399,9 @@ export function buildSession(
         return new TalkBox(ctx, colour);
       case 'bells':
         return new Bells(ctx, colour);
+      case 'guitar':
+        // The lead guitar bends and shakes wider than a voice.
+        return new Guitar(ctx, leadAmp(sound.amp), colour, 1.3);
     }
   };
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
@@ -415,7 +437,7 @@ export function buildSession(
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : new Bass(ctx),
-    keys: sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
+    keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
     hook:
       sound.hook === 'pluck'

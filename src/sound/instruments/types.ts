@@ -1,6 +1,6 @@
 // The instrument contract. Instruments make sound and know nothing about music theory.
 
-import type { Inflection } from '../../core/inflection.ts';
+import type { Inflection, Stroke } from '../../core/inflection.ts';
 
 export interface Note {
   /** Audio-clock start time, seconds. */
@@ -20,6 +20,8 @@ export interface Note {
   vary?: Variation;
   /** How it is sung: honoured by the instruments that can bend a note (voices, leads, winds, bowed strings). */
   sing?: Inflection;
+  /** For a strummed chord's notes: the stroke (direction, place in the sweep, muting). */
+  stroke?: Stroke;
 }
 
 export interface Variation {

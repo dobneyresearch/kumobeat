@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guitars</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      #takes { display: flex; flex-wrap: wrap; gap: 8px; }
+      #takes button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Guitars</h1>
+        <p class="tagline">Kumobeat · a plucked string into an amp · strums, chks, palm mutes and a singing lead</p>
+      </header>
+      <section class="controls">
+        <label>Grit (the earth) <input id="grit" type="range" min="0" max="1" step="0.05" value="0" /></label>
+        <label>Dark → bright <input id="bright" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+      </section>
+      <div id="takes"></div>
+    </main>
+    <script type="module" src="./guitar.ts"></script>
+  </body>
+</html>

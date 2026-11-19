@@ -1,0 +1,230 @@
+// Guitar lab: the plucked-string guitar through each amp, strummed in each playing style, and the lead with a
+// singer's bends. ?auto=1 checks it is in tune, sweeps its strums, chokes its dead strokes, darkens its palm mutes,
+// growls with grit, and sits at the loudness of the piano (chords) and the soft pluck (lead).
+
+import type { Inflection, Stroke } from '../src/core/inflection.ts';
+import { STRUMS } from '../src/compose/players.ts';
+import { encodeWav } from '../src/export/wav.ts';
+import { Guitar, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
+import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
+import { Pluck } from '../src/sound/instruments/synths.ts';
+import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
+import { loudness } from '../src/sound/master/loudness.ts';
+import { leadAmp } from '../src/sound/session.ts';
+import { chordOn } from '../src/theory/chords.ts';
+import { guitarVoicing, powerChord } from '../src/theory/guitar.ts';
+import { Scale } from '../src/theory/scales.ts';
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+const FS = 48000;
+const S16 = 60 / 120 / 4;
+type Ev = { at: number; pitch: number; length: number; velocity: number; stroke?: Stroke; sing?: Inflection };
+
+/** Two bars of a pattern on G – C (or E5 – G5 power chords). */
+function strum(pattern: string, power: boolean): Ev[] {
+  const key = new Scale(7, 'ionian');
+  const chords = [chordOn(key, 0, 3), chordOn(key, 3, 3)];
+  const out: Ev[] = [];
+  chords.forEach((c, bar) => {
+    const v = power ? powerChord(c) : guitarVoicing(c);
+    for (let step = 0; step < 16; step++) {
+      const ch = pattern[step]!;
+      if (ch === '-' || ch === '.') continue;
+      let next = step + 1;
+      while (next < 16 && pattern[next] === '-') next++;
+      const at = (bar * 16 + step) * S16;
+      const length = (next - step) * S16 * 0.95;
+      const strings = ch === 'U' ? v.slice(-4).reverse() : ch === 'p' ? v.slice(0, 2) : v;
+      strings.forEach((pitch, order) => {
+        const stroke: Stroke = { dir: ch === 'U' ? 'up' : 'down', order, ...(ch === 'x' ? { mute: 'dead' as const } : ch === 'p' ? { mute: 'palm' as const } : {}) };
+        out.push({ at: at + strumDelay(stroke), pitch, length: ch === 'x' ? S16 : length, velocity: 0.75, stroke });
+      });
+    }
+  });
+  return out;
+}
+
+/** A lead phrase: a bend up into a note, a slide, a held note with wide vibrato, a fall. */
+const LEAD: Ev[] = [
+  { at: 0, pitch: 67, length: 0.25, velocity: 0.8 },
+  { at: 0.3, pitch: 69, length: 0.6, velocity: 0.85, sing: { scoop: 200 } },
+  { at: 0.95, pitch: 71, length: 0.25, velocity: 0.8, sing: { slideFrom: -2 } },
+  { at: 1.25, pitch: 74, length: 1.2, velocity: 0.85, sing: { vibrato: 1, scoop: 100 } },
+  { at: 2.6, pitch: 72, length: 0.6, velocity: 0.8, sing: { fall: 250 } },
+];
+
+async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs: Ev[], colour: Colour = neutralColour(), seconds = 4.5): Promise<Float32Array[]> {
+  const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
+  const inst = make(off, colour);
+  inst.output.connect(off.destination);
+  for (const e of evs) inst.play({ time: 0.1 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}) });
+  const b = await off.startRendering();
+  return [b.getChannelData(0), b.getChannelData(1)];
+}
+
+const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean }[] = [
+  { title: 'Jangle strum (British beat)', amp: 'jangle', evs: () => strum(STRUMS.strum.loud[0]!, false) },
+  { title: 'Clean strum, quiet', amp: 'clean', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
+  { title: 'Acoustic strum', amp: 'acoustic', evs: () => strum(STRUMS.strum.loud[1]!, false) },
+  { title: 'Grunge verse (palm muted)', amp: 'crunch', evs: () => strum(STRUMS.power.quiet[0]!, true) },
+  { title: 'Grunge chorus (open)', amp: 'drive', evs: () => strum(STRUMS.power.loud[1]!, true) },
+  { title: 'Metal chugs', amp: 'drive', evs: () => strum(STRUMS.chug.loud[1]!, true) },
+  { title: 'Lead guitar (crunch)', amp: 'crunch', evs: () => LEAD, lead: true },
+  { title: 'Lead guitar (drive)', amp: 'drive', evs: () => LEAD, lead: true },
+];
+
+const colourNow = (): Colour => ({ ...neutralColour(), bright: Number($<HTMLInputElement>('#bright').value), grit: Number($<HTMLInputElement>('#grit').value) });
+
+async function play(i: number): Promise<void> {
+  const t = TAKES[i]!;
+  const ctx = new AudioContext();
+  const g = new Guitar(ctx, t.amp, colourNow(), t.lead ? 1.3 : 0);
+  g.output.connect(ctx.destination);
+  const t0 = ctx.currentTime + 0.05;
+  for (const e of t.evs()) g.play({ time: t0 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}) });
+}
+
+function pitchAt(x: Float32Array, from: number, seconds = 0.08): number {
+  const a = Math.round(from * FS);
+  const seg = x.subarray(a, a + Math.round(seconds * FS));
+  const minLag = Math.floor(FS / 1500);
+  const maxLag = Math.floor(FS / 60);
+  const values: number[] = [];
+  let top = -Infinity;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let s = 0;
+    for (let i = 0; i + lag < seg.length; i++) s += seg[i]! * seg[i + lag]!;
+    values[lag] = s / (seg.length - lag);
+    top = Math.max(top, values[lag]!);
+  }
+  for (let lag = minLag + 1; lag < maxLag; lag++) {
+    const v = values[lag]!;
+    if (v > values[lag - 1]! && v >= values[lag + 1]! && v >= 0.9 * top) {
+      const l = values[lag - 1]!;
+      const r = values[lag + 1]!;
+      return FS / (lag + (l - r) / (2 * (l - 2 * v + r) || 1));
+    }
+  }
+  return 0;
+}
+const cents = (hz: number, pitch: number) => 1200 * Math.log2(hz / (440 * 2 ** ((pitch - 69) / 12)));
+const energy = (x: Float32Array, from: number, to: number) => {
+  let e = 0;
+  for (let i = Math.round(from * FS); i < Math.round(to * FS) && i < x.length; i++) e += x[i]! ** 2;
+  return e;
+};
+/** Energy share above a frequency (one-pole high-pass). */
+const above = (x: Float32Array, hz: number, from = 0, to = x.length / FS) => {
+  const a = 1 / (1 + (2 * Math.PI * hz) / FS);
+  let y = 0;
+  let p = 0;
+  let e = 0;
+  let all = 0;
+  for (let i = Math.round(from * FS); i < Math.round(to * FS); i++) {
+    y = a * (y + x[i]! - p);
+    p = x[i]!;
+    e += y * y;
+    all += x[i]! ** 2;
+  }
+  return e / Math.max(1e-12, all);
+};
+
+async function check(port: string): Promise<void> {
+  const results: { name: string; ok: boolean; detail: string }[] = [];
+  const add = (name: string, ok: boolean, detail: string) => results.push({ name, ok, detail });
+  const save = (name: string, ch: Float32Array[]) =>
+    fetch(`http://127.0.0.1:${port}/file/guitar-${name}.wav`, { method: 'POST', body: encodeWav(ch, FS, 24) as BlobPart, mode: 'no-cors' });
+  try {
+    // In tune, string by string, from the low E to the top of the neck.
+    const worst: string[] = [];
+    let max = 0;
+    for (const p of [40, 45, 50, 55, 59, 64, 69, 76, 84]) {
+      const x = (await render((c, k) => new Guitar(c, 'acoustic', k), [{ at: 0, pitch: p, length: 1, velocity: 0.7 }], neutralColour(), 1.2))[0]!;
+      const off = cents(pitchAt(x, 0.35, 0.1), p);
+      max = Math.max(max, Math.abs(off));
+      if (Math.abs(off) > 8) worst.push(`${p}: ${off.toFixed(0)}`);
+    }
+    add('In tune from the low E to the 20th fret', max <= 8, worst.length ? worst.join(', ') : `within ${max.toFixed(1)} cents`);
+
+    // Every take renders, without clipping; saved to listen to.
+    for (const [i, t] of TAKES.entries()) {
+      const ch = await render((c, k) => new Guitar(c, t.amp, k, t.lead ? 1.3 : 0), t.evs());
+      await save(`${i}-${t.amp}${t.lead ? '-lead' : ''}`, ch);
+      const peak = Math.max(...ch[0]!.map(Math.abs));
+      add(`${t.title}: sounds without clipping`, peak > 0.02 && peak < 1 && ch[0]!.every(Number.isFinite), `peak ${peak.toFixed(2)}`);
+    }
+
+    // Loudness: each amp's rhythm within 1.5 LU of the piano playing the same chords; the lead of the soft pluck.
+    const piano = await loadSampleSet('/sounds/piano');
+    const plain = strum('D---D---D---D---', false).map((e) => ({ ...e, stroke: undefined, at: Math.floor(e.at / S16) * S16 }));
+    const pianoLu = loudness(await render((c) => new Sampler(c, piano), plain), FS).integrated;
+    for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
+      const lu = loudness(await render((c, k) => new Guitar(c, amp, k), strum('D---D---D---D---', false)), FS).integrated - pianoLu;
+      add(`Rhythm guitar (${amp}): as loud as the piano`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+    const pluckLu = loudness(await render((c) => new Pluck(c), LEAD), FS).integrated;
+    for (const amp of ['clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
+      const lu = loudness(await render((c, k) => new Guitar(c, leadAmp(amp), k, 1.3), LEAD), FS).integrated - pluckLu;
+      add(`Lead guitar (with a ${amp} rhythm): as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+
+    // A down stroke sweeps low to high: on a C chord (C3 at the bottom, E4 on top, which isn't one of C3's
+    // harmonics), the top string's own frequency arrives after the bottom one's.
+    // The bottom, middle and top strings of a C shape (C3, G3, E4): none a harmonic of another.
+    const sweepEvs: Ev[] = ([[48, 0], [55, 2], [64, 4]] as const).map(([pitch, order]) => ({ at: strumDelay({ dir: 'down', order }), pitch, length: 0.8, velocity: 0.75, stroke: { dir: 'down', order } }));
+    const sweep = (await render((c, k) => new Guitar(c, 'acoustic', k), sweepEvs, neutralColour(), 1))[0]!;
+    const arrives = (hz: number) => {
+      const env: number[] = [];
+      const win = 1536;
+      for (let i = Math.round(0.09 * FS); i < Math.round(0.3 * FS); i += 48) {
+        let re = 0;
+        let im = 0;
+        for (let k = 0; k < win; k++) {
+          const w = (2 * Math.PI * hz * k) / FS;
+          re += sweep[i + k]! * Math.cos(w);
+          im += sweep[i + k]! * Math.sin(w);
+        }
+        env.push(Math.hypot(re, im));
+      }
+      const peak = Math.max(...env);
+      return (env.findIndex((v) => v > 0.5 * peak) * 48) / FS;
+    };
+    const [lowOn, highOn] = [arrives(130.8), arrives(329.6)];
+    add('A down stroke sweeps from the low strings to the high', highOn > lowOn + 0.02, `low C at ${(lowOn * 1000).toFixed(0)} ms, top E at ${(highOn * 1000).toFixed(0)} ms`);
+
+    // A dead stroke chokes; a palm mute is darker than the open strings.
+    const dead = (await render((c, k) => new Guitar(c, 'clean', k), strum('x---------------', false).slice(0, 6), neutralColour(), 1))[0]!;
+    add('A dead stroke is a short "chk"', energy(dead, 0.25, 0.6) < 0.02 * energy(dead, 0.08, 0.2), `energy after 150 ms ×${(energy(dead, 0.25, 0.6) / energy(dead, 0.08, 0.2)).toFixed(3)}`);
+    const palm = (await render((c, k) => new Guitar(c, 'clean', k), strum('p---------------', true).slice(0, 2), neutralColour(), 1))[0]!;
+    const open = (await render((c, k) => new Guitar(c, 'clean', k), strum('D---------------', true).slice(0, 2), neutralColour(), 1))[0]!;
+    add('A palm mute is darker and shorter than the open strings', above(palm, 1000, 0.1, 0.3) < 0.6 * above(open, 1000, 0.1, 0.3) && energy(palm, 0.5, 0.9) < 0.3 * energy(open, 0.5, 0.9), `top ×${(above(palm, 1000, 0.1, 0.3) / above(open, 1000, 0.1, 0.3)).toFixed(2)}, tail ×${(energy(palm, 0.5, 0.9) / energy(open, 0.5, 0.9)).toFixed(2)}`);
+
+    // Grit (the earth) drives the amp harder: more harmonics.
+    // Measured as the crest factor (peak over RMS): a driven amp squashes the peaks. And not much louder.
+    const crest = (x: Float32Array) => Math.max(...x.map(Math.abs)) / Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
+    const gritted = async (grit: number) => (await render((c, k) => new Guitar(c, 'clean', k), strum('D-------D-------', true), { ...neutralColour(), grit }, 2.5));
+    const [q0, q1] = [await gritted(0), await gritted(1)];
+    const lift = loudness(q1, FS).integrated - loudness(q0, FS).integrated;
+    add('Grit drives the amp harder, at about the same loudness', crest(q1[0]!) < 0.8 * crest(q0[0]!) && Math.abs(lift) <= 3, `crest ${crest(q0[0]!).toFixed(1)} → ${crest(q1[0]!).toFixed(1)}, ${lift >= 0 ? '+' : ''}${lift.toFixed(1)} LU`);
+
+    // The lead bends: the scooped note starts low and arrives.
+    const lead = (await render((c, k) => new Guitar(c, 'crunch', k, 1.3), [{ at: 0, pitch: 69, length: 0.8, velocity: 0.8, sing: { scoop: 200 } }], neutralColour(), 1.4))[0]!;
+    const [start, settled] = [cents(pitchAt(lead, 0.11, 0.03), 69), cents(pitchAt(lead, 0.5, 0.08), 69)];
+    add('The lead bends up into a note', start < -60 && Math.abs(settled) < 15, `${start.toFixed(0)} cents at the start, ${settled.toFixed(0)} later`);
+  } catch (e) {
+    add('guitar check completed', false, String(e));
+  }
+  await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+}
+
+const params = new URLSearchParams(location.search);
+const port = params.get('report');
+if (params.get('auto') === '1' && port) void check(port);
+else
+  TAKES.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `▶ ${t.title}`;
+    b.addEventListener('click', () => void play(i));
+    $('#takes').append(b);
+  });

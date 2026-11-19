@@ -12,6 +12,7 @@ import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
 import { brightness } from '../theory/scales.ts';
+import { guitarVoicing, powerChord } from '../theory/guitar.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
@@ -574,8 +575,61 @@ export function voicingAt(ctx: BarContext): number[] {
   return previous!;
 }
 
+/**
+ * Strumming patterns, a bar of 16ths, as a guitarist thinks of them: D a down stroke through every string, U an up
+ * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
+ * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
+ */
+export const STRUMS: Record<'strum' | 'power' | 'chug', { quiet: string[]; loud: string[] }> = {
+  // The beat-group strum: the chk on 2 and 4, ups between.
+  strum: { quiet: ['D---xU-UD---xU-U', 'D-D-xU-UD-D-xU-U'], loud: ['D-D-xUDUD-DUxUDU', 'D-DUxUDUD-DUxU-U'] },
+  // Power chords: palm-muted and tense in the verse, ringing open in the chorus (grunge's quiet, then loud).
+  power: { quiet: ['p.p.p.p.p.p.p.D-', 'p.p.p.p.p.p.D---'], loud: ['D-------D-------', 'D---D---D---D-UD', 'D-D-D-D-D-D-D-D-'] },
+  // Metal: 16th chugs, accents ringing out.
+  chug: { quiet: ['p.ppp.ppp.ppp.pp', 'p.p.p.p.ppppD-p.'], loud: ['pppppppD-pppppD-', 'p.ppD-p.ppp.D-p.', 'ppppD---ppppD-pp'] },
+};
+
+/** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug'): NoteEvent[] {
+  const voicing = style === 'strum' ? guitarVoicing(ctx.chord) : powerChord(ctx.chord);
+  const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
+  const own = ctx.family.strums;
+  const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
+  const main = makeRng(ctx.sketch.seed, `chords/strum/${loud}`).int(0, set.length - 1);
+  // The fourth bar of a phrase: another pattern, so it turns round.
+  const which = ctx.inSection % 4 === 3 && set.length > 1 ? (main + 1) % set.length : main;
+  const pattern = ctx.section.kind === 'break' ? 'D---------------' : set[which]!;
+  const rng = ctx.rng('chords/strum');
+  const out: NoteEvent[] = [];
+  const level = 0.55 + 0.3 * ctx.intent.energy;
+  for (let step = 0; step < 16; step++) {
+    const c = pattern[step]!;
+    if (c === '-' || c === '.') continue;
+    let next = step + 1;
+    while (next < 16 && pattern[next] === '-') next++;
+    const length = (next - step) * STEP - STEP / 8;
+    const accent = step % 4 === 0 ? 0.08 : step % 2 === 0 ? 0.02 : -0.05;
+    const v = Math.max(0.25, Math.min(1, level + accent + 0.06 * (rng.next() - 0.5)));
+    if (c === 'D' || c === 'x') {
+      voicing.forEach((pitch, order) =>
+        out.push({ tick: at(ctx, step), length: c === 'x' ? STEP : length, pitch, velocity: c === 'x' ? v * 0.75 : v, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, ...(c === 'x' ? { mute: 'dead' as const } : {}) } }),
+      );
+    } else if (c === 'U') {
+      // An up stroke catches the top three or four strings, high first.
+      const top = voicing.slice(-Math.min(voicing.length, style === 'strum' ? 4 : 2)).reverse();
+      top.forEach((pitch, order) => out.push({ tick: at(ctx, step), length, pitch, velocity: v * 0.85, role: 'chords', voice: 'guitar', stroke: { dir: 'up', order } }));
+    } else if (c === 'p') {
+      // Palm muted: the low strings only, damped.
+      voicing.slice(0, 2).forEach((pitch, order) => out.push({ tick: at(ctx, step), length: Math.min(length, 2 * STEP), pitch, velocity: v * 0.9, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, mute: 'palm' } }));
+    }
+  }
+  return out;
+}
+
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
+  const playing = ctx.family.playing.chords;
+  if ((playing === 'strum' || playing === 'power' || playing === 'chug') && ctx.section.kind !== 'build') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {

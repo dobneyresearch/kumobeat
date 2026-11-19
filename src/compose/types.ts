@@ -1,6 +1,6 @@
 // What the composer produces and works from.
 
-import type { Inflection } from '../core/inflection.ts';
+import type { Inflection, Stroke } from '../core/inflection.ts';
 import type { Role } from '../core/project.ts';
 import type { Chord } from '../theory/chords.ts';
 import type { Scale } from '../theory/scales.ts';
@@ -19,6 +19,8 @@ export interface NoteEvent {
   voice?: string;
   /** For the tune: how the note is sung (scoops, slides, vibrato, falls; the syllable for a voice). */
   sing?: Inflection;
+  /** For a strummed chord (guitar): the stroke this note belongs to. */
+  stroke?: Stroke;
 }
 
 export interface PlannedSection {

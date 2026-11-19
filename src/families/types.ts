@@ -49,7 +49,7 @@ export interface PlayingStyle {
   bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp';
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -59,9 +59,11 @@ export interface Palette {
   drums: 'synth' | 'recorded';
   /** Hand percussion. */
   perc: 'synth' | 'recorded' | 'none';
-  chords: 'piano' | 'upright' | 'epiano' | 'pad';
+  chords: 'piano' | 'upright' | 'epiano' | 'pad' | 'guitar';
+  /** For guitar chords: the amp (an acoustic, clean, jangle, crunch, drive). */
+  amp?: import('../sound/instruments/guitar.ts').Amp;
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
-  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns';
+  hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | import('../sound/session.ts').SoundOptions['hook'];
   /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
   bass: 'synth' | '808' | 'log';
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
@@ -88,6 +90,11 @@ export interface Family {
    * how much of the swing each part takes (1 is the style's swing; ska's hats and skank swing harder than its bass),
    * and how far it sits ahead of the beat (negative ms, on top, jumping) or behind it (positive, laid back).
    */
+  /**
+   * For guitar styles (chords 'strum', 'power', 'chug'): the style's own strumming patterns, 16 steps a bar (see
+   * STRUMS in players.ts for the letters). Without it, the playing style's defaults.
+   */
+  strums?: string[];
   feel?: { swing?: Partial<Record<string, number>>; push?: Partial<Record<string, number>> };
   /** Modes the mood control may move between, darkest last. */
   modes: Mode[];

@@ -40,6 +40,17 @@ export interface Inflection {
 }
 
 /**
+ * A guitar stroke, for the notes of a strummed chord: down (low strings first) or up (high first), `order` the
+ * note's place in the sweep (0 first), and whether the strings are muted: 'dead' (the fretting hand touching, not
+ * pressing: a percussive "chk") or 'palm' (the picking hand's heel on the strings at the bridge: a damped thud).
+ */
+export interface Stroke {
+  dir: 'down' | 'up';
+  order: number;
+  mute?: 'dead' | 'palm';
+}
+
+/**
  * How hard a consonant starts a note, for instruments that borrow it: 'hard' (t, k, p: a tongued or bitten attack, an
  * accent), 'medium' (b, g, sh: voiced but firm), 'soft' (d, l, n, w, h: a gentle start), or none (no consonant: a
  * vowel, or a slur from the note before).

@@ -85,6 +85,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       drums: p.drums,
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
+      ...(p.amp ? { amp: p.amp } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       pad: seed === undefined ? 'saw' : padFor(f, seed),
       warm: p.warm,

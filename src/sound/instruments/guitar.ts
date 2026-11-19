@@ -1,0 +1,241 @@
+// The guitar (step 2 of the 19 Nov palette plan): a plucked string by the Karplus–Strong method (a burst of noise
+// circulating in a delay one period long, losing its top a little each time round, as a string's energy does), into
+// a pickup and an amp. Computed once per note and kept (a delay loop in the audio graph can't be shorter than 128
+// samples, too long for the top strings), then played as a buffer, so the singer's bends work on it as on any sample.
+//
+// The playing is rhythm as much as pitch, like the voice's consonants: down and up strokes; dead strokes ("chk", the
+// strings muted by the fretting hand: the guitar's t and k); palm mutes (the strings damped at the bridge: a closing
+// "t"). The lead bends, slides and shakes as a singer does (voice.ts).
+
+import type { Stroke } from '../../core/inflection.ts';
+import { sing } from './voice.ts';
+import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
+
+/** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive';
+
+const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
+  // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
+  // level: matched to the piano playing the same chords (guitar lab, 19 Nov); lead: the lead guitar's further trim,
+  // matched to the soft pluck.
+  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 2.14, pluck: 0.7, lead: 0.3 },
+  clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 4.37, pluck: 0.55, lead: 0.3 },
+  jangle: { drive: 1.6, pickup: 5500, q: 1.8, cab: 8000, level: 3.74, pluck: 0.85, lead: 0.3 },
+  crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
+  drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
+};
+
+/** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
+export const strumDelay = (s: Stroke): number => s.order * (s.mute === 'dead' ? 0.004 : s.dir === 'down' ? 0.011 : 0.008);
+
+const strings = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+
+/**
+ * A plucked string's sound, one note, mono: about `seconds` long. `pluck` 0–1 is how bright the attack is; low notes
+ * ring longer than high ones, as on a guitar.
+ */
+export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4): AudioBuffer {
+  let cache = strings.get(ctx);
+  if (!cache) strings.set(ctx, (cache = new Map()));
+  const bucket = Math.round(pluck * 4) / 4;
+  const key = `${pitch}/${bucket}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  if (cache.size > 240) cache.clear();
+  const fs = ctx.sampleRate;
+  const f = midiToHz(pitch);
+  const length = Math.round(seconds * fs);
+  const buffer = ctx.createBuffer(1, length, fs);
+  const out = buffer.getChannelData(0);
+  // The loop's low-pass: a weighted average of two samples, darker (s 0.5) or brighter (s small). Its delay is s.
+  const s = 0.5 - 0.25 * bucket;
+  const period = fs / f;
+  const n = Math.max(2, Math.floor(period - s - 0.5));
+  const frac = period - s - n;
+  // A first-order all-pass tunes the fractional part of the period, so every note is in tune.
+  const c = (1 - frac) / (1 + frac);
+  // Losses: a low E rings about five seconds, the top strings well under two.
+  const t60 = Math.max(1.2, 5.5 * (82 / f) ** 0.5);
+  const rho = 10 ** ((-3 * period) / (t60 * fs));
+  const line = new Float32Array(n);
+  // The pick: a burst of noise, softened for a dark pluck, with the pick position's comb (picked a seventh of the way
+  // along the string).
+  let seed = (pitch * 2654435761) >>> 0 || 1;
+  let lp = 0;
+  const raw = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    const white = ((seed >>> 0) / 0xffffffff) * 2 - 1;
+    lp += (0.25 + 0.7 * bucket) * (white - lp);
+    raw[i] = lp;
+  }
+  const at = Math.max(1, Math.round(n / 7));
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += raw[i]! - (i >= at ? raw[i - at]! : 0);
+  mean /= n;
+  for (let i = 0; i < n; i++) line[i] = raw[i]! - (i >= at ? raw[i - at]! : 0) - mean;
+  let idx = 0;
+  let prev = 0;
+  let apIn = 0;
+  let apOut = 0;
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    const y = line[idx]!;
+    out[i] = y;
+    peak = Math.max(peak, Math.abs(y));
+    const avg = ((1 - s) * y + s * prev) * rho;
+    prev = y;
+    const ap = c * avg + apIn - c * apOut;
+    apIn = avg;
+    apOut = ap;
+    line[idx] = ap;
+    idx = (idx + 1) % n;
+  }
+  const norm = peak > 0 ? 0.9 / peak : 1;
+  for (let i = 0; i < length; i++) out[i]! *= norm;
+  cache.set(key, buffer);
+  return buffer;
+}
+
+/**
+ * A guitar: each note a plucked string, through a pickup into an amp (shared by every note, so a chord distorts as one,
+ * the way power chords growl). Strokes: a dead one is a short "chk"; a palm-muted one a dark, damped thud. The grit of
+ * the colour space drives the amp harder. `sings` (the lead) bends and shakes notes as a singer would.
+ */
+export class Guitar implements Instrument {
+  readonly output: GainNode;
+  private readonly input: GainNode;
+  private readonly shaper: WaveShaperNode | null;
+  private readonly makeup: GainNode;
+  private lastGrit = -1;
+
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    readonly amp: Amp = 'clean',
+    private readonly colour: Colour = neutralColour(),
+    private readonly sings = 0,
+  ) {
+    const a = AMPS[amp];
+    this.output = ctx.createGain();
+    this.input = ctx.createGain();
+    // A compressor first, as clean and jangly guitars nearly always have: the pick's spikes held in.
+    const squeeze = ctx.createDynamicsCompressor();
+    squeeze.threshold.value = -20;
+    squeeze.ratio.value = 4;
+    squeeze.knee.value = 6;
+    squeeze.attack.value = 0.004;
+    squeeze.release.value = 0.15;
+    const cab = ctx.createBiquadFilter();
+    cab.type = 'lowpass';
+    cab.frequency.value = a.cab;
+    cab.Q.value = 0.8;
+    const tight = ctx.createBiquadFilter();
+    tight.type = 'highpass';
+    tight.frequency.value = a.drive > 3 ? 110 : 70;
+    const level = ctx.createGain();
+    level.gain.value = a.level * (sings ? a.lead : 1);
+    this.makeup = ctx.createGain();
+    if (amp === 'acoustic') {
+      // A body: the wood's low resonance and a little air.
+      const body = ctx.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.value = 110;
+      body.Q.value = 1.2;
+      body.gain.value = 4;
+      this.shaper = null;
+      this.input.connect(squeeze).connect(tight).connect(body).connect(cab).connect(level).connect(this.output);
+    } else {
+      this.shaper = ctx.createWaveShaper();
+      this.shaper.oversample = '2x';
+      this.setDrive();
+      // Mids pushed before the drive, as an overdrive pedal does; the cab's top cut after it.
+      const mids = ctx.createBiquadFilter();
+      mids.type = 'peaking';
+      mids.frequency.value = 800;
+      mids.Q.value = 0.7;
+      mids.gain.value = a.drive > 3 ? 5 : 1;
+      // Into the amp at a guitar's level, well below full scale, so a clean amp stays clean and only drive (or grit)
+      // breaks it up.
+      const pre = ctx.createGain();
+      pre.gain.value = 0.3;
+      this.input.connect(squeeze).connect(tight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(cab).connect(level).connect(this.output);
+    }
+  }
+
+  /** The amp's drive, harder with the colour's grit (the earth). */
+  private setDrive(): void {
+    if (!this.shaper) return;
+    const grit = this.colour.grit ?? 0;
+    if (Math.abs(grit - this.lastGrit) < 0.05) return;
+    this.lastGrit = grit;
+    const base = AMPS[this.amp].drive;
+    const d = base * (1 + 3 * grit) + 6 * grit;
+    this.shaper.curve = saturationCurve(d);
+    // Driven harder, at about the same loudness: what a string at a typical level comes out at, kept level.
+    const out = (k: number) => Math.tanh(0.07 * k) / Math.tanh(k);
+    this.makeup.gain.value = out(base) / out(d);
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    this.setDrive();
+    const a = AMPS[this.amp];
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const stroke: Stroke | undefined = note.stroke;
+    const v = velocityGain(velocity);
+    // Harder picking is brighter; the colour's brightness opens it too.
+    const pluck = Math.max(0, Math.min(1, a.pluck + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
+    const src = ctx.createBufferSource();
+    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck);
+    src.detune.value = detune + 3 * vr.tone;
+    const off = t + note.duration * (1 + 0.08 * vr.decay);
+    const g = ctx.createGain();
+    // An up stroke catches the strings more lightly.
+    const level = 0.5 * v * (stroke?.dir === 'up' ? 0.75 : 1);
+    g.gain.setValueAtTime(level, t);
+    let end = Math.min(off + 0.4, t + (src.buffer.duration ?? 2));
+    if (stroke?.mute === 'dead') {
+      // A dead stroke: the strings touched, not fretted: a click and a short, choked buzz.
+      g.gain.setTargetAtTime(0, t + 0.012, 0.012);
+      end = t + 0.12;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'bandpass';
+      lp.frequency.value = 1800;
+      lp.Q.value = 0.8;
+      src.connect(lp).connect(g);
+      const click = noiseSource(ctx, t, 0.03);
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.18 * v, t);
+      cg.gain.setTargetAtTime(0, t + 0.002, 0.006);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.value = 2500;
+      click.connect(hp).connect(cg).connect(this.input);
+    } else if (stroke?.mute === 'palm') {
+      // Palm muted: the heel of the hand on the strings at the bridge: dark, thumping, damped.
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 700 + 600 * pluck;
+      lp.Q.value = 0.9;
+      g.gain.setTargetAtTime(0, t + 0.02, 0.07);
+      end = Math.min(end, t + 0.5);
+      src.connect(lp).connect(g);
+    } else {
+      // Let ring until the fretting hand lifts, then damped quickly.
+      g.gain.setTargetAtTime(0, off, 0.035 * (1 + 0.3 * vr.decay));
+      // The pickup's resonance.
+      const pu = ctx.createBiquadFilter();
+      pu.type = 'lowpass';
+      pu.frequency.value = a.pickup;
+      pu.Q.value = a.q;
+      src.connect(pu).connect(g);
+      if (this.sings && note.sing) sing(ctx, [src.detune], note, off, this.colour, this.sings);
+    }
+    g.connect(this.input);
+    src.start(t);
+    src.stop(end);
+  }
+}
