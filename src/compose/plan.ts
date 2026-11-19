@@ -62,7 +62,14 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const scale = new Scale(tonic, mode);
   const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]) * scene.tempo);
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
-  const candidates = options.colour === 'any' ? family.progressions : family.progressions.filter((p) => p.colour === 'simple');
+  // Simple chords by default; a style that leans rich weighs its rich progressions up (and its simple ones down).
+  const lean = family.richness ?? 0;
+  const candidates =
+    options.colour === 'any'
+      ? family.progressions
+      : lean === 0
+        ? family.progressions.filter((p) => p.colour === 'simple')
+        : family.progressions.map((p) => ({ ...p, weight: p.weight * (p.colour === 'rich' ? 2 * lean : 1 - lean) }));
   let prog = weighted(candidates.length ? candidates : family.progressions, rng.next());
   // Songs differ in shape: the style's form, varied by a few moves (a middle eight, a breakdown, a drum break, a
   // doubled last chorus, a shorter road). Each chapter of an evolving piece may take another shape.
@@ -93,12 +100,12 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   });
   // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
   const chords: Chord[] = prog.degrees.map((d) =>
-    typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes),
+    noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes), d, scale, tonic),
   );
   // The middle eight's chords: another progression of the style, or the main one started from its middle.
   const bridgeProg = others.length ? weighted(others, makeRng(seed, `plan/${family.id}/bridge/${chapter}`).next()) : null;
   const bridgeChords = bridgeProg
-    ? bridgeProg.degrees.map((d) => (typeof d === 'number' ? diatonicChord(scale, d, bridgeProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], bridgeProg.notes)))
+    ? bridgeProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, bridgeProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], bridgeProg.notes), d, scale, tonic))
     : [...chords.slice(Math.floor(chords.length / 2)), ...chords.slice(0, Math.floor(chords.length / 2))];
   return {
     familyId: family.id,
@@ -141,6 +148,15 @@ export function diatonicChord(scale: Scale, degree: number, notes: number): Chor
     if (!isDiminished(c)) return c;
   }
   return own;
+}
+
+/**
+ * A ninth chord whose ninth is a semitone above its root (the flat ninth that darker modes give some degrees) is
+ * played as a seventh instead, as a player would: the flat ninth rubs against the bass.
+ */
+function noFlatNinth(chord: Chord, d: number | readonly [number, Mode], scale: Scale, tonic: number): Chord {
+  if (chord.tones.length < 5 || !chord.tones.some((t) => (t - chord.root + 12) % 12 === 1)) return chord;
+  return typeof d === 'number' ? diatonicChord(scale, d, 4) : chordOn(new Scale(tonic, d[1]), d[0], 4);
 }
 
 /** The section playing in a bar. */

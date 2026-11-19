@@ -9,6 +9,7 @@ import { syncopation } from '../theory/rhythm.ts';
 import type { Composition } from './compose.ts';
 import { chordAt } from './plan.ts';
 import { fullHook } from './players.ts';
+import { FAMILIES } from '../families/index.ts';
 
 const STEP = PPQ / 4;
 
@@ -63,8 +64,9 @@ export function critique(c: Composition): Critique {
   const sync = syncopation(pattern);
   add('the hook has a lilt', sync === 0 ? 0.3 : sync <= 8 ? 1 : 1 - (sync - 8) / 10, 1);
 
-  // Simple chords, as the author prefers (rich ones still win sometimes, on other merits).
-  add('the chords are simple', sketch.progression.notes >= 5 ? 0.35 : 1, 1);
+  // Chords that suit the style: simple, as the author prefers, except where a style lives on richer harmony.
+  const lean = FAMILIES[sketch.familyId]?.richness ?? 0;
+  add('the chords suit the style', sketch.progression.notes >= 5 ? 0.35 + 0.65 * Math.min(1, 2 * lean) : 1 - 0.4 * lean, 1);
 
   // Nothing jarring: semitone rubs between hook, chords and bass in the first full hook section.
   let rubs = 0;

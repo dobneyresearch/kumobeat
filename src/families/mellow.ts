@@ -26,7 +26,10 @@ export const BOSSA_NOVA: Family = {
     { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'ii–V–I' },
     { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'I–vi–ii–V' },
     { degrees: [0, 3], barsPerChord: 2, notes: 5, colour: 'rich', weight: 1, note: 'Imaj9–IVmaj9' },
+    { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 5, colour: 'rich', weight: 2, note: 'ii9–V9–Imaj9' },
+    { degrees: [0, [1, 'lydian'], 1, 4], barsPerChord: 2, notes: 5, colour: 'rich', weight: 2, note: 'the famous shape, with ninths' },
   ],
+  richness: 0.5,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -54,7 +57,10 @@ export const CAFE_JAZZ: Family = {
     { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'I–vi–ii–V: rhythm changes' },
     { degrees: [3, [3, 'aeolian'], 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'IV–iv–I: the wistful minor four' },
     { degrees: [2, 5, 1, 4], barsPerChord: 1, notes: 5, colour: 'rich', weight: 1, note: 'iii–vi–ii–V with ninths' },
+    { degrees: [1, 4, 0, 5], barsPerChord: 1, notes: 5, colour: 'rich', weight: 3, note: 'ii9–V9–Imaj9–vi9: the turnaround, richer' },
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 5, colour: 'rich', weight: 2, note: 'rhythm changes with ninths' },
   ],
+  richness: 0.6,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -62,7 +68,7 @@ export const CAFE_JAZZ: Family = {
   ],
   grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
-  playing: { bass: 'walking', chords: 'held', perc: 'none' },
+  playing: { bass: 'walking', chords: 'comp', perc: 'none' },
   palette: { drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.6, order: 1, energy: 0.45 },
 };
@@ -83,6 +89,7 @@ export const SKA: Family = {
     { degrees: [0, 4], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'I–V, two bars each' },
     { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 1, note: 'I–vi–ii–V with sevenths' },
   ],
+  richness: 0.2,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.45, 0.5] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },

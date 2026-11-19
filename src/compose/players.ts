@@ -320,7 +320,9 @@ function walking(ctx: BarContext, root: number): NoteEvent[] {
   const tune = ctx.section.roles.includes('hook')
     ? hook(ctx, motifOf(ctx.sketch)).filter((n) => n.tick < beat4 + 3.6 * STEP && n.tick + n.length > beat4).map((n) => pc(n.pitch))
     : [];
-  const safe = (p: number) => ![...chordPcs, ...tune].some((t) => (t - pc(p) + 12) % 12 === 1);
+  // If the chords push into the next chord on the last 8th, the approach must sit with that chord too.
+  const pushed = anticipates(ctx)?.tones.map((t) => pc(t)) ?? [];
+  const safe = (p: number) => ![...chordPcs, ...tune, ...pushed].some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
   const steps = rng.chance(0.6) ? [-1, 1, -2, 2] : [1, -1, 2, -2];
   const approach = steps.map((d) => nextRoot + d).find(safe) ?? fifth;
   const middle = rng.chance(0.5) ? [third, fifth] : [fifth, rng.chance(0.5) ? third : root + 12];
@@ -337,6 +339,71 @@ function motifOf(sketch: Sketch): Motif {
   let m = motifs.get(sketch);
   if (!m) motifs.set(sketch, (m = planMotif(sketch)));
   return m;
+}
+
+/** The chord in the bar after this one, if it changes (into the next section too). */
+function nextChange(ctx: BarContext): Chord | null {
+  if (ctx.bar + 1 >= ctx.sketch.totalBars) return null;
+  const next = chordAt(ctx.sketch, ctx.bar + 1);
+  return next.root !== ctx.chord.root || next.symbol !== ctx.chord.symbol ? next : null;
+}
+
+/**
+ * The chords push into the next bar: on comping styles, the last stroke of a bar before a chord change sometimes
+ * plays the next chord (an anticipation, as a guitarist or pianist leans into the change). Decided here so the bass
+ * and the tune can know. Never against a tune note it would rub with.
+ */
+export function anticipates(ctx: BarContext): Chord | null {
+  const style = ctx.family.playing.chords;
+  if (!(style === 'bossa' || style === 'tresillo' || style === 'offbeat' || style === 'comp') || ctx.section.kind === 'build' || ctx.section.kind === 'break') return null;
+  if (!ctx.section.roles.includes('chords')) return null;
+  const next = nextChange(ctx);
+  if (!next || !makeRng(ctx.sketch.seed, `chords/push/${ctx.bar}`).chance(ctx.inSection % 4 === 3 ? 0.6 : 0.3)) return null;
+  const from = at(ctx, 14);
+  const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).filter((n) => n.tick + n.length > from).map((n) => pc(n.pitch)) : [];
+  const nextPcs = next.tones.map((t) => pc(t));
+  const rubs = tune.some((t) => nextPcs.some((c) => (c - t + 12) % 12 === 1 || (t - c + 12) % 12 === 1));
+  return rubs ? null : next;
+}
+
+/**
+ * A note leading into the next chord's root, played at `step`: a step below or above it (or the fifth), never a
+ * semitone under anything sounding with it (this chord, a pushed next chord, the tune). Null if nothing is safe.
+ */
+function approachNote(ctx: BarContext, step: number, next: Chord): number | null {
+  const nextRoot = bassRoot(next, bassLowest(ctx.family));
+  const from = at(ctx, step);
+  const pushed = anticipates(ctx);
+  const sounding = [
+    ...ctx.chord.tones.map((t) => pc(t)),
+    ...(pushed ? pushed.tones.map((t) => pc(t)) : []),
+    ...(ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).filter((n) => n.tick < from + 2 * STEP && n.tick + n.length > from).map((n) => pc(n.pitch)) : []),
+  ];
+  const safe = (p: number) => !sounding.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
+  const rng = ctx.rng(`bass/approach/${step}`);
+  const steps = rng.chance(0.5) ? [-1, 1, -2, 2, 7, -5] : [-2, 2, -1, 1, 7, -5];
+  const found = steps.map((d) => nextRoot + d).find(safe);
+  if (found === undefined) return null;
+  return found > 52 ? found - 12 : found < 28 ? found + 12 : found;
+}
+
+/**
+ * Carries in the bass: into a chord change, the last note of the bar leads into the next root. More often at the end
+ * of a phrase. Replaces a note already there, or adds one on the last 16th.
+ */
+function leadIn(ctx: BarContext, notes: NoteEvent[], chance = 0.55): NoteEvent[] {
+  const next = nextChange(ctx);
+  const phraseEnd = ctx.inSection % 4 === 3;
+  if (!next || !ctx.rng('bass/lead-in').chance(phraseEnd ? Math.min(0.9, chance + 0.3) : chance)) return notes;
+  const last = notes[notes.length - 1];
+  const step = last && last.tick >= at(ctx, 12) ? Math.round((last.tick - ctx.bar * BAR) / STEP) : 15;
+  const pitch = approachNote(ctx, step, next);
+  if (pitch === null) return notes;
+  if (last && step !== 15) return [...notes.slice(0, -1), { ...last, pitch, velocity: last.velocity * 0.9 }];
+  // Shorten anything still ringing into the last 16th, then add the lead-in.
+  const cut = at(ctx, 15);
+  const trimmed = notes.map((n) => (n.tick < cut && n.tick + n.length > cut ? { ...n, length: Math.max(STEP / 2, cut - n.tick) } : n));
+  return [...trimmed, { tick: cut, length: STEP * 0.9, pitch, velocity: 0.72, role: 'bass' as const }];
 }
 
 /** The riff for a bar: the piece's own, with the answer bar of each pair lightly changed. */
@@ -357,11 +424,33 @@ function riff(ctx: BarContext, root: number): NoteEvent[] {
 
 export function bass(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('bass')) return [];
+  return pushWith(ctx, bassLine(ctx));
+}
+
+/**
+ * When the chords push into the next chord an 8th early, the bass goes with them: what it plays from there is the
+ * next root, and a note held across the push is cut short unless it fits the new chord.
+ */
+function pushWith(ctx: BarContext, notes: NoteEvent[]): NoteEvent[] {
+  const pushed = anticipates(ctx);
+  if (!pushed) return notes;
+  const cut = at(ctx, 14);
+  const nextRoot = bassRoot(pushed, bassLowest(ctx.family));
+  const pcs = pushed.tones.map((t) => pc(t));
+  const fits = (p: number) => !pcs.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
+  return notes.map((n) => {
+    if (n.tick >= cut) return { ...n, pitch: nextRoot + (n.pitch - nextRoot >= 6 ? 12 : 0) > 52 ? nextRoot : nextRoot + (n.pitch - nextRoot >= 6 ? 12 : 0) };
+    if (n.tick + n.length > cut && !fits(n.pitch)) return { ...n, length: cut - n.tick };
+    return n;
+  });
+}
+
+function bassLine(ctx: BarContext): NoteEvent[] {
   const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const kick = kickPattern(ctx);
   const out: NoteEvent[] = [];
   const style = ctx.family.playing.bass;
-  if (style === 'garage' || style === 'log' || style === 'tresillo' || style === 'bossa') return riff(ctx, root);
+  if (style === 'garage' || style === 'log' || style === 'tresillo' || style === 'bossa') return leadIn(ctx, riff(ctx, root));
   if (style === 'walking') return walking(ctx, root);
   if (style === 'sub') {
     // Under a breakbeat: long held notes on the kicks, the low end a slow pulse beneath the busy drums.
@@ -371,7 +460,7 @@ export function bass(ctx: BarContext): NoteEvent[] {
       const end = steps[i + 1] ?? 16;
       out.push({ tick: at(ctx, step), length: STEP * (end - step - 0.3), pitch: root, velocity: 0.9, role: 'bass' });
     });
-    return out;
+    return leadIn(ctx, out, 0.4);
   }
   if (style === '808') {
     // The 808: on the kick, ringing until the next one; the last note of a phrase sometimes jumps an octave.
@@ -382,7 +471,7 @@ export function bass(ctx: BarContext): NoteEvent[] {
       const jump = i === steps.length - 1 && ctx.inSection % 2 === 1 && vary.chance(0.5) ? vary.pick([12, 7, 10]) : 0;
       out.push({ tick: at(ctx, step), length: STEP * Math.min(8, end - step - 0.2), pitch: root + jump, velocity: i === 0 ? 0.95 : 0.85, role: 'bass' });
     });
-    return out;
+    return leadIn(ctx, out, 0.35);
   }
   if (style === 'octave') {
     // Disco: root and octave on alternate 8ths, the upper notes a little lighter.
@@ -390,7 +479,7 @@ export function bass(ctx: BarContext): NoteEvent[] {
       const up = step % 4 === 2;
       out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + (up ? 12 : 0), velocity: up ? 0.8 : 0.92, role: 'bass' });
     }
-    return out;
+    return leadIn(ctx, out, 0.4);
   }
   if (style === 'afro') {
     // Afro: syncopated round the kick, root and fifth, landing before beat 3 and pushing into the next bar.
@@ -399,7 +488,7 @@ export function bass(ctx: BarContext): NoteEvent[] {
       out.push({ tick: at(ctx, step), length: STEP * len, pitch, velocity: v, role: 'bass' });
     }
     if (ctx.rng('bass/afro').chance(0.35)) out.push({ tick: at(ctx, 11), length: STEP, pitch: fifth, velocity: 0.6, role: 'bass' });
-    return out;
+    return leadIn(ctx, out.sort((a, b) => a.tick - b.tick), 0.4);
   }
   if (style === 'offbeat') {
     // House: off the kick. Candidates are scored for syncopation and against clashes with the kick.
@@ -421,11 +510,12 @@ export function bass(ctx: BarContext): NoteEvent[] {
       const octave = i === 2 && ctx.intent.energy > 0.5 ? 12 : 0;
       out.push({ tick: at(ctx, step), length: STEP * 1.6, pitch: root + octave, velocity: ctx.section.template === 'intro' ? 0.7 : 0.92, role: 'bass' });
     });
-    // Into a chord change, sometimes an approach note a semitone below the next root.
+    // Into a chord change, sometimes an approach note into the next root (one that rubs with nothing).
     const nextBar = ctx.bar + 1;
     const next = nextBar < ctx.section.startBar + ctx.section.bars ? chordAt(ctx.sketch, nextBar) : null;
     if (next && next.root !== ctx.chord.root && !best.includes(15) && ctx.rng('bass/approach').chance(0.5)) {
-      out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch: bassRoot(next, bassLowest(ctx.family)) - 1, velocity: 0.7, role: 'bass' });
+      const pitch = approachNote(ctx, 15, next);
+      if (pitch !== null) out.push({ tick: at(ctx, 15), length: STEP * 0.9, pitch, velocity: 0.7, role: 'bass' });
     }
   } else {
     // Boom-bap: locked to the kick, each note short (at most three 16ths), so the low end breathes between hits
@@ -477,13 +567,18 @@ export function chords(ctx: BarContext): NoteEvent[] {
     // Held through the bar: breaks everywhere, and every bar in pad styles.
     add(0, 16, style === 'pad' ? 0.62 : 0.6);
   } else if (style === 'bossa') {
-    // Bossa comping, as a guitarist's fingers would: short, soft chords off the beat, the same pattern a piece.
+    // Bossa comping, as a guitarist's fingers would: short, soft chords off the beat. The piece has its pattern; the
+    // end of each phrase plays another, and now and then a stroke is left out or added, so it breathes.
     const shapes: [number, number][][] = [
       [[0, 2], [3, 2], [6, 3], [10, 2], [13, 3]],
       [[0, 2], [2, 2], [5, 2], [8, 2], [10, 2], [13, 2]],
+      [[0, 3], [3, 2], [7, 2], [10, 3], [14, 2]],
+      [[0, 2], [4, 2], [6, 2], [10, 2], [12, 2], [14, 2]],
     ];
-    const shape = shapes[makeRng(ctx.sketch.seed, 'chords/bossa').int(0, shapes.length - 1)]!;
-    shape.forEach(([step, length], i) => add(step, length, i === 0 ? 0.6 : 0.52));
+    const main = makeRng(ctx.sketch.seed, 'chords/bossa').int(0, 1);
+    const vary = ctx.rng('chords/bossa/bar');
+    const shape = ctx.inSection % 4 === 3 ? shapes[vary.int(2, 3)]! : shapes[main]!.filter((_, i) => i === 0 || !vary.chance(0.12));
+    shape.forEach(([step, length], i) => add(step, length, (i === 0 ? 0.6 : 0.52) + 0.06 * (vary.next() - 0.5)));
   } else if (style === 'tresillo') {
     // The Latin strum: 3+3+2, twice a bar, the first of each group leaning in.
     for (const [step, length, v] of [[0, 3, 0.72], [3, 3, 0.6], [6, 2, 0.64], [8, 3, 0.7], [11, 3, 0.6], [14, 2, 0.64]] as const) add(step, length, v);
@@ -491,6 +586,20 @@ export function chords(ctx: BarContext): NoteEvent[] {
     // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
     const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
     rhythm.forEach(([step, length]) => add(step, length, 0.7));
+  } else if (style === 'comp') {
+    // Jazz comping: a pianist's left hand, a different rhythm each bar from a small vocabulary (the Charleston, its
+    // reverse, on the and of one, pushes), short and light, with a rest bar now and then.
+    const vocabulary: [number, number, number][][] = [
+      [[0, 3, 0.62], [6, 2, 0.5]], // the Charleston
+      [[2, 2, 0.55], [8, 3, 0.58]], // reverse
+      [[2, 2, 0.55], [10, 2, 0.5]],
+      [[0, 4, 0.6], [11, 2, 0.48]],
+      [[6, 2, 0.52], [12, 3, 0.56]],
+      [[0, 2, 0.58], [3, 2, 0.48], [10, 3, 0.52]],
+    ];
+    const rng = ctx.rng('chords/comp');
+    const shape = rng.chance(0.08) ? [] : vocabulary[rng.int(0, vocabulary.length - 1)]!;
+    for (const [step, length, v] of shape) add(step, length, v + 0.06 * (rng.next() - 0.5));
   } else if (style === 'stabs') {
     // One rhythm for the piece; on the fourth bar of each phrase, a different one, so the loop never quite repeats.
     const main = makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1);
@@ -501,6 +610,15 @@ export function chords(ctx: BarContext): NoteEvent[] {
     out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord, bassLowest(ctx.family)) + 12, velocity: 0.65, role: 'chords' });
     add(0, 6, 0.75);
     add(6, 3, 0.6);
+  }
+  // Pushing into the change: the last stroke before a new chord plays the new chord, an 8th early.
+  const pushed = anticipates(ctx);
+  if (pushed) {
+    const cut = at(ctx, 14);
+    const kept = out.filter((e) => e.tick < cut).map((e) => (e.tick + e.length > cut ? { ...e, length: cut - e.tick } : e));
+    const next = voiceLead(pushed, voicing);
+    const v = Math.max(0.5, ...out.map((e) => e.velocity)) * 0.95;
+    return [...kept, ...next.map((pitch) => ({ tick: cut, length: 2 * STEP, pitch, velocity: v, role: 'chords' as const }))];
   }
   return out;
 }
@@ -714,5 +832,7 @@ export function texture(ctx: BarContext): NoteEvent[] {
   let root = bassRoot(ctx.chord, bassLowest(ctx.family)) + 24;
   while (root > v[0]! - 3) root -= 12;
   const notes = [root, ...v];
-  return notes.map((pitch) => ({ tick: at(ctx, 0), length: 16 * STEP, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));
+  // When the chords push into the next chord, the pad lets go as they do.
+  const length = anticipates(ctx) ? 14 * STEP : 16 * STEP;
+  return notes.map((pitch) => ({ tick: at(ctx, 0), length, pitch, velocity: 0.6, role: 'texture' as const, voice: 'pad' }));
 }

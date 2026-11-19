@@ -154,13 +154,72 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
 
   if (drop && ctx.inSection === 0 && groove !== 'jazz' && groove !== 'bossa') out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
 
-  // A fill into a new section, on the backbeat's voice.
+  out.push(...carries(ctx, groove, lastBar));
+  return out;
+}
+
+/**
+ * Carries (19 Nov): what joins one phrase to the next, so a groove never just stops and restarts at a phrase line.
+ * A pickup at the end of most four-bar phrases (a ghost or two, a kick, an open hat), a fill of a beat or two at the
+ * end of eight bars, and a bigger fill on toms (hand drums standing in where the kit has none) into a new section.
+ * Each groove has its own vocabulary; jazz and bossa stay soft (brushes and rim, never a roll).
+ */
+export function carries(ctx: BarContext, groove: Groove, lastBar: boolean): NoteEvent[] {
+  const { section } = ctx;
+  const out: NoteEvent[] = [];
+  const rng = ctx.rng('drums/carry');
+  const back = BACKBEAT[groove];
+  const soft = groove === 'jazz' || groove === 'bossa';
   const next = ctx.sketch.sections.find((s) => s.startBar === section.startBar + section.bars);
-  if (lastBar && next && next.template !== section.template && next.kind !== 'build') {
-    // Jazz and bossa fills are soft: a few brush or rim strokes, not a roll.
-    const soft = groove === 'jazz' || groove === 'bossa';
-    const fill = soft ? [10, 14, 15] : groove === 'trap' ? [12, 13, 14, 15] : vary.pick([[12, 13, 14, 15], [10, 12, 14, 15], [13, 14, 15]]);
-    for (const step of fill) out.push({ tick: at(ctx, step), length: STEP, pitch: back.pitch, velocity: soft ? 0.3 : 0.45 + 0.12 * (step - 12), role: 'drums', voice: back.voice });
+  const intoNew = lastBar && !!next && next.template !== section.template && next.kind !== 'build';
+  const phrase8 = ctx.inSection % 8 === 7 && !lastBar;
+  const phrase4 = ctx.inSection % 4 === 3 && !lastBar && !phrase8;
+  const note = (step: number, voice: string, pitch: number, velocity: number) =>
+    out.push({ tick: at(ctx, step), length: STEP, pitch, velocity: Math.min(1, velocity), role: 'drums', voice });
+  // Toms: the kit's own where the style has recorded hand drums (congas and tumba), a tuned drum otherwise.
+  const toms = ctx.family.palette.perc === 'recorded' ? [63, 64, 85] : [50, 45, 41];
+  const tom = (step: number, which: number, v: number) => note(step, 'perc', toms[which]!, v);
+
+  if (intoNew) {
+    if (soft) {
+      // A brush swirl and a rim answer: a few soft strokes, the last leaning into the new section.
+      const shape = rng.pick([[10, 12, 14, 15], [9, 11, 13, 14, 15], [12, 13, 14, 15]]);
+      shape.forEach((st, i) => note(st, back.voice, back.pitch, 0.22 + 0.04 * i));
+      if (groove === 'jazz' && rng.chance(0.6)) note(15, 'kick', 36, 0.45);
+      return out;
+    }
+    const kind = rng.pick(['toms', 'snare', 'mixed'] as const);
+    if (groove === 'trap') {
+      // Trap: a snare roll in 16ths then 32nds, rising.
+      for (let st = 12; st < 16; st += 0.5) note(st, back.voice, back.pitch, 0.35 + 0.08 * (st - 12));
+    } else if (kind === 'toms') {
+      // Down the toms: high, middle, low, two strokes each.
+      [12, 13, 14, 15].forEach((st, i) => tom(st, Math.min(2, Math.floor(i * 0.75)), 0.6 + 0.05 * i));
+      if (rng.chance(0.5)) tom(11, 0, 0.45);
+    } else if (kind === 'snare') {
+      [12, 13, 14, 14.5, 15, 15.5].forEach((st, i) => note(st, back.voice, back.pitch, 0.42 + 0.07 * i));
+    } else {
+      note(12, back.voice, back.pitch, 0.6);
+      tom(13, 0, 0.6);
+      tom(14, 1, 0.65);
+      note(14.5, back.voice, back.pitch, 0.45);
+      tom(15, 2, 0.75);
+    }
+    return out;
+  }
+  if (phrase8 && rng.chance(0.75)) {
+    // A short fill on the last beat, different every time.
+    const shape = soft ? rng.pick([[13, 15], [14, 15], [12, 14.5, 15]]) : rng.pick([[13, 14, 15], [14, 14.5, 15, 15.5], [12, 14, 15], [13, 15]]);
+    shape.forEach((st, i) => note(st, back.voice, back.pitch, (soft ? 0.24 : 0.38) + 0.06 * i));
+    if (!soft && rng.chance(0.4)) tom(15, rng.int(0, 2), 0.55);
+    return out;
+  }
+  if (phrase4 && rng.chance(0.6)) {
+    // A pickup: a ghost note or two before the new phrase, sometimes a kick or an open hat to lift into it.
+    const ghost = rng.pick([[15], [14.5, 15.5], [13, 15]]);
+    for (const st of ghost) note(st, back.voice, back.pitch, soft ? 0.18 : 0.26);
+    if (!soft && rng.chance(0.35)) note(14, 'kick', 36, 0.6);
+    else if (!soft && rng.chance(0.4)) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.45, role: 'drums', voice: 'openhat' });
   }
   return out;
 }

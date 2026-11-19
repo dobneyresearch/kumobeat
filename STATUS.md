@@ -139,6 +139,7 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Gap | Note |
 |---|---|
 | Not yet heard by the author | Scenery, the steering dial, Samey and Off, the six new tune instruments, the tune's new phrasing, and the slower bossa, café jazz and ska (19 Nov): checked by tests, measurements and screenshots, not by ear |
+| Carries (19 Nov, evening) | Fills, pickups, bass lead-ins, varied comping and pushes into chord changes added to the newer styles, and richer chords for bossa nova and café jazz: not yet heard |
 | From play, 19 Nov afternoon | The newer styles (especially bossa nova and ska) work less well than the originals and lack carries; the dial can't drift them towards what the author likes; the hook balance swings; transitions should slide; Off should be Ugh; scenery buttons need instant feedback; the lake was disappointing (its pad is silent in the hip-hop mix used by the mellow styles and ska) |
 | Scenery on the timeline | A coloured strip and a name; no landscape picture yet. Scenes don't yet change the tune instrument (Off does) |
 | Mellow and pop variety | The author heard less variation there than in dance and hip-hop; scenery applies to all styles alike, which should help. Not yet checked by ear |

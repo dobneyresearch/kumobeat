@@ -48,7 +48,8 @@ export interface PlayingStyle {
    */
   bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa';
+  /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -87,6 +88,11 @@ export interface Family {
   /** Tonic pitch classes to choose from (0 = C). */
   tonics: number[];
   progressions: Progression[];
+  /**
+   * How far the style leans to rich chords (ninths and beyond), 0–1. At 0 (the default) only its simple progressions
+   * are used, as the author prefers for most styles; bossa nova and café jazz live on richer harmony (19 Nov).
+   */
+  richness?: number;
   sections: Record<string, SectionTemplate>;
   /** Section orders for a sketch. */
   forms: string[][];
