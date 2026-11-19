@@ -9,7 +9,7 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 
 ## Where we are
 
-**See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps.
+**See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps. The ideas and directions being developed are in [DIRECTIONS.md](DIRECTIONS.md).
 
 In short (19 November 2026): fifteen styles, each with its own groove, a logo, a calmer toy, proposals chosen by a hit-craft critic and a taste model, three reactions and a like dial that steers, and scenery: each piece a journey along a motorway with detours. Fourteen tune instruments, each played with its own variation. Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
 ([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, fifteen style recipes, the

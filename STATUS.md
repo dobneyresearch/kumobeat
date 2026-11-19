@@ -2,7 +2,8 @@
 
 Handover note, updated 19 November 2026. Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
-[BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md).
+[BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
+ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
 
 ## In one paragraph
 

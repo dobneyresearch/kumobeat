@@ -1,0 +1,197 @@
+# Kumobeat: thoughts and directions
+
+A living record of the ideas behind Kumobeat and where they are heading: the threads of thinking, in the author's own
+words where possible, what has been tried, and what might come next. It keeps the "why" and the "where next" that
+the other documents don't:
+
+| Document | Holds |
+|---|---|
+| [STATUS.md](STATUS.md) | Where the build is today: how to run it, the controls, the gaps, the next steps |
+| **DIRECTIONS.md** (this) | The thinking: ideas, metaphors, observations from listening, directions still open |
+| [DESIGN_PLAN.md](DESIGN_PLAN.md) | The plan as written on 17 Nov: purpose, phases, principles, experience |
+| [DECISIONS.md](DECISIONS.md) | Choices that are settled, and why |
+| [BUILD_STEPS.md](BUILD_STEPS.md) | The step list, each with its check |
+
+Add to it whenever a conversation opens a new idea or changes the direction of one: a dated line under the thread,
+and a line in the log at the end.
+
+---
+
+## Where it started (17 Nov 2026)
+
+Something that makes music for non-musicians, "exactly the people who then found hip-hop and other non-musician ways
+to make music", aimed at music people would buy "because it sounds good or new or fresh". The first ideas, all still
+in play:
+
+- **Hit-factory craft meets the classics:** the hook-writing of modern pop studios, what ABBA did, and borrowing from
+  classical music, all on top of real fundamentals (rhythm, theory, harmony).
+- **The random sheet** from the BackgroundGenerator project: a 0–1 field in 2D mixing regularity and irregularity so
+  things become organic. Here it became the order map in sound.
+- **Complexity to simplicity:** build something complex (modern jazz), then strip it back (James Brown) and find the
+  flow.
+- **An emotional journey** as a map the user steers, rather than playing instruments; the structure shown as a
+  visual "background landscape" you move or evolve across.
+- **The computer proposes, the user responds:** a musical toy rather than a blank page ("on a white piece of paper
+  you're asking them to draw"). The user leads later.
+- **Organic controls:** "sliders, 2D maps, dials, rollers, directing a journey across a map", more conductor than
+  sequencer, starting simple and exposing more later.
+- **Sensing:** music that sees, hears or feels the person, such as a running rhythm that matches your pace.
+- **The DJ:** music as a set of pieces with an ebb and flow of energy, not a single piece.
+- **Devices together:** phones that listen and harmonise with each other, knowing what their owners like.
+- **MIDI out,** so a producer can take over.
+
+The design plan turned these into phases (toy, dig and strip, conductor and landscape, DJ, moving, user leads,
+devices together, voice). Phase 1, the toy, is what is being built.
+
+---
+
+## Threads in development
+
+### 1. Variation: the random sheet in sound
+
+- 17 Nov: "too much of the same sounds… almost like the sound sample itself needs a little bit of noise or
+  variation so it's not quite the same uniform bit with the same end point all the time."
+- After the order map went into every hit: "way way better… much more natural and flowing… starting to sound like
+  real music and not telephone music." "The variation is absolutely key… exact sounds like plastic cookie cutter
+  stuff, the variation and looseness gives it a real vibe." Prefers it at 0.7 or more.
+- 19 Nov: the tune didn't have it: "I don't feel I get the 'noise-map' variation coming into them in the same way I
+  get for the background beat." The tune is now played with accents, pushed notes, grace notes and its tone
+  following its touch.
+- **The lesson:** variation works at every scale, from each hit (tone, length, level, timing) to each phrase (the
+  tune never quite the same twice) to the whole piece (chapters and scenery). The author hears its absence as
+  sameness long before naming it.
+- **Open:** variation in the arrangement over long stretches (which parts play, how dense), and the chords played
+  with the same looseness as the tune.
+
+### 2. Steering, not reacting: the journey
+
+The newest and most important direction (19 Nov).
+
+- "I'm starting to get to the point where I want to play with the 'colour' more. I don't fully feel like I'm
+  'steering', more reacting."
+- **Colour** is "the mood, harmony and a little bit timing and adjusting the basic pattern itself occasionally."
+- **The motorway picture:** "driving down a motorway, OK to start with, but eventually becoming repetitive: passing
+  cars, passing cars, and the same fields. What you sort of want is a change of scenery every now and then: up and
+  over a backroad meander, move from the flat into hills, a feature like a castle or a lake that changes the feel.
+  Then occasionally you want to get back to the motorway and get lost in the mindless drive again."
+- Euro pop, heard while writing that, "has more of that sense of movement and journey."
+- **Built (19 Nov):** scenery. Each chapter of a piece is the motorway or a short detour (backroad, hills, lake,
+  castle) that changes mood, harmony, tempo and sometimes the drum pattern, then comes back. The dial sets how
+  restless the journey is; any scene can be asked for by name; the timeline shows a coloured strip ahead.
+- **This joins up with the 17 Nov ideas:** the emotional journey as a map, the landscape view, directing a journey
+  across a map, the DJ's ebb and flow. Scenery is the first time the user steers where the music goes rather than
+  how it sounds right now.
+- **Directions to explore:**
+  - *See the road ahead:* the timeline as a landscape, with the motorway, hills and the lake drawn as you approach
+    them, not just a coloured strip. "I think of these things like a picture or visually."
+  - *Plan a route:* lay out the next few scenes (motorway, backroad, lake, back) and let the music drive it; later,
+    draw it on a map. This is the conductor and landscape phase arriving early, in a small form.
+  - *More kinds of scenery:* a town (busy, bright, many voices), night (sparse and dark), the coast (open and
+    swaying), a tunnel (filtered, then bursting out). Ask the author which places music should have.
+  - *Scenery that changes the instruments,* not only the colour: a lake played on harp, a castle on horns.
+  - *Why Euro pop journeys well:* verse, pre-chorus and chorus with a break, and the Andalusian cadence pulling
+    forward. Worth studying and lending to the other styles.
+  - *The motorway itself:* a mode for long background listening ("slightly on dislike I got more variation, which
+    was actually better for more background type music"): a long drive with gentle scenery and no surprises.
+
+### 3. Responses that act, and seeing your signal
+
+- 18 Nov: "the tuning or adapting to taste feels a bit like a market research video dial… seeing that and
+  visualising the music would make this easier." "The dial should be visibly shifting a 'like' line, so the user
+  can see that they are giving a signal." Emoticons "to indicate more than just like or dislike", but made
+  distinctive: faces were "difficult to separate out".
+- 19 Nov, after playing: Samey was "the major complaint"; Love and Groove rarely pressed; Calm and Wrong never ("it's
+  almost more about the feeling being 'off' than being wrong"). The dial should drift back to the middle when left
+  alone, "with perhaps that added bias for the 'dislike' change unless you're in love it."
+- **Built:** a like line on the timeline; three reactions (Love; Samey, which takes a detour; Off, which changes the
+  colour); a dial that steers and drifts back.
+- **The lesson:** controls that *do* something get used; controls that only record an opinion don't. Every response
+  should change the music audibly as well as teach the taste model.
+- **Open:** does the dial work as steering in practice? Is "Off" the right word? Should Samey's strength grow if it's
+  pressed again soon?
+
+### 4. Transitions and evolution, over build and drop
+
+- 17 Nov: "the transitions between styles is quite harsh."
+- 18 Nov: "Build and drop isn't something I find myself using. Transitions and evolutions are more important." "The
+  songs all have the same structure." After the morph rework: "more flow but it's still not a seamless blend… OK for
+  now."
+- **Built:** eight-bar morphs with one gliding tempo; chapters that change each time round; varied song shapes;
+  scenery.
+- **Open:** morphs that bridge keys (two pieces in distant keys still overlap for a few bars); the evolution choosing
+  its own builds and breakdowns; a truly seamless blend.
+
+### 5. Natural sounds, freely licensed
+
+- Grand piano beat the electric piano 3–0; "the plinky piano gets to me"; "still really like the more natural
+  sounds." Sensitive to low-end distortion and boom on headphones.
+- 18 Nov: "It surprises me that nothing is available" (open-source instruments). Most free instruments forbid
+  redistribution; Versilian's VSCO 2 CE and VCSL are public domain and have become the main source.
+- 19 Nov: "the hook sounds… starting to get a bit grating"; "we need more hook sounds." Now fourteen tune
+  instruments, several per style, one per piece.
+- **Open:** nylon guitar and electric piano (leads: FluidR3 and MuseScore General sound fonts from Linux music
+  software, believed MIT, licence to verify); string sections, oboe and French horn from VSCO; real room reverbs.
+
+### 6. Taste: simple, European, mellow
+
+- Listens to Stromae and European music rather than house, so "classic house" became Euro house and Euro pop was
+  added. Likes "mellow and bossa nova and what would be known as 'café music'"; ska "would be cool."
+- Simple and direct: block chords, simple progressions. A catchy start: "the intro is a catch and if it's dull you
+  give up."
+- Dance and hip-hop felt more varied than the mellow and pop styles (19 Nov); some styles "a bit rushed" (bossa
+  nova, café jazz and ska slowed).
+- **Built:** a taste model that learns from responses and says what it thinks; proposals that are the best of six by
+  a hit-craft critic and taste.
+- **Open:** does the critic pick better pieces to the ear? Does the taste note ring true?
+
+### 7. Visual first
+
+- "I'm more of a visual person than an aural person… I press. I wait. And then the sound changes." The timeline
+  (blocks per beat, everything asked for marked ahead) made build and drop make sense; the like line made the signal
+  visible; the scenery strip shows the journey ahead.
+- **Direction:** the timeline grows towards the landscape view of the plan: mood blocks, then scenery pictures,
+  then a map you can steer across.
+
+### 8. Background music versus foreground music
+
+- An emerging distinction (19 Nov): sometimes the author wants music to listen to, sometimes music to have on. The
+  dial slightly low, with more gentle change, suited background listening.
+- **Open:** a way to say which you want (a background mode, or the dial's rest point), and what each should do:
+  background wants gentle, steady change and no jolts; foreground wants hooks, peaks and surprises.
+
+---
+
+## How the author works (for designing and testing)
+
+- Chooses between two easily and reliably; doesn't like describing or critiquing sound. Test by blind A/B, not by
+  questions.
+- Plays, then reports in a paragraph of impressions. The most useful signals are the offhand ones ("samey was the
+  major complaint", "it seemed that if I was slightly on dislike I got more variation").
+- Thinks in pictures and metaphors (the random sheet, mood blocks, the motorway). Turn the picture into the design.
+- Likes to discuss ideas before building, then "keep going".
+- Firefox on a Linux desktop first; Chromium only if it's proven necessary.
+
+---
+
+## Parked ideas and later phases
+
+- **Dig and strip** (Phase 2): complexity to simplicity, sampling as reduction.
+- **Conductor and landscape** (Phase 3): the emotional map; scenery and a planned route are its first steps.
+- **The DJ** (Phase 4): sets of pieces with an arc of energy; the morphs are its first steps.
+- **Moving** (Phase 5): running cadence, motion, the room's sound.
+- **User leads** (Phase 6): tapping, humming, drawing the music; player lanes ("keep this bass, new drums") first.
+- **Devices together** (Phase 7): phones that listen and play along.
+- **Voice** (Phase 8).
+- **Demonstrations:** each control shown working the first time it's used.
+- **Other listeners:** a session with people in their early twenties.
+- **Sharing:** the logo and share card exist; a hosted version would make sharing real.
+
+---
+
+## Log
+
+| Date | What moved |
+|---|---|
+| 17 Nov 2026 | The founding conversation: hit craft, the random sheet, complexity to simplicity, emotional journeys, computer proposes, sensing, the DJ, devices together. Name: Kumobeat. Phase 0 proofs; the order map in sound ("not telephone music"); natural sounds win; variation is key |
+| 18 Nov 2026 | Transitions and evolution over build and drop; morphs, chapters and song shapes. Fifteen styles, including bossa nova, café jazz and ska. Logo. Winds from public-domain libraries. A hit-craft critic and taste model. The market-research dial idea: a like line on the timeline and five reactions |
+| 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
