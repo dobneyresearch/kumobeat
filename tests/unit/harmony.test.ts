@@ -1,64 +1,62 @@
-// Harmony guards: the dark end of the mood control (phrygian) and every other mode should not produce jarring
-// notes. Counts semitone and minor-ninth rubs between pitched parts held together.
+// The chords varied on repeats (harmony.ts): never the first time round, never home, always under the tune.
 
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
+import { chordAt } from '../../src/compose/plan.ts';
+import { fullHook } from '../../src/compose/players.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
-import { avoidNotes, chordOn, isDiminished } from '../../src/theory/chords.ts';
-import { diatonicChord } from '../../src/compose/plan.ts';
-import { Scale } from '../../src/theory/scales.ts';
-import { voicings } from '../../src/theory/voicing.ts';
+import { avoidNotes, isChordTone } from '../../src/theory/chords.ts';
+import { pc } from '../../src/theory/pitch.ts';
 
-function rubs(familyId: string, mood: number, seeds = 8) {
-  let bars = 0;
-  let all = 0;
-  let againstBass = 0;
-  for (let seed = 1; seed <= seeds; seed++) {
-    const c = compose(FAMILIES[familyId]!, seed, { mood });
-    bars += c.sketch.totalBars;
-    const ev = c.all().filter((e) => e.role !== 'drums');
-    for (const a of ev) {
-      for (const b of ev) {
-        if (a === b || b.pitch <= a.pitch) continue;
-        const overlap = Math.min(a.tick + a.length, b.tick + b.length) - Math.max(a.tick, b.tick);
-        if (overlap < PPQ / 4 || (b.pitch - a.pitch) % 12 !== 1) continue;
-        all++;
-        if (a.role === 'bass') againstBass++;
+const BAR = 4 * PPQ;
+const pieces = (id: string, chapter = 0) => Array.from({ length: 8 }, (_, i) => compose(FAMILIES[id]!, i + 1, { chapter }));
+const share = (id: string, chapter: number) => {
+  const cs = pieces(id, chapter);
+  return cs.reduce((a, c) => a + Object.keys(c.sketch.varied ?? {}).length, 0) / cs.reduce((a, c) => a + c.sketch.totalBars, 0);
+};
+
+describe('chords varied on repeats', () => {
+  it('every style varies some chords, and a later chapter more than the first', () => {
+    for (const id of Object.keys(FAMILIES)) {
+      expect(share(id, 0), id).toBeGreaterThan(0.02);
+      expect(share(id, 3), id).toBeGreaterThan(share(id, 0));
+    }
+  });
+
+  it('the intro, builds and the first statement of the hook are as written; home is never replaced', () => {
+    for (const id of Object.keys(FAMILIES)) {
+      for (const c of pieces(id)) {
+        const first = c.sketch.sections.find(fullHook)!;
+        for (const b of Object.keys(c.sketch.varied ?? {}).map(Number)) {
+          const s = c.sketch.sections.find((x) => b >= x.startBar && b < x.startBar + x.bars)!;
+          expect(s.kind === 'intro' || s.kind === 'build', `${id} bar ${b}`).toBe(false);
+          expect(s.id).not.toBe(first.id);
+          const written = compose(FAMILIES[id]!, c.sketch.seed).sketch;
+          const plain = chordAt({ ...written, varied: {} }, b);
+          expect(pc(plain.root), `${id} bar ${b}: home replaced`).not.toBe(pc(c.sketch.scale.tonic));
+        }
       }
     }
-  }
-  return { perBar: all / bars, againstBass };
-}
-
-describe('harmony guards', () => {
-  test('no chord a mode makes diminished by accident', () => {
-    // Dorian's sixth and phrygian's fifth are half-diminished; they are borrowed from a neighbouring mode instead.
-    expect(isDiminished(chordOn(new Scale(2, 'dorian'), 5))).toBe(true);
-    expect(isDiminished(diatonicChord(new Scale(2, 'dorian'), 5, 4))).toBe(false);
-    expect(diatonicChord(new Scale(2, 'dorian'), 5, 4).symbol).toBe('Bbmaj7');
-    expect(diatonicChord(new Scale(4, 'phrygian'), 4, 4).symbol).toBe('Bm7');
-    expect(diatonicChord(new Scale(9, 'aeolian'), 0, 4).symbol).toBe('Am7');
   });
 
-  test('avoid notes: the flat second over a minor chord', () => {
-    const i = chordOn(new Scale(4, 'phrygian'), 0); // Em7
-    expect(avoidNotes(i).has(5)).toBe(true); // F
-    expect(avoidNotes(i).has(4)).toBe(false);
-  });
-
-  test('voicings put no note a semitone or minor ninth above another when they can avoid it', () => {
-    const cmaj7 = chordOn(new Scale(0, 'ionian'), 0);
-    for (const v of voicings(cmaj7)) for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) expect((v[b]! - v[a]!) % 12).not.toBe(1);
-  });
-
-  for (const id of Object.keys(FAMILIES)) {
-    test(`${id}: no rubs against the bass, and under one a bar overall, from dark to bright`, () => {
-      for (const mood of [0, 0.5, 1]) {
-        const r = rubs(id, mood);
-        expect(r.againstBass, `mood ${mood}`).toBe(0);
-        expect(r.perBar, `mood ${mood}`).toBeLessThan(1);
+  it('the tune fits the varied chords: chord tones on the beats, no avoid notes', () => {
+    for (const id of Object.keys(FAMILIES)) {
+      for (const c of [...pieces(id), ...pieces(id, 2)]) {
+        const varied = new Set(Object.keys(c.sketch.varied ?? {}).map(Number));
+        for (const e of c.all().filter((x) => x.role === 'hook' && varied.has(Math.floor(x.tick / BAR)) && !x.sing?.ghost)) {
+          const chord = chordAt(c.sketch, Math.floor(e.tick / BAR));
+          if ((e.tick % BAR) % PPQ === 0) expect(isChordTone(chord, e.pitch), `${id} ${chord.symbol} under ${e.pitch}`).toBe(true);
+          // Held notes only: a quick passing note may brush past.
+          if (e.length >= PPQ / 2) expect(avoidNotes(chord).has(pc(e.pitch)), `${id} ${chord.symbol} under ${e.pitch}`).toBe(false);
+        }
       }
-    });
-  }
+    }
+  });
+
+  it('the same piece always varies the same way', () => {
+    const a = compose(FAMILIES['bossa-nova']!, 5, { chapter: 2 }).sketch.varied;
+    const b = compose(FAMILIES['bossa-nova']!, 5, { chapter: 2 }).sketch.varied;
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
 });

@@ -93,6 +93,11 @@ export interface Family {
    * are used, as the author prefers for most styles; bossa nova and café jazz live on richer harmony (19 Nov).
    */
   richness?: number;
+  /**
+   * How readily a voice scats the tune here, 0–1 (default 0.2): the jazz-rooted styles most. Otherwise it sings
+   * held vowels or a syllable on every note.
+   */
+  scat?: number;
   sections: Record<string, SectionTemplate>;
   /** Section orders for a sketch. */
   forms: string[][];

@@ -76,12 +76,56 @@ describe('the tune, sung', () => {
         for (const e of compose(FAMILIES['bossa-nova']!, seed, { mood }).all()) {
           if (e.role !== 'hook') continue;
           all++;
-          if (['oo', 'doo', 'mm'].includes(e.sing!.vowel!)) dark++;
+          if (['oo', 'mm'].includes(e.sing!.vowel!)) dark++;
         }
       }
       return dark / all;
     };
     expect(shareDark(0.1)).toBeGreaterThan(shareDark(0.9) + 0.2);
+  });
+});
+
+describe('the tune, scatted', () => {
+  const tuneOf = (id: string, seeds = 10) =>
+    Array.from({ length: seeds }, (_, i) => [0, 1, 2].map((chapter) => compose(FAMILIES[id]!, i + 1, { chapter }))).flat();
+  const share = (id: string, test: (e: ReturnType<ReturnType<typeof compose>['all']>[number]) => boolean) => {
+    const notes = tuneOf(id).flatMap((c) => c.all().filter((e) => e.role === 'hook'));
+    return notes.filter(test).length / notes.length;
+  };
+
+  it('notes carry consonants, and a slurred note never does', () => {
+    for (const c of tuneOf('cafe-jazz', 4)) {
+      for (const e of c.all().filter((x) => x.role === 'hook')) if (e.sing?.slideFrom) expect(e.sing.consonant).toBeUndefined();
+    }
+    expect(share('euro-house', (e) => !!e.sing?.consonant)).toBeGreaterThan(0.3);
+  });
+
+  it('the jazz-rooted styles scat more: more stops ("dat") and ghost notes than house', () => {
+    const scatty = (e: { sing?: { stop?: string; ghost?: boolean } }) => !!(e.sing?.stop || e.sing?.ghost);
+    expect(share('cafe-jazz', scatty)).toBeGreaterThan(1.5 * share('euro-house', scatty));
+  });
+
+  it('ghost notes are short, soft and within their bar; never in the first statement', () => {
+    let ghosts = 0;
+    for (const c of tuneOf('cafe-jazz', 6)) {
+      const first = c.sketch.chapter ? null : c.sketch.sections.find(fullHook)!;
+      for (const e of c.all().filter((x) => x.sing?.ghost)) {
+        ghosts++;
+        expect(e.length).toBeLessThanOrEqual(STEP);
+        expect(e.velocity).toBeLessThan(0.5);
+        expect(Math.floor(e.tick / BAR)).toBe(Math.floor((e.tick + e.length - 1) / BAR));
+        if (first) expect(e.tick < first.startBar * BAR || e.tick >= (first.startBar + first.bars) * BAR).toBe(true);
+      }
+    }
+    expect(ghosts).toBeGreaterThan(0);
+  });
+
+  it('the first statement is never re-rhythmed: its notes are the motif\'s', () => {
+    for (const c of tuneOf('cafe-jazz', 6).filter((x) => !x.sketch.chapter)) {
+      const first = c.sketch.sections.find(fullHook)!;
+      const notes = c.all().filter((e) => e.role === 'hook' && e.tick >= first.startBar * BAR && e.tick < (first.startBar + 2) * BAR);
+      expect(notes.length).toBe(c.motif.segments[0]!.length);
+    }
   });
 });
 

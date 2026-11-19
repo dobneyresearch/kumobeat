@@ -3,7 +3,7 @@
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
-import { sing, swellNode } from './voice.ts';
+import { sing, swellNode, tongue, type Tongue } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -95,6 +95,8 @@ export interface SamplerOptions {
    * slides, vibrato, swells and falls. The number scales the vibrato's width (a violin's is narrower than a voice's).
    */
   sings?: number;
+  /** How the instrument borrows the tune's consonants: tonguing for winds and brass, the bite of a bow. */
+  tongue?: Tongue;
 }
 
 export class Sampler implements Instrument {
@@ -193,6 +195,11 @@ export class Sampler implements Instrument {
       if (sw) {
         sw.connect(amp);
         into = sw;
+      }
+      const tg = this.options.tongue ? tongue(ctx, note, off, this.output, this.options.tongue) : null;
+      if (tg) {
+        tg.connect(into);
+        into = tg;
       }
     }
     if (this.options.colour && note.vary) {

@@ -6,7 +6,7 @@
 // is held and then grows, falling away at the end of a phrase. Those moves are the order map in music (DIRECTIONS
 // 6b), so they live here as `sing()`, which any instrument with a pitch it can bend calls.
 
-import type { Vowel } from '../../core/inflection.ts';
+import { hardness, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
 import { midiToHz, neutralColour, noiseSource, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
@@ -79,7 +79,7 @@ export function swellNode(ctx: BaseAudioContext, note: Note, off: number): GainN
 // ---- Vowels ------------------------------------------------------------------------------------------------------
 
 /** Formants as [Hz, dB] for each vowel: a light, mid voice (the tune sits around middle C to two octaves above). */
-const VOWELS: Record<'oo' | 'oh' | 'ah' | 'eh' | 'ee' | 'mm' | 'l' | 'd', [number, number][]> = {
+const VOWELS = {
   oo: [[330, 0], [760, -12], [2600, -30]],
   oh: [[460, 0], [850, -8], [2800, -22]],
   ah: [[780, 0], [1180, -4], [2850, -18]],
@@ -87,49 +87,174 @@ const VOWELS: Record<'oo' | 'oh' | 'ah' | 'eh' | 'ee' | 'mm' | 'l' | 'd', [numbe
   ee: [[290, 0], [2150, -12], [2950, -16]],
   // Humming: the mouth closed, sound through the nose: low and soft-edged.
   mm: [[260, 0], [1050, -26], [2350, -36]],
-  // The tongue for an "l" and a "d", where those syllables start.
+  // Where the tongue and lips are for a consonant, which the vowel moves away from (its "locus"): the tongue's tip
+  // for d, t, l and n; the lips for b, p and w; the back of the tongue for g and k (the second and third formants
+  // pinched together).
   l: [[360, 0], [1300, -12], [2700, -26]],
   d: [[300, 0], [1700, -14], [2600, -26]],
-};
+  b: [[250, 0], [800, -14], [2200, -28]],
+  g: [[280, 0], [1900, -12], [2300, -20]],
+  w: [[300, 0], [650, -14], [2300, -30]],
+  n: [[250, 0], [1100, -24], [2300, -34]],
+} satisfies Record<string, [number, number][]>;
 const WIDTHS = [80, 100, 140];
 
 type Shape = keyof typeof VOWELS;
 
-/** The vowel a syllable settles on, and the shape it starts from (a consonant), if any. */
-function syllable(v: Vowel | undefined, colour: Colour): { onset: Shape | null; vowel: Shape } {
-  switch (v) {
-    case 'la':
-      return { onset: 'l', vowel: 'ah' };
-    case 'doo':
-      return { onset: 'd', vowel: 'oo' };
-    case 'oo':
-    case 'oh':
-    case 'ah':
-    case 'eh':
-    case 'mm':
-      return { onset: null, vowel: v };
-    default:
-      // Unsung: the colour chooses. Dark or warm sings "ooh"; bright opens to "aah".
-      return { onset: null, vowel: colour.bright < 0.38 ? 'oo' : colour.bright > 0.62 ? 'ah' : 'oh' };
+/** Where the mouth is for each consonant, and how long it stays there before opening to the vowel (seconds). */
+const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: number }> = {
+  d: { shape: 'd', hold: 0, glide: 0.025 },
+  t: { shape: 'd', hold: 0, glide: 0.02 },
+  l: { shape: 'l', hold: 0.025, glide: 0.035 },
+  n: { shape: 'n', hold: 0.045, glide: 0.03 },
+  sh: { shape: 'd', hold: 0, glide: 0.03 },
+  b: { shape: 'b', hold: 0, glide: 0.025 },
+  p: { shape: 'b', hold: 0, glide: 0.02 },
+  w: { shape: 'w', hold: 0.02, glide: 0.06 },
+  g: { shape: 'g', hold: 0, glide: 0.03 },
+  k: { shape: 'g', hold: 0, glide: 0.025 },
+  h: { shape: null, hold: 0, glide: 0.03 },
+};
+
+/** Where the mouth closes for a final consonant. */
+const CLOSE: Record<Stop, Shape> = { t: 'd', p: 'b', k: 'g', m: 'mm' };
+
+/** The vowel a note settles on, and the shape it starts from (a consonant), if any. */
+function syllable(sung: Inflection | undefined, colour: Colour): { onset: Shape | null; vowel: Shape; hold: number; glide: number } {
+  // Unsung: the colour chooses. Dark or warm sings "ooh"; bright opens to "aah".
+  const vowel: Shape = sung?.vowel ?? (colour.bright < 0.38 ? 'oo' : colour.bright > 0.62 ? 'ah' : 'oh');
+  const locus = sung?.consonant && !sung.slideFrom ? LOCUS[sung.consonant] : null;
+  return { onset: locus?.shape ?? null, vowel, hold: locus?.hold ?? 0, glide: locus?.glide ?? 0.03 };
+}
+
+/**
+ * The noise of a consonant, before or after the vowel: [start (seconds from the note, negative before it), length,
+ * filter, Hz, Q, level]. A "t" is a sharp high click and a puff of air; a "k" a burst where the tongue meets the
+ * palate; a "p" a soft low pop; "d", "b" and "g" are the same, voiced and quieter; "sh" a hiss leading in; "h" a breath.
+ * They sit just ahead of the beat, as singers put consonants, so the vowel lands on it.
+ */
+type Burst = [number, number, BiquadFilterType, number, number, number];
+const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
+  t: [[-0.014, 0.012, 'bandpass', 4500, 1.2, 1], [-0.002, 0.03, 'highpass', 1800, 0.7, 0.3]],
+  k: [[-0.02, 0.016, 'bandpass', 2300, 3, 1], [-0.004, 0.035, 'highpass', 1500, 0.7, 0.3]],
+  p: [[-0.012, 0.008, 'lowpass', 1200, 0.7, 0.9], [-0.004, 0.03, 'highpass', 1200, 0.7, 0.22]],
+  d: [[-0.007, 0.006, 'bandpass', 3500, 1.5, 0.45]],
+  b: [[-0.007, 0.006, 'lowpass', 900, 0.7, 0.55]],
+  g: [[-0.009, 0.01, 'bandpass', 2300, 3, 0.5]],
+  sh: [[-0.075, 0.08, 'bandpass', 3600, 1.4, 0.5]],
+  h: [[-0.045, 0.05, 'highpass', 900, 0.7, 0.3]],
+  l: [],
+  n: [],
+  w: [],
+  '-t': [[0.025, 0.01, 'bandpass', 4500, 1.2, 0.45]],
+  '-p': [[0.02, 0.006, 'lowpass', 1200, 0.7, 0.4]],
+  '-k': [[0.025, 0.012, 'bandpass', 2300, 3, 0.45]],
+  '-m': [],
+};
+
+/**
+ * Sound a consonant's noise into `out`, around `time` (the note's start for a consonant, its end for a stop). `pitch`
+ * moves the filters (a bow's scratch sits lower than a flute's chiff); `level` is the burst's loudness.
+ */
+export function consonantNoise(ctx: BaseAudioContext, out: AudioNode, kind: Consonant | `-${Stop}`, time: number, level: number, pitch = 1): void {
+  for (const [at, dur, type, hz, q, gain] of BURSTS[kind]) {
+    const start = Math.max(0, time + at);
+    const src = noiseSource(ctx, start, dur * 2.5);
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = Math.min(12000, hz * pitch);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    const peak = level * gain;
+    const hiss = kind === 'sh' || kind === 'h';
+    g.gain.setValueAtTime(hiss ? 0 : peak, start);
+    if (hiss) {
+      // A hiss swells in and stops as the vowel starts.
+      g.gain.linearRampToValueAtTime(peak, start + dur * 0.75);
+      g.gain.linearRampToValueAtTime(0, start + dur);
+    } else {
+      g.gain.setTargetAtTime(0, start + dur * 0.3, dur * 0.4);
+    }
+    src.connect(f).connect(g).connect(out);
   }
+}
+
+// ---- Borrowed consonants: tonguing, bite and click -----------------------------------------------------------------
+
+/** How each kind of instrument sounds a consonant: how loud its attack noise is, and where it sits. */
+export type Tongue = 'wind' | 'reed' | 'brass' | 'bow' | 'synth';
+const TONGUES: Record<Tongue, { noise: number; pitch: number }> = {
+  // A flute's or ocarina's chiff is breathy and high; a reed's is a little lower and quieter (the reed takes it).
+  wind: { noise: 0.05, pitch: 1 },
+  reed: { noise: 0.03, pitch: 0.75 },
+  // A brass player's tongue makes a blat, lower.
+  brass: { noise: 0.035, pitch: 0.5 },
+  // A bow biting the string: a short scratch, low-mid.
+  bow: { noise: 0.04, pitch: 0.4 },
+  // A synth: only the faintest click with the filter's accent.
+  synth: { noise: 0.012, pitch: 1.2 },
+};
+
+/**
+ * A note's consonants, borrowed by an instrument (DIRECTIONS 6b): a "t" or "k" is a tongued or bitten attack, an
+ * accent with a little noise; a "d", "l" or "n" a soft start; a closing "t" stops the note crisply. Returns the gain
+ * to put the note through (null when the note has no consonants); the attack noise goes to `out`.
+ */
+export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: AudioNode, kind: Tongue): GainNode | null {
+  const s = note.sing;
+  const c = s?.slideFrom ? undefined : s?.consonant;
+  const how = hardness(c);
+  if (!how && !s?.stop) return null;
+  const t = note.time;
+  const g = ctx.createGain();
+  const v = velocityGain(note.velocity);
+  if (how === 'hard' || how === 'medium') {
+    // An accent: a little over the note's level, settling within 60 ms.
+    const accent = how === 'hard' ? 1.3 : 1.12;
+    g.gain.setValueAtTime(accent, t);
+    g.gain.setTargetAtTime(1, t + 0.01, 0.035);
+  } else if (how === 'soft') {
+    // A soft tongue: the note starts gently.
+    g.gain.setValueAtTime(0.45, t);
+    g.gain.linearRampToValueAtTime(1, t + 0.035);
+  }
+  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3), TONGUES[kind].pitch);
+  if (s?.stop && s.stop !== 'm') {
+    // Stopped by the tongue: the note ends crisply instead of fading.
+    g.gain.setTargetAtTime(0, off - 0.004, 0.008);
+  }
+  return g;
 }
 
 /**
  * A mouth: three resonances in a row (a cascade, as speech synthesisers since Klatt's have it), set to a vowel and
  * moving there from a consonant if given. In a row, each resonance lifts the harmonics near it and the ones between
  * fall away, so the vowel's shape comes out of the frequencies alone. The first formant rises with the note when it
- * is sung above it (singers open their mouths on high notes, so the note still rings).
+ * is sung above it (singers open their mouths on high notes, so the note still rings). A consonant's shape is held
+ * for `hold` seconds (an "n" hums before it opens) and left over `glide`; `close` moves the mouth to a final
+ * consonant's shape at a time ("doom" closes on the m).
  */
-export function mouth(ctx: BaseAudioContext, t: number, f0: number, vowel: Shape, onset: Shape | null, out: AudioNode, brightness = 0.5): AudioNode {
+export function mouth(
+  ctx: BaseAudioContext,
+  t: number,
+  f0: number,
+  vowel: Shape,
+  onset: Shape | null,
+  out: AudioNode,
+  brightness = 0.5,
+  move: { hold?: number; glide?: number; close?: { at: number; to: Shape } } = {},
+): AudioNode {
   const target = formantsFor(VOWELS[vowel], f0, brightness);
   const from = onset ? formantsFor(VOWELS[onset], f0, brightness) : target;
+  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness) : null;
   const input = ctx.createGain();
   let node: AudioNode = input;
   target.forEach(([f, q], i) => {
     const r = ctx.createBiquadFilter();
     r.type = 'lowpass';
     r.frequency.setValueAtTime(from[i]![0], t);
-    if (onset) r.frequency.setTargetAtTime(f, t + 0.015, 0.03);
+    if (onset) r.frequency.setTargetAtTime(f, t + 0.015 + (move.hold ?? 0), move.glide ?? 0.03);
+    if (closed && move.close) r.frequency.setTargetAtTime(closed[i]![0], move.close.at, 0.025);
     r.Q.value = vowel === 'mm' && i > 0 ? q * 0.5 : q;
     node.connect(r);
     node = r;
@@ -239,14 +364,25 @@ export class Voice implements Instrument {
     const off = t + note.duration * (1 + 0.1 * vr.decay);
     const end = off + 0.5;
     const v = velocityGain(velocity);
-    const { onset, vowel } = syllable(note.sing?.vowel, this.colour);
-    const slide = !!note.sing?.slideFrom;
+    const sung = note.sing;
+    const { onset, vowel, hold, glide } = syllable(sung, this.colour);
+    const slide = !!sung?.slideFrom;
+    const consonant = slide ? undefined : sung?.consonant;
+    const how = hardness(consonant);
+    const stop = sung?.stop;
+    // A stopped note ends where the tongue or lips close; the voice is cut there.
+    const shut = stop && stop !== 'm' ? off - 0.01 : null;
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const into = mouth(ctx, t, f0, vowel, slide ? null : onset, mouthOut, this.colour.bright);
-    // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is.
-    const full = Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
+    const into = mouth(ctx, t, f0, vowel, slide ? null : onset, mouthOut, this.colour.bright, {
+      hold,
+      glide,
+      ...(stop ? { close: { at: stop === 'm' ? off - 0.09 : off - 0.025, to: CLOSE[stop] } } : {}),
+    });
+    // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is. Ghost notes are
+    // half said: soft.
+    const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     const waves = throat(ctx);
     const oscs: OscillatorNode[] = [];
     for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full]] as const) {
@@ -261,7 +397,8 @@ export class Voice implements Instrument {
       osc.connect(g).connect(into);
       oscs.push(osc);
     }
-    // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins.
+    // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins (a big
+    // one on an "h").
     const breath = noiseSource(ctx, t, end - t);
     breath.loop = true;
     const hp = ctx.createBiquadFilter();
@@ -269,17 +406,23 @@ export class Voice implements Instrument {
     hp.frequency.value = 900;
     const air = ctx.createGain();
     const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth;
-    air.gain.setValueAtTime(slide ? airLevel : airLevel * 3, t);
+    air.gain.setValueAtTime(slide ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
     air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
     breath.connect(hp).connect(air).connect(into);
+    // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
+    const v0 = 0.5 * v;
+    const crisp = 0.22 * v0 * (0.8 + 0.4 * this.colour.bright);
+    if (consonant) consonantNoise(ctx, this.output, consonant, t, crisp);
+    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp);
 
-    // Mm stays soft-edged; a "d" closes and opens; the rest start with a short swell.
-    const attack = slide ? 0.03 : onset === 'd' ? 0.012 : vowel === 'mm' ? 0.09 : 0.055;
-    const level = 0.5 * v * (vowel === 'mm' ? 1.3 : 1);
+    // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
+    const attack = slide ? 0.03 : how === 'hard' ? 0.006 : how === 'medium' ? 0.01 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
+    const level = v0 * (vowel === 'mm' ? 1.3 : 1);
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + attack);
     amp.gain.setTargetAtTime(level * 0.88, t + attack, 0.4);
-    amp.gain.setTargetAtTime(0, off, 0.07 * (1 + 0.3 * vr.decay));
+    if (shut) amp.gain.setTargetAtTime(0, shut, 0.008);
+    else amp.gain.setTargetAtTime(0, off, (stop === 'm' ? 0.12 : 0.07) * (1 + 0.3 * vr.decay));
     const sw = swellNode(ctx, note, off);
     if (sw) mouthOut.connect(sw).connect(amp);
     else mouthOut.connect(amp);

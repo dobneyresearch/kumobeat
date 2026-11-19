@@ -3,7 +3,8 @@
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
-import { bass, barContext, buildPlan, catches, chords, drums, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
+import { varyHarmony } from './harmony.ts';
+import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -50,8 +51,10 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
   const planned = planSketch(family, seed, options);
   const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
-  const sketch = first ? { ...planned, theme: themeOf(first), themeTonic: first.scale.tonic } : planned;
-  const motif = planMotif(sketch);
+  const carried = first ? { ...planned, theme: themeOf(first), themeTonic: first.scale.tonic } : planned;
+  const motif = planMotif(carried);
+  // The chords varied on later passes, where the tune still fits them.
+  const sketch: Sketch = { ...carried, varied: varyHarmony(carried, family, motif, fullHook) };
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);

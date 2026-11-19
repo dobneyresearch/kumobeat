@@ -1,9 +1,22 @@
 // How a note is sung: a singer's phrasing, which the tune's instruments borrow (step 24, DIRECTIONS 6b).
 // The composer decides where a note scoops, slides, swells, shakes or falls away (it knows the tune around it); the
 // instruments that can bend (voices, synth leads, winds and bowed strings) carry it out. Struck instruments ignore it.
+//
+// A singer also makes rhythm with the mouth: the consonants. "Doo-bee-doo", "ba-da-dat": the hard ones (t, k, p) click
+// on the beat like a hi-hat, the soft ones (d, l, n, w) round a note off, and a closing "t" ("dat") stops a note dead.
+// Winds borrow them as tonguing, bowed strings as the bite of the bow, synths as a click of the filter.
 
-/** The syllables a wordless voice sings. */
-export type Vowel = 'oo' | 'oh' | 'ah' | 'eh' | 'mm' | 'la' | 'doo';
+/** The vowels a wordless voice sings on. */
+export type Vowel = 'oo' | 'oh' | 'ah' | 'eh' | 'ee' | 'mm';
+
+/** The consonant a syllable starts with. */
+export type Consonant = 'd' | 't' | 'k' | 'g' | 'b' | 'p' | 'l' | 'n' | 'w' | 'sh' | 'h';
+
+/** The consonant a syllable ends with: a stop ("dat", "bop", "dook") or a hum ("doom"). */
+export type Stop = 't' | 'p' | 'k' | 'm';
+
+/** How a section sings its tune: held vowels, a syllable on every note, or scat. */
+export type Manner = 'held' | 'syllables' | 'scat';
 
 export interface Inflection {
   /** Reach up into the note from this many cents below. */
@@ -16,6 +29,24 @@ export interface Inflection {
   fall?: number;
   /** Grow through the note, 0–1: starts this much softer and swells to full. */
   swell?: number;
-  /** The syllable (for voices and the talk box). */
+  /** The vowel (for voices and the talk box). */
   vowel?: Vowel;
+  /** The consonant the note starts with: a voice says it; other instruments tongue, bite or click it. */
+  consonant?: Consonant;
+  /** The consonant the note ends with. */
+  stop?: Stop;
+  /** A ghost note: a quick, half-said syllable between the tune's notes, for the rhythm more than the pitch. */
+  ghost?: boolean;
+}
+
+/**
+ * How hard a consonant starts a note, for instruments that borrow it: 'hard' (t, k, p: a tongued or bitten attack, an
+ * accent), 'medium' (b, g, sh: voiced but firm), 'soft' (d, l, n, w, h: a gentle start), or none (no consonant: a
+ * vowel, or a slur from the note before).
+ */
+export function hardness(c: Consonant | undefined): 'hard' | 'medium' | 'soft' | null {
+  if (!c) return null;
+  if (c === 't' || c === 'k' || c === 'p') return 'hard';
+  if (c === 'b' || c === 'g' || c === 'sh') return 'medium';
+  return 'soft';
 }

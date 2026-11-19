@@ -8,7 +8,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { Choir, Voice } from './instruments/voice.ts';
+import { Choir, Voice, type Tongue } from './instruments/voice.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
 
@@ -83,6 +83,11 @@ const isSynthHook = (h: string): h is SynthHook => (SYNTH_HOOKS as string[]).inc
  */
 export const SINGING_SETS: Partial<Record<SetName, number>> = {
   clarinet: 0.35, violin: 0.75, flute: 0.5, sax: 0.8, harmonica: 0.5, ocarina: 0.45, trumpet: 0.45, trombone: 0.4,
+};
+
+/** How each of them sounds the tune's consonants: tongued (winds, reeds, brass) or bitten by the bow. */
+export const TONGUED_SETS: Partial<Record<SetName, Tongue>> = {
+  clarinet: 'reed', violin: 'bow', flute: 'wind', sax: 'reed', harmonica: 'reed', ocarina: 'wind', trumpet: 'brass', trombone: 'brass',
 };
 
 /**
@@ -355,7 +360,7 @@ export function buildSession(
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
   // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
-  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name] });
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name] });
   // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
   const colour: Colour = neutralColour();
   const synthHook = (h: SynthHook): Instrument => {

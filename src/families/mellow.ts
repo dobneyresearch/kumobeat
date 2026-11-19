@@ -30,6 +30,7 @@ export const BOSSA_NOVA: Family = {
     { degrees: [0, [1, 'lydian'], 1, 4], barsPerChord: 2, notes: 5, colour: 'rich', weight: 2, note: 'the famous shape, with ninths' },
   ],
   richness: 0.5,
+  scat: 0.45,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -61,6 +62,7 @@ export const CAFE_JAZZ: Family = {
     { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 5, colour: 'rich', weight: 2, note: 'rhythm changes with ninths' },
   ],
   richness: 0.6,
+  scat: 0.6,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -90,6 +92,7 @@ export const SKA: Family = {
     { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 1, note: 'I–vi–ii–V with sevenths' },
   ],
   richness: 0.2,
+  scat: 0.45,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.45, 0.5] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },

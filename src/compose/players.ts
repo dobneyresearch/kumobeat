@@ -2,7 +2,7 @@
 // They listen to each other where it matters: the bass reads the kick.
 
 import { buildKeeps, buildStep } from '../engine/build-drop.ts';
-import type { Inflection, Vowel } from '../core/inflection.ts';
+import type { Consonant, Inflection, Manner, Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
@@ -487,7 +487,9 @@ function bassLine(ctx: BarContext): NoteEvent[] {
     const vary = ctx.rng('bass/808');
     steps.forEach((step, i) => {
       const end = steps[i + 1] ?? 16;
-      const jump = i === steps.length - 1 && ctx.inSection % 2 === 1 && vary.chance(0.5) ? vary.pick([12, 7, 10]) : 0;
+      // The jump lands on a note of the chord: the minor seventh only where the chord has one (not under a maj7).
+      const jumps = [12, 7, 10].filter((d) => d !== 10 || ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 10));
+      const jump = i === steps.length - 1 && ctx.inSection % 2 === 1 && vary.chance(0.5) ? vary.pick(jumps) : 0;
       out.push({ tick: at(ctx, step), length: STEP * Math.min(8, end - step - 0.2), pitch: root + jump, velocity: i === 0 ? 0.95 : 0.85, role: 'bass' });
     });
     return leadIn(ctx, out, 0.35);
@@ -935,8 +937,9 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
  * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
  * All of it is seeded per bar, so a bar always plays the same way.
  */
-function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], velocity: number, phrase: readonly { pitch: number }[]): NoteEvent[] {
-  if (notes.length === 0) return [];
+function phrased(ctx: BarContext, written: { step: number; length: number; pitch: number }[], velocity: number, phrase: readonly { pitch: number }[]): NoteEvent[] {
+  if (written.length === 0) return [];
+  let notes = written;
   const rng = ctx.rng('hook/feel');
   // The first time the full hook comes in a piece it is played straight, so it can be learned; after that, freely.
   const firstFull = ctx.sketch.sections.find(fullHook);
@@ -948,6 +951,8 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
   // How this bar is played: a little shorter and crisper, or longer and smoother.
   const legato = 0.75 + 0.3 * rng.next();
   const out: NoteEvent[] = [];
+  const manner = mannerOf(ctx, straight);
+  if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
   const singing = inflections(ctx, notes, straight);
   notes.forEach((n, i) => {
     const last = i === notes.length - 1;
@@ -967,44 +972,121 @@ function phrased(ctx: BarContext, notes: { step: number; length: number; pitch: 
       const up = n.pitch <= 78 && (n.pitch <= 62 || rng.chance(0.6));
       let g = n.pitch + (up ? 1 : -1);
       while (!ctx.sketch.scale.contains(g)) g += up ? 1 : -1;
-      out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook', sing: { vowel: singing[i]!.vowel } });
+      const { consonant, ...sung } = singing[i]!;
+      out.push({ tick: tick - STEP / 2, length: STEP / 2, pitch: g, velocity: v * 0.6, role: 'hook', sing: { vowel: sung.vowel, ...(consonant ? { consonant } : {}) } });
       // A voice turns through a grace note into the note, without a new attack.
-      out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, slideFrom: g - n.pitch, vowel: openVowel(singing[i]!.vowel) } });
+      out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...sung, scoop: undefined, slideFrom: g - n.pitch } });
       return;
     }
     out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i] });
   });
+  return manner === 'scat' ? [...out, ...ghosts(ctx, out)].sort((a, b) => a.tick - b.tick) : out;
+}
+
+/**
+ * The tune re-rhythmed as a scat singer (or a singer on syllables) does it, keeping its notes: a long note split into
+ * a quick one and the rest on the same pitch ("da-daa", "da-da-daa"), a short note clipped so it stops before the next
+ * ("dat"). The last note of the bar keeps its length, so the phrase still ends where it did.
+ */
+function chopped(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], manner: Manner): { step: number; length: number; pitch: number }[] {
+  const rng = ctx.rng('hook/chop');
+  const p = manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : 0.08 + 0.25 * ctx.intent.energy;
+  const out: { step: number; length: number; pitch: number }[] = [];
+  notes.forEach((n, i) => {
+    const next = notes[i + 1];
+    if (!next) return void out.push(n);
+    if (n.length >= 4 && rng.chance(p)) {
+      const parts = n.length >= 5 && rng.chance(0.5) ? [1, 1, n.length - 2] : [2, n.length - 2];
+      // A note sung again on a beat must belong to the chord there, as every tune note on a beat does.
+      const onBeat = parts.slice(0, -1).some((_, k) => (n.step + parts.slice(0, k + 1).reduce((a, b) => a + b, 0)) % 4 === 0);
+      if (onBeat && !isChordTone(ctx.chord, n.pitch)) return void out.push(n);
+      let step = n.step;
+      for (const length of parts) {
+        out.push({ step, length, pitch: n.pitch });
+        step += length;
+      }
+    } else if (n.length >= 2 && n.length <= 3 && next.step <= n.step + n.length && rng.chance(0.6 * p)) {
+      out.push({ ...n, length: 1 });
+    } else out.push(n);
+  });
   return out;
 }
 
-/** The vowel a syllable opens onto ("la" sings "ah"), for notes joined to the one before. */
-function openVowel(v: Vowel | undefined): Vowel | undefined {
-  return v === 'la' ? 'ah' : v === 'doo' ? 'oo' : v;
+/**
+ * Scat's ghost notes: in a gap after a short note, a quick half-said syllable on the next 8th ("doo-bee-dn-dat"), on
+ * the same note again or a chord tone just under it. Soft, for the rhythm more than the tune; at most two a bar.
+ */
+function ghosts(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
+  const rng = ctx.rng('hook/ghost');
+  const start = ctx.bar * BAR;
+  const out: NoteEvent[] = [];
+  tune.forEach((e, i) => {
+    if (out.length >= 2 || e.length > 3 * STEP) return;
+    const nextTick = tune[i + 1]?.tick ?? start + BAR;
+    const g = start + Math.ceil((e.tick + e.length + STEP - start) / (2 * STEP)) * 2 * STEP;
+    if (g + 2 * STEP > nextTick || g + STEP > start + BAR) return;
+    if (!rng.chance(0.35 + 0.25 * ctx.intent.energy)) return;
+    const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
+    const pitch = (below !== undefined && rng.chance(0.45)) || ((g - start) % PPQ === 0 && !isChordTone(ctx.chord, e.pitch)) ? below : e.pitch;
+    if (pitch === undefined) return;
+    out.push({
+      tick: g, length: STEP, pitch, velocity: Math.max(0.25, e.velocity * 0.5), role: 'hook',
+      sing: { vowel: rng.pick(['ah', 'ee', 'oo'] as const), consonant: rng.pick(['d', 'b', 't'] as const), ...(rng.chance(0.5) ? { stop: 't' as const } : {}), ghost: true },
+    });
+  });
+  return out;
+}
+
+/**
+ * How a section sings its tune (chosen once per section, read against the music now): held vowels with a consonant
+ * only where a phrase starts; a syllable on every note ("la la", "doo doo"), more often the livelier the music; or
+ * scat ("doo-bee-dat"), in the styles that lean that way and more often the richer the music. The first statement is
+ * never scatted.
+ */
+export function mannerOf(ctx: BarContext, straight: boolean): Manner {
+  const r = makeRng(ctx.sketch.seed, `${ctx.section.id}/manner`).next();
+  const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness));
+  if (r < scat) return 'scat';
+  const syllables = 0.25 + 0.4 * ctx.intent.energy;
+  return r < scat + syllables * (1 - scat) ? 'syllables' : 'held';
+}
+
+/** The section's vowel and the consonant its syllables start with, leaning with the mood. */
+function sectionSyllable(ctx: BarContext): { vowel: Vowel; consonant: Consonant } {
+  const pick = makeRng(ctx.sketch.seed, `${ctx.section.id}/vowel`);
+  // The mood as heard: the piece's mode (where steering the mood shows), leaning on the style's own.
+  const mood = 0.7 * brightness(ctx.sketch.scale.mode) + 0.3 * ctx.intent.mood;
+  // Darker music sings ooh, mm and oh, on "doo", "noo", "boo"; brighter sings aah and eh, on "la", "da", "na".
+  const vowels: Vowel[] = mood < 0.4 ? ['oo', 'oo', 'mm', 'oh'] : mood > 0.6 ? ['ah', 'ah', 'eh', 'oh'] : ['oh', 'oo', 'ah', 'ah', 'oo'];
+  const consonants: Consonant[] = mood < 0.4 ? ['d', 'd', 'n', 'b'] : mood > 0.6 ? ['l', 'l', 'd', 'n'] : ['d', 'l', 'n', 'd'];
+  return { vowel: pick.pick(vowels), consonant: pick.pick(consonants) };
 }
 
 /**
  * How each note of the tune in this bar is sung (DIRECTIONS 6b): the order map heard as a singer's phrasing. Notes
  * joined to the one before slide from it; a leap up is reached for with a scoop; a held note gets a vibrato that
- * grows, and the longest swell; a phrase's last held note sometimes falls away. Each section sings on a syllable of
- * its own (darker music on ooh, mm and doo; brighter on aah and la), with a consonant only where a phrase starts.
- * Played straight (the first time the tune is heard), only the vibrato and the syllables are kept.
- * Instruments that can't bend a note (struck, plucked) ignore all of it.
+ * grows, and the longest swell; a phrase's last held note sometimes falls away. The consonants are the rhythm: in
+ * scat the hard ones (t, k, p) click on the beat, soft ones (d, b, l) fill between, quick repeated notes are
+ * double-tongued ("ta-ka"), and a short note before a rest stops dead ("dat", "bop"). Played straight (the first time
+ * the tune is heard), only the vibrato and the syllables are kept. Instruments that can't bend a note (struck,
+ * plucked) ignore all of it; winds, bowed strings and synths borrow the consonants as tonguing, bite and click.
  */
 export function inflections(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], straight: boolean): Inflection[] {
   const rng = ctx.rng('hook/sing');
+  const say = ctx.rng('hook/scat');
   const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness));
-  // The section's syllable: chosen once per section, leaning with the mood.
-  const pick = makeRng(ctx.sketch.seed, `${ctx.section.id}/vowel`).next();
-  // The mood as heard: the piece's mode (where steering the mood shows), leaning on the style's own.
-  const mood = 0.7 * brightness(ctx.sketch.scale.mode) + 0.3 * ctx.intent.mood;
-  const choices: Vowel[] = mood < 0.4 ? ['oo', 'doo', 'mm', 'oh'] : mood > 0.6 ? ['ah', 'la', 'eh', 'oh'] : ['oh', 'la', 'oo', 'ah', 'doo'];
-  const vowel = choices[Math.floor(pick * choices.length)]!;
+  const manner = mannerOf(ctx, straight);
+  const own = sectionSyllable(ctx);
+  // A hummed section keeps its mouth closed, so it has no consonants; scat opens a hum to ooh.
+  const vowel: Vowel = own.vowel === 'mm' && manner === 'scat' ? 'oo' : own.vowel;
+  const energy = ctx.intent.energy;
   return notes.map((n, i) => {
     const prev = i > 0 ? notes[i - 1]! : null;
+    const next = i + 1 < notes.length ? notes[i + 1]! : null;
     const joined = !!prev && prev.step + prev.length >= n.step && prev.pitch !== n.pitch;
     const leap = prev ? n.pitch - prev.pitch : 0;
     const sixteenths = n.length;
-    const sung: Inflection = { vowel: joined ? openVowel(vowel) : vowel };
+    const sung: Inflection = { vowel };
     // Joined notes a step or two apart slide; wider ones are re-sung.
     if (joined && Math.abs(leap) <= 5 && (straight ? rng.chance(0.3) : free(0.55))) sung.slideFrom = -leap;
     else if (leap >= 3 && free(0.45)) sung.scoop = 60 + 80 * rng.next();
@@ -1013,6 +1095,38 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
     if (sixteenths >= 6 && free(0.5)) sung.swell = 0.35 + 0.4 * rng.next();
     const last = i === notes.length - 1 && n.step + n.length <= 16;
     if (last && sixteenths >= 2 && free(0.18)) sung.fall = 120 + 180 * rng.next();
+    // The consonants. A slurred note has none: it carries on the vowel.
+    const rest = (next ? next.step : 16) - (n.step + n.length);
+    if (sung.slideFrom === undefined && vowel !== 'mm') {
+      if (manner === 'held') {
+        if (!prev || prev.step + prev.length < n.step - 1) sung.consonant = own.consonant;
+      } else if (manner === 'syllables') {
+        // "Da da TA": a short note on the beat is sung harder, the more so the livelier the music.
+        const firm = sixteenths <= 2 && n.step % 4 === 0 && say.chance(0.1 + 0.4 * energy);
+        sung.consonant = firm ? (own.consonant === 'b' ? 'p' : 't') : own.consonant;
+        if (sixteenths <= 2 && rest >= 2 && say.chance(0.3 + 0.4 * energy)) sung.stop = 't';
+      } else {
+        const repeated = !!prev && prev.pitch === n.pitch && prev.step + prev.length >= n.step && n.length <= 1;
+        if (repeated) {
+          // Quick repeated notes are double-tongued: "ta-ka", "da-ga".
+          const hard = energy > 0.5;
+          sung.consonant = i % 2 ? (hard ? 'k' : 'g') : hard ? 't' : 'd';
+          sung.vowel = 'ah';
+        } else if (sixteenths >= 4) {
+          // Long notes open on a soft or voiced consonant: "doo", "bah", "wah".
+          sung.consonant = say.pick<Consonant>(['d', 'd', 'b', 'w', energy > 0.6 ? 'sh' : 'l']);
+        } else if (n.step % 4 === 0) {
+          // On the beat: a firmer consonant, harder the more intense the music.
+          sung.consonant = say.chance(0.25 + 0.5 * energy) ? say.pick<Consonant>(['t', 'k', 'p']) : say.pick<Consonant>(['b', 'd']);
+        } else {
+          // Between the beats: "bee", "dee", "ba", "la".
+          sung.consonant = say.pick<Consonant>(['b', 'd', 'd', 'l']);
+          if (sixteenths <= 1) sung.vowel = say.chance(0.6) ? 'ee' : 'ah';
+        }
+        if (sixteenths <= 2 && rest >= 1 && say.chance(0.75)) sung.stop = say.pick(['t', 't', 'p', 'k'] as const);
+        else if (last && sixteenths >= 4 && (vowel === 'oo' || vowel === 'oh') && say.chance(0.25)) sung.stop = 'm';
+      }
+    }
     return sung;
   });
 }

@@ -189,8 +189,13 @@ export function sectionAt(sketch: Sketch, bar: number): PlannedSection {
   return sketch.sections.find((s) => bar >= s.startBar && bar < s.startBar + s.bars) ?? sketch.sections[sketch.sections.length - 1]!;
 }
 
-/** The chord in a bar. The progression restarts at each section, so every section begins on its first chord. */
+/**
+ * The chord in a bar. The progression restarts at each section, so every section begins on its first chord; on later
+ * passes some chords are varied (harmony.ts).
+ */
 export function chordAt(sketch: Sketch, bar: number): Chord {
+  const varied = sketch.varied?.[bar];
+  if (varied) return varied;
   const s = sectionAt(sketch, bar);
   const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : sketch.progression;
   const i = Math.floor((bar - s.startBar) / barsPerChord) % chords.length;

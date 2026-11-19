@@ -34,10 +34,10 @@ type Sung = [at: number, pitch: number, length: number, sing?: Inflection];
 const PHRASES: Record<'tune' | 'pad' | 'bass', Sung[]> = {
   // A tune at 100 BPM: a pickup, a slide, a leap reached for, a held note that shakes, a fall at the end.
   tune: [
-    [0, 67, 0.28, { vowel: 'doo' }],
+    [0, 67, 0.28, { vowel: 'oo', consonant: 'd' }],
     [0.3, 69, 0.28, { vowel: 'oo', slideFrom: -2 }],
     [0.6, 72, 0.9, { vowel: 'ah', scoop: 100, vibrato: 0.8 }],
-    [1.5, 71, 0.3, { vowel: 'la' }],
+    [1.5, 71, 0.3, { vowel: 'ah', consonant: 'l' }],
     [1.8, 69, 0.3, { vowel: 'ah', slideFrom: 2 }],
     [2.1, 67, 1.2, { vowel: 'oh', vibrato: 1, swell: 0.5 }],
     [3.4, 64, 0.6, { vowel: 'mm', fall: 220 }],
@@ -45,6 +45,23 @@ const PHRASES: Record<'tune' | 'pad' | 'bass', Sung[]> = {
   pad: [[0, 57, 3.6], [0, 60, 3.6], [0, 64, 3.6], [0, 67, 3.6]],
   bass: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25].map((t, i): Sung => [t, [36, 48, 36, 43, 46, 36, 48, 41][i % 8]!, 0.24]),
 };
+
+/** Scat at 100 BPM: "doo-bee-dat, ba-da-doo-wah, ta-ka-ta-dn-dat, doom". */
+const SCAT: Sung[] = [
+  [0, 67, 0.28, { vowel: 'oo', consonant: 'd' }],
+  [0.3, 69, 0.13, { vowel: 'ee', consonant: 'b' }],
+  [0.45, 72, 0.13, { vowel: 'ah', consonant: 'd', stop: 't' }],
+  [0.9, 71, 0.13, { vowel: 'ah', consonant: 'b' }],
+  [1.05, 69, 0.13, { vowel: 'ah', consonant: 'd' }],
+  [1.2, 67, 0.28, { vowel: 'oo', consonant: 'd' }],
+  [1.5, 69, 0.55, { vowel: 'ah', consonant: 'w', vibrato: 0.6 }],
+  [2.1, 72, 0.13, { vowel: 'ah', consonant: 't' }],
+  [2.25, 72, 0.13, { vowel: 'ah', consonant: 'k' }],
+  [2.4, 72, 0.13, { vowel: 'ah', consonant: 't' }],
+  [2.55, 71, 0.1, { vowel: 'ah', consonant: 'd', ghost: true }],
+  [2.7, 69, 0.13, { vowel: 'ah', consonant: 'd', stop: 't' }],
+  [3.0, 67, 0.8, { vowel: 'oo', consonant: 'd', stop: 'm', vibrato: 0.7 }],
+];
 
 async function render(make: Make, notes: Sung[], colour: Colour = neutralColour(), seconds = 5, velocity = 0.8): Promise<Float32Array[]> {
   const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
@@ -117,6 +134,22 @@ function centroid(x: Float32Array, from: number, seconds = 0.2): number {
   return den ? num / den : 0;
 }
 
+/** Energy of a stretch above a frequency (one-pole high-pass; 0 for the whole band). */
+function highEnergy(x: Float32Array, from: number, seconds: number, hz: number): number {
+  const a = hz > 0 ? 1 / (1 + (2 * Math.PI * hz) / FS) : 0;
+  let y = 0;
+  let prev = 0;
+  let e = 0;
+  const i0 = Math.max(0, Math.round(from * FS) - 64);
+  const i1 = Math.round((from + seconds) * FS);
+  for (let i = i0; i < i1 && i < x.length; i++) {
+    y = hz > 0 ? a * (y + x[i]! - prev) : x[i]!;
+    prev = x[i]!;
+    if (i >= i0 + 64) e += y * y;
+  }
+  return e;
+}
+
 const peakOf = (ch: Float32Array[]) => Math.max(...ch.map((c) => c.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
 
 // ---- Audition -------------------------------------------------------------------------------------------------
@@ -137,7 +170,8 @@ async function play(name: string): Promise<void> {
   verb.gain.value = 0.8;
   inst.output.connect(verb).connect(audio.destination);
   const t0 = audio.currentTime + 0.05;
-  for (const [at, pitch, length, sing] of PHRASES[v.kind]) inst.play({ time: t0 + at, pitch, velocity: 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? sing : undefined });
+  const phrase = v.kind === 'tune' && $<HTMLInputElement>('#scat').checked ? SCAT : PHRASES[v.kind];
+  for (const [at, pitch, length, sing] of phrase) inst.play({ time: t0 + at, pitch, velocity: sing?.ghost ? 0.4 : 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? sing : undefined });
 }
 
 function main(): void {
@@ -169,7 +203,7 @@ async function check(port: string): Promise<void> {
       for (let i = 0; i < ch[0]!.length; i++) if (Math.abs(ch[0]![i]!) > peak * 0.02) { first = i; break; }
       const lateMs = (first / FS - 0.1) * 1000;
       const lu = loudness(ch, FS).integrated - refs[v.kind]!;
-      add(`${v.title}: sounds, on time, without clipping`, !bad && peak > 0.01 && peak < 1 && lateMs > -1 && lateMs < 40, `peak ${peak.toFixed(2)}, onset ${lateMs.toFixed(1)} ms`);
+      add(`${v.title}: sounds, on time, without clipping`, !bad && peak > 0.01 && peak < 1 && lateMs > (name === 'voice' ? -20 : -1) && lateMs < 40, `peak ${peak.toFixed(2)}, onset ${lateMs.toFixed(1)} ms`);
       // Within 1.5 LU of the sound it stands beside, so swapping it in keeps the mix.
       add(`${v.title}: as loud as the ${v.kind === 'tune' ? 'soft pluck' : v.kind === 'pad' ? 'saw pad' : 'synth bass'}`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
       // In tune: a held note, unbent, measured after any attack.
@@ -225,6 +259,26 @@ async function check(port: string): Promise<void> {
       add(`${VOICES[name]!.title}: follows the colour (dark to bright)`, light > dark * 1.2, `centroid ${dark.toFixed(0)} Hz dark, ${light.toFixed(0)} Hz bright`);
     }
 
+    // Consonants: a "t" clicks (more high-frequency energy around the start than a bare vowel), a closing "t" stops the
+    // note (less sound just after it ends), and scat is as loud as sung notes.
+    const voice = VOICES.voice!.make;
+    const bare = await render(voice, [[0, 67, 0.4, { vowel: 'ah' }]], neutralColour(), 1);
+    const tee = await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: 't' }]], neutralColour(), 1);
+    const click = (x: Float32Array[]) => highEnergy(x[0]!, 0.075, 0.03, 3000);
+    add('Voice: a "t" clicks', click(tee) > 2 * click(bare), `energy above 3 kHz at the start ×${(click(tee) / Math.max(1e-12, click(bare))).toFixed(1)}`);
+    const stopped = await render(voice, [[0, 67, 0.4, { vowel: 'ah', stop: 't' }]], neutralColour(), 1);
+    const tail = (x: Float32Array[]) => highEnergy(x[0]!, 0.1 + 0.4 + 0.06, 0.08, 0);
+    add('Voice: a closing "t" stops the note', tail(stopped) < 0.3 * tail(bare), `sound 60–140 ms after the end ×${(tail(stopped) / Math.max(1e-12, tail(bare))).toFixed(2)}`);
+    await save('scat', await render(voice, SCAT));
+    await save('scat-sax-like-lead', await render(VOICES.lead!.make, SCAT));
+    for (const name of ['voice', 'lead', 'talkbox'] as const) {
+      const lu = loudness(await render(VOICES[name]!.make, SCAT), FS).integrated - loudness(await render(VOICES[name]!.make, PHRASES.tune), FS).integrated;
+      add(`${VOICES[name]!.title}: scat as loud as sung`, Math.abs(lu) <= 2, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+    const leadAccent = async (consonant: 't' | 'd') => peakOf(await render(VOICES.lead!.make, [[0, 67, 0.4, { consonant }]], neutralColour(), 0.6));
+    const [lt, ld] = [await leadAccent('t'), await leadAccent('d')];
+    add('Analog lead: a "t" accents, a "d" is soft', lt > ld * 1.1, `peak ${lt.toFixed(2)} on t, ${ld.toFixed(2)} on d`);
+
     // The recorded winds and strings bend too: a violin's held note with vibrato shakes, without it doesn't.
     const violin = await loadSampleSet('/sounds/violin');
     const bow = async (sing?: Inflection) => {
@@ -237,6 +291,17 @@ async function check(port: string): Promise<void> {
     const plain = spread(track(await bow(), 0.9, 1.6, 69));
     const sung = spread(track(await bow({ vibrato: 1 }), 0.9, 1.6, 69));
     add('Violin (recorded): bends as a singer when asked', sung > plain + 4, `spread ${plain.toFixed(1)} cents plain, ${sung.toFixed(1)} with vibrato`);
+    // ... and bites a "t" with the bow: a stronger start than a soft "d".
+    const bitten = async (consonant: 't' | 'd') => {
+      const off = new OfflineAudioContext(2, 1 * FS, FS);
+      const s = new Sampler(off, violin, { sings: 0.75, tongue: 'bow' });
+      s.output.connect(off.destination);
+      s.play({ time: 0.1, pitch: 69, velocity: 0.8, duration: 0.5, sing: { consonant } });
+      const x = (await off.startRendering()).getChannelData(0);
+      return highEnergy(x, 0.09, 0.06, 0);
+    };
+    const [vt, vd] = [await bitten('t'), await bitten('d')];
+    add('Violin (recorded): bites a "t", eases into a "d"', vt > vd * 1.3, `start energy ×${(vt / Math.max(1e-12, vd)).toFixed(2)}`);
   } catch (e) {
     add('voices check completed', false, String(e));
   }

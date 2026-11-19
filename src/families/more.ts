@@ -71,6 +71,7 @@ export const AFRO_HOUSE: Family = {
 export const NU_DISCO: Family = {
   id: 'nu-disco',
   name: 'Nu-disco',
+  scat: 0.3,
   group: 'Dance',
   description: 'Bright and major: an octave-jumping disco bass, off-beat piano stabs, open hats and a vibraphone hook',
   tempo: [116, 124],

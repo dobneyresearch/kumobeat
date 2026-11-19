@@ -4,7 +4,7 @@
 // timbre continuously: brighter music opens the filters, more intense music adds bite and resonance, warmer music
 // softens the top. The leads bend as a singer would (see voice.ts).
 
-import { mouth, sing, swellNode } from './voice.ts';
+import { mouth, sing, swellNode, tongue } from './voice.ts';
 import { midiToHz, neutralColour, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** A low-pass made steeper by stacking two (24 dB per octave, like a ladder filter). */
@@ -64,7 +64,16 @@ export class Lead implements Instrument {
     const sw = swellNode(ctx, note, off);
     if (sw) filter.output.connect(sw).connect(amp);
     else filter.output.connect(amp);
-    amp.connect(this.output);
+    // The tune's consonants as a click of the filter: a "t" accents, a "d" softens, a closing "t" stops it short.
+    const tg = tongue(ctx, note, off, this.output, 'synth');
+    if (tg) amp.connect(tg).connect(this.output);
+    else amp.connect(this.output);
+    if (note.sing?.consonant && !slur && (note.sing.consonant === 't' || note.sing.consonant === 'k' || note.sing.consonant === 'p')) {
+      sweep(filter.frequency, (p) => {
+        p.setValueAtTime(clampHz(open * (2.4 + 1.2 * v)), t);
+        p.setTargetAtTime(open, t + 0.004, 0.05);
+      });
+    }
 
     const oscs: OscillatorNode[] = [];
     // Analog drift: each oscillator a little off, by an amount that wanders with the order map.
@@ -142,7 +151,9 @@ export class SoftSquare implements Instrument {
     const sw = swellNode(ctx, note, off);
     if (sw) lp.connect(sw).connect(amp);
     else lp.connect(amp);
-    amp.connect(this.output);
+    const tg = tongue(ctx, note, off, this.output, 'synth');
+    if (tg) amp.connect(tg).connect(this.output);
+    else amp.connect(this.output);
     const o = ctx.createOscillator();
     o.setPeriodicWave(softSquare(ctx));
     o.frequency.value = f;
@@ -194,7 +205,10 @@ export class SynthBrass implements Instrument {
     const sw = swellNode(ctx, note, off);
     if (sw) filter.output.connect(sw).connect(amp);
     else filter.output.connect(amp);
-    amp.connect(this.output);
+    // Tongued like a horn section: a blat on a "t", soft on a "d".
+    const tg = tongue(ctx, note, off, this.output, 'brass');
+    if (tg) amp.connect(tg).connect(this.output);
+    else amp.connect(this.output);
     const oscs: OscillatorNode[] = [];
     for (const [cents, pan] of [[-8, -0.4], [0, 0], [8, 0.4]] as const) {
       const o = ctx.createOscillator();
@@ -433,12 +447,20 @@ export class TalkBox implements Instrument {
     const ctx = this.ctx;
     const slur = !!note.sing?.slideFrom;
     const v = note.sing?.vowel;
-    const vowel = v === 'oo' || v === 'doo' ? 'oh' : v === 'eh' ? 'eh' : v === 'mm' ? 'oo' : 'ah';
+    const vowel = v === 'oo' ? 'oh' : v === 'eh' || v === 'ee' ? 'eh' : v === 'mm' ? 'oo' : 'ah';
     const sink = ctx.createGain();
     // Through the mouth, made up for what the narrow resonances take away.
     sink.gain.value = 2.05;
     sink.connect(this.output);
-    const into = mouth(ctx, note.time, midiToHz(note.pitch), vowel, slur ? null : 'oo', sink, this.colour.bright);
+    // The mouth opens from its consonant ("da", "ba", "wa"), or from a closed "oo" (the classic "wow").
+    const c = note.sing?.consonant;
+    const onset = slur ? null : c === 'b' || c === 'p' ? 'b' : c === 'g' || c === 'k' ? 'g' : c === 'd' || c === 't' || c === 'n' ? 'd' : c === 'l' ? 'l' : 'oo';
+    const stop = note.sing?.stop;
+    const off = note.time + note.duration;
+    const into = mouth(ctx, note.time, midiToHz(note.pitch), vowel, onset, sink, this.colour.bright, {
+      glide: onset === 'oo' ? 0.03 : 0.022,
+      ...(stop ? { close: { at: off - 0.04, to: stop === 'm' ? 'mm' : stop === 'p' ? 'b' : stop === 'k' ? 'g' : 'd' } } : {}),
+    });
     // A lead per note, so each note's mouth shapes only that note.
     const voice = new Lead(ctx, this.colour);
     voice.output.connect(into);
