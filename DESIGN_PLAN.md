@@ -554,5 +554,9 @@ copyrighted, but melodies can).
 
 ## 12. Questions still open
 
+- **Voice, words and the noise sheet (to discuss, raised 19 Nov).** The author's nagging thought: "voice-based music
+  naturally brings in a lot of the dynamics and flows and noise-randomness we're looking to develop", so the noise
+  sheet might apply to a voice and to words in some way. The wordless voice comes in step 24; how far this goes
+  (phrasing, syllables, words, the way a singer bends a line) is for discussion once it can be heard.
 - Whether the similarity check uses a melody database, and which.
 - For devices together: the signalling route (a small server, or pairing by QR code on the local network).

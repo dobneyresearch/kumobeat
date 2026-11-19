@@ -187,6 +187,12 @@ The newest and most important direction (19 Nov).
 ### 6b. A voice that sings
 
 - 19 Nov: "how easy or difficult would it be to take a synthesized voice and make it sing?"
+- 19 Nov: "voice-based music naturally brings in a lot of the dynamics and flows and noise-randomness we're looking to
+  develop, so I have a nagging thought that we might be able to apply it to a voice and words in some way."
+  **To discuss** once the wordless voice can be heard: a singer's phrasing (scoops, falls, breath, vibrato that
+  grows on long notes, pushing and laying back) may be the clearest model of the noise sheet in music, and could
+  shape the instruments as well as a voice. Words would follow the same flow.
+- **Decided:** the wordless voice is part of step 24.
 - **Thinking:** a wordless voice (ooh, aah, mm) is quite easy and could come early as a tune instrument or choir; a
   vocoder-style robot voice is moderate; intelligible sung words are hard and a project of their own. See DESIGN_PLAN
   section 8, Phase 8.
