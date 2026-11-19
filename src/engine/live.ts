@@ -11,9 +11,10 @@ import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
 import { chordAt } from '../compose/plan.ts';
 import { contrastWith, detourFrom, nextScene, type Scene } from '../compose/scenery.ts';
-import type { NoteEvent, PlannedSection } from '../compose/types.ts';
+import type { NoteEvent, PlannedSection, Sketch } from '../compose/types.ts';
 import type { Role } from '../core/project.ts';
 import { constant } from '../core/curves.ts';
+import { phraseLean } from '../core/order.ts';
 import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
@@ -350,12 +351,25 @@ class Run {
   }
 }
 
+/**
+ * When a note sounds against the grid, seconds: the style's swing, taken by each part as much as its feel says,
+ * breathing a little over phrases with the noise map, and the part's push ahead of the beat or lay back behind it.
+ */
+export function grooveOffset(family: Family, sketch: Sketch, e: NoteEvent, bpm: number): number {
+  const sixteenth = 60 / bpm / 4;
+  const key = (m?: Partial<Record<string, number>>) => (m ? (e.voice !== undefined ? m[e.voice] : undefined) ?? m[e.role] : undefined);
+  const share = key(family.feel?.swing) ?? 1;
+  const breathe = 1 + 0.2 * phraseLean(sketch.seed, e.tick, 'swing');
+  const swing = swingAt(e.tick, sketch.swing * share * breathe, sketch.swingEighths) * sixteenth;
+  return swing + (key(family.feel?.push) ?? 0) / 1000;
+}
+
 function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   const target = partOf(e, seg.style, seg.piece.family.palette.chords === 'pad');
   if (!target) return;
   const sketch = seg.composition.sketch;
   const sixteenth = 60 / bpm / 4;
-  const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths) * sixteenth;
+  const swing = grooveOffset(seg.piece.family, sketch, e, bpm);
   seg.session.playNote(target.part, {
     time: time + swing,
     pitch: target.pitch,

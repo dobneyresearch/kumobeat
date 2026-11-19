@@ -4,6 +4,7 @@
 import { buildKeeps, buildStep } from '../engine/build-drop.ts';
 import type { Consonant, Inflection, Manner, Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
+import { phraseLean } from '../core/order.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
@@ -31,6 +32,11 @@ export interface BarContext {
   intent: Record<Dimension, number>;
   /** A random stream for this bar and purpose, independent of every other. */
   rng(purpose: string): Rng;
+  /**
+   * The noise map for choices: a smooth lean in [−1, 1] for a purpose, drifting over phrases, so the bar's coin
+   * tosses are weighted the same way for several bars together (bolder for a while, then plainer).
+   */
+  lean(purpose: string): number;
 }
 
 export function barContext(
@@ -51,6 +57,7 @@ export function barContext(
     chord: chordAt(sketch, bar),
     intent,
     rng: (purpose) => makeRng(sketch.seed, `${section.id}/${bar}/${purpose}`),
+    lean: (purpose) => phraseLean(sketch.seed + 7919 * (sketch.chapter ?? 0), bar * BAR, purpose),
   };
 }
 
@@ -946,7 +953,7 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
   const firstFull = ctx.sketch.sections.find(fullHook);
   const straight = !ctx.sketch.chapter && (!firstFull || ctx.section.id === firstFull.id || ctx.section.kind === 'intro');
   // Richer, the tune is ornamented more; stripped back, it is played plainly.
-  const free = (p: number) => !straight && rng.chance(p * (0.4 + 1.2 * ctx.intent.richness));
+  const free = (p: number) => !straight && rng.chance(p * (0.4 + 1.2 * ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
   const high = Math.max(...phrase.map((n) => n.pitch));
   const low = Math.min(...phrase.map((n) => n.pitch));
   // How this bar is played: a little shorter and crisper, or longer and smoother.
@@ -955,6 +962,7 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
   const manner = mannerOf(ctx, straight);
   if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
   const singing = inflections(ctx, notes, straight);
+  let graced = false;
   notes.forEach((n, i) => {
     const last = i === notes.length - 1;
     const strong = n.step % 4 === 0;
@@ -969,7 +977,9 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
     const tick = at(ctx, n.step - push);
     // A grace note: a quick neighbour from the scale just before a long note.
     // Never before the bar's first 16th (it would fall in the bar before), and never outside the tune's range.
-    if (n.length >= 2 && !push && n.step >= 1 && free(0.1)) {
+    if (n.length >= 2 && !push && n.step >= 1 && !graced && free(0.1)) {
+      // One a bar at most: more turns the tune fussy.
+      graced = true;
       const up = n.pitch <= 78 && (n.pitch <= 62 || rng.chance(0.6));
       let g = n.pitch + (up ? 1 : -1);
       while (!ctx.sketch.scale.contains(g)) g += up ? 1 : -1;
@@ -991,7 +1001,7 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
  */
 function chopped(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], manner: Manner): { step: number; length: number; pitch: number }[] {
   const rng = ctx.rng('hook/chop');
-  const p = manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : 0.08 + 0.25 * ctx.intent.energy;
+  const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : 0.08 + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat'));
   const out: { step: number; length: number; pitch: number }[] = [];
   notes.forEach((n, i) => {
     const next = notes[i + 1];
@@ -1026,7 +1036,7 @@ function ghosts(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
     const nextTick = tune[i + 1]?.tick ?? start + BAR;
     const g = start + Math.ceil((e.tick + e.length + STEP - start) / (2 * STEP)) * 2 * STEP;
     if (g + 2 * STEP > nextTick || g + STEP > start + BAR) return;
-    if (!rng.chance(0.35 + 0.25 * ctx.intent.energy)) return;
+    if (!rng.chance((0.35 + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat')))) return;
     const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
     const pitch = (below !== undefined && rng.chance(0.45)) || ((g - start) % PPQ === 0 && !isChordTone(ctx.chord, e.pitch)) ? below : e.pitch;
     if (pitch === undefined) return;
@@ -1046,7 +1056,9 @@ function ghosts(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
  */
 export function mannerOf(ctx: BarContext, straight: boolean): Manner {
   const r = makeRng(ctx.sketch.seed, `${ctx.section.id}/manner`).next();
-  const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness));
+  // Weighted by the noise map at the section's start, so scat comes in stretches.
+  const lean = phraseLean(ctx.sketch.seed + 7919 * (ctx.sketch.chapter ?? 0), ctx.section.startBar * BAR, 'scat');
+  const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness) * (1 + 0.6 * lean));
   if (r < scat) return 'scat';
   const syllables = 0.25 + 0.4 * ctx.intent.energy;
   return r < scat + syllables * (1 - scat) ? 'syllables' : 'held';
@@ -1075,7 +1087,7 @@ function sectionSyllable(ctx: BarContext): { vowel: Vowel; consonant: Consonant 
 export function inflections(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], straight: boolean): Inflection[] {
   const rng = ctx.rng('hook/sing');
   const say = ctx.rng('hook/scat');
-  const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness));
+  const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
   const manner = mannerOf(ctx, straight);
   const own = sectionSyllable(ctx);
   // A hummed section keeps its mouth closed, so it has no consonants; scat opens a hum to ooh.

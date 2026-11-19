@@ -5,7 +5,9 @@
 // first time round is always as written, so the progression can be learned, and the tune always still fits: a swap
 // is only made where every note of the tune over that bar sits in the new chord (on the beats) or clear of it (between).
 
+import { phraseLean } from '../core/order.ts';
 import { makeRng } from '../core/rng.ts';
+import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { avoidNotes, chordOn, isChordTone, isDiminished, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
@@ -80,7 +82,9 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
     // A section heard before (the second chorus) may vary from its first pass; a new one is first heard as written.
     const heard = chapter > 0 || sketch.sections.slice(0, k).some((x) => x.template === s.template);
     for (let pass = heard ? 0 : 1; pass < passes && !plain; pass++) {
-      if (!rng.chance(chance)) continue;
+      // Weighted by the noise map: chords wander in stretches, not a fresh toss each pass.
+      const lean = phraseLean(sketch.seed + 7919 * chapter, (s.startBar + pass * passBars) * 4 * PPQ, 'harmony');
+      if (!rng.chance(chance * (1 + 0.5 * lean))) continue;
       // Which chord of the loop: never the first, nor the home chord.
       const slots = chords.map((_, i) => i).filter((i) => i > 0 && pc(chords[i]!.root) !== pc(scale.tonic));
       // Two in a pass now and then: in the richer styles, and more as the journey goes on.

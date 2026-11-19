@@ -72,7 +72,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
   it('plays the same hook every time it comes round, and the answer resolves', () => {
     const hookSections = c.sketch.sections.filter((s) => s.roles.includes('hook') && fullHook(s));
     const shape = (s: (typeof hookSections)[number]) =>
-      events.filter((e) => e.role === 'hook' && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
+      events.filter((e) => e.role === 'hook' && !e.sing?.ghost && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
     // The first full statement is the motif, played straight; later ones are played freely but stay recognisable:
     // most notes at the same pitch and place (pushed by at most a 16th), with grace notes and a few left out.
     const first = shape(hookSections[0]!);

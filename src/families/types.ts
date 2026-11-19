@@ -83,6 +83,12 @@ export interface Family {
   swing: [number, number];
   /** What swings: off-beat 16ths (the default, hip-hop and house) or off-beat 8ths (jazz, bossa, ska; 0.33 is a triplet). */
   swingOn?: 'sixteenths' | 'eighths';
+  /**
+   * The groove's feel, part by part (keyed by drum voice, e.g. 'hat', 'snare', or by role, e.g. 'chords', 'bass'):
+   * how much of the swing each part takes (1 is the style's swing; ska's hats and skank swing harder than its bass),
+   * and how far it sits ahead of the beat (negative ms, on top, jumping) or behind it (positive, laid back).
+   */
+  feel?: { swing?: Partial<Record<string, number>>; push?: Partial<Record<string, number>> };
   /** Modes the mood control may move between, darkest last. */
   modes: Mode[];
   /** Tonic pitch classes to choose from (0 = C). */

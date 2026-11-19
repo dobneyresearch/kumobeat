@@ -48,3 +48,23 @@ export function makeOrderField(spec: OrderSpec): OrderField {
     },
   };
 }
+
+const leans = new Map<number, OrderField>();
+
+/**
+ * The composer's structured randomness (the noise map applied to choices, not only to touch): a smooth lean in
+ * [−1, 1] for a piece, a purpose and a moment, drifting over phrases (about eight bars). Choices that would otherwise
+ * be a fresh coin toss each bar (scat, ghost notes, ornaments, chord swaps) are weighted by it, so the music gets
+ * bolder and plainer in waves rather than flickering bar to bar. Each purpose has its own lean.
+ */
+export function phraseLean(seed: number, tick: number, purpose: string): number {
+  let field = leans.get(seed);
+  if (!field) {
+    if (leans.size > 64) leans.clear();
+    field = makeOrderField({ low: 0, high: 1, bars: 8, seed: seed ^ 0x5bd1e995 });
+    leans.set(seed, field);
+  }
+  let h = 0;
+  for (let i = 0; i < purpose.length; i++) h = (h * 31 + purpose.charCodeAt(i)) % 997;
+  return 2 * field.at(tick, h / 37) - 1;
+}

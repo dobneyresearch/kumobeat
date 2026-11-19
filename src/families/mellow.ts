@@ -51,6 +51,8 @@ export const CAFE_JAZZ: Family = {
   tempo: [92, 116], // Slowed 19 Nov: the author found some styles a bit rushed.
   swing: [0.22, 0.3],
   swingOn: 'eighths',
+  // Jazz: the ride and hats swing hardest; the walking bass sits a touch on top, the snare's comping behind.
+  feel: { swing: { hat: 1.1, openhat: 1.1, bass: 0.75 }, push: { bass: -3, snare: 3 } },
   modes: ['ionian', 'dorian', 'aeolian'],
   tonics: [5, 10, 3, 0, 7], // F, B♭, E♭, C, G
   progressions: [
@@ -81,8 +83,15 @@ export const SKA: Family = {
   group: 'Pop & global',
   description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, a trumpet and trombone on the tune, bright and bouncing',
   tempo: [108, 126], // Slowed 19 Nov: the author found some styles a bit rushed.
-  swing: [0.04, 0.12],
+  // The shuffle (19 Nov, the author: ska "has more than just the backbeat… the whole sound swing or jump"): the hats
+  // and the skank swing hardest, the bass and kick least; the skank chops sit on top of the beat, the rimshot and the
+  // bass lay back, which is the jump.
+  swing: [0.16, 0.24],
   swingOn: 'eighths',
+  feel: {
+    swing: { hat: 1.25, openhat: 1.25, chords: 1.1, hook: 0.85, bass: 0.6, kick: 0.4 },
+    push: { chords: -8, hat: -3, snare: 6, bass: 4 },
+  },
   modes: ['ionian', 'mixolydian', 'dorian'],
   tonics: [10, 5, 0, 7, 2], // B♭, F, C, G, D
   progressions: [
