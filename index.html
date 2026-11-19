@@ -68,27 +68,32 @@
       </section>
 
       <section class="steer" aria-label="Steer">
-        <div class="levers">
-          <label class="lever">
-            <span class="lever-name">Energy</span>
-            <input id="energy" type="range" min="0" max="1" step="0.05" value="0.6" disabled />
-            <span class="lever-ends"><span>calm</span><span>intense</span></span>
-            <span class="check"><input id="follow" type="checkbox" checked /> follow the piece</span>
-          </label>
-          <label class="lever">
-            <span class="lever-name">Mood</span>
-            <input id="mood" type="range" min="0" max="1" step="0.05" value="0.4" />
-            <span class="lever-ends"><span>dark</span><span>bright</span></span>
-          </label>
-          <label class="lever" title="Stripped back to the groove and the riff, or rich: fuller chords, more comping, ornaments and fills (jazz to James Brown and back)">
-            <span class="lever-name">Richness</span>
-            <input id="richness" type="range" min="0" max="1" step="0.05" value="0.5" />
-            <span class="lever-ends"><span>stripped</span><span>rich</span></span>
-          </label>
+        <div class="map-row">
+          <canvas id="colour-map" class="colour-map" tabindex="0" aria-label="Colour map: across is dark to bright, up is calm to intense. Drag to steer the music; tap a place to go there; arrow keys move it."></canvas>
+          <div class="map-side">
+            <p class="map-help">Drag across the map to steer: <strong>across</strong> is dark to bright, <strong>up</strong> is calm to intense. Tap a place to go there. The white dot is the music, gliding.</p>
+            <label class="lever" title="Stripped back to the groove and the riff, or rich: fuller chords, more comping, ornaments and fills (jazz to James Brown and back)">
+              <span class="lever-name">Richness</span>
+              <input id="richness" type="range" min="0" max="1" step="0.05" value="0.5" />
+              <span class="lever-ends"><span>stripped</span><span>rich</span></span>
+            </label>
+            <button id="let-go" class="respond small" type="button" title="Stop steering the energy: the piece follows its own shape again">Let go</button>
+          </div>
         </div>
         <details id="more" class="more">
           <summary>More controls</summary>
           <div class="levers">
+            <label class="lever">
+              <span class="lever-name">Energy</span>
+              <input id="energy" type="range" min="0" max="1" step="0.05" value="0.6" disabled />
+              <span class="lever-ends"><span>calm</span><span>intense</span></span>
+              <span class="check"><input id="follow" type="checkbox" checked /> follow the piece</span>
+            </label>
+            <label class="lever">
+              <span class="lever-name">Mood</span>
+              <input id="mood" type="range" min="0" max="1" step="0.05" value="0.4" />
+              <span class="lever-ends"><span>dark</span><span>bright</span></span>
+            </label>
             <label class="lever">
               <span class="lever-name">Each time round</span>
               <input id="evolve" type="range" min="0" max="1" step="0.1" value="0.5" />

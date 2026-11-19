@@ -306,8 +306,12 @@ class Run {
         const after = this.segmentAt(bar + 1);
         if (after.piece === segment.piece && !after.build) {
           const n = pieceBarOf(after, bar + 1);
-          if (n.chapter !== chapter) {
-            events = bridgeInto(events, pieceBar, chordAt(c.sketch, pieceBar), chordAt(chapterOf(after, n.chapter).sketch, n.pieceBar), segment.piece.family);
+          // A new chapter, or the same piece recomposed on other chords (a new mood) from the next bar.
+          const next = chapterOf(after, n.chapter);
+          const into = chordAt(next.sketch, n.pieceBar);
+          const expected = n.chapter === chapter ? chordAt(c.sketch, n.pieceBar) : null;
+          if (n.chapter !== chapter || (next !== c && expected && expected.symbol !== into.symbol)) {
+            events = bridgeInto(events, pieceBar, chordAt(c.sketch, pieceBar), into, segment.piece.family);
           }
         }
       }
@@ -607,8 +611,12 @@ export class LivePlayer {
       run.forget(bar);
       return bar * BAR;
     }
-    const planned = this.plannedDetour(run, bar);
-    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current, chapter);
+    // A new mood changes the mode: it waits for a phrase line, and the bar before turns towards it.
+    const moodChange = was.mood !== steering.mood;
+    const from = moodChange ? this.phraseBar(run) : bar;
+    const place = moodChange ? pieceBarOf(current, from) : { pieceBar, chapter };
+    const planned = this.plannedDetour(run, from);
+    const seg = await this.makeSegment(from, current.piece, steering, place.pieceBar, run.bus, current, place.chapter);
     const at = run.commit({ ...seg, hold: current.hold });
     if (planned) this.commitDetour(run, planned.land, planned.scene);
     return at * BAR;

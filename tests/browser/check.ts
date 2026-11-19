@@ -102,6 +102,40 @@ async function toyCheck(): Promise<void> {
   const e = plan.composition.intent.at(plan.pieceBar * BAR, 'energy');
   check('the energy lever steers the music', e < 0.35, `energy ${e.toFixed(2)} two bars ahead`);
 
+  // The colour map: drawn, dragged to steer, and a place tapped to go there.
+  const mapCanvas = doc.querySelector<HTMLCanvasElement>('#colour-map')!;
+  const mapPixels = mapCanvas.getContext('2d')!.getImageData(0, 0, mapCanvas.width, mapCanvas.height).data;
+  let mapPainted = 0;
+  for (let i = 3; i < mapPixels.length; i += 4) if (mapPixels[i]! > 0) mapPainted++;
+  check('the colour map is drawn', mapPainted > 5000, `${mapPainted} painted pixels`);
+  const pointer = (type: string, x: number, y: number) => {
+    const r = mapCanvas.getBoundingClientRect();
+    const pad = 18;
+    const ev = new (win as unknown as typeof globalThis).PointerEvent(type, { bubbles: true, pointerId: 7, clientX: r.left + pad + x * (r.width - 2 * pad), clientY: r.top + pad + (1 - y) * (r.height - 2 * pad) });
+    mapCanvas.dispatchEvent(ev);
+  };
+  pointer('pointerdown', 0.5, 0.5);
+  pointer('pointermove', 0.8, 0.3);
+  pointer('pointerup', 0.85, 0.25);
+  await sleep(500);
+  check(
+    'dragging on the map steers: brighter and calmer',
+    Number(doc.querySelector<HTMLInputElement>('#mood')!.value) >= 0.8 && Number(doc.querySelector<HTMLInputElement>('#energy')!.value) <= 0.3 && /Steering/.test(state().hint),
+    state().hint,
+  );
+  const moodNow = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
+  const castle = { x: Math.max(0.04, Math.min(0.96, moodNow - 0.4)), y: 0.55 + 0.16 };
+  pointer('pointerdown', castle.x, castle.y);
+  pointer('pointerup', castle.x, castle.y);
+  await sleep(300);
+  check('tapping a place on the map goes there', state().pending.some((p) => p.text === 'CASTLE'), state().pending.map((p) => p.text).join(', '));
+  await sleep(2500);
+  const mapPng = await new Promise<Blob | null>((r) => mapCanvas.toBlob(r));
+  const mapPort = new URLSearchParams(location.search).get('report') ?? '8772';
+  if (mapPng) await fetch(`http://127.0.0.1:${mapPort}/file/colour-map.png`, { method: 'POST', body: mapPng, mode: 'no-cors' }).catch(() => undefined);
+  doc.querySelector<HTMLButtonElement>('#let-go')!.click();
+  await sleep(300);
+
   // Richness: stripped back reaches the composition from the next bar, and back to the middle leaves it as it was.
   const richness = doc.querySelector<HTMLInputElement>('#richness')!;
   richness.value = '0.05';
@@ -115,7 +149,7 @@ async function toyCheck(): Promise<void> {
 
   // Evolution: further on, the piece is in a later chapter rather than looping.
   const far = toy()!.player()!.planAt(position()!.tick + 120 * BAR)!;
-  check('the piece evolves: it goes on into new chapters', far.chapter >= 1 && far.segment === toy()!.player()!.planAt(position()!.tick + 2 * BAR)!.segment, `chapter ${far.chapter + 1} in 120 bars`);
+  check('the piece evolves: it goes on into new chapters', far.chapter >= 1 && far.segment.piece === toy()!.player()!.planAt(position()!.tick + 2 * BAR)!.segment.piece, `chapter ${far.chapter + 1} in 120 bars`);
 
   // Keep.
   click('#keep');

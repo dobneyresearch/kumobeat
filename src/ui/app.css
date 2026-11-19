@@ -545,3 +545,42 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .chip.scene.coming { animation: none; }
 }
+
+/* The colour map: the main way to steer, with richness and "let go" beside it. */
+.map-row {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.colour-map {
+  width: 100%;
+  height: 260px;
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.colour-map:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.map-side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.map-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .map-row {
+    grid-template-columns: 1fr;
+  }
+}

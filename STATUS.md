@@ -49,8 +49,9 @@ whether you left it open). Hover over a button or style for what it does.
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
 | Build & drop (More controls) | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
 | ● Record | R | Records what you hear; when stopped, a mastered WAV and a MIDI file to download |
-| Energy | | Follows the piece, or untick "follow the piece" to drive it |
-| Mood | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode |
+| Colour map (the main control) | arrows when focused | Drag across it to steer: across is dark to bright, up is calm to intense. The white dot is the music, gliding there; places (Motorway, Backroad, Hills, Lake, Castle) sit where they belong: tap one to go there. Let go hands the energy back to the piece |
+| Energy (More controls) | | Follows the piece, or untick "follow the piece" to drive it (the map sets it too) |
+| Mood (More controls) | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode, on the next phrase line with a turnaround (the map sets it too) |
 | Richness | | Stripped ↔ rich (jazz to James Brown and back): stripped keeps the groove, the riff and plain chords; rich adds ninths, more comping, ornaments, lead-ins and fills. The middle is the piece as it is |
 | Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
 | Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |

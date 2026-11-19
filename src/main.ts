@@ -17,6 +17,7 @@ import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
+import { ColourMap, type MapPlace } from './ui/colourmap.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -174,6 +175,80 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   requestAnimationFrame(draw);
 }
 
+// ---- The colour map ---------------------------------------------------------------------------------------------
+
+/** Where the motorway sits on the map's energy axis (the piece's own shape moves around it). */
+const MAP_HOME_ENERGY = 0.55;
+/** Places drawn a little apart from the motorway where their coordinates are close (the backroad). */
+const MAP_NUDGE: Partial<Record<Scene, [number, number]>> = { backroad: [-0.14, -0.12] };
+const clamp01 = (v: number) => Math.max(0.04, Math.min(0.96, v));
+const mapPlaces = (): MapPlace[] => {
+  const mood = Number($<HTMLInputElement>('#mood').value);
+  return SCENE_ORDER.map((id) => {
+    const info = SCENES[id];
+    const [nx, ny] = MAP_NUDGE[id] ?? [0, 0];
+    return { id, name: info.name, colour: info.colour, x: clamp01(mood + 1.6 * info.mood + nx), y: clamp01(MAP_HOME_ENERGY + 1.6 * info.energy + ny) };
+  });
+};
+const map = { position: null as { x: number; y: number } | null, trail: [] as { x: number; y: number }[], lastTrail: 0, target: null as { x: number; y: number } | null };
+
+const colourMap = new ColourMap($<HTMLCanvasElement>('#colour-map'), {
+  onAim: (at) => {
+    map.target = at;
+  },
+  onSteer: (at) => {
+    map.target = at;
+    $<HTMLInputElement>('#mood').value = String(Math.round(at.x * 20) / 20);
+    $<HTMLInputElement>('#follow').checked = false;
+    $<HTMLInputElement>('#energy').disabled = false;
+    $<HTMLInputElement>('#energy').value = String(Math.round(at.y * 20) / 20);
+    if (!player?.playing) {
+      say('Press Play, then steer.');
+      return;
+    }
+    respond({ kind: 'scenery', familyId, seed, steering: steering(), section: `map ${at.x.toFixed(2)},${at.y.toFixed(2)}` });
+    steerSoon('STEERING');
+    const words = `${at.x < 0.35 ? 'darker' : at.x > 0.65 ? 'brighter' : 'the same light'} and ${at.y < 0.35 ? 'calmer' : at.y > 0.65 ? 'more intense' : 'steady'}`;
+    say(`Steering: ${words}. The energy moves from the next bar; a change of mood waits for the next phrase.`, 4500);
+  },
+  onPlace: (id) => {
+    map.target = null;
+    if (!player?.playing) {
+      say('Press Play, then choose where to go.');
+      return;
+    }
+    goTo(id as Scene);
+  },
+});
+
+/** The music's place on the map: its mood (and the scenery's) across, its energy now up; gliding, with a trail. */
+function drawMap(pos: ReturnType<LivePlayer['position']> | null): void {
+  if (pos) {
+    const scene = pos.composition.sketch.scene;
+    const want = {
+      x: clamp01(pos.segment.steering.mood + 1.6 * (scene ? SCENES[scene].mood : 0)),
+      y: clamp01(pos.composition.intent.at(pos.pieceBar * BAR + (pos.tick % BAR), 'energy')),
+    };
+    map.position = map.position ? { x: map.position.x + (want.x - map.position.x) * 0.06, y: map.position.y + (want.y - map.position.y) * 0.06 } : want;
+    const now = performance.now();
+    if (now - map.lastTrail > 300) {
+      map.trail = [...map.trail, map.position].slice(-30);
+      map.lastTrail = now;
+    }
+    // Arrived where it was steered: the puck goes.
+    if (map.target && !colourMap.aiming && Math.hypot(map.target.x - map.position.x, map.target.y - map.position.y) < 0.05) map.target = null;
+  }
+  colourMap.update({ places: mapPlaces(), here: pos ? (pos.composition.sketch.scene ?? 'motorway') : null, position: map.position, trail: map.trail, target: map.target });
+}
+
+$<HTMLButtonElement>('#let-go').addEventListener('click', () => {
+  map.target = null;
+  $<HTMLInputElement>('#follow').checked = true;
+  $<HTMLInputElement>('#energy').disabled = true;
+  steerSoon('ENERGY');
+  say('Let go: the piece follows its own shape again.');
+});
+
 // ---- Listening modes ------------------------------------------------------------------------------------------
 
 /**
@@ -330,6 +405,7 @@ function draw(): void {
   sampleDial(pos);
   if (heard && heard.piece === pos.segment.piece && heard.section !== pos.section.id) lowDialDetour();
   showScenery(pos.composition.sketch.scene ?? 'motorway', pos.tick);
+  drawMap(pos);
   heard = { piece: pos.segment.piece, chapter: pos.chapter, section: pos.section.id, composition: pos.composition };
   const tick = pos.tick;
   pending = pending.filter((p) => p.tick > tick - BEAT);
@@ -875,6 +951,7 @@ renderStyles();
 renderReactions();
 renderScenery();
 renderModes();
+drawMap(null);
 setDial(DIAL_REST);
 renderLibrary();
 showTaste();
@@ -889,5 +966,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, map: { position: map.position, target: map.target }, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };
