@@ -159,3 +159,27 @@ describe('the synth voices in the styles', () => {
     }
   });
 });
+
+describe('the tune with a sharp beat', () => {
+  const tune = (id: string) => Array.from({ length: 8 }, (_, i) => compose(FAMILIES[id]!, i + 1, { chapter: i % 2 }).all().filter((e) => e.role === 'hook' && !e.sing?.ghost)).flat();
+  const share = (notes: ReturnType<typeof tune>, f: (e: (typeof notes)[number]) => boolean) => notes.filter(f).length / notes.length;
+
+  it('in ska, the tune is detached and rarely slides; in bossa nova it sings across the beat', () => {
+    const ska = tune('ska');
+    const bossa = tune('bossa-nova');
+    // Gaps between notes: the next note starts after this one ends.
+    const detached = (notes: typeof ska) => {
+      const sorted = [...notes].sort((a, b) => a.tick - b.tick);
+      return sorted.filter((e, i) => i + 1 < sorted.length && sorted[i + 1]!.tick - (e.tick + e.length) >= STEP / 2).length / sorted.length;
+    };
+    expect(detached(ska)).toBeGreaterThan(detached(bossa) + 0.15);
+    expect(share(ska, (e) => !!e.sing?.slideFrom)).toBeLessThan(0.5 * share(bossa, (e) => !!e.sing?.slideFrom));
+  });
+
+  it('with a sharp beat, every note has a syllable: no long held vowels', () => {
+    for (const id of ['ska', 'funk', 'motown', 'disco']) {
+      const notes = tune(id).filter((e) => !e.sing?.slideFrom);
+      expect(share(notes, (e) => !!e.sing?.consonant), id).toBeGreaterThan(0.9);
+    }
+  });
+});

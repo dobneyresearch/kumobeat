@@ -89,8 +89,9 @@ export const SKA: Family = {
   swing: [0.16, 0.24],
   swingOn: 'eighths',
   feel: {
-    swing: { hat: 1.25, openhat: 1.25, chords: 1.1, hook: 0.85, bass: 0.6, kick: 0.4 },
-    push: { chords: -8, hat: -3, snare: 6, bass: 4 },
+    // The tune swings with the skank and sits on top of the beat with it (it took less swing, and floated).
+    swing: { hat: 1.25, openhat: 1.25, chords: 1.1, hook: 1.1, accents: 1.1, backing: 1, bass: 0.6, kick: 0.4 },
+    push: { chords: -8, hook: -5, accents: -6, hat: -3, snare: 6, bass: 4 },
   },
   modes: ['ionian', 'mixolydian', 'dorian'],
   tonics: [10, 5, 0, 7, 2], // B♭, F, C, G, D

@@ -134,6 +134,12 @@ export interface Family {
    * four-on-the-floor styles, boom-bap otherwise.
    */
   groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco';
+  /**
+   * How the tune is phrased: 'rhythmic' (a sharp beat: the tune locks to it, detached, accented with the beat and the
+   * off-beats, few slides; ska, funk, soul, Motown, disco, the guitar bands) or 'legato' (sung across the beat).
+   * Default: rhythmic for those grooves, legato otherwise.
+   */
+  phrasing?: 'rhythmic' | 'legato';
   /** How much arrangement (backing singers, accents) the style takes, relative to others (default 1). */
   arrange?: number;
   playing: PlayingStyle;

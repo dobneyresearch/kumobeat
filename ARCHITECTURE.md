@@ -101,7 +101,8 @@ src/
   core/              rng, noise, the order field, curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
   families/          the fifteen style recipes, by group
-  compose/           the planner, the five players, grooves, forms, scenery, the hit-craft critic
+  compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts),
+                     chords varied on repeats (harmony.ts), the hit-craft critic
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
   engine/            the live player (runs, segments, chapters, morphs, detours), scheduler, timers, build and drop;
                      manoeuvres [planned, step 21]
@@ -438,7 +439,33 @@ plain the first time the tune is heard, freer later and with richness. `sing()` 
 so the synth voices, the voice and the recorded winds and bowed strings (`SamplerOptions.sings`, with a vibrato width
 per instrument) all phrase alike; struck and plucked instruments ignore it.
 
+**Consonants, scat and tonguing (19–20 Nov):** an `Inflection` also carries a `consonant` (d t k g b p l n w sh h), a
+`stop` (t p k m) and `ghost`. `players.ts` chooses a section's manner (`mannerOf`: held, syllables, scat; always
+syllables in the sharp-beat styles, `rhythmic()`), re-rhythms the tune for scat (`chopped`) and adds ghost notes
+(`ghosts`). The voice sounds the consonants as filtered noise bursts a few ms ahead of the beat (`consonantNoise`) and
+moves its mouth from each consonant's locus; `tongue()` lends them to winds, reeds, brass, bows and synths (accent,
+noise, a crisp stop); `brassy()` makes horns tongue every note; `plunger()` is brass's "wah"; `bite()` its edge.
+
+**The guitar (19 Nov):** `sound/instruments/guitar.ts`. Karplus–Strong strings computed per note (tuned with an
+all-pass, losses by pitch) and cached as buffers, through a pickup into a shared amp (`Amp`: acoustic, clean,
+jangle (a twelve-string), crunch, drive, bass), with a compressor, mids and cab; the colour's grit drives it harder
+at the same loudness. `Note.stroke` (down or up, the string's place in the sweep, dead or palm-muted) comes from the
+strumming player (`STRUMS`, `strummed` in `players.ts`, shapes from `theory/guitar.ts`); `strumDelay` spreads the
+strings in time in the live player.
+
+**The arrangement (19–20 Nov):** `compose/arrange.ts` adds notes with two new roles, `backing` (harmonies, stacked in
+some styles; a counter-melody; oohs; echoes) and `accents` (punches, answering fills; metal's twin-guitar harmony).
+They play on two new session parts: `backing` (the `Backing` instrument: two voices left and right) and `accents`
+(each style's `palette.accent`: horns, strings, synth brass, guitar, vibes, piano, harp). `clearArrangement` in
+`compose.ts` drops any that rub with the tune, bass, chords or pad.
+
 ### Mix
+
+**Air and earth (19 Nov):** `Mixer.setElements(space, grit, time)`, set each bar from the intent's `space` and `grit`
+(via `Session.setColour`). Space below 0.5 dries the reverb and narrows the music bus (mid/side); above, a 7 s hall
+opens, the echoes grow, the image widens and a high shelf adds sheen. Grit blends in a parallel fuzz on the music bus
+(driving only above 220 Hz, through a cab) and a crunch on the drums (above 180 Hz), the clean path stepping back a
+little, at about the same loudness (`check:elements`).
 
 ```
  instrument → channel (EQ, compressor, saturation, sends) ─┐

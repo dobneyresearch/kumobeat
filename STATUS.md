@@ -1,13 +1,13 @@
 # Kumobeat: where we are
 
-Handover note, updated 19 November 2026. Read this first when picking the project back up. The plan is in
+Handover note, updated 20 November 2026. Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
 
 ## In one paragraph
 
-Kumobeat composes music live in fifteen styles and lets you steer it. Press Play and a piece starts in about a second;
+Kumobeat composes music live in twenty-five styles (six groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk) and lets you steer it. Press Play and a piece starts in about a second;
 energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
 round is a new chapter, and every piece takes its own shape. A piece is a journey: mostly on the motorway (its own
 groove), with detours that change the scenery (a backroad, hills, a lake, a castle) and come back. You can ask for
@@ -132,10 +132,14 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 12 minutes): 845 unit tests and the browser checks in headless Firefox,
-including one that plays the toy end to end (37 checks: morphs, evolution, scenery, reactions, the dial's steering and
-drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all fifteen styles to −14 LUFS;
-`npm run check:sounds` plays every recorded set (17). All passed on 19 Nov.
+`npm run check:all` runs everything (about 40 minutes now): 1,391 unit tests and the browser checks in headless
+Firefox, including one that plays the toy end to end (51 checks: morphs, evolution, scenery, reactions, the dial's
+steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all twenty-five styles
+to −14 LUFS (about 9 minutes); `npm run check:voices` (50), `check:guitar` (25) and `check:elements` (7) check the
+synth voices and horns, the guitars and the air and earth mix; `npm run check:sounds` plays every recorded set (17).
+All passed on 20 Nov. The browser checks can run side by side on other ports (`APP_PORT=5193 REPORT_PORT=8793 npm run
+check:sketch`). Don't edit source files while a browser check runs: the dev server reloads the page and the check
+starts again (this is what made long runs time out on 19 Nov).
 
 ## Known gaps and open questions
 
@@ -165,40 +169,50 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Soul and funk (20 Nov, early) | After "three obvious omissions: Motown and James Brown soul and funk": a Soul & funk group. Motown (the snare on every beat, the tambourine on two and four, a busy melodic bass, guitar chops on the backbeat, strings on the accents, backing singers), Funky soul (a one-chord ninth vamp, the chicken scratch on the guitar's top strings, the bass on the one with space and ghost notes, ghost notes on the snare, horn hits), Funk (a popping syncopated bass, electric piano stabs, 16th hats with an open hat, synth brass). Under a guitar's chord shape the pad now leaves out notes that would rub with it. The taste model weighs style groups more (21 styles). Tested (`tests/unit/soul.test.ts`); not yet heard |
 | Disco, Euro-disco pop and the air styles (20 Nov) | Disco (four on the floor, the open hat on every off-beat, the octave bass, a 16th guitar scratch, strings on the accents and as a pad), Euro-disco pop (a pumping 8th-note piano, a melodic bass, the disco beat, backing singers stacked in two harmonies, minor-tinged progressions landing major), Furniture music (no drums, a low held bass, soft seventh chords on beat two swaying between two without resolving, the tune on the piano, vast space, barely any arrangement) and Celtic air (no drums, a drone on the home note and its fifth, a choir pad, a harp answering, a voice with stacked harmonies, a long hall). A style's appetite for arrangement; drumless styles keep their drums out of shared sections. The turnaround now turns a minor v into V7. Tested (`tests/unit/disco-air.test.ts`); not yet heard |
 | Horns (20 Nov) | After "ska's horns… need more punch and brass… more bip": the trumpet and trombone tongue every note (a slur becomes a soft re-tongue), short notes stop dead, a harder accent and louder blat, a bright bite as each note speaks; scoops and falls kept (`check:voices`, 50 checks) |
+| The tune with a sharp beat (20 Nov) | After "slurring the lead across the rhythm sounds lazy… a vocalist would hit and emphasise or phrase with the beat" (ska: "an orchestral player playing notes, but not joining the rhythm"): in the sharp-beat styles (ska, funk, soul, Motown, disco, the guitar bands) the tune is detached (notes clipped to half to three quarters, held ones to 80%), accented harder with the beat and on the off-beat 8ths, sung on a syllable every note, with a third as many slides, scoops and swells and vibrato only on the longest notes; in ska it swings with the skank and sits on top of the beat with it. Liked on 20 Nov: funky soul, Euro-disco pop. Tested (`sing.test.ts`); not yet heard |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
 
-The plan from here is **milestone C, the drive** in [BUILD_STEPS.md](BUILD_STEPS.md) (steps 18–27; design in
-DESIGN_PLAN section 5a), starting with quick fixes from play (Ugh, button feedback, the lake's missing pad in the
-hip-hop mix, a hook rider) and deeper styles (carries, a stripped-to-rich range). Then:
+Where the session of 19–20 November left off (the author: "this is really getting better… I really like Funky Soul
+and Euro-disco pop is a good addition"; "the ska voice is definitely better, more like a vocal singer"). Everything
+below the arrangement in the table above was built that night; much is tested but not yet heard.
 
-1. **Listen to the new voices** (under More controls, Hook sound: Voice, Analog lead, Soft square, Synth brass, Talk box,
-   FM bells; or `lab/voices.html`). Is the voice pleasant or uncanny? Does the sung phrasing make the recorded
-   instruments feel more alive, or too wobbly?
-2. **Drive it**: try the scenery buttons and the dial as steering. Do the detours feel like a change of scenery, and
-   does the motorway feel like home when it comes back? Is a detour the right length (16–24 bars)? Which scene is
-   missing? Are the new tune instruments and the tune's looser phrasing better, and which still grate? Do bossa, café
-   jazz and ska still feel rushed, and which others do?
-3. **The evolution chooses builds and drops** (and breakdowns) by itself, and morphs bridge keys.
-4. **Demonstrations** of each control on first use.
-5. **Player lanes:** keep this bass, new drums.
-6. **A session with other listeners.**
+1. **Listen** to what hasn't been heard: the arrangement (backing singers, counter-melodies, echoes, accents) in every
+   style; British beat's twelve-string jangle and melodic bass; metal's twin guitars; Motown and funk; disco, furniture
+   music and the Celtic air; café jazz and bossa's new bass lines; the reworked horns; the air and earth ends of the
+   Earth ↔ Air lever after the fixes. Questions: are the backing singers and accents too loud or too quiet? Does the
+   rhythmic phrasing suit funk and Motown as it does ska, or is it too clipped anywhere?
+2. **Measure the arrangement's levels** (backing and accents against the tune, per style, as the hook rider was
+   calibrated); they are set by reasoning. Metal's tune still sits 5 dB under the band, ridden.
+3. **Three-four and six-eight time** (engine work: the grid, grooves, drums, forms), then **Irish folk** (jigs and
+   reels: fiddle, tin whistle, bodhrán) and **chanson** (the accordion waltz). Needs an accordion and fiddle (free sounds
+   or synthesised).
+4. **A section-level mode change**, so a verse can be minor and the chorus major (the Swedish pop move; Euro-disco pop
+   only approximates it with minor-tinged chords).
+5. **The photo-to-style lab** (DIRECTIONS 9): read a photo's colours into the colour space, colour first, a local
+   image model (CLIP) later if colour alone is shallow.
+6. **Milestone C still open:** the road view (step 26, with the humours as region names and the elements as scenery),
+   the dial as a search (27), a slip road between pieces, the 30-minute soak of the listening modes, an album that goes
+   round the four seasons and humours.
+7. **Maybe next:** a sung ↔ played lever for the phrasing; words; more scat in other instruments.
 
 ## Where things are
 
 ```
 src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
-src/theory/     pitch, scales and modes, chords, voicing, rhythm, schemata
-src/families/   the fifteen style recipes
-src/compose/    the planner, the players, the grooves, the forms, the scenery and the hit-craft critic
+src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
+src/families/   the twenty-five style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air)
+src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), chords varied
+                on repeats (harmony.ts) and the hit-craft critic
 src/engine/     scheduler, timers, build and drop, the live player
-src/sound/      instruments, sampler, mixer, effects, mastering, the sound session
+src/sound/      instruments (synths, classic synths, the voice and backing singers, the guitar), sampler, mixer
+                (with air and earth), effects, mastering, the sound session
 src/app/        routing from styles to sound, the kept library and responses, the taste model, proposals
 src/export/     WAV and MIDI writers, the recorder
 src/ui/         the timeline (with reaction badges and the like line), reactions, round announcements
-lab/            the lab pages
+lab/            the lab pages (voices.html, guitar.html, elements.html among them, each with ?auto=1 checks)
 tools/          sound fetching and conversion, audio and MIDI analysis
 docs/feasibility/  what Phase 0 found (README.md is the summary), listening results
 ```

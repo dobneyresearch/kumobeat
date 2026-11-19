@@ -1158,6 +1158,12 @@ export function planMotif(sketch: Sketch): Motif {
   return { segments, a, b };
 }
 
+/** Is the tune phrased with the beat (a sharp-beat style) rather than across it? */
+export function rhythmic(family: Family): boolean {
+  if (family.phrasing) return family.phrasing === 'rhythmic';
+  return ['ska', 'funk', 'motown', 'disco', 'rock', 'metal'].includes(family.groove ?? '');
+}
+
 /** The first time the full hook comes in a piece (and the intro's taste of it): played plain, so it can be learned. */
 export function firstStatement(ctx: BarContext): boolean {
   const firstFull = ctx.sketch.sections.find(fullHook);
@@ -1200,8 +1206,11 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
   const free = (p: number) => !straight && rng.chance(p * (0.4 + 1.2 * ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
   const high = Math.max(...phrase.map((n) => n.pitch));
   const low = Math.min(...phrase.map((n) => n.pitch));
-  // How this bar is played: a little shorter and crisper, or longer and smoother.
-  const legato = 0.75 + 0.3 * rng.next();
+  // How this bar is played: a little shorter and crisper, or longer and smoother. With a sharp beat, detached: the
+  // notes clipped as the skank and the hats are, so the tune joins the rhythm instead of floating over it (the
+  // author, 19 Nov: ska's tune "sounds like an orchestral player playing notes, but not joining the rhythm").
+  const beat = rhythmic(ctx.family);
+  const legato = beat ? 0.5 + 0.2 * rng.next() : 0.75 + 0.3 * rng.next();
   const out: NoteEvent[] = [];
   const manner = mannerOf(ctx, straight);
   if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
@@ -1212,12 +1221,18 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
     const strong = n.step % 4 === 0;
     // Left out now and then: a short, weak note in the middle of the bar.
     if (!strong && !last && i > 0 && n.length <= 1 && free(0.07)) return;
-    const accent = strong ? (n.step % 8 === 0 ? 0.06 : 0.03) : n.step % 2 === 0 ? 0 : -0.05;
+    // Accents with the beat; with a sharp beat, harder, and the off-beat 8ths (where the skank and the open hats are)
+    // leaning in too.
+    const accent = beat
+      ? strong ? (n.step % 8 === 0 ? 0.12 : 0.08) : n.step % 2 === 0 ? 0.05 : -0.08
+      : strong ? (n.step % 8 === 0 ? 0.06 : 0.03) : n.step % 2 === 0 ? 0 : -0.05;
     const lift = high > low ? 0.06 * ((n.pitch - low) / (high - low) - 0.5) : 0;
     const v = Math.max(0.3, Math.min(1, velocity + accent + lift + (last ? -0.04 : 0) + 0.08 * (rng.next() - 0.5)));
     // Pushed: a strong-beat note (not the bar's first) arrives a 16th early, as singers do.
     const push = strong && n.step >= 4 && i > 0 && notes[i - 1]!.step + notes[i - 1]!.length < n.step && free(0.12) ? 1 : 0;
-    const length = straight ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? legato : 1)));
+    // Detached even the first time round with a sharp beat (a held note keeps most of its length).
+    const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
+    const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
     const tick = at(ctx, n.step - push);
     // A grace note: a quick neighbour from the scale just before a long note.
     // Never before the bar's first 16th (it would fall in the bar before), and never outside the tune's range.
@@ -1245,7 +1260,7 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
  */
 function chopped(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], manner: Manner): { step: number; length: number; pitch: number }[] {
   const rng = ctx.rng('hook/chop');
-  const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : 0.08 + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat'));
+  const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : (rhythmic(ctx.family) ? 0.25 : 0.08) + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat'));
   const out: { step: number; length: number; pitch: number }[] = [];
   notes.forEach((n, i) => {
     const next = notes[i + 1];
@@ -1304,6 +1319,8 @@ export function mannerOf(ctx: BarContext, straight: boolean): Manner {
   const lean = phraseLean(ctx.sketch.seed + 7919 * (ctx.sketch.chapter ?? 0), ctx.section.startBar * BAR, 'scat');
   const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness) * (1 + 0.6 * lean));
   if (r < scat) return 'scat';
+  // With a sharp beat, a syllable on every note: the consonants are the rhythm.
+  if (rhythmic(ctx.family)) return 'syllables';
   const syllables = 0.25 + 0.4 * ctx.intent.energy;
   return r < scat + syllables * (1 - scat) ? 'syllables' : 'held';
 }
@@ -1332,6 +1349,9 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
   const rng = ctx.rng('hook/sing');
   const say = ctx.rng('hook/scat');
   const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
+  // With a sharp beat, the singer's bends are rarer: few slides, scoops or swells, vibrato only on the longest notes.
+  const beat = rhythmic(ctx.family);
+  const bend = beat ? 0.3 : 1;
   const manner = mannerOf(ctx, straight);
   const own = sectionSyllable(ctx);
   // A hummed section keeps its mouth closed, so it has no consonants; scat opens a hum to ooh.
@@ -1345,11 +1365,11 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
     const sixteenths = n.length;
     const sung: Inflection = { vowel };
     // Joined notes a step or two apart slide; wider ones are re-sung.
-    if (joined && Math.abs(leap) <= 5 && (straight ? rng.chance(0.3) : free(0.55))) sung.slideFrom = -leap;
-    else if (leap >= 3 && free(0.45)) sung.scoop = 60 + 80 * rng.next();
-    else if (!prev && sixteenths >= 3 && free(0.25)) sung.scoop = 40 + 50 * rng.next();
-    if (sixteenths >= 3) sung.vibrato = straight ? 0.5 : 0.45 + 0.55 * rng.next();
-    if (sixteenths >= 6 && free(0.5)) sung.swell = 0.35 + 0.4 * rng.next();
+    if (joined && Math.abs(leap) <= 5 && (straight ? rng.chance(0.3 * bend) : free(0.55 * bend))) sung.slideFrom = -leap;
+    else if (leap >= 3 && free(0.45 * bend)) sung.scoop = 60 + 80 * rng.next();
+    else if (!prev && sixteenths >= 3 && free(0.25 * bend)) sung.scoop = 40 + 50 * rng.next();
+    if (sixteenths >= (beat ? 6 : 3)) sung.vibrato = (straight ? 0.5 : 0.45 + 0.55 * rng.next()) * (beat ? 0.7 : 1);
+    if (sixteenths >= 6 && free(0.5 * bend)) sung.swell = 0.35 + 0.4 * rng.next();
     const last = i === notes.length - 1 && n.step + n.length <= 16;
     if (last && sixteenths >= 2 && free(0.18)) sung.fall = 120 + 180 * rng.next();
     // The consonants. A slurred note has none: it carries on the vowel.
@@ -1361,7 +1381,7 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
         // "Da da TA": a short note on the beat is sung harder, the more so the livelier the music.
         const firm = sixteenths <= 2 && n.step % 4 === 0 && say.chance(0.1 + 0.4 * energy);
         sung.consonant = firm ? (own.consonant === 'b' ? 'p' : 't') : own.consonant;
-        if (sixteenths <= 2 && rest >= 2 && say.chance(0.3 + 0.4 * energy)) sung.stop = 't';
+        if (sixteenths <= 2 && rest >= (beat ? 1 : 2) && say.chance((beat ? 0.5 : 0.3) + 0.4 * energy)) sung.stop = 't';
       } else {
         const repeated = !!prev && prev.pitch === n.pitch && prev.step + prev.length >= n.step && n.length <= 1;
         if (repeated) {

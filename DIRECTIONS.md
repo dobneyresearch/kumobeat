@@ -240,6 +240,42 @@ The newest and most important direction (19 Nov).
 - **Open:** a way to say which you want (a background mode, or the dial's rest point), and what each should do:
   background wants gentle, steady change and no jolts; foreground wants hooks, peaks and surprises.
 
+### 9. The four humours, the elements, and a photo to a style (19–20 Nov)
+
+- The author: "the four humours (let's see how you take that)". They sit on two axes, hot ↔ cold and wet ↔ dry, and
+  turned 45° they are the psychologists' map of emotion: pleasant ↔ unpleasant against excited ↔ calm, which is the
+  colour map's mood × energy. So they are old names for its corners: **sanguine** (bright, intense: air, spring),
+  **choleric** (dark, intense: fire, summer), **melancholic** (dark, calm: earth, autumn), **phlegmatic** (bright,
+  calm: water, winter). Drawn on the map's corners (20 Nov).
+- **The elements as a palette:** "the 'air' idea (more space/ethereal) and earth (grungy) could help create a bigger
+  palette". Built as two dimensions, space and grit, with an Earth ↔ Air lever and the places Clouds and Quarry; the
+  lake is water. Fire is still to find (energy and brightness may already be it).
+- **Still to come from the humours:** the road view's regions named by them and scenery by element; an album that goes
+  round the wheel (spring, summer, autumn, winter); a DJ set that keeps the blend balanced (eucrasia) so it never
+  stays in one corner too long.
+- **A photo to a style** (the longer-term aim): read a photo's palette, brightness, colour temperature, saturation and
+  busyness into the colour space (mood, warmth, energy, space), and the nearest styles fall out; then, if colour alone
+  is shallow, a small local image model (CLIP, in the browser) to tell a sunset from a fire. No photo leaves the
+  machine. Later, a set of holiday photos becomes an album. Step 34.
+
+### 10. The voice's lessons, borrowed by everything (19–20 Nov)
+
+- **Consonants are rhythm.** "The voice isn't just setting a pitch, but it also adds rhythmic elements (letter t's,
+  d's and k's)." Built: held vowels, a syllable a note, scat (which re-rhythms the tune and adds ghost notes), and the
+  same consonants as tonguing on winds and horns, the bite of a bow, a click of a synth's filter, the guitar's dead
+  "chk" and palm mute. "Definitely adding something."
+- **Around the top line:** "singers sometimes carry a tune that runs over the melody, counterpointing it… harmonies
+  and backing singers… a pseudo-echo… mini-fills by other instruments (the horns pick out accents or moments)". Built
+  as the arrangement (step 30).
+- **With the beat, not across it:** "slurring the lead across the rhythm sounds lazy. A vocalist would try to hit and
+  emphasise or phrase with the beat". In the sharp-beat styles the tune is now detached and accented with the beat;
+  ska "definitely better, more like a vocal singer". Horns likewise: "more punch and brass… more bip", not sliding
+  like a violin.
+- **Structured randomness everywhere:** the author checked whether choices used the noise map ("randomness with a
+  structure") or pure random. They now use both: the noise map's lean over phrases, a seeded coin toss on top. "We
+  can overlay pure random on top of a noise-map to get a mixed approach."
+- **Next to discuss:** a sung ↔ played lever; words; the jazz styles' scat on instruments.
+
 ---
 
 ## How the author works (for designing and testing)
@@ -249,7 +285,9 @@ The newest and most important direction (19 Nov).
 - Plays, then reports in a paragraph of impressions. The most useful signals are the offhand ones ("samey was the
   major complaint", "it seemed that if I was slightly on dislike I got more variation").
 - Thinks in pictures and metaphors (the random sheet, mood blocks, the motorway). Turn the picture into the design.
-- Likes to discuss ideas before building, then "keep going".
+- Likes to discuss ideas before building, then "keep going". Brings new ideas mid-build; each is answered in the
+  build that follows, and the plan reordered to fit (19–20 Nov).
+- Listens in long sessions and reports per style; names favourites (20 Nov: funky soul, Euro-disco pop).
 - Firefox on a Linux desktop first; Chromium only if it's proven necessary.
 
 ---
@@ -277,3 +315,4 @@ The newest and most important direction (19 Nov).
 | 18 Nov 2026 | Transitions and evolution over build and drop; morphs, chapters and song shapes. Fifteen styles, including bossa nova, café jazz and ska. Logo. Winds from public-domain libraries. A hit-craft critic and taste model. The market-research dial idea: a like line on the timeline and five reactions |
 | 19 Nov 2026 (afternoon) | The newer styles lag the originals: deepen styles, with carries and simple ↔ rich. Transitions should slide (change lanes) or stop and restart (a turn); three listening modes. A free-form colour map; driving into the scene as a view. Classic synths. A singing voice asked about. All planned as milestone C, the drive |
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
+| 19–20 Nov 2026 (night) | The four humours as the colour map's corners; air and earth as a palette; a photo to a style as the long aim. Consonants and scat; chords varied on repeats; the noise map for choices; swing part by part. Guitars and the guitar bands; the arrangement (backing singers, counter-melodies, accents); Motown, funky soul, funk, disco, Euro-disco pop, furniture music, the Celtic air; more creative bass lines; horns that tongue; the tune phrased with the beat |
