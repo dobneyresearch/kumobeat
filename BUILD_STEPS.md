@@ -11,7 +11,7 @@ proven in Firefox. Status: ☐ not started, ◐ in progress, ☑ done.
 
 **See [STATUS.md](STATUS.md)** for the current state, how to start the toy, known gaps and suggested next steps. The ideas and directions being developed are in [DIRECTIONS.md](DIRECTIONS.md).
 
-In short (19 November 2026): fifteen styles, each with its own groove, a logo, a calmer toy, proposals chosen by a hit-craft critic and a taste model, three reactions and a like dial that steers, and scenery: each piece a journey along a motorway with detours. Fourteen tune instruments, each played with its own variation. Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
+In short (19 November 2026): fifteen styles, each with its own groove, a logo, a calmer toy, proposals chosen by a hit-craft critic and a taste model, three reactions and a like dial that steers, and scenery: each piece a journey along a motorway with detours. Fourteen tune instruments, each played with its own variation. Next: milestone C, the drive (below). Pieces evolve and morph into each other, take varied shapes, and can be recorded; the dark mood no longer jars. Phase 0 is done apart from by-hand checks and tests with other listeners
 ([docs/feasibility/README.md](docs/feasibility/README.md)). Phase 1 has the core, theory, fifteen style recipes, the
 planner and players, the live engine and the toy at http://localhost:5180/. Four rounds of the
 author's listening shaped it, from "telephone music" to "starting to sound like real music". The history is in the git
@@ -66,6 +66,8 @@ If 0.3 fails, stop and fix sound quality before anything else. It is the project
 
 ## Phase 1: the toy
 
+Updated 19 Nov: milestone C, the drive, was added before release (see below).
+
 Rewritten after Phase 0 ([docs/feasibility/README.md](docs/feasibility/README.md)). Three changes from the first plan:
 the **timeline of energy blocks is the main view from the start** (the author is visual, and it was the single thing
 that made build and drop make sense); **build and drop is already proven**, so it moves into the first milestone; and
@@ -98,7 +100,31 @@ tests rather than being rewritten.
 | 12 | **Hit-craft critic.** Candidates scored (including contrast of colour); an exploration share | Critic scores agree with blind preferences more often than chance | ◐ `src/compose/critic.ts` (18 Nov): seven named measures (hook early, singable, by step, on the chords, a lilt, simple chords, nothing jarring, comes home). Play, Another one and style changes take the best of six; one in five explores. Picks better than chance by its own measures (test); agreement with blind preferences still to test by ear |
 | 13 | **Taste model v1.** Starts from what the listening tests found; learns from responses; visible and clearable | The fifth proposal is judged closer to taste than the first | ◐ `src/app/taste.ts` (18 Nov): style, tempo, mood, chords and tune instrument, learned from keeps, recordings, likes, stays and quick skips; says what it thinks under "What Kumobeat has learned", with Forget it; leans proposals and Surprise me. A simulated listener's fifth proposal suits them better than the first (test); the real test is the author's |
 
-### Milestone C: release
+### Milestone C: the drive (added 19 Nov)
+
+The direction after the author's play on 19 Nov ([DIRECTIONS.md](DIRECTIONS.md), thread 2): the music as a journey
+through a colour space, steered rather than only reacted to, with transitions that slide like a car changing lanes or
+stop and restart like a turn at an intersection. It brings forward parts of Phase 2 (strip and enrich), Phase 3 (maps
+and journeys) and Phase 4 (transitions and endless play), in the form the toy needs. The scenery of step 7a is its
+first sketch.
+
+| # | Step | Check | Status |
+|---|---|---|---|
+| 18 | **Quick fixes from play.** Off renamed Ugh; a scenery button lights at once and counts down the bars until it arrives; the lake's pad plays in every mix; a hook rider keeps the tune a steady amount above the band | Browser check: the button is lit within a frame, with a countdown; stems: hook-to-band level within ±1.5 LU across instruments, styles and scenes | ☐ |
+| 19 | **Deeper styles.** Every style gets carries (drum fills, bass approaches and walks, turnarounds, passing chords, pickups into sections) and a range from stripped back to rich (jazz to James Brown and back); "simple chords" becomes a per-style lean, not a global rule. Bossa nova, café jazz and ska first, tuned by ear | Each style has fills at phrase ends and approaches into chord changes (tests); the richness range is audible from one end to the other (A/B); the author's listening round | ☐ |
+| 20 | **The colour space.** A continuous map the music sits in: mood, energy, density, richness, pattern feel (straight, broken, half time), tempo, warmth, space. Styles are regions; places (lake, hills, city…) are points; the music has a position and a heading, and every player reads its position continuously | Moving the position by a small step changes the music by a small step (tests on each dimension); scenes rebuilt as places in the space | ☐ |
+| 21 | **Manoeuvres.** Transitions as a library: change lanes (parts swap one by one, keys bridged through a shared chord, tempo glides), slip road (a long cross-fade into somewhere else), tunnel (muffled, then out), turn (slow down, ring out, a breath, start again), fade-out. Patterns cross-fade hit by hit. Style changes use them too | No transition changes key, tempo and pattern in the same bar unless it is a turn or a tunnel (test); key bridges always pass through a shared chord (test); the author hears changes as slides | ☐ |
+| 22 | **Listening modes.** One continuous drive, a DJ set (pieces blending), an album (tracks with endings and new starts); the mode chooses the manoeuvres | Each mode runs for 30 minutes without a gap or a jolt (browser soak); the author's listening | ☐ |
+| 23 | **Hooks that travel and return.** Head, travel, head: the hook stated, drifting further with the noise sheet the longer the journey, and coming back recognisably at landmarks; small catches (answers, stabs, fills) scattered by the noise sheet | The returning hook matches its statement (test); drift grows with distance (test); "music that keeps you listening" by ear | ☐ |
+| 24 | **Classic synth voices.** Warm analog-style lead, chorused pad and strings, brass, string ensemble, acid line, soft square, FM bells; the order map drives oscillator drift, filter and envelopes; timbre follows the colour space continuously | Each voice meets the mix checks; blind A/B against the recorded instruments | ☐ |
+| 25 | **The colour map view.** A free-form map to drag across, with the places on it and the music's position and heading; replaces most sliders | Dragging is heard within a bar and seen at once; the author steers without the sliders | ☐ |
+| 26 | **The road view.** Driving into the music: road posts passing on the beat, scenery on the horizon before it arrives, signposts for what's coming; steer (colour), accelerate (energy and tempo), change lane (variation), radio (style), weather (mood), cabin warmth, horn and lights (one-off moments), exits (richer), tunnels, mountains, city, countryside; autopilot with the wheel always yours to take | Every control is heard within a bar and shown ahead; glanceable, and works if left alone (the author's test) | ☐ |
+| 27 | **The dial as a search.** When the dial rises, the music remembers where it is in the colour space; when it falls, it moves away; over minutes it climbs towards what the listener likes, within a style | A simulated listener's dial leads to their preferred region (test); the author can "drift towards something I like" in ska and bossa | ☐ |
+
+Order: 18 and 19 first (they make what exists better); then 20 and 21 together (the space and the ways of moving
+through it); 22 and 23; 25 before 26 (the flat map before the road); 24 alongside; 27 once the space exists.
+
+### Milestone D: release
 
 | # | Step | Check | Status |
 |---|---|---|---|
@@ -113,13 +139,13 @@ Detailed steps are written when each phase starts.
 
 | Phase | First steps |
 |---|---|
-| **2. Dig and strip** | Source-record families; crate view; chopping as material; density ranking and strip/enrich; loose/tight; trap and garage families |
-| **3. Conductor and landscape** | Bring in BackgroundGenerator's core as a shared module; landscape renderer from intent; 2D map and dial adapters; drawn emotion curves; landscape morphs as transitions |
-| **4. The DJ** | Set model and planner; transition library; key and tempo bridging; generated bridges; endless mode |
+| **2. Dig and strip** | Source-record families; crate view; chopping as material; loose/tight. (Strip and enrich, and trap and garage, came forward into Phase 1) |
+| **3. Conductor and landscape** | Bring in BackgroundGenerator's core as a shared module; the scenery rendered as layered, textured landscapes; drawn routes and emotion curves; other journeys (flight, space) as other views of the same map. (The colour map, journeys and the road view came forward into Phase 1, milestone C) |
+| **4. The DJ** | Sets with an arc across an hour; generated bridges between distant keys and tempos; endless mode steered by the room. (Transitions and the DJ listening mode came forward into Phase 1, milestone C) |
 | **5. Moving** | Mobile measurements (latency, sensors); cadence detection; follow and lead tempo modes; microphone level and spectrum; camera movement |
 | **6. User leads** | Tap and pad input; beatbox and hum transcription; development of user material; editable grid; Web MIDI output |
 | **7. Devices together** | Shared clock and intent over WebRTC; role assignment; taste negotiation; acoustic play-along |
-| **8. Voice** | Vocal chop instrument; topline player; recorded vocals |
+| **8. Voice** | A synthesised voice without words (ooh, aah, mm, as a tune instrument and a choir); vocal chops; a vocoder-style lead; then words, and the user's own recorded voice. See DESIGN_PLAN section 8 |
 
 ## Possible extensions
 

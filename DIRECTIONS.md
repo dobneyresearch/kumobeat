@@ -81,6 +81,23 @@ The newest and most important direction (19 Nov).
 - **This joins up with the 17 Nov ideas:** the emotional journey as a map, the landscape view, directing a journey
   across a map, the DJ's ebb and flow. Scenery is the first time the user steers where the music goes rather than
   how it sounds right now.
+- 19 Nov, afternoon: the bigger thing "is the blending and transitions. Even changing style from one thing to another
+  needs the transitions and style blending to be smoother, but there are also other forms of fade out and in. So
+  sometimes this is a car changing lanes, and other times it is more like making a right turn at an intersection,
+  where one thing comes to a halt, then it starts again with something else." Three ways to listen: "a continuous
+  shifting piece, or pieces that transition into each other (à la DJ), or more like album tracks which have
+  fade-outs and then new starts."
+- The colour map: "more free form than the buttons and sliders (I'm not much using the sliders currently)", and the
+  background-image maker's "textures, layers and blends" as a visual interpretation of the controls, perhaps of the
+  music too.
+- **Driving into a scene,** like a 3D driving game: "steer in a direction, change tempo, switch lane, select a channel
+  on the radio, head off the motorway (to something more complex or richer), change weather or interior cabin
+  temperature, press a horn or flash lights, go up into mountains, descend through a tunnel, mellow countryside, or
+  bustly city." Not necessarily a car ("space travel or flight of a dragonfly?"), but driving brings signposts and
+  "the beat of road-posts along the road."
+- **Agreed (19 Nov):** this is the direction. It became milestone C, the drive (BUILD_STEPS steps 18–27; DESIGN_PLAN
+  section 5a; ARCHITECTURE sections 7a and 13a): a continuous colour space with places, a journey with drivers,
+  manoeuvres for transitions, three listening modes, and the timeline, a colour map and a road as views of one map.
 - **Directions to explore:**
   - *See the road ahead:* the timeline as a landscape, with the motorway, hills and the lake drawn as you approach
     them, not just a coloured strip. "I think of these things like a picture or visually."
@@ -93,6 +110,14 @@ The newest and most important direction (19 Nov).
     forward. Worth studying and lending to the other styles.
   - *The motorway itself:* a mode for long background listening ("slightly on dislike I got more variation, which
     was actually better for more background type music"): a long drive with gentle scenery and no surprises.
+
+### 2a. Simple, complex, simple
+
+- From the first conversation: "building something complex (e.g. modern jazz) but then stripping back (James Brown)
+  and finding that flow." On 19 Nov: "that's something we need to allow to happen."
+- **Now:** a dimension of the colour space (richness). Heading off the motorway builds up; coming back strips down to
+  the groove and motif. Every style needs the full range (step 19), which also answers the newer styles' "very simple
+  chords" and missing carries (fills, bass approaches, turnarounds, passing chords).
 
 ### 3. Responses that act, and seeing your signal
 
@@ -107,8 +132,11 @@ The newest and most important direction (19 Nov).
   colour); a dial that steers and drifts back.
 - **The lesson:** controls that *do* something get used; controls that only record an opinion don't. Every response
   should change the music audibly as well as teach the taste model.
-- **Open:** does the dial work as steering in practice? Is "Off" the right word? Should Samey's strength grow if it's
-  pressed again soon?
+- 19 Nov, afternoon: "I wouldn't use 'Off' for the button name (it would mean Off/On), more 'Ughh'." A scenery press
+  needs "a visual clue that my click has been recognised" because the change can be delayed. Ska and bossa nova
+  couldn't be drifted "towards something I like", though "over time it can definitely get better."
+- **Next:** Ugh; buttons that light and count down; the dial as a search that climbs towards what you like (step 27).
+- **Open:** should Samey's strength grow if it's pressed again soon?
 
 ### 4. Transitions and evolution, over build and drop
 
@@ -129,6 +157,10 @@ The newest and most important direction (19 Nov).
   redistribution; Versilian's VSCO 2 CE and VCSL are public domain and have become the main source.
 - 19 Nov: "the hook sounds… starting to get a bit grating"; "we need more hook sounds." Now fourteen tune
   instruments, several per style, one per piece.
+- 19 Nov, afternoon: "the hook seems too loud or too quiet at times." A hook rider will keep it balanced. And "can
+  we find some classic synthesizer sounds too… how synthesized sounds would feel with the random noise-sheet idea, or
+  if they blend." They should blend well: analog warmth was drift, and synths can change continuously along the
+  journey (step 24).
 - **Open:** nylon guitar and electric piano (leads: FluidR3 and MuseScore General sound fonts from Linux music
   software, believed MIT, licence to verify); string sections, oboe and French horn from VSCO; real room reverbs.
 
@@ -143,6 +175,21 @@ The newest and most important direction (19 Nov).
 - **Built:** a taste model that learns from responses and says what it thinks; proposals that are the best of six by
   a hit-craft critic and taste.
 - **Open:** does the critic pick better pieces to the ear? Does the taste note ring true?
+
+### 6a. Hooks and catches: music that keeps you listening
+
+- 19 Nov: "keep an eye on the hooks and catches. It should be music that keeps you listening, which is where the
+  random noise-sheet really helps. It's not just repetition but can drift and be more organic, but then come back to
+  motifs."
+- **Direction:** head, travel, head. State the hook, let it drift further the longer the journey goes, bring it back
+  recognisably at landmarks; scatter small catches along the way (step 23).
+
+### 6b. A voice that sings
+
+- 19 Nov: "how easy or difficult would it be to take a synthesized voice and make it sing?"
+- **Thinking:** a wordless voice (ooh, aah, mm) is quite easy and could come early as a tune instrument or choir; a
+  vocoder-style robot voice is moderate; intelligible sung words are hard and a project of their own. See DESIGN_PLAN
+  section 8, Phase 8.
 
 ### 7. Visual first
 
@@ -194,4 +241,5 @@ The newest and most important direction (19 Nov).
 |---|---|
 | 17 Nov 2026 | The founding conversation: hit craft, the random sheet, complexity to simplicity, emotional journeys, computer proposes, sensing, the DJ, devices together. Name: Kumobeat. Phase 0 proofs; the order map in sound ("not telephone music"); natural sounds win; variation is key |
 | 18 Nov 2026 | Transitions and evolution over build and drop; morphs, chapters and song shapes. Fifteen styles, including bossa nova, café jazz and ska. Logo. Winds from public-domain libraries. A hit-craft critic and taste model. The market-research dial idea: a like line on the timeline and five reactions |
+| 19 Nov 2026 (afternoon) | The newer styles lag the originals: deepen styles, with carries and simple ↔ rich. Transitions should slide (change lanes) or stop and restart (a turn); three listening modes. A free-form colour map; driving into the scene as a view. Classic synths. A singing voice asked about. All planned as milestone C, the drive |
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |

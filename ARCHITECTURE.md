@@ -3,8 +3,10 @@
 How the application is structured. Users, phases and product behaviour are in [DESIGN_PLAN.md](DESIGN_PLAN.md). The order
 of work is in [BUILD_STEPS.md](BUILD_STEPS.md). Settled choices are in [DECISIONS.md](DECISIONS.md).
 
-Status: written 17 November 2026. Nothing is built. Section 2 is empty until Phase 0 fills it, and the choices in
-section 3 are provisional until then.
+Status: written 17 November 2026; Phase 0 results in section 2; updated 19 November 2026 for **the drive**: a map
+and journey layer between the inputs and the intent bus (section 7a), transitions as manoeuvres (section 13a),
+synth voices and a hook rider (section 14), and views as skins over one map (section 16). The source layout (section
+4) now shows what exists.
 
 ## 1. Summary
 
@@ -14,13 +16,18 @@ stack of sections and players, driven by an **intent bus** of curves. Everything
 bus through an adapter. The music engine reads only the intent bus.
 
 ```
- INPUTS (adapters — more can be added at any time)
+ INPUTS (adapters — more can be added at any time; since 19 Nov they mostly steer the journey)
  ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
  │ Levers,  │ Responses│ Taste    │ Hit-craft│ Gestures │ Sensors  │ DJ, other│
  │ maps     │          │ model    │ critic   │ [Ph 6]   │ [Ph 5]   │ devices  │
  └────┬─────┴────┬─────┴────┬─────┴────┬─────┴────┬─────┴────┬─────┴────┬─────┘
       └──────────┴──────────┴──────────┴────┬─────┴──────────┴──────────┘
                                             ▼
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ MAP AND JOURNEY [19 Nov]  colour space · places · position, heading, route   │
+ │                  drivers: autopilot, the user, taste, sensors · manoeuvres   │
+ └───────────────────────────────────────┬──────────────────────────────────────┘
+                                         ▼  (writes intent layers and transitions)
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ INTENT BUS   stacked intent layers → resolved curves, at every timescale     │
  │              energy · mood · tension · order · density · tempo               │
@@ -34,7 +41,7 @@ bus through an adapter. The music engine reads only the intent bus.
                                          ▼
  REALISATION   Sound engine: instruments → channels → buses → master  ·  MIDI out
                                          ▼
- VIEWS         Mood blocks · step grid · landscape [Ph 3] — all read one model
+ VIEWS         Timeline · colour map · road · step grid · landscape [Ph 3] — skins over one model
 ```
 
 **Separation rule.** Players produce events and know nothing about sound. Instruments produce sound and know nothing
@@ -84,31 +91,33 @@ short. Mobile is measured later as a secondary platform.
 
 ## 4. Source layout
 
+As built (19 Nov), with planned modules marked. The first plan's `players/`, `planners/` and `propose/` became
+`compose/` and `app/`; `inputs/` and `views/` are still folded into `ui/` and `main.ts`.
+
 ```
 src/
-  main.ts            start-up, audio unlock, app shell
-  app/               state store, undo/redo, autosave, library
-  core/              rng, noise, curves, time (ticks, tempo map), intent bus, project model
-  theory/            pitch, scales, modes, chords, voicing and voice-leading, rhythm grammars, schemata, form, tension
-  families/          style families: one file each, recipes with ranges
-  players/           drums, bass, chords, hook, texture; each a contract implementation
-  planners/          form, harmony, ensemble; set planner [Ph 4]
-  propose/           candidate generation, hit-craft critic, taste model, proposal selection
-  engine/            real-time loop: composer worker, horizon, commit, scheduler
+  main.ts            the toy: wiring, the draw loop, responses, the dial
+  app/               routing from styles to sound, the kept library and responses, the taste model, proposals
+  core/              rng, noise, the order field, curves, time (ticks, tempo map), the intent bus, the project model
+  theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
+  families/          the fifteen style recipes, by group
+  compose/           the planner, the five players, grooves, forms, scenery, the hit-craft critic
+  journey/           [planned, step 20] the colour space, places, position and heading, drivers
+  engine/            the live player (runs, segments, chapters, morphs, detours), scheduler, timers, build and drop;
+                     manoeuvres [planned, step 21]
   sound/
-    instruments/     drum synth, sampler, bass synth, keys, pads, plucks
-    fx/              eq, compression, sidechain, saturation, tape, vinyl, reverb, delay, filter sweeps
-    mix/             channels, buses, master chain, loudness metering
+    instruments/     synthesised drums and synths, the sampler; classic synth voices [planned, step 24]
+    fx/ mix/ master/ effects, channels and buses, offline mastering and loudness
     worklets/        AudioWorklet processors
-    library/         sound manifest and loader
-  export/            WAV, stems, MIDI, project files
-  inputs/            adapters: levers, responses; sensors [Ph 5], gestures [Ph 6], devices [Ph 7]
-  views/             mood blocks, player lanes, step grid; landscape [Ph 3]
-  ui/                controls, layout, styles
-lab/                 ear-test and tuning lab pages
-sounds/              sample library and its licence manifest
-tests/               unit, determinism, golden MIDI, offline render, end-to-end
-docs/                feasibility results and ear-test reports
+    session.ts       instruments and mix for a style, playing notes by part; the hook rider [planned, step 18]
+  export/            WAV, MIDI, the recorder
+  ui/                the timeline, reactions, rounds; colour map and road views [planned, steps 25 and 26]
+lab/                 listening and checking pages
+public/sounds/       recorded sample sets, each with its manifest and licence; CREDITS.md
+public/brand/        logo, icons and share card
+tests/               unit (Vitest) and browser checks (headless Firefox)
+tools/               sound fetching and building, audio and MIDI analysis, the logo
+docs/feasibility/    Phase 0 results and listening reports
 ```
 
 ## 5. Time
@@ -225,6 +234,27 @@ This one mechanism serves levers, sensors, the DJ and devices together.
 
 Planners and players call `intent.at(tick, dimension, timescale)` and `intent.over(range, dimension)` (for "is tension
 rising across this phrase?"). Resolution is cached per bar.
+
+## 7a. The map and the journey (added 19 Nov 2026)
+
+What the user and the autopilot steer. Design in DESIGN_PLAN section 5a; steps 20–27.
+
+- **The colour space** extends the intent dimensions: mood, energy, density and tempo already exist; **richness**
+  (stripped ↔ rich), **feel** (straight ↔ broken ↔ half time), **warmth** and **space** are added. All 0–1.
+- **Places** are named points (or small regions) in the space; **styles** are regions with their own ranges, so a
+  style's lake differs from another's.
+- **The journey** holds the music's position, its heading (where it is going) and a route (places ahead, with the
+  manoeuvre for each leg). It writes intent layers: a `lead` layer per dimension that moves the value towards the
+  heading at the manoeuvre's rate. Everything downstream still reads only the intent bus.
+- **Drivers** write the heading: the autopilot (the composer's own journey, today's chapters and scenery), the user
+  (scenery buttons, the colour map, the road), the taste model, the dial as a search (remember where the dial rose,
+  move away from where it fell), and later sensors. The user's hand always overrides the autopilot, which takes over
+  again when let go.
+- **Continuous reading.** Players read the continuous dimensions rather than scene flags: density and richness choose
+  how much and how rich; feel moves hits between patterns with a probability that rises as the position moves, so a
+  pattern changes hit by hit rather than at a bar line. What can't be continuous (the chords, the key, the style, an
+  instrument) changes through a manoeuvre.
+- **Determinism** holds: the journey is recorded as intent keyframes, so a drive replays exactly.
 
 ## 8. Planners
 
@@ -350,6 +380,25 @@ export default {
 - **Offline rendering** uses the same composer and sound engine with an `OfflineAudioContext`, so exports match what
   was heard.
 
+## 13a. Manoeuvres (added 19 Nov 2026)
+
+Transitions as a library, used by every change that can't be continuous: a new piece, a new style, a place with
+other chords or another key, a new instrument. Each manoeuvre is data: a length in bars; a tempo curve (glide,
+ritardando to a stop, hold); per part, an entry and exit bar, a level curve and a filter curve; a harmony bridge
+(shared chord, common tone, the new key's dominant, or none for a turn); and for patterns, a cross-fade curve that
+the players read as the probability of playing each hit from the new pattern.
+
+| Manoeuvre | Length | Tempo | Parts | Harmony |
+|---|---|---|---|---|
+| Change lanes | 4–8 bars | Glide | One at a time: drums, bass, chords, hook | Shared chord |
+| Slip road | 16+ bars | Slow glide | New parts fade up under the old | Shared chord or common tone |
+| Tunnel | 2–4 bars, then out | Hold | All low-passed and narrowed, then open | None needed: the burst resets |
+| Turn | 2–4 bars, then a start | Ritardando, a breath | All ring out | None: a fresh start |
+| Fade-out | 8–16 bars | Hold | All fade | None |
+
+Today's eight-bar morph between pieces (section 13) becomes "change lanes"; the scenery detours become legs of a
+journey. The listening mode (drive, set, album) picks the manoeuvres.
+
 ## 14. Sound engine (`sound/`)
 
 ### Instruments
@@ -370,6 +419,15 @@ articulations and controls follow when players need them. Instruments know nothi
 
 Synthesised drums and bass are preferred where they sound as good, because they avoid licensing limits and download
 size.
+
+**Classic synth voices (step 24):** analog-style lead, chorused pad and strings, brass, string ensemble, acid line,
+soft square, FM bells. The order map drives each voice's oscillator drift, filter and envelope per note; timbre
+parameters (cutoff, detune, chorus depth) also follow the colour space, so a voice can change continuously along the
+journey, which samples can't.
+
+**A synthesised voice (Phase 8, possibly earlier):** a source (glottal pulse and breath noise) through formant filters
+for the vowels, with vibrato, scoops and breath from the order map: a wordless singing voice as a tune instrument or
+choir.
 
 ### Mix
 
@@ -394,6 +452,10 @@ size.
 - **"Found" chain** (tape wow and flutter, saturation, vinyl, band limiting, room) can be applied per channel or bus.
   It is the musical version of BackgroundGenerator's Surface layer.
 - **Energy and tension** drive filters, sends and levels directly, so changes are heard at once.
+- **The hook rider (step 18):** fixed channel levels can't keep the tune balanced across fourteen instruments, their
+  registers, styles and scenes. A slow loudness follower on the hook channel and the rest of the music bus rides the
+  hook's fader to keep it a set amount above the band, as a mix engineer rides a vocal. Offline renders use the same
+  rider, so exports match.
 
 ### Sound library
 
@@ -430,6 +492,10 @@ size.
   core so the landscape can share it.
 - **Player lanes:** lock and re-roll per player, with a small activity display.
 - **Step grid:** per block, read-only in Phase 1.
+- **Views are skins** over one map and journey (since 19 Nov): the timeline, the colour map (step 25) and the road
+  (step 26) all read the same position, heading and route and write only to the journey's drivers. The road is drawn
+  on a 2D canvas in pseudo-3D, as arcade racers did, so it needs no 3D library: road posts placed on beat ticks,
+  scenery sprites at the route's places, signposts from the route.
 - **Landscape** [Ph 3]: BackgroundGenerator's `core/` (rng, noise, field, colour, palette) brought in as a shared
   module, drawing terrain from intent curves and section structure, and turning painting and movement back into intent.
 
@@ -439,11 +505,11 @@ size.
 |---|---|
 | 2 Dig and strip | Source-record generator (a family with "found" sound rules); chop material type; density ranking already in section 9 |
 | 3 Conductor and landscape | New input adapters writing intent; landscape view; shared BackgroundGenerator core |
-| 4 DJ | `set` in the project; set planner; transition library; bridge generation as a short track between two keys and tempos |
+| 4 DJ | `set` in the project; set planner over an hour; generated bridges between distant keys and tempos (the transition library came forward: section 13a) |
 | 5 Moving | Sensor adapters: DeviceMotion (cadence), microphone (level, spectrum, onsets), camera (movement); follow and lead modes |
 | 6 User leads | Gesture adapters (tap, beatbox, hum) producing material; editable step grid; Web MIDI output |
 | 7 Devices together | A session with a shared clock and intent bus over WebRTC; players assigned per device; acoustic mode using beat and key tracking from the microphone |
-| 8 Voice | Vocal chop instrument; topline player; recorded audio material |
+| 8 Voice | Formant voice instrument (wordless singing; section 14); vocal chops from it; vocoder lead; singing synthesis with words; topline player; recorded audio material |
 | Native | Composer and sound engine ported to Rust behind the same contracts, for Tauri or a plugin |
 
 ## 18. Testing

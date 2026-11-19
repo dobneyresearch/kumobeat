@@ -138,6 +138,7 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Gap | Note |
 |---|---|
 | Not yet heard by the author | Scenery, the steering dial, Samey and Off, the six new tune instruments, the tune's new phrasing, and the slower bossa, café jazz and ska (19 Nov): checked by tests, measurements and screenshots, not by ear |
+| From play, 19 Nov afternoon | The newer styles (especially bossa nova and ska) work less well than the originals and lack carries; the dial can't drift them towards what the author likes; the hook balance swings; transitions should slide; Off should be Ugh; scenery buttons need instant feedback; the lake was disappointing (its pad is silent in the hip-hop mix used by the mellow styles and ska) |
 | Scenery on the timeline | A coloured strip and a name; no landscape picture yet. Scenes don't yet change the tune instrument (Off does) |
 | Mellow and pop variety | The author heard less variation there than in dance and hip-hop; scenery applies to all styles alike, which should help. Not yet checked by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
@@ -151,6 +152,10 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
+
+The plan from here is **milestone C, the drive** in [BUILD_STEPS.md](BUILD_STEPS.md) (steps 18–27; design in
+DESIGN_PLAN section 5a), starting with quick fixes from play (Ugh, button feedback, the lake's missing pad in the
+hip-hop mix, a hook rider) and deeper styles (carries, a stripped-to-rich range). Then:
 
 1. **Drive it**: try the scenery buttons and the dial as steering. Do the detours feel like a change of scenery, and
    does the motorway feel like home when it comes back? Is a detour the right length (16–24 bars)? Which scene is

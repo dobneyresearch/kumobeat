@@ -4,7 +4,9 @@ What the application is, who it serves and how it should behave. Technical struc
 [ARCHITECTURE.md](ARCHITECTURE.md). The order of work is in [BUILD_STEPS.md](BUILD_STEPS.md). Settled choices and their
 reasons are in [DECISIONS.md](DECISIONS.md).
 
-Status: written 17 November 2026. Nothing is built yet. Phase 0 (proofs) is next.
+Status: written 17 November 2026; updated 19 November 2026 for **the drive** (section 5a): the music as a journey
+through a colour space, steered, with transitions that slide. Phase 0 is done and Phase 1, the toy, is well under way
+([STATUS.md](STATUS.md)). The thinking behind changes of direction is in [DIRECTIONS.md](DIRECTIONS.md).
 
 ## 1. Purpose
 
@@ -41,16 +43,17 @@ producer's tools remain available when asked for. Each phase must be good enough
 | Phase | Delivers | Audience |
 |---|---|---|
 | **0. Proofs** | Feasibility and ear tests. A tested-constraints table | Development |
-| **1. The toy** | Computer proposes, user responds. House and hip-hop. Energy, mood and build/drop levers. Mood blocks. WAV, stems and MIDI | Makers |
-| **2. Dig and strip** | Generated "records that never existed" to dig through and chop. Strip/enrich. More style families | Makers |
-| **3. Conductor and landscape** | Organic controls (2D maps, dials, rollers). The landscape view, reusing BackgroundGenerator. Journeys across a map | Makers |
-| **4. The DJ** | Sets of pieces, transitions, generated bridges, endless mode | Makers, listeners |
+| **1. The toy** | Computer proposes, user responds, then steers. Fifteen styles. The drive: a colour space to travel through, smooth transitions, the colour map and road views, three listening modes. Mood blocks and the timeline. WAV, stems and MIDI | Makers |
+| **2. Dig and strip** | Generated "records that never existed" to dig through and chop. Loose/tight. (Strip and enrich moved into Phase 1) | Makers |
+| **3. Conductor and landscape** | The landscape view, reusing BackgroundGenerator; drawn routes and emotion curves; other journeys (flight, space). (The colour map and journeys moved into Phase 1) | Makers |
+| **4. The DJ** | Sets with an arc, generated bridges, endless mode steered by the room. (Transitions and a DJ listening mode moved into Phase 1) | Makers, listeners |
 | **5. Moving** | Mobile. Motion and cadence lock for running, then microphone, then camera | Listeners and movers |
 | **6. User leads** | Tap, hum and beatbox input. The step grid opened for editing. Live link to a DAW | Makers, producers |
 | **7. Devices together** | Several phones or computers that listen to each other and play together, each knowing its owner's taste | Everyone |
 | **8. Voice** | Vocal chops, then a synthesised topline, then the user's own recorded voice | Makers |
 
-The architecture is designed so any phase after 1 can move earlier. **Phase 1 is designed so later phases fit without
+The architecture is designed so any phase after 1 can move earlier, and some have (19 Nov): the author's play showed
+that steering and smooth change matter more than anything else in the toy, so the core of Phases 2–4 moved into it. **Phase 1 is designed so later phases fit without
 rework, but it doesn't build them.**
 
 **Devices.** Desktop is the primary device for development, testing and validation. Mobile is secondary, and becomes
@@ -103,6 +106,12 @@ non-musician a respected role from the first second.
 | **Pick one** | A/B choice | Head-to-head preference ("survival of the catchiest") |
 | Quiet signals | None | Listening time, replays, volume up |
 
+**As built (19 Nov).** Play found that responses which *do* something get used and ones which only record an opinion
+don't. The toy has: Another one, Keep, Stay here, Record; three reactions (Love; **Samey**, which takes a detour;
+**Ugh**, which changes the colour); and a **like dial** drawn as a line on the timeline, which steers as well as
+records. Again!, That bit! and five-way reactions were tried and retired. Every response must change the music audibly
+as well as teach the taste model.
+
 ### The levers (Phase 1)
 
 Three large controls. Each has a large musical effect and none can make the music sound bad.
@@ -113,8 +122,9 @@ Three large controls. Each has a large musical effect and none can make the musi
 | **Mood** | Dark ↔ bright control | Mode, chord colour, borrowed chords, sound palette tint |
 | **Build / drop** | Hold to build, release to drop | Hold: risers, filter closing, drums thinning, tension rising. Release: the drop lands on the next downbeat |
 
-**Build / drop is the signature toy mechanic.** It is the most satisfying move in dance music, and anyone can do it on
-the first day.
+**Build / drop was meant to be the signature toy mechanic.** In play (18 Nov) the author didn't reach for it:
+"transitions and evolutions are more important." Builds become something the music does by itself on the journey
+(mountains), and the signature mechanic becomes steering the drive (section 5a).
 
 **User input is intent, not timing.** Every press is quantised to a musical boundary (a bar line, or a beat that then
 becomes the new bar 1), and what is about to happen is counted in on screen. A tap gives a complete, automatic result;
@@ -151,7 +161,7 @@ re-rolling the hook is one of the first things a user learns.
 | Stage | The user… | Controls they see | Phase |
 |---|---|---|---|
 | **1. Listen** | Picks and reacts | Responses | 1 |
-| **2. Steer** | Directs energy and mood | The three levers | 1 |
+| **2. Steer** | Directs energy and mood; then drives: where the music goes and how it gets there | The levers; scenery; the colour map and the road (section 5a) | 1 |
 | **3. Shape** | Locks, re-rolls, rearranges blocks | Player lanes, mood blocks | 1 |
 | **4. Open the lid** | Sees and later edits patterns | Step grid (read-only in Phase 1) | 1, 6 |
 | **5. Conduct** | Draws journeys and moves across maps | Organic controls, landscape | 3 |
@@ -160,7 +170,102 @@ re-rolling the hook is one of the first things a user learns.
 Controls appear when the user has used the stage before them, and can always be shown from a menu. Nothing is locked
 away permanently.
 
+## 5a. The drive (added 19 Nov 2026)
+
+The author's picture: "driving down a motorway, OK to start with, but eventually becoming repetitive… what you sort
+of want is a change of scenery every now and then: up and over a backroad meander, move from the flat into hills, a
+feature like a castle or a lake that changes the feel. Then occasionally you want to get back to the motorway and get
+lost in the mindless drive again." And: "I don't fully feel like I'm 'steering', more reacting."
+
+### The colour space
+
+The music always sits at a point in a continuous **colour space**, and moves through it:
+
+| Dimension | From ↔ to | Heard as |
+|---|---|---|
+| Mood | Dark ↔ bright | Mode, chord colour, the weather |
+| Energy | Calm ↔ intense | Drum activity, register, level |
+| Density | Sparse ↔ full | How much each player plays |
+| Richness | Stripped ↔ rich | James Brown ↔ jazz: one-chord vamp and riff ↔ extended chords, walking bass, busy comping |
+| Pattern feel | Straight ↔ broken ↔ half time | The drum and bass pattern itself |
+| Tempo | Slower ↔ faster | A few percent around the style's own |
+| Warmth | Clean ↔ warm | Tape, saturation, softer tone |
+| Space | Dry and close ↔ wide and distant | Room, reverb, stereo |
+
+**Styles** are regions of the space; **places** are named points in it (motorway, backroad, hills, lake, castle; later
+city, countryside, coast, night, tunnel). **Simple ↔ complex ↔ simple** is a direction of travel: heading off the
+motorway towards something richer builds up; coming back strips down to the groove and the motif, keeping the essence.
+
+### Manoeuvres
+
+How the music gets from one place to another. Each is a defined change of tempo, of each part's level and filtering,
+and of harmony, over a number of bars:
+
+| Manoeuvre | Heard as | For |
+|---|---|---|
+| **Change lanes** | Parts swap one at a time; keys bridged through a shared chord; tempo glides. No seam | Small moves |
+| **Slip road** | A long cross-fade (16 bars or more) into somewhere else | Heading somewhere richer or calmer |
+| **Tunnel** | Everything muffles and narrows, then bursts out somewhere new | A dramatic change |
+| **Turn** | Slow down, the last chord rings, a breath, then a fresh start | Album changes; distant styles |
+| **Fade-out** | The track ends; a new one begins | Album mode |
+
+A change of style is a long way to travel, so it uses the longer manoeuvres, never a short cut.
+
+### Listening modes
+
+| Mode | Like | Mostly |
+|---|---|---|
+| **The drive** | One continuous, shifting piece | Lane changes and slip roads |
+| **The set** | A DJ's mix of pieces | Lane changes and tunnels between pieces |
+| **The album** | Tracks with endings and new starts | Turns and fade-outs |
+
+Background and foreground listening differ too: a long drive wants gentle, steady change and no jolts (cruise
+control); listening closely wants hooks, peaks and surprises.
+
+### Hooks on the journey
+
+Music that keeps you listening: **head, travel, head**, as in jazz. The hook is stated plainly, drifts and develops
+with the noise sheet the further the journey goes, and comes back recognisably at landmarks (a return to the
+motorway, the chorus after a tunnel). Small catches (an answer, a stab, a fill) are scattered along the way.
+
+### Who drives
+
+The computer drives on **autopilot** (it proposes), and the wheel is always the user's to take (they steer); the
+taste model learns the routes they like; later, sensors drive (a runner's pace, a room's noise). The **like dial
+becomes a search**: when it rises, the music remembers where it is; when it falls, it moves away, so over minutes it
+climbs towards what the listener likes.
+
+### Views of the drive
+
+The same map and journey, seen different ways (section 6): the timeline with scenery marked ahead; a free-form
+**colour map** to drag across, the places on it and the music's position and heading; and the **road**, driving into
+the music:
+
+| On the road | In the music |
+|---|---|
+| Road posts passing | The beat: tempo you can see |
+| Scenery on the horizon | What's coming, before it arrives ("show the future") |
+| Signposts | Section and scenery ahead ("Lake, 4 bars") |
+| Steering left and right | Across the colour space |
+| Accelerator | Energy and tempo |
+| Changing lane | A variation on the same road |
+| The radio | The style |
+| Weather | Mood: sun bright, rain dark, fog wide and distant |
+| Cabin temperature | Warmth |
+| Horn, flashing lights | One-off moments: a stab, a fill, a lift |
+| An exit | Somewhere richer |
+| Mountains, tunnel, countryside, city | A build; a muffled breakdown; mellow and sparse; busy and dense |
+| Autopilot, cruise control | The computer proposing; background listening |
+
+The road must stay glanceable and calm, music first and never a game to be played. Other journeys (a dragonfly's
+flight, space) can be other views of the same map later, as can scenery built from layers, textures and blends as in
+BackgroundGenerator.
+
 ## 6. The views
+
+Since 19 Nov the views also include the colour map and the road (section 5a). Built so far: a scrolling timeline of
+energy blocks, one per beat, with sections labelled, every pending change marked ahead, reaction badges, the like
+line, and a coloured strip for scenery.
 
 ### Mood blocks
 
@@ -217,6 +322,11 @@ rules and hit-craft weights. The gallery of proposals samples a family with diff
 | **Boom-bap** | 84–96 | Swung, behind-the-beat drums, dusty "sampled" jazz and soul chords, round bass, sparse hook |
 | **Lo-fi hip-hop** | 70–88 | Lazy swing, extended chords, tape and vinyl surface, soft keys, gentle melodic hooks |
 
+Since extended to fifteen styles in four groups (Dance, Hip-hop, Mellow, Pop & global), including Euro pop, bossa
+nova, café jazz and ska, which suit the author's taste. On 19 Nov the newer styles were found to lack carries (fills,
+bass approaches, turnarounds, passing chords) and were held too simple by a global "simple chords" rule: each style
+gets depth and its own range from stripped back to rich (BUILD_STEPS step 19).
+
 All four are 4/4 in Phase 1. House and hip-hop were chosen because they are loop-based and structurally simple, so the
 order map's effect on groove is clearly audible, and because they are the traditions of the target users.
 
@@ -242,6 +352,7 @@ the best, with a deliberate share of surprises.
 | Surprise in the right place | Surprise follows predictability, and predictability follows uncertainty (Cheung et al., 2019) |
 | Clean low end | Kick and bass don't clash. The mix holds up at low volume and on small speakers |
 | Contrast of colour | The hook has its own sound, apart from the chords (listening test, 17 Nov 2026: a piano hook over piano chords lost 3 to 0) |
+| Head, travel, head | The hook comes back recognisably after it has drifted (section 5a) |
 | A catch in the first seconds | The intro is short and opens with a taste of the hook; sections before the first full hook take their shortest length, so it arrives within about 40 seconds (the author: "the intro is a catch and if it's dull you give up") |
 
 ### The fundamentals library
@@ -280,6 +391,11 @@ few tenths of a decibel and several to tens of milliseconds in length (measured 
 fills at every phrase end, changing hats and ghost notes, a different chord rhythm every fourth bar, approach notes
 into chord changes.
 
+**The order map in the tune and in synths (19 Nov).** The tune is played with the same variation as the beat: accents,
+pushed notes, grace notes, looser or tighter phrasing, its tone following its touch ("I don't feel I get the
+'noise-map' variation coming into them in the same way I get for the background beat"). Classic synth voices take it
+naturally: oscillator drift, filter and envelope movement were what made analog synths warm.
+
 Phase 1 shows the order map as the texture of the mood blocks and doesn't expose its controls. They arrive with
 **loose / tight** in Phase 2.
 
@@ -317,6 +433,9 @@ explores, so taste never converges on the bland.
   controller lanes, and passes an automated file check.
 - Mastered exports meet the loudness and true-peak targets.
 - The same project file always renders the same audio.
+- The author steers from one place or style to another and hears it slide, not cut (unless a turn or fade was asked
+  for), and can drift the music towards what they like within any style (added 19 Nov).
+- Thirty minutes in any listening mode without a gap, a jolt or the feeling of sameness (added 19 Nov).
 
 ## 8. Later phases
 
@@ -388,8 +507,16 @@ Phones and computers that listen and respond to each other:
 
 ### Phase 8: voice
 
-Hits are mostly vocal-led, and Phases 1–7 aren't. In order: vocal chops (idiomatic in house and hip-hop), then a
-synthesised topline melody, then the user recording their own voice over the track.
+Hits are mostly vocal-led, and Phases 1–7 aren't. In order:
+
+1. **A voice without words.** A synthesised singing voice (ooh, aah, mm, la) as a tune instrument and as a choir pad,
+   built from a source and vocal-tract filters, with the order map giving it vibrato, scoops and breath. Free of
+   licences and words, and could come forward into Phase 1 as one more tune instrument.
+2. **Vocal chops**, idiomatic in house and hip-hop, from the synthesised voice.
+3. **A vocoder or talk-box lead**: a robot voice singing syllables, a style of its own.
+4. **Words.** Singing synthesis with lyrics (open-source singing synthesisers exist, with licences to check), and
+   writing the words, which raises its own questions of quality and similarity.
+5. **The user's own voice** recorded over the track.
 
 ## 9. Commercial direction
 
