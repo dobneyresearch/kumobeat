@@ -36,7 +36,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
       const cut = b * 4 * PPQ + 14 * (PPQ / 4);
       events = events.filter((e) => e.tick < cut);
     }
-    return playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed);
+    return playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
   };
   const bar = (b: number) => play(b);
   return {

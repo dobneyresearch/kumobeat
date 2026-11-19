@@ -74,8 +74,19 @@ async function toyCheck(): Promise<void> {
   const marked = await until(() => state().pending.some((p) => p.text === 'NEXT PIECE'), 3000);
   const at = state().pending.find((p) => p.text === 'NEXT PIECE');
   check('Another one is shown ahead on the timeline, on a bar line', marked && at && at.tick % BAR === 0, at ? `bar ${at.tick / BAR + 1}` : 'no marker');
+  const oldAt = at ? toy()!.player()!.planAt(at.tick) : null;
+  const oldScale = oldAt?.composition.sketch.scale;
+  check(
+    'and on a phrase line of the piece playing',
+    !!oldAt && (oldAt.pieceBar - oldAt.section.startBar) % 2 === 0,
+    oldAt ? `bar ${oldAt.pieceBar - oldAt.section.startBar + 1} of the ${oldAt.section.template}` : 'nothing playing',
+  );
   const switched = await until(() => state().seed !== seed && position()!.segment.piece.seed === state().seed, 8000);
   check('the new piece takes over on that bar line', switched, state().now);
+  const newScale = position()!.composition.sketch.scale;
+  const notes = new Set(oldScale ? oldScale.steps.map((x) => (oldScale.tonic + x) % 12) : []);
+  const shared = newScale.steps.filter((x) => notes.has((newScale.tonic + x) % 12)).length;
+  check('in a key that blends with the one before', shared >= 6, `${shared} of 7 notes shared`);
   check('Another one picks from several candidates and says so', /of 6 new pieces/.test((state() as ToyState & { why: string }).why), (state() as ToyState & { why: string }).why);
 
   // Energy: low energy reaches the composition from the next bar.

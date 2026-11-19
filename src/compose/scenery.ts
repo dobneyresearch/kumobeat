@@ -101,6 +101,35 @@ export function contrastWith(current: Scene, r: number): Scene {
 
 const STEP = PPQ / 4;
 const BAR = 4 * PPQ;
+
+/** How many bars a change of scenery takes to slide in (and out again). */
+export const SLIDE_BARS = 4;
+
+/**
+ * A bar's events as the scene plays them, sliding from the scene before over the first bars of the chapter (from
+ * `start`): hit by hit, a hit only the new scene plays comes in with rising probability, one only the old scene plays
+ * drops out, and a hit both play changes its strength gradually. So a pattern changes like a drummer easing into a
+ * new feel, not at a stroke.
+ */
+export function playScene(events: NoteEvent[], scene: Scene | undefined, bar: number, seed: number, slide?: { from?: Scene; start: number }): NoteEvent[] {
+  const to = sceneEvents(events, scene, bar, seed);
+  if (!slide?.from || slide.from === (scene ?? 'motorway') || bar < slide.start) return to;
+  const k = (bar - slide.start + 1) / SLIDE_BARS;
+  if (k >= 1) return to;
+  const from = sceneEvents(events, slide.from, bar, seed);
+  const key = (e: NoteEvent) => `${e.tick}/${e.role}/${e.voice ?? ''}/${e.pitch}`;
+  const before = new Map(from.map((e) => [key(e), e]));
+  const after = new Set(to.map(key));
+  const rng = makeRng(seed, `scene/slide/${bar}`);
+  const out: NoteEvent[] = [];
+  for (const e of to) {
+    const old = before.get(key(e));
+    if (old) out.push({ ...e, velocity: old.velocity + (e.velocity - old.velocity) * k });
+    else if (rng.chance(k)) out.push(e);
+  }
+  for (const e of from) if (!after.has(key(e)) && rng.chance(1 - k)) out.push(e);
+  return out.sort((a, b) => a.tick - b.tick);
+}
 const isKick = (e: NoteEvent) => e.voice === 'kick';
 // The backbeat: claps and snares, and bossa's side stick.
 const isBackbeat = (e: NoteEvent) => e.voice === 'clap' || e.voice === 'snare' || (e.voice === 'perc' && e.pitch === 37);
@@ -110,7 +139,7 @@ const stepOf = (e: NoteEvent, bar: number) => Math.round((e.tick - bar * BAR) / 
  * A bar's events as the scene plays them: the drum pattern reshaped and the hook thinned or doubled. Pure: the
  * same bar always comes out the same.
  */
-export function playScene(events: NoteEvent[], scene: Scene | undefined, bar: number, seed: number): NoteEvent[] {
+function sceneEvents(events: NoteEvent[], scene: Scene | undefined, bar: number, seed: number): NoteEvent[] {
   if (!scene || scene === 'motorway') return events;
   const info = SCENES[scene];
   const rng = makeRng(seed, `scene/${scene}/${bar}`);

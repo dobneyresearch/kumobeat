@@ -42,6 +42,8 @@ export interface Steering {
   hook?: SoundOptions['hook'];
   /** How much the piece changes each time round, 0 (it repeats) to 1 (restless). Default 0.5. */
   evolve?: number;
+  /** The piece's key (home note), when set to blend with what played before it. */
+  tonic?: number;
 }
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
@@ -124,7 +126,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter) });
+    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic });
     applyEnergy(c, seg.steering.energy);
     seg.chapters.set(chapter, c);
   }
@@ -290,7 +292,7 @@ class Run {
       // A chapter at another tempo (a detour slows or quickens a little): glide to it over two bars.
       if (this.followTempo && c.sketch.bpm !== this.chapterBpm) {
         this.chapterBpm = c.sketch.bpm;
-        this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 2 * BAR, c.sketch.bpm));
+        this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 4 * BAR, c.sketch.bpm));
       }
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
@@ -436,10 +438,11 @@ export class LivePlayer {
     // Blending in, a piece enters at its first full section, not its intro: the intro is a taste for starting from
     // silence, and under a blend it left nothing strong playing (the author: "the immediate start point can leave the
     // music feeling off").
-    const at = place ?? { chapter: 0, pieceBar: compose(piece.family, piece.seed, { mood: steering.mood }).sketch.sections[1]?.startBar ?? 0 };
+    const at = place ?? { chapter: 0, pieceBar: compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
-    const boundaryBar = run.nextBar();
+    // On a phrase line of the piece playing, so the old phrase finishes and the new one starts with it.
+    const boundaryBar = this.phraseBar(run);
     const boundary = boundaryBar * BAR;
     const quarter = Math.max(1, Math.round(bars / 4));
     const toBpm = seg.composition.sketch.bpm;
@@ -474,6 +477,22 @@ export class LivePlayer {
       this.runs = this.runs.filter((r) => r !== old);
     }, Math.max(0, (swapTime - this.ctx.currentTime) * 1000) + 1500);
     return boundary;
+  }
+
+  /**
+   * The next phrase line of what's playing: the next bar that starts a four-bar phrase of its section (or the
+   * section's end, if sooner), unless that is more than two bars off, then the next two-bar line.
+   */
+  private phraseBar(run: Run): number {
+    const bar = run.nextBar();
+    const seg = run.segmentAt(bar);
+    const { pieceBar, chapter } = pieceBarOf(seg, bar);
+    const sections = chapterOf(seg, chapter).sketch.sections;
+    const s = sections.find((x) => pieceBar >= x.startBar && pieceBar < x.startBar + x.bars) ?? sections[0]!;
+    const into = pieceBar - s.startBar;
+    const left = s.startBar + s.bars - pieceBar;
+    const to4 = Math.min((4 - (into % 4)) % 4, left);
+    return bar + (to4 <= 2 ? to4 : Math.min((2 - (into % 2)) % 2, left));
   }
 
   /** New steering for the current piece, from the next bar line. Returns the change's tick. */
@@ -620,7 +639,7 @@ export class LivePlayer {
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
     const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene });
+    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic });
     applyEnergy(composition, steering.energy);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {}, piece.seed);
     const sameSound =

@@ -49,4 +49,6 @@ export interface Sketch {
   motifVariant?: number;
   /** The chapter's scenery, when it is a detour from the motorway. */
   scene?: import('./scenery.ts').Scene;
+  /** The scenery of the chapter before, when different: this chapter slides in from it over its first bars. */
+  fromScene?: import('./scenery.ts').Scene;
 }

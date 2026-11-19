@@ -13,6 +13,7 @@ import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
 import { hookFor } from './app/route.ts';
+import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
@@ -72,6 +73,9 @@ function newSeed(): number {
   return 1 + Math.floor(Math.random() * 99999);
 }
 
+/** The key a piece was given so it blends with the one before it (for that piece only). */
+let pieceTonic: { seed: number; tonic: number } | null = null;
+
 /** A tune instrument chosen by Ugh, for the piece it was chosen in only. */
 let pieceHook: { seed: number; hook: SoundOptions['hook'] } | null = null;
 
@@ -83,6 +87,7 @@ function steering(): Steering {
     variation: Number($<HTMLInputElement>('#variation').value),
     hook: (($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined) ?? (pieceHook?.seed === seed ? pieceHook.hook : undefined),
     evolve: Number($<HTMLInputElement>('#evolve').value),
+    ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
   };
 }
 
@@ -172,6 +177,9 @@ async function switchPiece(kind: ResponseKind | null, label: string): Promise<vo
   if (!player?.playing) return;
   if (kind) log(kind);
   const why = propose();
+  // In a key that blends with what's playing: the style's key sharing the most notes with it.
+  const now = player.planAt(player.nextBar() * BAR);
+  if (now) pieceTonic = { seed, tonic: blendTonic(getFamily(familyId), steering().mood, now.composition.sketch.scale) };
   const tick = await player.switchTo(piece(), steering());
   say(why);
   pending = [];
@@ -386,6 +394,7 @@ async function playKept(k: Kept): Promise<void> {
   if (k.steering.energy !== null) $<HTMLInputElement>('#energy').value = String(k.steering.energy);
   $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
   $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
+  pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
   renderStyles();
   const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
   if (player?.playing) {

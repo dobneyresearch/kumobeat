@@ -9,7 +9,7 @@ import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import { isPayoff, templateOf, varyForm } from './forms.ts';
-import { SCENES, type Scene } from './scenery.ts';
+import { SCENES, SLIDE_BARS, type Scene } from './scenery.ts';
 import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
@@ -29,11 +29,15 @@ export interface PlanOptions {
   chapter?: number;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
   evolve?: number;
+  /** The key's home note (pitch class), instead of the style's own choice: set so a piece blends with the one before. */
+  tonic?: number;
   /**
    * The chapter's scenery: the motorway (the piece's own groove, the default) or a detour that changes its colour,
    * timing and pattern. A detour is short: 16 to 24 bars after its intro.
    */
   scene?: Scene;
+  /** The scenery of the chapter before, so this one can slide in from it. */
+  from?: Scene;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -58,7 +62,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   // A chapter may lift the key a whole tone: the classic way to freshen a last chorus. A detour lifts only if its
   // scenery does (into the hills).
   const lift = detour ? scene.lift : crng.chance(0.35 * evolve) ? 2 : 0;
-  const tonic = (rng.pick(family.tonics) + lift) % 12;
+  const picked = rng.pick(family.tonics);
+  const tonic = ((options.tonic ?? picked) + lift) % 12;
   const scale = new Scale(tonic, mode);
   const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]) * scene.tempo);
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
@@ -120,6 +125,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     chapter,
     ...(detour ? { scene: options.scene } : {}),
+    ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
     // A chapter may develop the hook: the same rhythm with a new contour (a backroad always does).
     motifVariant: scene.hook === 'developed' || (!detour && crng.chance(0.5 * evolve)) ? chapter : 0,
   };
@@ -159,6 +165,21 @@ function noFlatNinth(chord: Chord, d: number | readonly [number, Mode], scale: S
   return typeof d === 'number' ? diatonicChord(scale, d, 4) : chordOn(new Scale(tonic, d[1]), d[0], 4);
 }
 
+/**
+ * The key for a piece that follows another: of the style's own keys (and the one playing), the one whose scale shares
+ * the most notes with the scale playing now, so a blend from one to the other doesn't clash (as DJs mix in compatible
+ * keys). Ties go to the closer home note.
+ */
+export function blendTonic(family: Family, mood: number, from: Scale): number {
+  const mode = modeForMood(mood, family.modes);
+  const pcs = (s: Scale) => new Set(s.steps.map((st) => (s.tonic + st) % 12));
+  const playing = pcs(from);
+  const shared = (t: number) => [...pcs(new Scale(t, mode))].filter((p) => playing.has(p)).length;
+  const distance = (t: number) => Math.min((t - from.tonic + 12) % 12, (from.tonic - t + 12) % 12);
+  const candidates = [...new Set([...family.tonics, from.tonic])];
+  return candidates.reduce((best, t) => (shared(t) > shared(best) || (shared(t) === shared(best) && distance(t) < distance(best)) ? t : best));
+}
+
 /** The section playing in a bar. */
 export function sectionAt(sketch: Sketch, bar: number): PlannedSection {
   return sketch.sections.find((s) => bar >= s.startBar && bar < s.startBar + s.bars) ?? sketch.sections[sketch.sections.length - 1]!;
@@ -187,10 +208,14 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
     }
     bus.set({ id: `section/${s.id}`, source: 'section', blend: 'override', curves, range: [from, to] });
   }
-  // The scenery moves the energy and density of everything (the hills climb, the lake is still).
-  const scene = sketch.scene ? SCENES[sketch.scene] : null;
-  if (scene && (scene.energy || scene.density)) {
-    bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: { energy: constant(scene.energy), density: constant(scene.density) } });
+  // The scenery moves the energy and density of everything (the hills climb, the lake is still), sliding over the
+  // first four bars from where the chapter before left them.
+  const to = SCENES[sketch.scene ?? 'motorway'];
+  const from = SCENES[sketch.fromScene ?? sketch.scene ?? 'motorway'];
+  if (to.energy || to.density || from.energy || from.density) {
+    const start = (sketch.sections[1]?.startBar ?? 0) * BAR;
+    const slide = (a: number, b: number) => (a === b ? constant(b) : [{ tick: 0, value: a }, { tick: start, value: a }, { tick: start + SLIDE_BARS * BAR, value: b }]);
+    bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: { energy: slide(from.energy, to.energy), density: slide(from.density, to.density) } });
   }
   return bus;
 }

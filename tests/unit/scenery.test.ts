@@ -151,3 +151,63 @@ describe('scenery', () => {
     });
   }
 });
+
+describe('sliding between scenes', () => {
+  it('a detour eases in: the old pattern fades hit by hit over four bars, and energy ramps', () => {
+    const c = compose(house, 3, { chapter: 1, evolve: 0.5, scene: 'castle', from: 'motorway' });
+    const start = c.sketch.sections[1]!.startBar;
+    const onTwoAndFour = (b: number) => c.bar(b).filter((e) => (e.voice === 'clap' || e.voice === 'snare') && [4, 12].includes(Math.round((e.tick - b * BAR) / STEP))).length;
+    const early = onTwoAndFour(start) + onTwoAndFour(start + 1);
+    const late = onTwoAndFour(start + 4) + onTwoAndFour(start + 5);
+    expect(early).toBeGreaterThan(0);
+    expect(late).toBe(0);
+    const lake = compose(house, 3, { chapter: 1, evolve: 0.5, scene: 'lake', from: 'motorway' });
+    const ls = lake.sketch.sections[1]!.startBar * BAR;
+    const e = (t: number) => lake.intent.at(t, 'energy');
+    expect(e(ls)).toBeGreaterThan(e(ls + 4 * BAR) + 0.1);
+  });
+
+  it('coming back to the motorway eases out of the detour the same way', () => {
+    const c = compose(house, 3, { chapter: 2, evolve: 0.5, from: 'castle' });
+    const start = c.sketch.sections[1]!.startBar;
+    const onThree = (b: number) => c.bar(b).filter((e) => (e.voice === 'clap' || e.voice === 'snare') && Math.round((e.tick - b * BAR) / STEP) === 8).length;
+    expect(onThree(start) + onThree(start + 1)).toBeGreaterThan(0);
+    expect(onThree(start + 5)).toBe(0);
+  });
+});
+
+describe('blending keys', () => {
+  it('a new piece takes the key of its style that shares the most notes with the one playing', async () => {
+    const { blendTonic } = await import('../../src/compose/plan.ts');
+    const { Scale } = await import('../../src/theory/scales.ts');
+    let close = 0;
+    let total = 0;
+    for (const a of Object.values(FAMILIES)) {
+      const from = compose(a, 1).sketch.scale;
+      const notes = new Set(from.steps.map((s) => (from.tonic + s) % 12));
+      for (const b of Object.values(FAMILIES)) {
+        const tonic = blendTonic(b, b.intent.mood ?? 0.5, from);
+        const to = compose(b, 2, { tonic }).sketch.scale;
+        expect(to.tonic).toBe(tonic);
+        const shared = to.steps.filter((s) => notes.has((to.tonic + s) % 12)).length;
+        total++;
+        if (shared >= 6) close++;
+      }
+    }
+    expect(close / total).toBeGreaterThan(0.9);
+    expect(new Scale(0, 'ionian').steps.length).toBe(7);
+  });
+
+  it('every style plays in range in any key it may be given', () => {
+    for (const f of Object.values(FAMILIES)) {
+      for (let tonic = 0; tonic < 12; tonic++) {
+        const ev = compose(f, 1, { tonic }).all();
+        for (const e of ev) {
+          if (e.role === 'bass') expect(e.pitch, `${f.id} in ${tonic}`).toBeLessThanOrEqual(52);
+          if (e.role === 'hook') expect(e.pitch, `${f.id} in ${tonic}`).toBeGreaterThanOrEqual(55);
+          if (e.role === 'hook') expect(e.pitch, `${f.id} in ${tonic}`).toBeLessThanOrEqual(88);
+        }
+      }
+    }
+  });
+});
