@@ -5,6 +5,7 @@ import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { bass, barContext, buildPlan, chords, drums, hook, planMotif, texture, type Motif } from './players.ts';
 import { sectionAt } from './plan.ts';
+import { playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
 
 export interface Composition {
@@ -35,7 +36,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
       const cut = b * 4 * PPQ + 14 * (PPQ / 4);
       events = events.filter((e) => e.tick < cut);
     }
-    return events.sort((x, y) => x.tick - y.tick);
+    return playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed);
   };
   const bar = (b: number) => play(b);
   return {

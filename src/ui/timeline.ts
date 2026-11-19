@@ -21,6 +21,8 @@ export interface TimelineState {
   energyAt?(tick: number): number;
   /** Labels along the top, e.g. section names. */
   labels?: { tick: number; text: string }[];
+  /** The colour of the scenery at a tick, when it is a detour (null on the motorway): a strip along the floor. */
+  sceneAt?(tick: number): string | null;
   /** Moments the listener reacted to: a badge for each, scrolling away with the music. */
   reactions?: { tick: number; reaction: Reaction }[];
   /**
@@ -128,6 +130,18 @@ export function drawTimeline(canvas: HTMLCanvasElement, s: TimelineState): void 
     g.fill();
   }
   g.globalAlpha = 1;
+
+  // The scenery: a coloured strip under the blocks wherever the piece is on a detour, so it shows coming.
+  if (s.sceneAt) {
+    for (let beat = Math.floor(from / BEAT); beat * BEAT < from + span; beat++) {
+      const colour = s.sceneAt(beat * BEAT + 1);
+      if (!colour) continue;
+      g.globalAlpha = beat * BEAT + BEAT <= s.tick ? 0.4 : 0.9;
+      g.fillStyle = colour;
+      g.fillRect(x(beat * BEAT), floor + 2, beatWidth + 0.5, 5);
+    }
+    g.globalAlpha = 1;
+  }
 
   // Bar lines and numbers, counted from the latest drop.
   g.font = '600 11px system-ui, sans-serif';

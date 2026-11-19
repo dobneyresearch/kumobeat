@@ -1,7 +1,11 @@
-// Reactions: five ways to say more than "like". Each has its own colour, symbol and word, so they can be told apart
+// Reactions: ways to say more than "like". Each has its own colour, symbol and word, so they can be told apart
 // at a glance (the author found faces hard to tell apart). The same badge marks the moment on the timeline.
+//
+// Five became three after the author played with them (19 Nov): Samey was the main complaint, Groove and Love were
+// rare, Calm and Wrong unused ("it's almost more about the feeling being 'off' than being wrong"). Samey and Off
+// both change the music at once; Love says keep doing this.
 
-export type Reaction = 'love' | 'groove' | 'calm' | 'samey' | 'wrong';
+export type Reaction = 'love' | 'samey' | 'off';
 
 export interface ReactionInfo {
   /** The word on the button. */
@@ -20,25 +24,18 @@ export const REACTIONS: Record<Reaction, ReactionInfo> = {
     label: 'Love', title: 'Love this', colour: '#e64980', key: '1',
     path: 'M12 20.5s-7-4.3-8.9-8.6C1.8 8.9 3.6 5.5 6.9 5.5c2 0 3.4 1.1 5.1 3.1 1.7-2 3.1-3.1 5.1-3.1 3.3 0 5.1 3.4 3.8 6.4-1.9 4.3-8.9 8.6-8.9 8.6z',
   },
-  groove: {
-    label: 'Groove', title: 'This makes me move', colour: '#f08c00', key: '2',
-    path: 'M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.5z',
-  },
-  calm: {
-    label: 'Calm', title: 'Lovely and calm', colour: '#0ca678', key: '3', stroke: true,
-    path: 'M3 9.5c2.2-2.6 4.3-2.6 6.5 0s4.3 2.6 6.5 0 3.6-2.4 5-1.4M3 15.5c2.2-2.6 4.3-2.6 6.5 0s4.3 2.6 6.5 0 3.6-2.4 5-1.4',
-  },
   samey: {
-    label: 'Samey', title: 'A bit samey: change something', colour: '#868e96', key: '4', stroke: true,
+    label: 'Samey', title: 'A bit samey: take a detour', colour: '#f08c00', key: '2', stroke: true,
     path: 'M4 6.5h7l-7 8h7M13.5 11.5h6l-6 7h6',
   },
-  wrong: {
-    label: 'Wrong', title: 'That sounds wrong (a jarring note)', colour: '#e03131', key: '5', stroke: true,
-    path: 'M12 5v9M12 18.5v0.5',
+  off: {
+    label: 'Off', title: 'This feels off: change the colour', colour: '#7048e8', key: '3', stroke: true,
+    // Two arrows passing: swap it for something else.
+    path: 'M4 8.5h14m-3.5-3.5 3.5 3.5-3.5 3.5M20 15.5H6m3.5-3.5L6 15.5 9.5 19',
   },
 };
 
-export const REACTION_ORDER: Reaction[] = ['love', 'groove', 'calm', 'samey', 'wrong'];
+export const REACTION_ORDER: Reaction[] = ['love', 'samey', 'off'];
 
 /** The badge as inline SVG, for buttons. */
 export function badgeSvg(r: Reaction, size = 22): string {

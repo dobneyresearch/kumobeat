@@ -18,6 +18,8 @@ export type ResponseKind =
   | 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'again' | 'that-bit' | 'build' | 'play'
   // Reactions (18 Nov): 'like' is Love; the others say what kind of reaction it is.
   | 'groove' | 'calm' | 'samey' | 'wrong'
+  // Off (19 Nov): this feels off, change the colour. A scenery change asked for by name.
+  | 'off' | 'scenery'
   // The like dial's summary for a piece.
   | 'dial';
 

@@ -47,4 +47,6 @@ export interface Sketch {
   chapter?: number;
   /** 0: the piece's own hook; otherwise the hook developed (same rhythm, new contour) for this chapter. */
   motifVariant?: number;
+  /** The chapter's scenery, when it is a detour from the motorway. */
+  scene?: import('./scenery.ts').Scene;
 }

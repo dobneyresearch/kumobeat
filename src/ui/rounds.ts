@@ -1,5 +1,6 @@
 // What changed when a piece comes round again, in words, so the "Each time round" lever shows what it does.
 
+import { SCENES } from '../compose/scenery.ts';
 import type { Sketch } from '../compose/types.ts';
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -11,6 +12,9 @@ const shapeOf = (k: Sketch) => k.sections.map((x) => `${x.template}${x.bars}`).j
 const ADDED: Record<string, string> = { bridge: 'a middle eight', strip: 'a breakdown', drumbreak: 'a drum break' };
 
 export function describeRound(before: Sketch, after: Sketch): string {
+  // A change of scenery says where it has gone; coming back says so.
+  if (after.scene && after.scene !== before.scene) return `A change of scenery: ${SCENES[after.scene].words}.`;
+  if (before.scene && !after.scene) return 'Back on the motorway: the piece’s own groove.';
   const changes: string[] = [];
   if (chordsOf(before) !== chordsOf(after)) changes.push('new chords');
   if (shapeOf(before) !== shapeOf(after)) {

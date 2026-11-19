@@ -6,7 +6,7 @@ import { FAMILIES } from '../../src/families/index.ts';
 const c = compose(FAMILIES['euro-house']!, 1);
 const { sections, totalBars } = c.sketch;
 const seg = (over: Partial<Segment> = {}): Segment =>
-  ({ fromBar: 0, pieceBarAtStart: 0, chapterAtStart: 0, chapters: new Map(), composition: c, piece: { family: FAMILIES['euro-house']!, seed: 1 }, steering: { energy: null, mood: 0.35, variation: 0.7 }, ...over }) as Segment;
+  ({ fromBar: 0, pieceBarAtStart: 0, chapterAtStart: 0, chapters: new Map(), composition: c, piece: { family: FAMILIES['euro-house']!, seed: 1 }, steering: { energy: null, mood: 0.35, variation: 0.7 }, journey: { wander: 0, scenes: new Map() }, ...over }) as Segment;
 
 describe('live bar mapping', () => {
   it('plays the piece through, then loops from the first section after the intro, skipping the outro', () => {

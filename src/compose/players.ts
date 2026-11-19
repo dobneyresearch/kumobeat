@@ -660,8 +660,9 @@ export function texture(ctx: BarContext): NoteEvent[] {
     }
     return out;
   }
-  if (!ctx.section.roles.includes('texture')) return [];
-  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break')) return [];
+  if (!ctx.section.roles.includes('texture') && ctx.sketch.scene !== 'lake') return [];
+  // By a lake, a pad lies under everything.
+  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || (ctx.sketch.scene === 'lake' && ctx.section.kind !== 'intro'))) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
   // The root goes beneath the upper tones, never in among them where it could rub a semitone against a seventh.
   const v = voicingAt(ctx).slice(1);

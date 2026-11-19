@@ -1,0 +1,146 @@
+// Scenery: a piece as a journey, the motorway with detours that change its colour, timing and pattern.
+
+import { describe, expect, it, test } from 'vitest';
+import { compose } from '../../src/compose/compose.ts';
+import { DETOURS, SCENES, contrastWith, nextScene, type Scene } from '../../src/compose/scenery.ts';
+import { PPQ } from '../../src/core/time.ts';
+import { chapterOf, pieceBarOf, type Segment } from '../../src/engine/live.ts';
+import { FAMILIES } from '../../src/families/index.ts';
+import { describeRound } from '../../src/ui/rounds.ts';
+
+const BAR = 4 * PPQ;
+const STEP = PPQ / 4;
+const house = FAMILIES['euro-house']!;
+const at = (scene: Scene, seed = 3, family = house) => compose(family, seed, { chapter: 1, evolve: 0.5, scene });
+
+/** Drum hits of a voice on a step, over the full-hook bars of a piece. */
+function hits(scene: Scene, voice: (v?: string) => boolean, step?: number, family = house) {
+  const c = at(scene, 3, family);
+  const start = c.sketch.sections[1]!.startBar;
+  let n = 0;
+  for (let b = start; b < c.sketch.totalBars; b++) {
+    for (const e of c.bar(b)) if (e.role === 'drums' && voice(e.voice) && (step === undefined || Math.round((e.tick - b * BAR) / STEP) === step)) n++;
+  }
+  return n / (c.sketch.totalBars - start);
+}
+
+describe('scenery', () => {
+  it('a detour is a short stretch, and changes the tempo only a little', () => {
+    const motorway = compose(house, 3, { chapter: 1, evolve: 0.5 });
+    for (const scene of DETOURS) {
+      const c = at(scene);
+      const afterIntro = c.sketch.totalBars - c.sketch.sections[0]!.bars;
+      expect(afterIntro, scene).toBeGreaterThanOrEqual(16);
+      expect(afterIntro, scene).toBeLessThanOrEqual(32);
+      expect(c.sketch.scene).toBe(scene);
+      expect(Math.abs(c.sketch.bpm / motorway.sketch.bpm - 1), scene).toBeLessThanOrEqual(0.06);
+    }
+    expect(motorway.sketch.scene).toBeUndefined();
+  });
+
+  it('each detour changes the colour its own way', () => {
+    const own = compose(house, 3, { chapter: 1, evolve: 0 });
+    expect(at('hills').sketch.scale.tonic).toBe((own.sketch.scale.tonic + 2) % 12);
+    expect(at('lake').sketch.progression.barsPerChord).toBeGreaterThan(own.sketch.progression.barsPerChord);
+    expect(at('backroad').sketch.motifVariant).toBe(1);
+    // The lake is brighter and the castle darker, by mode.
+    const bright = (m: string) => ['phrygian', 'aeolian', 'dorian', 'mixolydian', 'ionian', 'lydian'].indexOf(m);
+    expect(bright(at('lake', 3).sketch.scale.mode)).toBeGreaterThanOrEqual(bright(own.sketch.scale.mode));
+    expect(bright(at('castle', 3).sketch.scale.mode)).toBeLessThanOrEqual(bright(own.sketch.scale.mode));
+  });
+
+  it('reshapes the pattern: half time at the castle, a whisper at the lake, busier in the hills', () => {
+    const backbeat = (v?: string) => v === 'clap' || v === 'snare';
+    expect(hits('motorway', backbeat, 4)).toBeGreaterThan(0.5);
+    expect(hits('castle', backbeat, 4)).toBe(0);
+    expect(hits('castle', backbeat, 8)).toBeGreaterThan(0.5);
+    expect(hits('lake', backbeat)).toBe(0);
+    expect(hits('lake', (v) => v === 'kick')).toBeLessThanOrEqual(0.5);
+    expect(hits('hills', (v) => v === 'hat')).toBeGreaterThan(hits('motorway', (v) => v === 'hat'));
+    expect(hits('backroad', (v) => v === 'kick', 4)).toBeLessThan(hits('motorway', (v) => v === 'kick', 4));
+  });
+
+  it('the lake rests the tune and lays a pad under it; the castle doubles the tune an octave down', () => {
+    const notes = (scene: Scene, role: string) => {
+      const c = at(scene);
+      return c.all().filter((e) => e.role === role).length / c.sketch.totalBars;
+    };
+    expect(notes('lake', 'hook')).toBeLessThan(notes('motorway', 'hook'));
+    expect(notes('lake', 'texture')).toBeGreaterThan(0);
+    expect(notes('castle', 'hook')).toBeGreaterThan(notes('motorway', 'hook') * 0.9);
+  });
+
+  it('wanders as much as it is told: at 0 it stays on the motorway, at 1 it is mostly detours, and comes back', () => {
+    const journey = (wander: number, seed: number) => {
+      const scenes: Scene[] = ['motorway'];
+      for (let k = 1; k <= 40; k++) scenes.push(nextScene(seed, k, scenes[k - 1]!, wander));
+      return scenes;
+    };
+    for (let seed = 1; seed <= 5; seed++) {
+      expect(journey(0, seed).every((s) => s === 'motorway')).toBe(true);
+      const restless = journey(1, seed);
+      const detours = restless.filter((s) => s !== 'motorway').length;
+      expect(detours).toBeGreaterThan(15);
+      // It always comes back to the motorway now and then.
+      expect(restless.slice(1).filter((s) => s === 'motorway').length).toBeGreaterThan(5);
+      // Every kind of scenery turns up.
+      expect(new Set(restless).size).toBe(5);
+    }
+  });
+
+  it('“this feels off” goes somewhere of another colour', () => {
+    for (const scene of Object.keys(SCENES) as Scene[]) for (const r of [0, 0.5, 0.99]) expect(contrastWith(scene, r)).not.toBe(scene);
+  });
+
+  it('the live player follows a journey into its detours and back', () => {
+    const c = compose(house, 1);
+    const seg = {
+      fromBar: 0, pieceBarAtStart: 0, chapterAtStart: 0, chapters: new Map(), composition: c,
+      piece: { family: house, seed: 1 }, steering: { energy: null, mood: 0.35, variation: 0.7 },
+      journey: { wander: 0, scenes: new Map<number, Scene>([[1, 'lake']]) },
+    } as unknown as Segment;
+    expect(chapterOf(seg, 1).sketch.scene).toBe('lake');
+    expect(chapterOf(seg, 2).sketch.scene).toBeUndefined();
+    const far = pieceBarOf(seg, 200);
+    expect(far.chapter).toBeGreaterThan(2);
+  });
+
+  it('says where it has gone, and when it is back', () => {
+    const own = compose(house, 3, { chapter: 1, evolve: 0.5 }).sketch;
+    expect(describeRound(own, at('lake').sketch)).toMatch(/^A change of scenery: by a lake/);
+    expect(describeRound(at('lake').sketch, own)).toMatch(/^Back on the motorway/);
+  });
+
+  // Every scene in every style keeps the harmony guards: no rubs against the bass, and under one a bar (or no more
+  // than the motorway has: a detour is mostly its payoff, where the hook is busiest).
+  const rubRate = (id: string, scene: Scene) => {
+    let bars = 0;
+    let all = 0;
+    let againstBass = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const c = compose(FAMILIES[id]!, seed, { chapter: 1, evolve: 0.5, scene });
+      bars += c.sketch.totalBars;
+      const ev = c.all().filter((e) => e.role !== 'drums');
+      for (const a of ev) {
+        for (const b of ev) {
+          if (a === b || b.pitch <= a.pitch) continue;
+          const overlap = Math.min(a.tick + a.length, b.tick + b.length) - Math.max(a.tick, b.tick);
+          if (overlap < STEP || (b.pitch - a.pitch) % 12 !== 1) continue;
+          all++;
+          if (a.role === 'bass') againstBass++;
+        }
+      }
+    }
+    return { perBar: all / bars, againstBass };
+  };
+  for (const id of Object.keys(FAMILIES)) {
+    test(`${id}: every detour keeps the harmony clean`, () => {
+      const motorway = rubRate(id, 'motorway').perBar;
+      for (const scene of DETOURS) {
+        const r = rubRate(id, scene);
+        expect(r.againstBass, scene).toBe(0);
+        expect(r.perBar, scene).toBeLessThan(Math.max(1, 1.25 * motorway));
+      }
+    });
+  }
+});

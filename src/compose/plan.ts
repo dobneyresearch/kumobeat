@@ -1,7 +1,7 @@
 // The planner: from a family and a seed, decide key, mode, tempo, swing, progression and form, and the intent
 // curves each section contributes. Pure and deterministic.
 
-import { ramp } from '../core/curves.ts';
+import { constant, ramp } from '../core/curves.ts';
 import { IntentBus, type Dimension } from '../core/intent.ts';
 import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
@@ -9,6 +9,7 @@ import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import { isPayoff, templateOf, varyForm } from './forms.ts';
+import { SCENES, type Scene } from './scenery.ts';
 import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
@@ -28,6 +29,11 @@ export interface PlanOptions {
   chapter?: number;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
   evolve?: number;
+  /**
+   * The chapter's scenery: the motorway (the piece's own groove, the default) or a detour that changes its colour,
+   * timing and pattern. A detour is short: 16 to 24 bars after its intro.
+   */
+  scene?: Scene;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -45,13 +51,16 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const chapter = options.chapter ?? 0;
   const evolve = chapter > 0 ? (options.evolve ?? 0.5) : 0;
   const crng = makeRng(seed, `plan/${family.id}/chapter/${chapter}`);
-  const mood = options.mood ?? family.intent.mood ?? 0.5;
+  const scene = SCENES[options.scene ?? 'motorway'];
+  const detour = (options.scene ?? 'motorway') !== 'motorway';
+  const mood = Math.max(0, Math.min(1, (options.mood ?? family.intent.mood ?? 0.5) + scene.mood));
   const mode = modeForMood(mood, family.modes);
-  // A chapter may lift the key a whole tone: the classic way to freshen a last chorus.
-  const lift = crng.chance(0.35 * evolve) ? 2 : 0;
+  // A chapter may lift the key a whole tone: the classic way to freshen a last chorus. A detour lifts only if its
+  // scenery does (into the hills).
+  const lift = detour ? scene.lift : crng.chance(0.35 * evolve) ? 2 : 0;
   const tonic = (rng.pick(family.tonics) + lift) % 12;
   const scale = new Scale(tonic, mode);
-  const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]));
+  const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]) * scene.tempo);
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
   const candidates = options.colour === 'any' ? family.progressions : family.progressions.filter((p) => p.colour === 'simple');
   let prog = weighted(candidates.length ? candidates : family.progressions, rng.next());
@@ -62,7 +71,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const form = varyForm(rng.pick(family.forms), family, formRng, moves);
   // A chapter may move to another progression of the same kind.
   const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
-  if (others.length && crng.chance(0.6 * evolve)) prog = weighted(others, crng.next());
+  if (others.length && (detour ? scene.otherChords : crng.chance(0.6 * evolve))) prog = weighted(others, crng.next());
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
@@ -77,6 +86,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
       t.kind === 'intro'
         ? options.intro === 'long' ? Math.max(...t.bars) : shortest
         : evolve > 0 && crng.chance(evolve) ? chapterPick : i < firstHook ? shortest : pick;
+    // A detour is a short stretch: once 16 bars have passed after the intro, the road goes back.
+    if (detour && i > 0 && bar - (sections[0]?.bars ?? 0) >= 16) return;
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles], ...(t.harmony ? { harmony: t.harmony } : {}) });
     bar += bars;
   });
@@ -98,11 +109,12 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     scale,
     sections,
     totalBars: bar,
-    progression: { chords, barsPerChord: prog.barsPerChord, notes: prog.notes, note: prog.note },
+    progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     chapter,
-    // A chapter may develop the hook: the same rhythm with a new contour.
-    motifVariant: crng.chance(0.5 * evolve) ? chapter : 0,
+    ...(detour ? { scene: options.scene } : {}),
+    // A chapter may develop the hook: the same rhythm with a new contour (a backroad always does).
+    motifVariant: scene.hook === 'developed' || (!detour && crng.chance(0.5 * evolve)) ? chapter : 0,
   };
 }
 
@@ -158,6 +170,11 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
       curves[dim] = ramp(a, b, from, to - 1);
     }
     bus.set({ id: `section/${s.id}`, source: 'section', blend: 'override', curves, range: [from, to] });
+  }
+  // The scenery moves the energy and density of everything (the hills climb, the lake is still).
+  const scene = sketch.scene ? SCENES[sketch.scene] : null;
+  if (scene && (scene.energy || scene.density)) {
+    bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: { energy: constant(scene.energy), density: constant(scene.density) } });
   }
   return bus;
 }

@@ -32,9 +32,9 @@
       <section class="stage" aria-label="What’s playing">
         <div class="stage-row">
           <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
-          <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). The green line on the timeline follows it.">
+          <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest. The green line on the timeline follows it.">
             <span class="dial-end">love it</span>
-            <input id="dial" type="range" min="0" max="1" step="0.01" value="0.5" orient="vertical" aria-label="How much you like what you hear" />
+            <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you like what you hear" />
             <span class="dial-end">not for me</span>
           </label>
         </div>
@@ -51,6 +51,11 @@
           <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
         </div>
         <div id="reactions" class="reactions" role="group" aria-label="React to this moment"></div>
+      </section>
+
+      <section class="scenery-row" aria-label="Change of scenery">
+        <span class="style-group-name">Scenery</span>
+        <div id="scenery" class="scenery" role="group" aria-label="Change of scenery"></div>
       </section>
 
       <section class="styles" aria-label="Style">

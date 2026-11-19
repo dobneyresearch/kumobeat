@@ -8,6 +8,7 @@
 
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
+import { contrastWith, detourFrom, nextScene, type Scene } from '../compose/scenery.ts';
 import type { NoteEvent, PlannedSection } from '../compose/types.ts';
 import type { Role } from '../core/project.ts';
 import { constant } from '../core/curves.ts';
@@ -62,6 +63,27 @@ export interface Segment {
   build?: { from: number; bars: number; then: number; chapter: number };
   /** Stay here: the piece loops the section of `bars` bars from `start` instead of moving on. */
   hold?: { start: number; bars: number; chapter: number };
+  /** The piece's journey: the scenery of each chapter, shared by the segments of one piece. */
+  journey: Journey;
+}
+
+/**
+ * Where a piece goes: each chapter's scenery (the motorway or a detour), chosen as the chapter is first needed,
+ * unless asked for. `wander` 0–1 is how restless it is (the like dial sets it: lower, more detours).
+ */
+export interface Journey {
+  wander: number;
+  scenes: Map<number, Scene>;
+}
+
+/** The scenery of a chapter: as asked for, or chosen from the one before and how restless the journey is. */
+export function sceneOf(seg: Segment, chapter: number): Scene {
+  let scene = seg.journey.scenes.get(chapter);
+  if (!scene) {
+    scene = chapter <= 0 ? 'motorway' : nextScene(seg.piece.seed, chapter, sceneOf(seg, chapter - 1), seg.journey.wander);
+    seg.journey.scenes.set(chapter, scene);
+  }
+  return scene;
 }
 
 /** A place in an evolving piece: a chapter, and a bar of it. */
@@ -102,7 +124,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5 });
+    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter) });
     applyEnergy(c, seg.steering.energy);
     seg.chapters.set(chapter, c);
   }
@@ -116,8 +138,9 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
 function advance(seg: Segment, chapter: number, pieceBar: number, n: number): { chapter: number; pieceBar: number } {
   let c = chapter;
   let p = pieceBar + n;
-  if ((seg.steering.evolve ?? 0.5) === 0) return { chapter: c, pieceBar: loopBar(chapterOf(seg, c), p) };
   for (let guard = 0; guard < 1000; guard++) {
+    // With "each time round" at none, the piece loops; a detour still comes back to the motorway.
+    if ((seg.steering.evolve ?? 0.5) === 0 && !chapterOf(seg, c).sketch.scene) return { chapter: c, pieceBar: loopBar(chapterOf(seg, c), p) };
     const end = loopEnd(chapterOf(seg, c));
     if (p < end) return { chapter: c, pieceBar: p };
     const next = chapterOf(seg, c + 1);
@@ -173,6 +196,9 @@ class Run {
   cutoff = Infinity;
   /** Parts kept silent over a span of bars, while a morph hands them over one at a time. */
   silences: { roles: Role[]; from: number; to: number }[] = [];
+  /** The tempo the chapters ask for, followed with a glide when the scenery changes it; off while morphing out. */
+  private chapterBpm: number;
+  followTempo = true;
   private readonly composed = new Map<number, { segment: Segment; events: NoteEvent[] }>();
 
   constructor(
@@ -185,6 +211,7 @@ class Run {
     onPlay: (n: PlayedNote) => void = () => {},
   ) {
     this.segments = [first];
+    this.chapterBpm = first.composition.sketch.bpm;
     this.scheduler = new Scheduler({
       now,
       tempo,
@@ -192,7 +219,7 @@ class Run {
       interval: 0.025,
       source: (from, to) => this.events(from, Math.min(to, this.cutoff)),
       play: ({ note, segment }, time) => {
-        sound(segment, note, time);
+        sound(segment, note, time, this.scheduler.tempo.bpmAt(note.tick));
         onPlay({ time, bpm: this.scheduler.tempo.bpmAt(note.tick), note, piece: `${segment.piece.family.name} #${segment.piece.seed}` });
       },
       setTimer: (fn, ms) => {
@@ -260,6 +287,11 @@ class Run {
       } else {
         events = c.bar(pieceBar);
       }
+      // A chapter at another tempo (a detour slows or quickens a little): glide to it over two bars.
+      if (this.followTempo && c.sketch.bpm !== this.chapterBpm) {
+        this.chapterBpm = c.sketch.bpm;
+        this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 2 * BAR, c.sketch.bpm));
+      }
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
       this.composed.set(bar, hit);
@@ -278,11 +310,11 @@ class Run {
   }
 }
 
-function sound(seg: Segment, e: NoteEvent, time: number): void {
+function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   const target = partOf(e, seg.style, seg.piece.family.palette.chords === 'pad');
   if (!target) return;
   const sketch = seg.composition.sketch;
-  const sixteenth = 60 / sketch.bpm / 4;
+  const sixteenth = 60 / bpm / 4;
   const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths) * sixteenth;
   seg.session.playNote(target.part, {
     time: time + swing,
@@ -294,6 +326,17 @@ function sound(seg: Segment, e: NoteEvent, time: number): void {
 
 export class LivePlayer {
   private runs: Run[] = [];
+  private restless = 0.5;
+
+  /** How restless the journey is, 0 (stays on the motorway) to 1 (mostly detours); for chapters not yet chosen. */
+  get wander(): number {
+    return this.restless;
+  }
+
+  set wander(w: number) {
+    this.restless = Math.max(0, Math.min(1, w));
+    for (const run of this.runs) for (const seg of run.segments) seg.journey.wander = this.restless;
+  }
   private readonly out: GainNode;
   /** Told of every note as it's handed to the audio clock (for recording). */
   onPlay: ((n: PlayedNote) => void) | null = null;
@@ -397,6 +440,7 @@ export class LivePlayer {
     const quarter = Math.max(1, Math.round(bars / 4));
     const toBpm = seg.composition.sketch.bpm;
     const fromBpm = run.scheduler.tempo.bpmAt(boundary);
+    run.followTempo = false;
     run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
     const startTime = run.scheduler.timeOf(boundary);
     const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
@@ -439,13 +483,20 @@ export class LivePlayer {
     const onlyEnergy = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5);
     if (onlyEnergy) {
       applyEnergy(current.composition, steering.energy);
-      for (const c of current.chapters.values()) applyEnergy(c, steering.energy);
-      current.steering = { ...current.steering, energy: steering.energy };
+      // This segment and any planned after it (a change of scenery on the way).
+      for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
+        applyEnergy(sg.composition, steering.energy);
+        for (const c of sg.chapters.values()) applyEnergy(c, steering.energy);
+        sg.steering = { ...sg.steering, energy: steering.energy };
+      }
       run.forget(bar);
       return bar * BAR;
     }
+    const planned = this.plannedDetour(run, bar);
     const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current, chapter);
-    return run.commit({ ...seg, hold: current.hold }) * BAR;
+    const at = run.commit({ ...seg, hold: current.hold });
+    if (planned) this.commitDetour(run, planned.land, planned.scene);
+    return at * BAR;
   }
 
   /**
@@ -518,8 +569,54 @@ export class LivePlayer {
     return { buildFrom: bar * BAR, drop: (bar + bars) * BAR, burst };
   }
 
+  /**
+   * A change of scenery: from the start of the next four-bar phrase (or the end of the section, if sooner), the
+   * piece goes into a new chapter with this scenery. With none given, a detour unlike the one it's on (or, from a
+   * detour, back to the motorway); `contrast` picks one with another colour. Returns where it lands and where to.
+   */
+  detour(scene?: Scene, options: { contrast?: boolean; random?: () => number } = {}): { tick: number; scene: Scene } | null {
+    const run = this.latest;
+    if (!run) return null;
+    const bar = run.nextBar();
+    const current = run.segmentAt(bar);
+    const { pieceBar, chapter } = pieceBarOf(current, bar);
+    const composition = chapterOf(current, chapter);
+    const sections = composition.sketch.sections;
+    const section = sections.find((x) => pieceBar >= x.startBar && pieceBar < x.startBar + x.bars) ?? sections[0]!;
+    const into = pieceBar - section.startBar;
+    const toPhrase = (4 - (into % 4)) % 4;
+    const land = bar + Math.min(toPhrase, section.startBar + section.bars - pieceBar);
+    const here = sceneOf(current, chapter);
+    const random = options.random ?? Math.random;
+    const to = scene ?? (options.contrast ? contrastWith(here, random()) : here === 'motorway' ? detourFrom(random, here) : 'motorway');
+    this.commitDetour(run, land, to);
+    return { tick: land * BAR, scene: to };
+  }
+
+  /** From `land`, a new chapter of the piece playing there, with this scenery. */
+  private commitDetour(run: Run, land: number, to: Scene): void {
+    const current = run.segmentAt(land - 1);
+    const { chapter } = pieceBarOf(current, land - 1);
+    const next = chapter + 1;
+    // The chapters after this one are chosen afresh from here on.
+    for (const k of [...current.journey.scenes.keys()]) if (k >= next) current.journey.scenes.delete(k);
+    for (const k of [...current.chapters.keys()]) if (k >= next) current.chapters.delete(k);
+    current.journey.scenes.set(next, to);
+    const target = chapterOf(current, next);
+    const start = target.sketch.sections[1]?.startBar ?? 0;
+    run.commit({ ...current, fromBar: land, composition: target, chapterAtStart: next, pieceBarAtStart: start, build: undefined, hold: undefined });
+  }
+
+  /** A change of scenery already planned after this bar (so steering on the way doesn't lose it). */
+  private plannedDetour(run: Run, bar: number): { land: number; scene: Scene } | null {
+    const later = run.segments.find((x) => x.fromBar > bar && !x.build && !x.hold);
+    return later ? { land: later.fromBar, scene: sceneOf(later, later.chapterAtStart) } : null;
+  }
+
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5 });
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
+    const scene = sceneOf({ piece, journey } as Segment, chapter);
+    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene });
     applyEnergy(composition, steering.energy);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {});
     const sameSound =
@@ -535,7 +632,7 @@ export class LivePlayer {
           variation: steering.variation,
           seed: piece.seed,
         });
-    return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map() };
+    return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
   }
 }
 
