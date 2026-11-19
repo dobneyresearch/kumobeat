@@ -70,6 +70,13 @@ describe('scenery', () => {
     expect(notes('castle', 'hook')).toBeGreaterThan(notes('motorway', 'hook') * 0.9);
   });
 
+  it('the lake lays a pad under the mellow styles too, which have none otherwise', () => {
+    const bossa = FAMILIES['bossa-nova']!;
+    const pads = (scene: Scene) => compose(bossa, 3, { chapter: 1, evolve: 0.5, scene }).all().filter((e) => e.role === 'texture' && e.voice === 'pad').length;
+    expect(pads('lake')).toBeGreaterThan(0);
+    expect(pads('motorway')).toBe(0);
+  });
+
   it('wanders as much as it is told: at 0 it stays on the motorway, at 1 it is mostly detours, and comes back', () => {
     const journey = (wander: number, seed: number) => {
       const scenes: Scene[] = ['motorway'];

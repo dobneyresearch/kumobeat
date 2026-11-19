@@ -8,6 +8,23 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import type { Instrument, Note } from './instruments/types.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
+import riderUrl from './worklets/rider.worklet.ts?worker&url';
+
+const riders = new WeakMap<BaseAudioContext, Promise<void>>();
+
+/**
+ * Make a context ready for sessions with a hook rider (an audio worklet, loaded once per context). Sessions built on
+ * a context that hasn't been prepared play without one.
+ */
+export async function prepareSessions(ctx: BaseAudioContext): Promise<void> {
+  if (!riders.has(ctx)) riders.set(ctx, ctx.audioWorklet.addModule(riderUrl).catch(() => undefined));
+  await riders.get(ctx);
+  ridable.add(ctx);
+}
+const ridable = new WeakSet<BaseAudioContext>();
+
+/** The tune's level above the rest of the band that the rider keeps, dB (measured above 150 Hz). */
+export const HOOK_ABOVE_BAND = -2;
 
 /** The instruments a session has, one mixer channel each. */
 export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook';
@@ -108,8 +125,8 @@ export const PIANO_LEVELS = { keys: -11, hook: -13.9 };
  * the grand-piano hook had been 7 LU under, the kalimba 10.
  */
 export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
-  pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: -6, flute: 1, sax: -10, horns: -12,
-  // Measured 19 Nov against the flute (stems, Euro house): all within half a LU of it; the glockenspiel 2 LU under,
+  pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: 2, flute: 1, sax: -10, horns: -12,
+  // Marimba raised 8 dB on 19 Nov (see the boom-bap mix). Measured 19 Nov against the flute (stems, Euro house): all within half a LU of it; the glockenspiel 2 LU under,
   // as it is so bright.
   clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
 };
@@ -171,7 +188,8 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
     // The keys fill the lower middle, so loudness matching doesn't have to lift the bass to get there.
     // Set for the upright; the grand piano (bossa, café jazz) measured 2 to 4 LU louder in this mix.
     keys: { fader: PIANO_LEVELS.keys + (sound.keys === 'piano' ? 3 : 6), bus: 'music', highpass: 70, lowpass: 7000, drive: 0.9, reverb: 0.15, room: 0.15 },
-    pad: { fader: -40, bus: 'music' },
+    // Silent until 19 Nov: the hip-hop styles had no pads. Now the lake lays one under the mellow styles: soft, dark, distant.
+    pad: { fader: -16, bus: 'music', highpass: 200, lowpass: 3500, reverb: 0.35, room: 0.2 },
     hook:
       sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
         ? {
@@ -180,7 +198,12 @@ function boombapMix(sound: SoundOptions): Record<Part, ChannelSettings> {
             bus: 'music', highpass: 150, pan: -0.1, reverb: 0.3, delay: 0.1, room: 0.2,
           }
         : sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'
-        ? { fader: sound.hook === 'vibes' ? -18 : -12, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15 }
+        ? {
+            // The marimba and kalimba measured 8 to 14 dB under the other tune instruments against the band (19 Nov,
+            // the hook rider's meter, which hears struck notes as the ear does).
+            fader: sound.hook === 'vibes' ? -18 : sound.hook === 'marimba' ? -4 : -4,
+            bus: 'music', highpass: 250, pan: -0.1, reverb: 0.3, delay: 0.15,
+          }
         : { fader: -6, bus: 'music', highpass: 250, pan: -0.1, reverb: 0.25, delay: 0.15, lowpass: 5000 },
   };
 }
@@ -263,6 +286,8 @@ export interface Session {
   playNote(part: Part, note: Note): void;
   /** The variation a part's note at a time would get (for checking it). */
   variationAt(part: Part, time: number): Note['vary'];
+  /** The hook rider, if the session has one (for checks: ask it to 'report'). */
+  rider: AudioWorkletNode | null;
 }
 
 export function buildSession(
@@ -338,9 +363,21 @@ export function buildSession(
             : tune(sound.hook as SetName),
   };
   const settings = mixSettings(sound, style);
+  // The hook rider sits between the tune instrument and its channel, listening to the rest of the band.
+  let rider: AudioWorkletNode | null = null;
+  if (ridable.has(ctx) && !options.solo) {
+    rider = new AudioWorkletNode(ctx, 'kumobeat-rider', {
+      numberOfInputs: 2,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      processorOptions: { target: HOOK_ABOVE_BAND, fader: settings.hook.fader },
+    });
+  }
   for (const part of PARTS) {
     const channel = mixer.channel(part, settings[part]);
-    instruments[part].output.connect(channel.input);
+    if (part === 'hook' && rider) instruments[part].output.connect(rider).connect(channel.input);
+    else instruments[part].output.connect(channel.input);
+    if (rider && part !== 'hook') channel.output.connect(rider, 0, 1);
     if (options.solo && options.solo !== part) channel.output.gain.value = 0;
   }
   // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
@@ -363,6 +400,7 @@ export function buildSession(
     mixer,
     bpm,
     variationAt: (part, time) => vary(part, time),
+    rider,
     playNote(part, note) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time);

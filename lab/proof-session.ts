@@ -5,7 +5,7 @@ import type { SampleSet } from '../src/sound/instruments/sampler.ts';
 import { eventTime, loopInfo, type LoopEvent, type Part, type Style } from './proof-loop.ts';
 
 export {
-  DEFAULT_SOUND, HOUSE_HOOK_FADER, mixSettings, PARTS, PIANO_LEVELS, RECORDED_TRIM, requiredSets, resolveSound, STYLE_SOUND,
+  DEFAULT_SOUND, HOUSE_HOOK_FADER, mixSettings, PARTS, PIANO_LEVELS, prepareSessions, RECORDED_TRIM, requiredSets, resolveSound, STYLE_SOUND,
 } from '../src/sound/session.ts';
 export type { SetName, SoundOptions } from '../src/sound/session.ts';
 

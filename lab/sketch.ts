@@ -16,7 +16,7 @@ import type { MasterReport } from '../src/sound/master/master.ts';
 import { masterInWorker } from '../src/sound/master/master-async.ts';
 import { drawTimeline } from '../src/ui/timeline.ts';
 import type { LoopEvent, Part, Style } from './proof-loop.ts';
-import { buildSession, type SoundOptions } from './proof-session.ts';
+import { buildSession, prepareSessions, type SoundOptions } from './proof-session.ts';
 import { loadSets, SAMPLE_RATE } from './render.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -30,6 +30,8 @@ interface Rendered {
   seconds: number;
   report: MasterReport;
   pre: { peak: number; lufs: number };
+  /** The hook rider's report: the tune above the band, ridden and unridden, and its gain at the end. */
+  rider: { mean: number | null; raw: number | null; gain: number } | null;
 }
 
 interface SketchOptions {
@@ -51,6 +53,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
   const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
   const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const sets = await loadSets({ loop: { style }, sound });
+  if (!solo) await prepareSessions(offline);
   const session = buildSession(offline, offline.destination, {
     realtime: false,
     style,
@@ -69,12 +72,15 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth };
     session.play(event, LEAD_IN);
   }
+  let rider: { mean: number | null; raw: number | null; gain: number } | null = null;
+  if (session.rider) session.rider.port.onmessage = (e) => (rider = e.data);
   const buffer = await offline.startRendering();
+  await new Promise((r) => setTimeout(r, 50));
   const raw = [buffer.getChannelData(0), buffer.getChannelData(1)];
   const pre = { peak: samplePeak(raw), lufs: 0 };
   const { output, report } = await masterInWorker(raw, SAMPLE_RATE);
   pre.lufs = report.inputLufs;
-  return { composition, family: f, channels: output, seconds, report, pre };
+  return { composition, family: f, channels: output, seconds, report, pre, rider };
 }
 
 function midiFor(c: Composition): Uint8Array {
@@ -236,14 +242,16 @@ if (params.get('auto') === '1' && port) {
     for (const f of Object.values(FAMILIES).filter((x) => !only || only.includes(x.id))) {
       try {
         const t0 = performance.now();
-        const r = await renderSketch(f, 1);
+        const hookParam = params.get('hook') as SoundOptions['hook'] | null;
+        const r = await renderSketch(f, 1, hookParam ? { ...DEFAULTS, hook: hookParam } : DEFAULTS);
         const ms = performance.now() - t0;
         await fetch(`http://127.0.0.1:${port}/file/sketch-${f.id}.wav`, { method: 'POST', body: encodeWav(r.channels, SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
         await fetch(`http://127.0.0.1:${port}/file/sketch-${f.id}.mid`, { method: 'POST', body: midiFor(r.composition) as BlobPart, mode: 'no-cors' });
         results.push({
           name: `${f.name}: composes and renders at target`,
-          ok: Math.abs(r.report.outputLufs + 14) < 0.3 && truePeak(r.channels) <= -1 && r.pre.peak < 0,
-          detail: `${describe(r)}; ${r.report.outputLufs.toFixed(1)} LUFS, ${r.report.outputTruePeak.toFixed(1)} dBTP, limiter ${r.report.maxReductionDb.toFixed(1)} dB, peak before mastering ${r.pre.peak.toFixed(1)} dBFS; ${(ms / 1000).toFixed(1)} s to render`,
+          // The tune held near the band by the hook rider (target −2 dB; within 5 dB either way over a whole piece).
+          ok: Math.abs(r.report.outputLufs + 14) < 0.3 && truePeak(r.channels) <= -1 && r.pre.peak < 0 && r.rider?.mean != null && Math.abs(r.rider.mean + 2) <= 5,
+          detail: `${describe(r)}; ${r.report.outputLufs.toFixed(1)} LUFS, ${r.report.outputTruePeak.toFixed(1)} dBTP, limiter ${r.report.maxReductionDb.toFixed(1)} dB, peak before mastering ${r.pre.peak.toFixed(1)} dBFS; hook above band ${r.rider?.raw?.toFixed(1) ?? '–'} dB unridden, ${r.rider?.mean?.toFixed(1) ?? '–'} ridden; ${(ms / 1000).toFixed(1)} s to render`,
         });
       } catch (e) {
         results.push({ name: `${f.name}: composes and renders`, ok: false, detail: String(e) });

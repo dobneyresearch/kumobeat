@@ -72,7 +72,7 @@ function newSeed(): number {
   return 1 + Math.floor(Math.random() * 99999);
 }
 
-/** A tune instrument chosen by Off, for the piece it was chosen in only. */
+/** A tune instrument chosen by Ugh, for the piece it was chosen in only. */
 let pieceHook: { seed: number; hook: SoundOptions['hook'] } | null = null;
 
 function steering(): Steering {
@@ -117,10 +117,16 @@ function mark(tick: number, text: string): void {
 
 const SCENE_MARKS = new Set(Object.values(SCENES).map((x) => x.name.toUpperCase()));
 
+/** A change of scenery on the way: its button is lit and counts down until it arrives. */
+let sceneComing: { tick: number; scene: Scene } | null = null;
+
 /** A change of scenery replaces any other on the way. */
 function markScene(tick: number, scene: Scene): void {
   pending = pending.filter((p) => !SCENE_MARKS.has(p.text));
   mark(tick, SCENES[scene].name.toUpperCase());
+  sceneComing = { tick, scene };
+  const pos = player?.position();
+  showScenery(pos?.composition.sketch.scene ?? 'motorway', pos?.tick ?? 0);
 }
 
 function setPlaying(on: boolean): void {
@@ -230,7 +236,7 @@ function draw(): void {
   driftDial();
   sampleDial(pos);
   if (heard && heard.piece === pos.segment.piece && heard.section !== pos.section.id) lowDialDetour();
-  showScenery(pos.composition.sketch.scene ?? 'motorway');
+  showScenery(pos.composition.sketch.scene ?? 'motorway', pos.tick);
   heard = { piece: pos.segment.piece, chapter: pos.chapter, section: pos.section.id, composition: pos.composition };
   const tick = pos.tick;
   pending = pending.filter((p) => p.tick > tick - BEAT);
@@ -454,7 +460,7 @@ function renderRecordings(): void {
 
 // ---- Reactions ------------------------------------------------------------------------------------------------
 
-const REACTION_KIND: Record<Reaction, ResponseKind> = { love: 'like', samey: 'samey', off: 'off' };
+const REACTION_KIND: Record<Reaction, ResponseKind> = { love: 'like', samey: 'samey', ugh: 'ugh' };
 const reactionButton = (r: Reaction) => (r === 'love' ? '#like' : `#react-${r}`);
 
 function renderReactions(): void {
@@ -477,7 +483,7 @@ function renderReactions(): void {
 const LAG_SECONDS = 1.5;
 const lagTicks = (bpm: number) => (LAG_SECONDS * bpm * PPQ) / 60;
 
-/** The tune instruments Off can swap between. */
+/** The tune instruments Ugh can swap between. */
 const HOOK_SOUNDS: SoundOptions['hook'][] = ['pluck', 'vibes', 'kalimba', 'marimba', 'piano', 'flute', 'sax', 'horns', 'clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
 const HOOK_NAMES: Record<SoundOptions['hook'], string> = {
   pluck: 'soft pluck', vibes: 'vibraphone', kalimba: 'kalimba', marimba: 'marimba', piano: 'grand piano', flute: 'flute', sax: 'tenor sax', horns: 'horns',
@@ -511,7 +517,7 @@ async function react(r: Reaction): Promise<void> {
     say(`Noted: a bit samey. From the next phrase, ${SCENES[d.scene].words}.`, 6000);
     return;
   }
-  // Off: another tune instrument at once, and a scene of a different colour from the next phrase.
+  // Ugh: another tune instrument at once, and a scene of a different colour from the next phrase.
   const family = getFamily(familyId);
   const now = steering().hook ?? hookFor(family, seed);
   const others = HOOK_SOUNDS.filter((h) => h !== now);
@@ -524,7 +530,7 @@ async function react(r: Reaction): Promise<void> {
   const d = player!.detour(undefined, { contrast: true });
   if (!d) return;
   markScene(d.tick, d.scene);
-  say(`Noted: that felt off. The tune moves to ${HOOK_NAMES[hook]}, and from the next phrase, ${SCENES[d.scene].words}.`, 6000);
+  say(`Ugh, noted. The tune moves to ${HOOK_NAMES[hook]}, and from the next phrase, ${SCENES[d.scene].words}.`, 6000);
 }
 
 // ---- Scenery ----------------------------------------------------------------------------------------------------
@@ -541,7 +547,7 @@ function renderScenery(): void {
     b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--scene', info.colour);
     b.title = `${info.words[0]!.toUpperCase()}${info.words.slice(1)}`;
-    b.innerHTML = `<span class="scene-dot" aria-hidden="true"></span>${info.name}`;
+    b.innerHTML = `<span class="scene-dot" aria-hidden="true"></span>${info.name}<span class="scene-count" aria-live="polite"></span>`;
     b.addEventListener('click', () => goTo(scene));
     box.append(b);
   }
@@ -557,9 +563,21 @@ function goTo(scene: Scene): void {
   say(`From the next phrase: ${SCENES[scene].words}.`, 5000);
 }
 
-/** The scenery being heard, lit on its button. */
-function showScenery(scene: Scene): void {
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#scenery .scene')) b.setAttribute('aria-pressed', String(b.dataset.scene === scene));
+/**
+ * The scenery being heard, lit on its button; one on the way pulses and counts down the bars until it arrives, so a
+ * press is seen to have been taken even though the music waits for the next phrase.
+ */
+function showScenery(scene: Scene, tick: number): void {
+  if (sceneComing && tick >= sceneComing.tick) sceneComing = null;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#scenery .scene')) {
+    const coming = sceneComing?.scene === b.dataset.scene ? sceneComing : null;
+    const bars = coming ? Math.max(1, Math.ceil((coming.tick - tick) / BAR)) : 0;
+    b.classList.toggle('coming', !!coming);
+    b.setAttribute('aria-pressed', String(!sceneComing ? b.dataset.scene === scene : !!coming));
+    const count = b.querySelector('.scene-count')!;
+    const text = coming ? `in ${bars} bar${bars === 1 ? '' : 's'}` : '';
+    if (count.textContent !== text) count.textContent = text;
+  }
 }
 
 // ---- The like dial ---------------------------------------------------------------------------------------------
@@ -774,5 +792,5 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
+  state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };

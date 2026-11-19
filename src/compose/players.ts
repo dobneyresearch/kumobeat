@@ -703,8 +703,11 @@ export function texture(ctx: BarContext): NoteEvent[] {
     return out;
   }
   if (!ctx.section.roles.includes('texture') && ctx.sketch.scene !== 'lake') return [];
-  // By a lake, a pad lies under everything.
-  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || (ctx.sketch.scene === 'lake' && ctx.section.kind !== 'intro'))) return [];
+  // By a lake, a pad lies under everything. The hip-hop mix's styles have no pad otherwise (it was silent there).
+  const lake = ctx.sketch.scene === 'lake' && ctx.section.kind !== 'intro';
+  const hipHopMix = (ctx.family.palette.mix ?? (ctx.family.palette.pump ? 'house' : 'boombap')) === 'boombap';
+  if (hipHopMix && !lake) return [];
+  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || lake)) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
   // The root goes beneath the upper tones, never in among them where it could rub a semitone against a seventh.
   const v = voicingAt(ctx).slice(1);

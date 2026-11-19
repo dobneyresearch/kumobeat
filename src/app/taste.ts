@@ -26,7 +26,7 @@ export interface Features {
 /** How much each response says about the listener's taste. A skip early in a piece says more than one later. */
 export function signal(r: Pick<Response, 'kind' | 'pieceBar' | 'dial'>): number {
   const weights: Partial<Record<ResponseKind, number>> = {
-    keep: 2, record: 1.5, like: 1, groove: 1, calm: 0.8, stay: 0.5, again: 0.5, 'that-bit': 0.5, samey: -0.7, wrong: -0.4, off: -0.5,
+    keep: 2, record: 1.5, like: 1, groove: 1, calm: 0.8, stay: 0.5, again: 0.5, 'that-bit': 0.5, samey: -0.7, wrong: -0.4, off: -0.5, ugh: -0.5,
   };
   if (r.kind === 'skip') return (r.pieceBar ?? 0) < 8 ? -1 : -0.3;
   // The dial: how far from neutral it sat over the piece. A dial left at neutral says nothing.

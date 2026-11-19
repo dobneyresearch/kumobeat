@@ -2,10 +2,10 @@
 // at a glance (the author found faces hard to tell apart). The same badge marks the moment on the timeline.
 //
 // Five became three after the author played with them (19 Nov): Samey was the main complaint, Groove and Love were
-// rare, Calm and Wrong unused ("it's almost more about the feeling being 'off' than being wrong"). Samey and Off
-// both change the music at once; Love says keep doing this.
+// rare, Calm and Wrong unused ("it's almost more about the feeling being 'off' than being wrong"). Samey and Ugh
+// both change the music at once; Love says keep doing this. (Ugh was "Off" for a day: it read as a power switch.)
 
-export type Reaction = 'love' | 'samey' | 'off';
+export type Reaction = 'love' | 'samey' | 'ugh';
 
 export interface ReactionInfo {
   /** The word on the button. */
@@ -28,14 +28,14 @@ export const REACTIONS: Record<Reaction, ReactionInfo> = {
     label: 'Samey', title: 'A bit samey: take a detour', colour: '#f08c00', key: '2', stroke: true,
     path: 'M4 6.5h7l-7 8h7M13.5 11.5h6l-6 7h6',
   },
-  off: {
-    label: 'Off', title: 'This feels off: change the colour', colour: '#7048e8', key: '3', stroke: true,
+  ugh: {
+    label: 'Ugh', title: 'Ugh, not this: change the colour', colour: '#7048e8', key: '3', stroke: true,
     // Two arrows passing: swap it for something else.
     path: 'M4 8.5h14m-3.5-3.5 3.5 3.5-3.5 3.5M20 15.5H6m3.5-3.5L6 15.5 9.5 19',
   },
 };
 
-export const REACTION_ORDER: Reaction[] = ['love', 'samey', 'off'];
+export const REACTION_ORDER: Reaction[] = ['love', 'samey', 'ugh'];
 
 /** The badge as inline SVG, for buttons. */
 export function badgeSvg(r: Reaction, size = 22): string {

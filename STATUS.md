@@ -41,8 +41,8 @@ whether you left it open). Hover over a button or style for what it does.
 | Play / Stop | Space | Starts a piece in the chosen style |
 | Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
 | Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
-| Reactions: ♥ Love, zz Samey, ⇄ Off | 1–3 (L for Love) | A coloured badge on the timeline at that moment. Samey takes a detour from the next phrase; Off swaps the tune instrument for this piece and goes somewhere of another colour |
-| Scenery: Motorway, Backroad, Hills, Lake, Castle | | Go there from the next four-bar phrase; a coloured strip on the timeline shows it ahead, and it's announced when it arrives. Backroad: other chords, a broken beat, the tune developed, a touch slower. Hills: up a key, busier, a touch faster. Lake: brighter, slow chords, the drums a whisper, a pad, the tune resting. Castle: darker, half time, the tune doubled below |
+| Reactions: ♥ Love, zz Samey, ⇄ Ugh | 1–3 (L for Love) | A coloured badge on the timeline at that moment. Samey takes a detour from the next phrase; Ugh swaps the tune instrument for this piece and goes somewhere of another colour |
+| Scenery: Motorway, Backroad, Hills, Lake, Castle | | Go there from the next four-bar phrase: the button lights at once and counts down ("in 3 bars"); a coloured strip on the timeline shows it ahead, and it's announced when it arrives. Backroad: other chords, a broken beat, the tune developed, a touch slower. Hills: up a key, busier, a touch faster. Lake: brighter, slow chords, the drums a whisper, a pad, the tune resting. Castle: darker, half time, the tune doubled below |
 | Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. It steers: low, more detours (held low, a detour at the next section); high, it stays on course. Left alone it drifts back to rest, a little below the middle; at "love it" it stays. Read with a 1.5 s delay per section; when a piece ends it says where you peaked |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
@@ -102,6 +102,7 @@ whether you left it open). Hover over a button or style for what it does.
   the chords, nothing jarring, comes home…) and your taste; the taste model learns from keeps, likes, recordings and
   quick skips, the reactions and the like dial, and says what it has learned under the Kept list (with Forget
   it): what you lean towards and skip, which styles make you move, and which kinds of section lift your dial.
+- **A hook rider** keeps the tune a steady amount under the band whatever plays it, as a mix engineer rides a vocal.
 - **Exports:** Record in the toy (mastered WAV and MIDI of what you heard, tempo glides included); whole pieces from
   the sketch lab (WAV, and MIDI with named tracks, section markers and the intent curves).
 

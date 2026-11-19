@@ -100,7 +100,7 @@ async function toyCheck(): Promise<void> {
   check('Keep adds the piece to the library', doc.querySelectorAll('#library li').length >= 1, `${doc.querySelectorAll('#library li').length} kept`);
 
   // Reactions: three distinct badges; each marks the moment and says what it did.
-  check('three reactions are offered: Love, Samey and Off', doc.querySelectorAll('#reactions .react').length === 3 && !!doc.querySelector('#react-samey') && !!doc.querySelector('#react-off'));
+  check('three reactions are offered: Love, Samey and Ugh', doc.querySelectorAll('#reactions .react').length === 3 && !!doc.querySelector('#react-samey') && !!doc.querySelector('#react-ugh'));
   click('#like');
   await sleep(100);
   check('Love marks the moment and says so', state().marks.length === 1 && /Loved/.test(state().hint), state().hint);
@@ -119,6 +119,8 @@ async function toyCheck(): Promise<void> {
   const lakeBpmBefore = position()!.run.bpm;
   click('#scenery [data-scene="lake"]');
   await sleep(150);
+  const lit = (state() as ToyState & { sceneComing: { scene: string; label: string } | null }).sceneComing;
+  check('a scenery press is acknowledged at once: its button lit with a countdown', lit?.scene === 'lake' && /in \d+ bars?/.test(lit.label) && doc.querySelector('#scenery [data-scene="lake"]')!.classList.contains('coming'), lit?.label ?? 'nothing lit');
   const lake = state().pending.find((p) => p.text === 'LAKE');
   check('a scene asked for is shown ahead on a bar line', !!lake && lake.tick % BAR === 0 && sceneAt(lake.tick) === 'lake', lake ? `bar ${lake.tick / BAR + 1}` : 'no marker');
   // Meanwhile, the dial left alone drifts back to rest.
@@ -140,16 +142,16 @@ async function toyCheck(): Promise<void> {
 
   const hookNow = () => (state() as ToyState & { hook: string | null }).hook;
   const hookBefore = hookNow();
-  click('#react-off');
-  const offMarked = await until(() => /felt off/.test(state().hint), 3000);
+  click('#react-ugh');
+  const offMarked = await until(() => /Ugh, noted/.test(state().hint), 3000);
   const offAt = state().pending.at(-1);
-  check('Off swaps the tune instrument and changes the colour', offMarked && hookNow() !== hookBefore && !!hookNow() && !!offAt && sceneAt(offAt.tick).toUpperCase() === offAt.text, `${offAt?.text}: ${state().hint}`);
+  check('Ugh swaps the tune instrument and changes the colour', offMarked && hookNow() !== hookBefore && !!hookNow() && !!offAt && sceneAt(offAt.tick).toUpperCase() === offAt.text, `${offAt?.text}: ${state().hint}`);
 
   // The like dial: moving it moves the line on the timeline.
   dialInput.value = '0.3';
   dialInput.dispatchEvent(new Event('input'));
   await sleep(1500);
-  for (const id of ['#like', '#react-samey', '#react-off']) {
+  for (const id of ['#like', '#react-samey', '#react-ugh']) {
     click(id);
     await sleep(250);
   }

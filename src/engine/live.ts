@@ -16,7 +16,7 @@ import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
 import { swingAt } from '../theory/rhythm.ts';
-import { buildSession, type Session, type SoundOptions, type Style } from '../sound/session.ts';
+import { buildSession, prepareSessions, type Session, type SoundOptions, type Style } from '../sound/session.ts';
 import { makeRng } from '../core/rng.ts';
 import { noiseBuffer } from '../sound/instruments/types.ts';
 import { Scheduler } from './scheduler.ts';
@@ -621,6 +621,7 @@ export class LivePlayer {
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {}, piece.seed);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id;
+    if (!sameSound) await prepareSessions(this.ctx);
     const session = sameSound
       ? reuse.session
       : buildSession(this.ctx, bus.input, {
