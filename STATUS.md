@@ -43,6 +43,7 @@ whether you left it open). Hover over a button or style for what it does.
 | Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
 | Reactions: ♥ Love, zz Samey, ⇄ Ugh | 1–3 (L for Love) | A coloured badge on the timeline at that moment. Samey takes a detour from the next phrase; Ugh swaps the tune instrument for this piece and goes somewhere of another colour |
 | Scenery: Motorway, Backroad, Hills, Lake, Castle | | Go there from the next four-bar phrase: the button lights at once and counts down ("in 3 bars"); a coloured strip on the timeline shows it ahead, and it's announced when it arrives. Backroad: other chords, a broken beat, the tune developed, a touch slower. Hills: up a key, busier, a touch faster. Lake: brighter, slow chords, the drums a whisper, a pad, the tune resting. Castle: darker, half time, the tune doubled below |
+| Listen as: Drive, DJ set, Album | | Drive: one continuous piece changing scenery; new pieces blend in (a lane change) when asked. DJ set: a new piece every few minutes, blended, through a tunnel when the style changes. Album: tracks that end (a fade, or a turn: slowing, ringing out, a breath) and start afresh |
 | Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. It steers: low, more detours (held low, a detour at the next section); high, it stays on course. Left alone it drifts back to rest, a little below the middle; at "love it" it stays. Read with a 1.5 s delay per section; when a piece ends it says where you peaked |
 | Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
 | ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
@@ -139,7 +140,7 @@ drift, stay, record, the style groups, proposals…). `npm run check:sketch` ren
 | Gap | Note |
 |---|---|
 | Not yet heard by the author | Scenery, the steering dial, Samey and Off, the six new tune instruments, the tune's new phrasing, and the slower bossa, café jazz and ska (19 Nov): checked by tests, measurements and screenshots, not by ear |
-| Transitions (19 Nov, late) | Blends in compatible keys on phrase lines; scenery sliding over four bars; turnarounds into new chapters: tested, not yet heard |
+| Transitions (19 Nov, late) | Heard: "way way better". Since then: the theme carries through scenery (the same car), the four manoeuvres and the three listening modes: tested, not yet heard |
 | Carries (19 Nov, evening) | Fills, pickups, bass lead-ins, varied comping and pushes into chord changes added to the newer styles, and richer chords for bossa nova and café jazz: not yet heard |
 | From play, 19 Nov afternoon | The newer styles (especially bossa nova and ska) work less well than the originals and lack carries; the dial can't drift them towards what the author likes; the hook balance swings; transitions should slide; Off should be Ugh; scenery buttons need instant feedback; the lake was disappointing (its pad is silent in the hip-hop mix used by the mellow styles and ska) |
 | Scenery on the timeline | A coloured strip and a name; no landscape picture yet. Scenes don't yet change the tune instrument (Off does) |
