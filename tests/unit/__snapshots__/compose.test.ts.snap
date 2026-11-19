@@ -106,9 +106,9 @@ exports[`'Café jazz, seed 1' > matches its snapshot (so any change to the music
 
 exports[`'Café jazz, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1793,
-  "hash": 138012841,
-  "plan": "113 BPM, dorian on 10, Cm7 Fm7 Bbm7 F#maj7, intro:2 verse:8 hook:8 drumbreak:4 verse:8 hook:8 break:4 hook:8 hook:8 outro:4",
+  "events": 1930,
+  "hash": 3705192848,
+  "plan": "113 BPM, dorian on 10, Cm7 Fm7 Bbm7 F#maj7, intro:2 verse:8 hook:8 verse:8 hook:8 break:4 bridge:8 hook:8 hook:8 outro:4",
 }
 `;
 

@@ -427,12 +427,16 @@ export class LivePlayer {
    * bass, chords and pads swap over and the old piece stops; three quarters of the way the new hook arrives.
    * Returns the change's tick.
    */
-  async switchTo(piece: Piece, steering: Steering, at: Place = { chapter: 0, pieceBar: 0 }, bars = 8): Promise<number> {
+  async switchTo(piece: Piece, steering: Steering, place?: Place, bars = 8): Promise<number> {
     const run = this.latest;
     if (!run) {
-      await this.start(piece, steering, at);
+      await this.start(piece, steering, place);
       return 0;
     }
+    // Blending in, a piece enters at its first full section, not its intro: the intro is a taste for starting from
+    // silence, and under a blend it left nothing strong playing (the author: "the immediate start point can leave the
+    // music feeling off").
+    const at = place ?? { chapter: 0, pieceBar: compose(piece.family, piece.seed, { mood: steering.mood }).sketch.sections[1]?.startBar ?? 0 };
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
     const boundaryBar = run.nextBar();

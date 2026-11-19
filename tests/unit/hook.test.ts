@@ -5,7 +5,7 @@ import { compose } from '../../src/compose/compose.ts';
 import { fullHook } from '../../src/compose/players.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
-import { STYLE_HOOKS, hookFor } from '../../src/app/route.ts';
+import { HOOK_PREFERENCE, STYLE_HOOKS, hookFor } from '../../src/app/route.ts';
 
 const BAR = 4 * PPQ;
 
@@ -31,12 +31,15 @@ describe('the tune, played', () => {
     expect(velocities.size).toBeGreaterThan(15);
   });
 
-  it('each style has several tune instruments, its own first, shared out by piece', () => {
+  it('each style has several tune instruments, shared out by piece, the plinky and squeaky ones rarely', () => {
     for (const f of Object.values(FAMILIES)) {
       const choices = STYLE_HOOKS[f.id]!;
       expect(choices[0], f.id).toBe(f.palette.hook);
-      const used = new Set(Array.from({ length: 60 }, (_, i) => hookFor(f, i + 1)));
-      expect(used.size, f.id).toBe(choices.length);
+      const picks = Array.from({ length: 400 }, (_, i) => hookFor(f, i + 1));
+      // Every instrument that isn't a dislike turns up.
+      for (const h of choices) if (!HOOK_PREFERENCE[h]) expect(picks.includes(h), `${f.id} ${h}`).toBe(true);
+      // The author's dislikes are rare: under one piece in eight between them.
+      expect(picks.filter((h) => HOOK_PREFERENCE[h]).length / picks.length, f.id).toBeLessThan(0.125);
     }
   });
 });

@@ -161,6 +161,8 @@ The newest and most important direction (19 Nov).
   we find some classic synthesizer sounds too… how synthesized sounds would feel with the random noise-sheet idea, or
   if they blend." They should blend well: analog warmth was drift, and synths can change continuously along the
   journey (step 24).
+- 19 Nov, evening: "I don't like plinky or squeaky instruments too much": the glockenspiel, ocarina, harmonica and the
+  soft synth pluck. They now come up rarely. The instrument matters as much as the style.
 - **Open:** nylon guitar and electric piano (leads: FluidR3 and MuseScore General sound fonts from Linux music
   software, believed MIT, licence to verify); string sections, oboe and French horn from VSCO; real room reverbs.
 
@@ -175,6 +177,17 @@ The newest and most important direction (19 Nov).
 - **Built:** a taste model that learns from responses and says what it thinks; proposals that are the best of six by
   a hit-craft critic and taste.
 - **Open:** does the critic pick better pieces to the ear? Does the taste note ring true?
+
+### 5a. Starts
+
+- 19 Nov, evening: "the long term play feels like it gets better while the immediate start point can leave the music
+  feeling off, but then slowly getting back on track over time" — after Play, after a new piece or style, and after a
+  scenery change.
+- **Done:** blends enter the new piece at a strong section; the hook rider settles at once.
+- **Next:** manoeuvres (step 21) so a change of scenery slides in rather than switching everything in one bar; and
+  "start strong" as a rule for every beginning: the first bars of anything new are its most characteristic.
+- **Open:** whether starting from silence wants a fuller intro (the intro is a taste of the hook, chords and tune
+  only).
 
 ### 6a. Hooks and catches: music that keeps you listening
 

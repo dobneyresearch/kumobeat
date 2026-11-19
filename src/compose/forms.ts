@@ -52,6 +52,9 @@ const MOVES: Record<string, Move> = {
   // A drum break after a chorus that isn't the last.
   drumbreak: (form, family, rng) => {
     const payoffs = form.map((n, i) => (isPayoff(family, n) && i < lastPayoff(form, family) ? i : -1)).filter((i) => i >= 0);
+    // Not where the drums are soft (jazz brushes, a bossa side stick): there a drum break is a bass on its own, which
+    // sounded odd (the author, café jazz, 19 Nov).
+    if (family.groove === 'jazz' || family.groove === 'bossa') return null;
     if (!payoffs.length || form.includes('drumbreak')) return null;
     const at = rng.pick(payoffs) + 1;
     return [...form.slice(0, at), 'drumbreak', ...form.slice(at)];

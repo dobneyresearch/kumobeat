@@ -20,6 +20,8 @@ class RiderProcessor extends AudioWorkletProcessor {
   private rawSum = 0;
   private count = 0;
   private frames = 0;
+  /** How long the tune has sounded so far, seconds: the rider finds its level quickly at first, then rides slowly. */
+  private heard = 0;
 
   constructor(options?: { processorOptions?: { target?: number; fader?: number } }) {
     super();
@@ -66,7 +68,11 @@ class RiderProcessor extends AudioWorkletProcessor {
       this.rawSum += hookDb - bandDb;
       this.count++;
       const want = Math.max(-6, Math.min(6, this.target - (hookDb - bandDb)));
-      this.gainDb += (want - this.gainDb) * (1 - Math.exp(-n / (1.5 * sampleRate)));
+      // A new piece starts with the tune unbalanced, just when a listener is deciding whether they like it: find the
+      // level within about a second, then ride gently.
+      this.heard += n / sampleRate;
+      const settle = this.heard < 2 ? 0.25 : 1.5;
+      this.gainDb += (want - this.gainDb) * (1 - Math.exp(-n / (settle * sampleRate)));
     }
     // Every two seconds of audio, say how it's going (read by checks; offline renders deliver these afterwards).
     this.frames += n;
