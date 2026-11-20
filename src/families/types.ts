@@ -156,7 +156,7 @@ export interface Family {
    */
   phrasing?: 'rhythmic' | 'legato' | 'crooner';
   /** 'open': tune rhythms with a long held note and room after it for an answer (crooners, harmony groups). */
-  rhythms?: 'open';
+  rhythms?: 'open' | 'mixed';
   /** The key never lifts (a vamp stays home: funk, funky soul), not for a new chapter, not into the hills. */
   noLift?: boolean;
   /** The backing group sings "ooh" chords under every chorus (a Motown harmony group), not only now and then. */

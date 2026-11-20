@@ -40,7 +40,8 @@ export const BOSSA_NOVA: Family = {
   grammar: { kick: 'bossaKick', snare: 'bossaClave', hats: 'bossaHats' },
   groove: 'bossa',
   playing: { bass: 'bossa', chords: 'bossa', perc: 'none' },
-  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap' },
+  // A soft bed under everything (lighter than Motown's).
+  palette: { accent: 'strings', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap', levels: { pad: -2 } },
   intent: { mood: 0.65, order: 1, energy: 0.45 },
 };
 
@@ -75,7 +76,8 @@ export const CAFE_JAZZ: Family = {
   grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'comp', perc: 'none' },
-  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap' },
+  // A soft bed under everything (lighter than Motown's).
+  palette: { accent: 'horns', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap', levels: { pad: -2 } },
   intent: { mood: 0.6, order: 1, energy: 0.45 },
 };
 

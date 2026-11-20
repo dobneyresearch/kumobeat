@@ -78,7 +78,8 @@ describe('scenery', () => {
   });
 
   it('the lake lays a pad under the mellow styles too, which have none otherwise', () => {
-    const bossa = FAMILIES['bossa-nova']!;
+    // (Lo-fi: bossa nova now has a soft bed under everything.)
+    const bossa = FAMILIES['lo-fi']!;
     const pads = (scene: Scene) => compose(bossa, 3, { chapter: 1, evolve: 0.5, scene }).all().filter((e) => e.role === 'texture' && e.voice === 'pad').length;
     expect(pads('lake')).toBeGreaterThan(0);
     expect(pads('motorway')).toBe(0);

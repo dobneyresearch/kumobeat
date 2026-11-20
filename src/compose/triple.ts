@@ -309,6 +309,51 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   return out;
 }
 
+/**
+ * The arrangement in triple time (the soul ballad, 20 Nov: what made Motown): a pad (the organ) holding the chord
+ * under every section that has one, the group singing oohs under each chorus, and an answer where the lead's line
+ * ends early in a bar (the end of its call, sung back on the chord). Nothing that rubs with the tune, the bass or
+ * the chords.
+ */
+function tripleBacking(ctx: BarContext, motif: Motif, meter: Meter, tune: NoteEvent[], band: NoteEvent[]): NoteEvent[] {
+  const f = ctx.family;
+  const out: NoteEvent[] = [];
+  const tones = ctx.chord.intervals.slice(0, 4);
+  const full = fullHook(ctx.section);
+  const vowel = ctx.intent.mood < 0.45 ? 'oo' : 'ah';
+  const barLength = TRIPLE_STEPS * STEP - STEP / 2;
+  if (f.palette.padUnder && ctx.section.roles.includes('chords') && ctx.section.kind !== 'intro') {
+    // The organ: the root low, the chord stacked above it.
+    const root = 48 + pc(ctx.chord.root - 48);
+    for (const iv of [0, ...tones.slice(1)]) out.push({ tick: at(ctx.bar, 0), length: barLength, pitch: root + iv + (iv ? 12 : 0), velocity: 0.55, role: 'texture', voice: 'pad' });
+  }
+  if (f.oohs === 'chorus' && full) {
+    const pcs = tones.map((iv) => pc(ctx.chord.root + iv));
+    const notes = Array.from({ length: 17 }, (_, i) => 55 + i).filter((p) => pcs.includes(pc(p)));
+    const pick = notes.length <= 3 ? notes : [notes[0]!, notes[Math.floor(notes.length / 2)]!, notes[notes.length - 1]!];
+    for (const pitch of pick) out.push({ tick: at(ctx.bar, 0), length: barLength, pitch, velocity: 0.42, role: 'backing', voice: 'ooh', sing: { vowel, swell: 0.4 } });
+  }
+  if (f.respond && ctx.section.roles.includes('hook') && ctx.section.kind !== 'intro') {
+    const here = tune.filter((n) => n.tick < (ctx.bar + 1) * BAR);
+    const end = here.length ? Math.max(...here.map((n) => (n.tick + n.length - ctx.bar * BAR) / STEP)) : 0;
+    if (end <= TRIPLE_STEPS / 2) {
+      // The call's end, sung back on the chord from just after the line ends.
+      const tail = motif.a.slice(-2);
+      const from = Math.max(Math.ceil(end) + 1, here.length ? 0 : beatSteps(meter));
+      tail.forEach((n, k) => {
+        const step = from + 2 * k;
+        if (step >= TRIPLE_STEPS) return;
+        const options = Array.from({ length: 9 }, (_, d) => n.pitch - 4 + d).filter((p) => isChordTone(ctx.chord, p));
+        const pitch = options.reduce((x, p) => (Math.abs(p - n.pitch) < Math.abs(x - n.pitch) ? p : x), options[0] ?? n.pitch);
+        out.push({ tick: at(ctx.bar, step), length: Math.min(3, TRIPLE_STEPS - step) * STEP - STEP / 4, pitch, velocity: 0.45 - 0.05 * k, role: 'backing', voice: 'echo', sing: { vowel } });
+      });
+    }
+  }
+  const sounding = [...tune, ...band];
+  const rubs = (e: NoteEvent) => sounding.some((x) => x.tick < e.tick + e.length && e.tick < x.tick + x.length && [1, 11].includes(Math.abs(x.pitch - e.pitch) % 12));
+  return out.filter((e) => !rubs(e));
+}
+
 /** Compose a piece in three-four or six-eight. */
 export function composeTriple(family: Family, seed: number, options: PlanOptions = {}): Composition {
   const meter = family.meter!;
@@ -322,7 +367,8 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * BAR), section);
     const tune = tripleHook(ctx, motif, meter);
-    const events = [...tripleDrums(ctx, meter), ...tripleBass(ctx, meter, tune), ...tripleChords(ctx, meter), ...tune];
+    const band = [...tripleBass(ctx, meter, tune), ...tripleChords(ctx, meter)];
+    const events = [...tripleDrums(ctx, meter), ...band, ...tune, ...tripleBacking(ctx, motif, meter, tune, band)];
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
     return events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);

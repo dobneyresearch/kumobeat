@@ -1034,7 +1034,9 @@ const OPEN_RHYTHMS: [number, number][][] = [
 
 /** The tune rhythms a style chooses from. */
 function rhythmsFor(sketch: Sketch): [number, number][][] {
-  return FAMILIES[sketch.familyId]?.rhythms === 'open' ? OPEN_RHYTHMS : HOOK_RHYTHMS;
+  const r = FAMILIES[sketch.familyId]?.rhythms;
+  // 'mixed': some pieces busy, some with room (Euro-disco pop's held chorus notes).
+  return r === 'open' ? OPEN_RHYTHMS : r === 'mixed' ? [...HOOK_RHYTHMS, ...OPEN_RHYTHMS] : HOOK_RHYTHMS;
 }
 
 /**
@@ -1131,7 +1133,7 @@ export function themeOf(sketch: Sketch): number[] {
       i = Math.max(0, Math.min(inRange.length - 1, i + base.pick([-2, -1, -1, 0, 1, 1, 2])));
       return inRange[i]!;
     }), rhythm, inRange, plaintive, base);
-    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (rhythms === OPEN_RHYTHMS ? openScore(pitches) : 0);
+    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (OPEN_RHYTHMS.includes(rhythm) ? openScore(pitches) : 0);
     if (s > bestScore) {
       bestScore = s;
       best = pitches;
@@ -1216,7 +1218,7 @@ export function planMotif(sketch: Sketch): Motif {
         i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
         return inRange[i]!;
       }), rhythm, inRange, plaintive, rng);
-      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (rhythms === OPEN_RHYTHMS ? openScore(pitches) : 0);
+      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (OPEN_RHYTHMS.includes(rhythm) ? openScore(pitches) : 0);
       if (s > bestScore) {
         bestScore = s;
         best = pitches;

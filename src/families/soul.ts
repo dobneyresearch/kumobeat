@@ -100,7 +100,7 @@ export const SWING_CROONER: Family = {
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'comp', perc: 'none' },
   // An upright bass, set back under the voice (the bass guitar was "much too heavy", 20 Nov).
-  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', bassTrim: -4, warm: true, pump: false, mix: 'house' },
+  palette: { accent: 'horns', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', bassTrim: -4, warm: true, pump: false, mix: 'house', levels: { pad: 2 } },
   intent: { mood: 0.65, order: 1, warmth: 0.6, space: 0.55 },
 };
 
@@ -210,6 +210,12 @@ export const SOUL_BALLAD: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'ballad',
   playing: { bass: 'oompah', chords: 'pulse', perc: 'none' },
-  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  // The organ under everything, the group under the choruses and answering the lead (what made Motown, 20 Nov).
+  respond: true,
+  oohs: 'chorus',
+  palette: {
+    accent: 'none', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap',
+    levels: { kick: -2, snare: -2, hat: -2, pad: 3, backing: 3 },
+  },
   intent: { mood: 0.6, order: 1, warmth: 0.65 },
 };

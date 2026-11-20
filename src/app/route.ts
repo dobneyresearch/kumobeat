@@ -59,16 +59,17 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'uk-garage': ['saw', 'choir'],
   'liquid-dnb': ['choir', 'saw', 'strings'],
   'lo-fi': ['saw', 'choir'],
-  'bossa-nova': ['saw', 'choir'],
-  'cafe-jazz': ['saw', 'strings'],
+  'bossa-nova': ['strings', 'choir'],
+  'cafe-jazz': ['strings'],
   'euro-pop': ['strings', 'saw'],
   'amapiano': ['saw', 'choir'],
   'trap': ['saw', 'choir'],
-  'disco': ['strings'],
-  'euro-disco': ['strings', 'choir'],
   'celtic-air': ['choir'],
   'swing-crooner': ['strings'],
   'motown': ['organ'],
+  'disco': ['strings'],
+  'euro-disco': ['strings'],
+  'soul-ballad': ['organ'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */
