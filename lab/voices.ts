@@ -4,7 +4,7 @@
 // colour, and sits at the loudness of the sound it stands beside (the soft pluck for tunes, the saw pad for pads).
 
 import type { Inflection } from '../src/core/inflection.ts';
-import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
+import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
@@ -27,6 +27,7 @@ const VOICES: Record<string, { title: string; make: Make; kind: 'tune' | 'pad' |
   accordion: { title: 'Accordion', make: (c, k) => new Accordion(c, k), kind: 'tune' },
   strings: { title: 'String ensemble', make: (c, k) => new Strings(c, k), kind: 'pad' },
   choir: { title: 'Choir', make: (c, k) => new Choir(c, k), kind: 'pad' },
+  organ: { title: 'Gospel organ', make: (c, k) => new Organ(c, k), kind: 'pad' },
   acid: { title: 'Acid line', make: (c, k) => new Acid(c, k), kind: 'bass' },
 };
 /** What each kind is measured against. */

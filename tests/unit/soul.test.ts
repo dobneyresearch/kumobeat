@@ -41,6 +41,13 @@ describe('soul and funk', () => {
     }
   });
 
+  it("Motown's gospel organ holds the chords under the verses and choruses alike", () => {
+    const c = compose(FAMILIES.motown!, 2, { chapter: 1 });
+    for (const sec of c.sketch.sections.filter((x) => x.template === 'verse' || x.template === 'chorus')) {
+      expect(c.bar(sec.startBar + 1).some((x) => x.role === 'texture' && x.voice === 'pad'), sec.id).toBe(true);
+    }
+  });
+
   it('funky soul and funk never change key', () => {
     for (const id of ['soul', 'funk']) {
       const tonic = compose(FAMILIES[id]!, 3).sketch.scale.tonic;

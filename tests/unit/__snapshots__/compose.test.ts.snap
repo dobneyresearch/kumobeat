@@ -482,24 +482,24 @@ exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is d
 
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3425,
-  "hash": 3704340187,
+  "events": 3534,
+  "hash": 1634799843,
   "plan": "128 BPM, mixolydian on 0, Dm7 Gm7 C7 Fmaj7, intro:2 chorus:8 verse:8 chorus:8 drumbreak:4 chorus:8 outro:8",
 }
 `;
 
 exports[`'Motown, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3938,
-  "hash": 4000683604,
+  "events": 3931,
+  "hash": 1444080126,
   "plan": "122 BPM, mixolydian on 5, F7 Bbmaj7, intro:2 chorus:8 verse:8 chorus:8 chorus:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Motown, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4102,
-  "hash": 636608291,
+  "events": 4160,
+  "hash": 1892160856,
   "plan": "119 BPM, mixolydian on 7, G7 Cmaj7, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;

@@ -250,6 +250,8 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const responding = !!ctx.family.respond && (!tune.length || end <= 9);
   const groupTurn = !accents || Math.floor(ctx.inSection / 2) % 2 === 0;
   // Gang vocals (pub folk): in the choruses everyone sings the tune, in unison and an octave down, roughly together.
+  // A harmony group under every chorus keeps singing under the lead's held notes and pauses too.
+  if (!tune.length && plan.oohs && ctx.family.oohs === 'chorus') out.push(...oohs(ctx));
   if (tune.length && ctx.family.palette.gang && fullHook(ctx.section) && !firstStatement(ctx)) {
     const rough = ctx.rng('arrange/gang');
     for (const n of tune) {

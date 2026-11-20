@@ -5,7 +5,7 @@ import { makeOrderField } from '../core/order.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
-import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
+import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
 import { Backing, Choir, PLAYINGS, Voice, type Tongue } from './instruments/voice.ts';
@@ -51,7 +51,9 @@ export interface SoundOptions {
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
-  pad: 'saw' | 'strings' | 'choir';
+  pad: 'saw' | 'strings' | 'choir' | 'organ';
+  /** Per-part level trims for the style, dB (Motown sets its rhythm section back and its group forward). */
+  levels?: Partial<Record<Part, number>>;
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
   drums: 'synth' | 'recorded';
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
@@ -292,6 +294,7 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   if (sound.bass === 'electric') mix.bass = { ...mix.bass, highpass: 35, lowpass: 3500, drive: undefined, duck: 0.15 };
   if (sound.bass === 'upright') mix.bass = { ...mix.bass, highpass: 35, lowpass: 2500, drive: undefined, duck: 0.1 };
   if (sound.bassTrim) mix.bass = { ...mix.bass, fader: mix.bass.fader + sound.bassTrim };
+  for (const [part, db] of Object.entries(sound.levels ?? {}) as [Part, number][]) mix[part] = { ...mix[part], fader: mix[part].fader + db };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
   // The arrangement: backing singers well under the lead (about 9 dB: two voices, set back), the accents a little
   // under the tune instruments they are (horns, brass, a lead guitar), stabs from the strings at the pad's level.
@@ -501,7 +504,7 @@ export function buildSession(
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
-    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
+    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : new Pad(ctx),
     hook:
       sound.hook === 'pluck'
         ? new Pluck(ctx)

@@ -68,6 +68,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'euro-disco': ['strings', 'choir'],
   'celtic-air': ['choir'],
   'swing-crooner': ['strings'],
+  'motown': ['organ'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */
@@ -111,6 +112,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.amp ? { amp: p.amp } : {}),
       ...(p.accent ? { accent: p.accent } : {}),
       ...(p.bassTrim ? { bassTrim: p.bassTrim } : {}),
+      ...(p.levels ? { levels: p.levels } : {}),
       ...(p.bassBody !== undefined ? { bassBody: p.bassBody } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       pad: seed === undefined ? 'saw' : padFor(f, seed),

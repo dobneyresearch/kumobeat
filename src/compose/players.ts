@@ -1405,7 +1405,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     if (ctx.family.melisma && n.length >= 4 && n.step >= 2 && n.pitch <= 79 && !push && !graced && !straight && rng.chance(ctx.family.melisma * (0.6 + 0.8 * ctx.intent.richness))) {
       graced = true;
       const above = [n.pitch + 1, n.pitch + 2, n.pitch + 3, n.pitch + 4].filter((p) => ctx.sketch.scale.contains(p) && p <= 81).slice(0, 2).reverse();
-      above.forEach((p, k) => out.push({ tick: tick - (above.length - k) * (STEP / 2), length: STEP / 2, pitch: p, velocity: v * 0.62, role: 'hook', sing: { vowel: singing[i]!.vowel, ...(k > 0 ? { slideFrom: above[k - 1]! - p } : {}) } }));
+      above.forEach((p, k) => out.push({ tick: tick - (above.length - k) * (STEP / 2), length: STEP / 2, pitch: p, velocity: v * 0.62, role: 'hook', voice: 'run', sing: { vowel: singing[i]!.vowel, ...(k > 0 ? { slideFrom: above[k - 1]! - p } : {}) } }));
       out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: above[above.length - 1]! - n.pitch } });
       return;
     }
@@ -1688,12 +1688,14 @@ export function texture(ctx: BarContext): NoteEvent[] {
   }
   // By a lake or in the clouds (a place with a pad), a pad lies under everything.
   const padded = !!ctx.sketch.scene && !!SCENES[ctx.sketch.scene].pad;
-  if (!ctx.section.roles.includes('texture') && !padded) return [];
+  if (!ctx.section.roles.includes('texture') && !padded && !(ctx.family.palette.padUnder && ctx.section.roles.includes('chords'))) return [];
   // The hip-hop mix's styles have no pad otherwise (it was silent there).
   const lake = padded && ctx.section.kind !== 'intro';
   const hipHopMix = (ctx.family.palette.mix ?? (ctx.family.palette.pump ? 'house' : 'boombap')) === 'boombap';
-  if (hipHopMix && !lake) return [];
-  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || lake)) return [];
+  // A style with a pad under everything (Motown's gospel organ) plays it wherever the chords are.
+  const under = !!ctx.family.palette.padUnder && ctx.section.roles.includes('chords');
+  if (hipHopMix && !lake && !under) return [];
+  if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || lake || under)) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
   // The root goes beneath the upper tones, never in among them where it could rub a semitone against a seventh.
   const v = voicingAt(ctx).slice(1);

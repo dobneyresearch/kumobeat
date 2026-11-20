@@ -85,6 +85,10 @@ export interface Palette {
   hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | import('../sound/session.ts').SoundOptions['hook'];
   /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
   bass: 'synth' | '808' | 'log' | 'electric' | 'upright';
+  /** Per-part level trims, dB (Motown: the rhythm section back, the group and the horns forward). */
+  levels?: Partial<Record<'kick' | 'clap' | 'snare' | 'hat' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents', number>>;
+  /** The pad (the organ in Motown) plays under every section that has chords, not only drops and breaks. */
+  padUnder?: boolean;
   /** The bass's level against the mix, dB: negative sits it back (a crooner's, furniture music's). */
   bassTrim?: number;
   /** The bass guitar's body, 0–1 (default 1, round and thick): less is picked and punchy, as disco's. */

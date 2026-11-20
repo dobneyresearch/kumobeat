@@ -27,7 +27,11 @@ export const MOTOWN: Family = {
   ],
   richness: 0.45,
   scat: 0.3,
-  phrasing: 'legato',
+  // The lead with a crooner's feel (the author, 20 Nov): lines with room in them, held, a touch behind the beat, so
+  // the group and the horns can answer each call.
+  phrasing: 'crooner',
+  rhythms: 'open',
+  feel: { push: { hook: 10, backing: 6 } },
   melody: 'plaintive',
   melisma: 0.45,
   respond: true,
@@ -47,7 +51,13 @@ export const MOTOWN: Family = {
   grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'funkHats' },
   groove: 'motown',
   playing: { bass: 'jamerson', chords: 'motown', perc: 'none' },
-  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.7, warm: true, pump: false, mix: 'boombap' },
+  // The gospel organ under everything; the rhythm section set back and the group and horns forward (the author, 20
+  // Nov: "the rhythm feels too dominant… should be more in the background", the accompaniment and the call and
+  // response not heard).
+  palette: {
+    accent: 'horns', stacked: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.7, warm: true, pump: false, mix: 'boombap',
+    levels: { kick: -3, snare: -3, clap: -3, hat: -4, perc: -3, bass: -3, keys: -4, pad: 4, backing: 4, accents: 2 },
+  },
   intent: { mood: 0.7, order: 1, warmth: 0.55 },
 };
 

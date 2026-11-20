@@ -379,6 +379,76 @@ export class Acid implements Instrument {
   }
 }
 
+/**
+ * A gospel organ (Motown, 20 Nov: the gospel chords weren't heard): drawbars (the note, its octave, the twelfth, the
+ * double octave and a little above, as sines), a click as the key goes down, and the slow shimmer of a rotating
+ * speaker (the pitch and level wavering, slightly different left and right). Holds chords under everything.
+ */
+export class Organ implements Instrument {
+  readonly output: GainNode;
+  private readonly rotor: { pitch: GainNode; level: GainNode };
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+    // The rotating speaker: one slow wobble shared by every note, as the horn spins.
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.8;
+    const pitch = ctx.createGain();
+    pitch.gain.value = 6;
+    const level = ctx.createGain();
+    // About a tenth of a note's level either way.
+    level.gain.value = 0.0065;
+    lfo.connect(pitch);
+    lfo.connect(level);
+    lfo.start();
+    this.rotor = { pitch, level };
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const v = velocityGain(velocity);
+    const off = t + note.duration;
+    const f = midiToHz(pitch);
+    const amp = ctx.createGain();
+    // Matched to the saw pad's loudness (voices lab, 20 Nov).
+    const level = 0.0675 * v;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.012);
+    amp.gain.setTargetAtTime(0, off, 0.05);
+    this.rotor.level.connect(amp.gain);
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 3500 + 3000 * this.colour.bright;
+    tone.connect(amp).connect(this.output);
+    const oscs: OscillatorNode[] = [];
+    // The drawbars: 8', 4', 2 2/3', 2', 1 3/5' (the classic gospel registration, softened above).
+    for (const [ratio, gain] of [[1, 1], [2, 0.7], [3, 0.45], [4, 0.3], [5, 0.15]] as const) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f * ratio;
+      o.detune.value = detune + 2 * vr.tone;
+      this.rotor.pitch.connect(o.detune);
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(tone);
+      oscs.push(o);
+    }
+    // The key click.
+    const click = noiseSource(ctx, t, 0.02);
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.08 * v, t);
+    cg.gain.setTargetAtTime(0, t + 0.002, 0.004);
+    click.connect(cg).connect(this.output);
+    for (const o of oscs) {
+      o.start(t);
+      o.stop(off + 0.3);
+    }
+  }
+}
+
 const whistles = new WeakMap<BaseAudioContext, PeriodicWave>();
 
 /**

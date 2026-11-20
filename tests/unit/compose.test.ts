@@ -45,7 +45,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
       expect(e.tick).toBeGreaterThanOrEqual(0);
       expect(e.tick).toBeLessThan(c.sketch.totalBars * BAR);
       // The arrangement (backing singers, accents) plays around the tune, wherever there is one.
-      const role = e.role === 'backing' || e.role === 'accents' ? 'hook' : e.role;
+      // (And a pad under every section that has chords, where the style asks for one: Motown's organ.)
+      const role = e.role === 'backing' || e.role === 'accents' ? 'hook' : e.role === 'texture' && f.palette.padUnder ? 'chords' : e.role;
       expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(role);
     }
     for (const s of c.sketch.sections) {
@@ -78,7 +79,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
   it('plays the same hook every time it comes round, and the answer resolves', () => {
     const hookSections = c.sketch.sections.filter((s) => s.roles.includes('hook') && fullHook(s));
     const shape = (s: (typeof hookSections)[number]) =>
-      events.filter((e) => e.role === 'hook' && !e.sing?.ghost && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
+      events.filter((e) => e.role === 'hook' && !e.sing?.ghost && e.voice !== 'run' && e.tick >= s.startBar * BAR && e.tick < (s.startBar + Math.min(4, s.bars)) * BAR).map((e) => [e.tick - s.startBar * BAR, e.pitch]);
     // The first full statement is the motif, played straight; later ones are played freely but stay recognisable:
     // most notes at the same pitch and place (pushed by at most a 16th), with grace notes and a few left out.
     const first = shape(hookSections[0]!);
