@@ -3,7 +3,7 @@
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
-import { bite, brassy, plunger, sing, swellNode, tongue, type Tongue } from './voice.ts';
+import { bite, brassy, played as playedAs, plunger, sing, swellNode, tongue, type Playing, type Tongue } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -95,6 +95,8 @@ export interface SamplerOptions {
    * slides, vibrato, swells and falls. The number scales the vibrato's width (a violin's is narrower than a voice's).
    */
   sings?: number;
+  /** What the instrument takes from the singer's phrasing (see Playing in voice.ts); everything, if not given. */
+  playing?: Playing;
   /** How the instrument borrows the tune's consonants: tonguing for winds and brass, the bite of a bow. */
   tongue?: Tongue;
 }
@@ -149,7 +151,9 @@ export class Sampler implements Instrument {
 
   play(played: Note): void {
     // Horns tongue every note and stop the short ones (see brassy).
-    const note = this.options.tongue === 'brass' && this.set.kind === 'pitched' ? brassy(played) : played;
+    // Only what the instrument does of the singer's phrasing; horns tongue every note and stop the short ones.
+    const own = this.options.playing && played.sing ? playedAs(played, this.options.playing) : played;
+    const note = this.options.tongue === 'brass' && this.set.kind === 'pitched' ? brassy(own) : own;
     const { time: t, pitch, velocity, duration, detune = 0 } = note;
     const vr = variation(note);
     const ctx = this.ctx;
@@ -192,7 +196,7 @@ export class Sampler implements Instrument {
     let into: AudioNode = amp;
     if (this.options.sings && note.sing && this.set.kind === 'pitched') {
       const off = t + duration * (1 + 0.12 * vr.decay);
-      sing(ctx, [src.detune], note, off, undefined, this.options.sings, { param: amp.gain, value: level });
+      sing(ctx, [src.detune], note, off, undefined, this.options.sings, { param: amp.gain, value: level }, this.options.playing?.effort ?? 1);
       const sw = swellNode(ctx, note, off);
       if (sw) {
         sw.connect(amp);

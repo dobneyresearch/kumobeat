@@ -266,7 +266,13 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
     // back, the seventh too as it gets richer; only on the beats when stripped right back.
     const rootAt = 55 + pc(ctx.chord.root - 55);
     const notes = ctx.chord.intervals.slice(0, r < 0.35 ? 3 : 4).map((iv) => rootAt + iv);
-    for (let st = 0; st < 12; st += r < 0.2 ? 6 : 2) for (const pitch of notes) out.push({ tick: at(ctx.bar, st), length: 1.8 * STEP, pitch, velocity: (st % 6 === 0 ? 0.5 : 0.34) + 0.1 * e, role: 'chords' });
+    // Not a block chord on every eighth (it stomped, 20 Nov): the chord softly on each big beat, held, and the right
+    // hand rolling the triplets through its upper notes one at a time, quieter still.
+    for (const st of [0, 6]) for (const pitch of notes) out.push({ tick: at(ctx.bar, st), length: 5.6 * STEP, pitch, velocity: 0.36 + 0.08 * e, role: 'chords' });
+    if (r >= 0.2) {
+      const upper = notes.slice(1);
+      [2, 4, 8, 10].forEach((st, k) => out.push({ tick: at(ctx.bar, st), length: 2.6 * STEP, pitch: upper[k % upper.length]! + (k % 2 ? 12 : 0), velocity: 0.24 + 0.06 * e, role: 'chords' }));
+    }
     return out;
   }
   // The jig: the piece's own pattern, another now and then (more in a bold stretch), across the beat at a phrase's end.

@@ -45,9 +45,10 @@ export const MOTOWN: Family = {
   ],
   grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'rockHats' },
   groove: 'motown',
-  playing: { bass: 'motown', chords: 'chop', perc: 'none' },
+  // The piano on the beats, varied (a guitar chop the same every bar was monotonous, 20 Nov).
+  playing: { bass: 'motown', chords: 'motown', perc: 'none' },
   // The answers from the horns: the synthesised string machine sounded odd answering the singer (20 Nov).
-  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.75, order: 1, warmth: 0.6 },
 };
 

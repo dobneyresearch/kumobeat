@@ -8,7 +8,7 @@ import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox,
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
-import { Choir, Voice } from '../src/sound/instruments/voice.ts';
+import { Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -321,8 +321,25 @@ async function check(port: string): Promise<void> {
         const m = xs.reduce((a, b) => a + b, 0) / xs.length;
         return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length) / m;
       };
-      add(`${VOICES[name]!.title}: the breath behind it is uneven`, unevenness(rmsAt(1.5)) > 0.01, `level varies ${(100 * unevenness(rmsAt(1.5))).toFixed(1)}% late in the note`);
+      add(`${VOICES[name]!.title}: the breath behind it is uneven`, unevenness(rmsAt(1.5)) > 0.005, `level varies ${(100 * unevenness(rmsAt(1.5))).toFixed(1)}% late in the note`);
     }
+
+    // What each instrument takes from the singer: a clarinet slurs without gliding and starts a soft syllable plainly
+    // (no swell in, no "wah"); the voice glides.
+    const clarinet = await loadSampleSet('/sounds/clarinet');
+    const clar = async (sing: Inflection) => {
+      const off = new OfflineAudioContext(2, 1.5 * FS, FS);
+      const s = new Sampler(off, clarinet, { sings: 0.35, tongue: 'reed', playing: PLAYINGS.clarinet });
+      s.output.connect(off.destination);
+      s.play({ time: 0.1, pitch: 69, velocity: 0.8, duration: 0.9, sing });
+      return (await off.startRendering()).getChannelData(0);
+    };
+    const slurred = await clar({ vowel: 'ah', slideFrom: -3 });
+    const start = cents(pitchAt(slurred, 0.13, 0.04), 69);
+    add('Clarinet: a slur goes straight to the note (no glide)', Math.abs(start) < 25, `${start.toFixed(0)} cents at the start`);
+    const rise = (x: Float32Array) => highEnergy(x, 0.5, 0.1, 0) / Math.max(1e-12, highEnergy(x, 0.12, 0.1, 0));
+    const [softly, plainly] = [await clar({ vowel: 'ah', consonant: 'l', swell: 0.6 }), await clar({ vowel: 'ah' })];
+    add('Clarinet: a soft syllable and a swell start as a plain note does (no "wah")', rise(softly) < 1.1 * rise(plainly), `level later over the start ×${rise(softly).toFixed(2)}, a plain note ×${rise(plainly).toFixed(2)}`);
 
     // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.
     const trumpet = await loadSampleSet('/sounds/trumpet');

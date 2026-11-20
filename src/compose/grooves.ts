@@ -170,9 +170,9 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
     case 'motown':
       // 8th hats, and the tambourine on two and four (in 8ths when it lifts): the Motown sound.
       hits(out, ctx, hats, 'hat', 42, level);
-      for (let s = 0; s < 16; s += 2) if (s % 8 === 4 || intent.energy > 0.72) perc(out, ctx, s, 54, s % 8 === 4 ? 0.7 : 0.4);
+      for (let s = 0; s < 16; s += 2) if (s % 8 === 4 || intent.energy > 0.72) perc(out, ctx, s, 54, s % 8 === 4 ? 0.55 : 0.32);
       // Handclaps with it on two and four as it lifts.
-      if (intent.energy > 0.6) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.6);
+      if (intent.energy > 0.6) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.42);
       break;
     case 'funk':
       // 16th hats, an open hat on the "and" of four to lift into the next bar.

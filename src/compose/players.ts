@@ -862,6 +862,13 @@ export function chords(ctx: BarContext): NoteEvent[] {
     // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
     const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
     rhythm.forEach(([step, length]) => add(step, length, 0.7));
+  } else if (style === 'motown') {
+    // The Motown piano: chords on every beat, two and four leaning in (with the snare and tambourine), a push into a
+    // new chord on the last 8th, now and then a lighter bar (the author, 20 Nov: the guitar's "same continuous chop").
+    const rng = ctx.rng('chords/motown');
+    const light = rng.chance(0.18 * (1.2 - ctx.intent.richness));
+    for (const step of light ? [0, 8] : [0, 4, 8, 12]) add(step, step % 8 === 4 ? 2.6 : 3.2, step % 8 === 4 ? 0.62 : 0.5);
+    if (!light && rng.chance(0.3 + 0.3 * ctx.intent.richness)) add(14, 1.6, 0.46);
   } else if (style === 'pulse') {
     // The pumping piano: chords on every 8th, the beats a little stronger (the 70s pop piano).
     for (let step = 0; step < 16; step += 2) add(step, 1.6, step % 4 === 0 ? 0.64 : 0.54);

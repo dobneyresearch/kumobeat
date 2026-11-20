@@ -482,24 +482,24 @@ exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is d
 
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2270,
-  "hash": 776529023,
+  "events": 2389,
+  "hash": 2664131852,
   "plan": "127 BPM, ionian on 0, C F, intro:2 chorus:8 verse:8 chorus:8 drumbreak:4 break:4 chorus:8 outro:4",
 }
 `;
 
 exports[`'Motown, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2459,
-  "hash": 761874010,
+  "events": 2652,
+  "hash": 3451401222,
   "plan": "119 BPM, ionian on 5, F Bb, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Motown, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2747,
-  "hash": 1346047333,
+  "events": 3009,
+  "hash": 4128892373,
   "plan": "116 BPM, ionian on 7, G C, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;
@@ -626,24 +626,24 @@ exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is del
 
 exports[`'Soul ballad, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1756,
-  "hash": 4051815950,
+  "events": 1204,
+  "hash": 1753524802,
   "plan": "108 BPM, mixolydian on 5, F7 Abmaj7 Bbmaj7 Cm7, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Soul ballad, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1444,
-  "hash": 897958835,
+  "events": 988,
+  "hash": 2719183952,
   "plan": "108 BPM, mixolydian on 7, G7 Em7 Cmaj7 Dm7, intro:2 verse:8 chorus:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Soul ballad, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1456,
-  "hash": 3455819498,
+  "events": 984,
+  "hash": 55419908,
   "plan": "110 BPM, mixolydian on 9, A7 F#m7 Dmaj7 Em7, intro:2 verse:8 chorus:8 chorus:8 chorus:8 outro:4",
 }
 `;

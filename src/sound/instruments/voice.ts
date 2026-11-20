@@ -26,13 +26,15 @@ export function sing(
   width = 1,
   /** The note's loudness, for the breath's unevenness over a held note (see effort). */
   level?: { param: AudioParam; value: number },
+  /** How much of a held note's effort (the wander, the tremble, the uneven breath), 0–1. */
+  strain = 1,
 ): void {
   const s = note.sing;
   if (!s || targets.length === 0) return;
   const t = note.time;
   const vr = variation(note);
   const end = off + 0.8;
-  effort(ctx, note, off, targets, level, width);
+  if (strain > 0) effort(ctx, note, off, targets, level, width * strain);
   if (s.slideFrom || s.scoop || s.fall) {
     const bendBy = ctx.createConstantSource();
     const o = bendBy.offset;
@@ -331,6 +333,59 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
     g.gain.setTargetAtTime(0, off - 0.004, 0.008);
   }
   return g;
+}
+
+/**
+ * What an instrument takes from the singer's phrasing (the author, 20 Nov: the purer instruments turned "wah-wah"
+ * with the voice's phrasing on them). A voice does everything; a clarinet or flute tongues its notes cleanly and slurs
+ * without gliding, with a late, shallow vibrato; a sax and a harmonica bend (scoops, falls); a violin slides and
+ * shakes. `glide`: a slur glides in pitch from the note before (otherwise it is joined without a glide); `scoop`,
+ * `fall`, `swell`: whether those are done; `soft`: whether a soft consonant (l, n, d, w) eases the note in (otherwise
+ * it starts plainly); `vibrato` and `effort`: how wide the vibrato and how much of the held note's effort.
+ */
+export interface Playing {
+  glide: boolean;
+  scoop: boolean;
+  fall: boolean;
+  swell: boolean;
+  soft: boolean;
+  vibrato: number;
+  effort: number;
+}
+
+/** The singer's phrasing, all of it (the voice). */
+export const SUNG: Playing = { glide: true, scoop: true, fall: true, swell: true, soft: true, vibrato: 1, effort: 1 };
+
+/** How each instrument plays the singer's phrasing. */
+export const PLAYINGS: Record<string, Playing> = {
+  clarinet: { glide: false, scoop: false, fall: false, swell: false, soft: false, vibrato: 0.2, effort: 0.45 },
+  flute: { glide: false, scoop: false, fall: false, swell: false, soft: false, vibrato: 0.4, effort: 0.55 },
+  ocarina: { glide: false, scoop: false, fall: false, swell: false, soft: false, vibrato: 0.3, effort: 0.5 },
+  whistle: { glide: false, scoop: false, fall: false, swell: false, soft: false, vibrato: 0.35, effort: 0.55 },
+  harmonica: { glide: true, scoop: true, fall: true, swell: false, soft: false, vibrato: 0.45, effort: 0.7 },
+  sax: { glide: true, scoop: true, fall: true, swell: true, soft: false, vibrato: 0.75, effort: 0.8 },
+  violin: { glide: true, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.75, effort: 0.8 },
+  trumpet: { glide: false, scoop: true, fall: true, swell: false, soft: false, vibrato: 0.45, effort: 0.6 },
+  trombone: { glide: true, scoop: true, fall: true, swell: false, soft: false, vibrato: 0.4, effort: 0.6 },
+  accordion: { glide: false, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.15, effort: 0.4 },
+};
+
+/** A note with only the parts of the singer's phrasing an instrument has (see Playing). */
+export function played(note: Note, playing: Playing): Note {
+  const s = note.sing;
+  if (!s) return note;
+  const out = { ...s };
+  if (!playing.glide && out.slideFrom !== undefined) {
+    // Slurred without the glide: joined to the note before (no new tongue), but straight to the pitch.
+    delete out.slideFrom;
+    delete out.consonant;
+  }
+  if (!playing.scoop) delete out.scoop;
+  if (!playing.fall) delete out.fall;
+  if (!playing.swell) delete out.swell;
+  if (!playing.soft && hardness(out.consonant) === 'soft') delete out.consonant;
+  if (out.vibrato !== undefined) out.vibrato *= playing.vibrato;
+  return { ...note, sing: out };
 }
 
 /**

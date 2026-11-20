@@ -8,7 +8,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { Backing, Choir, Voice, type Tongue } from './instruments/voice.ts';
+import { Backing, Choir, PLAYINGS, Voice, type Tongue } from './instruments/voice.ts';
 import { Guitar, type Amp } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -416,7 +416,7 @@ export function buildSession(
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
   // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
-  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name] });
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}) });
   // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
   const colour: Colour = neutralColour();
   const synthHook = (h: SynthHook): Instrument => {

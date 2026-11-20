@@ -4,7 +4,7 @@
 // timbre continuously: brighter music opens the filters, more intense music adds bite and resonance, warmer music
 // softens the top. The leads bend as a singer would (see voice.ts).
 
-import { mouth, plunger, sing, swellNode, tongue } from './voice.ts';
+import { mouth, played, PLAYINGS, plunger, sing, swellNode, tongue } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** A low-pass made steeper by stacking two (24 dB per octave, like a ladder filter). */
@@ -394,7 +394,9 @@ export class Whistle implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play(note: Note): void {
+  play(sung: Note): void {
+    // A whistle tongues cleanly and slurs without gliding (see Playing).
+    const note = played(sung, PLAYINGS.whistle!);
     const ctx = this.ctx;
     const { time: t, pitch, velocity, detune = 0 } = note;
     const vr = variation(note);
@@ -430,7 +432,7 @@ export class Whistle implements Instrument {
     o.connect(amp);
     if (tg) amp.connect(tg).connect(this.output);
     else amp.connect(this.output);
-    sing(ctx, [o.detune], note, off, this.colour, 0.5, { param: amp.gain, value: level });
+    sing(ctx, [o.detune], note, off, this.colour, 0.5, { param: amp.gain, value: level }, PLAYINGS.whistle!.effort);
     o.start(t);
     o.stop(off + 0.3);
   }
@@ -452,7 +454,9 @@ export class Accordion implements Instrument {
     this.output = ctx.createGain();
   }
 
-  play(note: Note): void {
+  play(sung: Note): void {
+    // An accordion doesn't bend: no glides, scoops or falls (see Playing).
+    const note = played(sung, PLAYINGS.accordion!);
     const ctx = this.ctx;
     const c = this.colour;
     const { time: t, pitch, velocity, detune = 0 } = note;
@@ -496,7 +500,7 @@ export class Accordion implements Instrument {
       o.connect(lp);
       oscs.push(o);
     }
-    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.3, { param: amp.gain, value: level });
+    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.3, { param: amp.gain, value: level }, PLAYINGS.accordion!.effort);
     for (const o of [...oscs, lfo]) {
       o.start(t);
       o.stop(off + 0.3);

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hook Lab</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+      .row button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+      .row button.choose { font-weight: 700; }
+      table { border-collapse: collapse; margin-top: 10px; }
+      td, th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+      #pair { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Hook lab</h1>
+        <p class="tagline">Kumobeat · the same tune, played seven ways, to find by ear what makes a hook sound right</p>
+      </header>
+      <section class="controls">
+        <label>Style <select id="style"></select></label>
+        <label>Piece <input id="seed" type="number" min="1" max="999" value="1" /></label>
+        <label>Instrument <select id="inst"></select></label>
+        <label><input id="band" type="checkbox" checked /> With the band, quietly</label>
+      </section>
+      <div class="row" id="variants"></div>
+      <h2>Compare two, blind</h2>
+      <p>Plays two versions one after the other (you don't see which). Choose the one you prefer. The tally builds up below.</p>
+      <div class="row">
+        <button id="newpair" type="button">▶ New pair</button>
+        <button id="again" type="button">↻ Hear again</button>
+        <span id="pair"></span>
+      </div>
+      <div class="row">
+        <button class="choose" data-pick="0" type="button">The first was better</button>
+        <button class="choose" data-pick="1" type="button">The second was better</button>
+        <button class="choose" data-pick="-1" type="button">Same</button>
+      </div>
+      <div id="tally"></div>
+      <div class="row">
+        <button id="copy" type="button">Copy the results</button>
+        <button id="clear" type="button">Clear the results</button>
+      </div>
+    </main>
+    <script type="module" src="./hook.ts"></script>
+  </body>
+</html>
