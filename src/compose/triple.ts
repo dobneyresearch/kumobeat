@@ -13,7 +13,7 @@ import type { Family } from '../families/types.ts';
 import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
-import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { barContext, bassLowest, bassRoot, fullHook, inflections, type BarContext, type Motif } from './players.ts';
 import type { Composition } from './compose.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -160,25 +160,54 @@ function tripleHook(ctx: BarContext, motif: Motif, meter: Meter): NoteEvent[] {
   });
 }
 
+/** The soul ballad's six-eight (a slow twelve-eight): its own drums, piano and bass. */
+const ballad = (ctx: BarContext) => ctx.family.groove === 'ballad';
+
+/**
+ * The jig's strumming vocabulary, a bar of 16ths (eighths on the even steps): D a down stroke, U an up, x a dead
+ * chop, . nothing. A driving session player doesn't strum down-up-down on every beat (the author, 20 Nov: "like a
+ * beginner guitarist, not a driving folk guitarist"): chops between the chords, pushes across the beat, and the
+ * three-against-two (accents every two eighths) turning the phrase round.
+ */
+const JIG_STRUMS = {
+  chop: 'D.x.U.D.x.U.',
+  push: 'D..UD.D..UD.',
+  dig: 'D.x.D.D.x.D.',
+  plain: 'D.U.D.D.U.D.',
+  /** The hemiola: two-eighth groups across the bar's two beats. */
+  across: 'D.U.D.U.D.U.',
+};
+
 function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('drums')) return [];
   const out: NoteEvent[] = [];
   const rng = ctx.rng('triple/drums');
   const e = ctx.intent.energy;
   const hit = (step: number, voice: string, pitch: number, v: number) => out.push({ tick: at(ctx.bar, step), length: STEP, pitch, velocity: Math.min(1, v), role: 'drums', voice });
+  const phraseEnd = ctx.inSection % 4 === 3;
   if (meter === '3/4') {
     // The waltz: a soft kick on one, brushes on two and three.
     hit(0, 'kick', 36, 0.7 + 0.2 * e);
     for (const s of [4, 8]) hit(s, 'snare', 38, 0.28 + 0.15 * e);
     if (e > 0.5) for (const s of [2, 6, 10]) hit(s, 'hat', 42, 0.3);
-    if (ctx.inSection % 4 === 3 && rng.chance(0.5)) hit(11, 'snare', 38, 0.22);
+    if (phraseEnd && rng.chance(0.5)) hit(11, 'snare', 38, 0.22);
+  } else if (ballad(ctx)) {
+    // The soul ballad: the kick on one, a heavy backbeat on the second big beat, soft eighths on the hats, a fill of
+    // 16ths into each phrase.
+    hit(0, 'kick', 36, 0.85);
+    if (rng.chance(0.4)) hit(10, 'kick', 36, 0.55);
+    hit(6, 'snare', 38, 0.95);
+    for (let st = 0; st < 12; st += 2) hit(st, 'hat', 42, st % 6 === 0 ? 0.45 : 0.3);
+    if (phraseEnd) for (const st of [8, 9, 10, 11]) hit(st, 'snare', 38, 0.3 + 0.1 * (st - 8));
   } else {
-    // The jig: the bodhrán's two big beats, the eighths between, a lift into the next bar.
-    for (const s of [0, 6]) hit(s, 'kick', 36, s === 0 ? 0.9 : 0.75);
-    for (let s = 0; s < 12; s += 2) hit(s, 'hat', 42, s % 6 === 0 ? 0.55 : 0.35);
-    if (e > 0.55) for (const s of [3, 9]) hit(s, 'snare', 38, 0.5);
-    if (rng.chance(0.4)) hit(rng.pick([5, 11]), 'snare', 38, 0.3);
-    if (ctx.inSection % 4 === 3) for (const s of [8, 9, 10, 11]) hit(s, 'snare', 38, 0.35 + 0.08 * (s - 8));
+    // The jig on a bodhrán-like drum: the low stroke on one, the eighths between with their accents shifting from
+    // bar to bar (and across the beat at the end of a phrase), rolls into the turn.
+    hit(0, 'kick', 36, 0.9);
+    if (rng.chance(0.6)) hit(6, 'kick', 36, 0.6);
+    const accents = phraseEnd ? [0, 4, 8] : rng.pick([[0, 6], [0, 4, 6], [0, 6, 10], [0, 2, 6]]);
+    for (let st = 0; st < 12; st += 2) hit(st, 'hat', 42, accents.includes(st) ? 0.6 : 0.28 + 0.1 * rng.next());
+    if (e > 0.55) hit(rng.pick([4, 10]), 'snare', 38, 0.45);
+    if (phraseEnd || rng.chance(0.2)) for (const st of [9, 10, 11]) hit(st, 'snare', 38, 0.3 + 0.1 * (st - 9));
   }
   if (ctx.section.kind === 'drop' && ctx.inSection === 0) hit(0, 'crash', 49, 0.9);
   return out;
@@ -189,45 +218,72 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
   const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
   const low = root - 5 >= 28 ? root - 5 : root + 7;
-  // The oom: one bass note a bar in the waltz (the fifth on alternate bars); both beats in the jig.
-  const steps = meter === '3/4' ? [0] : [0, 6];
-  const length = STEP * (meter === '3/4' ? 3.5 : 3);
-  // Never a semitone from the tune sounding with it: the other of root and fifth instead.
-  const clear = (p: number, tick: number) => !tune.some((t) => t.tick < tick + length && tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - p) % 12));
-  return steps.map((step, i) => {
+  const clear = (p: number, tick: number, length: number) => !tune.some((t) => t.tick < tick + length && tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - p) % 12));
+  const note = (step: number, length: number, want: number, v = 0.88) => {
     const tick = at(ctx.bar, step);
-    const want = (meter === '3/4' ? ctx.inSection % 2 : i) && fifth ? low : root;
-    const pitch = [want, want === root ? low : root].find((p) => clear(p, tick)) ?? want;
-    return { tick, length, pitch, velocity: 0.88, role: 'bass' as const };
-  });
+    const pitch = [want, root, low].find((p) => clear(p, tick, length * STEP)) ?? want;
+    return { tick, length: length * STEP, pitch, velocity: v, role: 'bass' as const };
+  };
+  if (meter === '3/4') return [note(0, 3.5, ctx.inSection % 2 && fifth ? low : root)];
+  const rng = ctx.rng('triple/bass');
+  // Six-eight: the root held from the one (no oom-pah on every beat); now and then a third or fifth on the second
+  // beat, and into a new chord a pickup a step from its root.
+  const out = [note(0, ballad(ctx) ? 5.5 : 5, root)];
+  const third = ctx.chord.tones[1] !== undefined ? root + pc(ctx.chord.tones[1]! - ctx.chord.root) : root;
+  if (rng.chance(ballad(ctx) ? 0.5 : 0.35)) out.push(note(6, 3, rng.chance(0.5) && fifth ? root + 7 : third, 0.72));
+  const next = chordAt(ctx.sketch, ctx.bar + 1);
+  if (pc(next.root) !== pc(ctx.chord.root) && rng.chance(0.55)) {
+    const target = bassRoot(next, bassLowest(ctx.family));
+    const step = [target - 2, target + 2, target - 1, target + 1].find((p) => ctx.sketch.scale.contains(p) && clear(p, at(ctx.bar, 10), 2 * STEP));
+    if (step !== undefined) out.push({ tick: at(ctx.bar, 10), length: 1.8 * STEP, pitch: step, velocity: 0.75, role: 'bass' });
+  }
+  return out;
 }
 
 function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const voicing = guitarVoicing(ctx.chord).slice(-4);
   const out: NoteEvent[] = [];
-  const stroke = (step: number, dir: 'down' | 'up', v: number, length: number) =>
+  const stroke = (step: number, dir: 'down' | 'up', v: number, length: number, mute?: 'dead') =>
     (dir === 'up' ? [...voicing].reverse().slice(0, 3) : voicing).forEach((pitch, order) =>
-      out.push({ tick: at(ctx.bar, step), length: length * STEP, pitch, velocity: v, role: 'chords', voice: 'guitar', stroke: { dir, order } }),
+      out.push({ tick: at(ctx.bar, step), length: length * STEP, pitch, velocity: v, role: 'chords', voice: 'guitar', stroke: { dir, order, ...(mute ? { mute } : {}) } }),
     );
   const e = ctx.intent.energy;
   if (ctx.section.kind === 'break') {
     stroke(0, 'down', 0.55, 11);
     return out;
   }
-  // Stripped back, fewer strokes; richer, a pickup or more.
   const r = ctx.intent.richness;
   if (meter === '3/4') {
     // The pah-pah on two and three (just two, stripped back; a lift on the "and" of three, rich).
-    for (const s of r < 0.25 ? [4] : [4, 8]) stroke(s, 'down', 0.5 + 0.2 * e, 3);
+    for (const st of r < 0.25 ? [4] : [4, 8]) stroke(st, 'down', 0.5 + 0.2 * e, 3);
     if (r > 0.7) stroke(10, 'up', 0.4, 1.5);
-  } else {
-    // Down-up-down on each beat's three eighths (only the beats' downs, stripped back; a 16th lift, rich).
-    const all = [[0, 'down'], [2, 'up'], [4, 'down'], [6, 'down'], [8, 'up'], [10, 'down']] as const;
-    // Light, under the fiddle (it measured 7 dB under the band strummed harder).
-    for (const [s, dir] of r < 0.25 ? all.filter(([s]) => s % 6 === 0) : all) stroke(s, dir, (s % 6 === 0 ? 0.5 : 0.36) + 0.1 * e, 1.6);
-    if (r > 0.7) stroke(11, 'up', 0.4, 0.9);
+    return out;
   }
+  if (ballad(ctx)) {
+    // The ballad's piano: the chord on every eighth, soft, the beats leaning in (the twelve-eight triplets).
+    // Stacked up from the root as a pianist voices it (never the seventh next to the root); three notes stripped
+    // back, the seventh too as it gets richer; only on the beats when stripped right back.
+    const rootAt = 55 + pc(ctx.chord.root - 55);
+    const notes = ctx.chord.intervals.slice(0, r < 0.35 ? 3 : 4).map((iv) => rootAt + iv);
+    for (let st = 0; st < 12; st += r < 0.2 ? 6 : 2) for (const pitch of notes) out.push({ tick: at(ctx.bar, st), length: 1.8 * STEP, pitch, velocity: (st % 6 === 0 ? 0.5 : 0.34) + 0.1 * e, role: 'chords' });
+    return out;
+  }
+  // The jig: the piece's own pattern, another now and then (more in a bold stretch), across the beat at a phrase's end.
+  const rng = ctx.rng('triple/strum');
+  const own = makeRng(ctx.sketch.seed, 'triple/strum').pick([JIG_STRUMS.chop, JIG_STRUMS.push, JIG_STRUMS.dig]);
+  const pattern = ctx.inSection % 4 === 3 ? JIG_STRUMS.across : rng.chance(0.3 * (1 + ctx.lean('strum'))) ? rng.pick(Object.values(JIG_STRUMS)) : own;
+  const across = pattern === JIG_STRUMS.across;
+  for (let st = 0; st < 12; st++) {
+    const c = pattern[st]!;
+    if (c === '.') continue;
+    const accent = across ? st % 4 === 0 : st % 6 === 0;
+    const v = (accent ? 0.62 : 0.4) + 0.12 * e + 0.05 * (rng.next() - 0.5);
+    if (r < 0.25 && !accent && c !== 'x') continue;
+    if (c === 'x') stroke(st, 'down', v * 0.8, 0.8, 'dead');
+    else stroke(st, c === 'U' ? 'up' : 'down', v, c === 'U' ? 1.2 : 1.6);
+  }
+  if (r > 0.7 && !across) stroke(11, 'up', 0.38, 0.9);
   return out;
 }
 

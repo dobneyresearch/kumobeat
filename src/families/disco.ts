@@ -38,7 +38,7 @@ export const DISCO: Family = {
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   groove: 'disco',
   playing: { bass: 'octave', chords: 'scratch', perc: 'house' },
-  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'house' },
+  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.4, warm: true, pump: false, mix: 'house' },
   intent: { mood: 0.6, order: 1, warmth: 0.55 },
 };
 
@@ -82,6 +82,6 @@ export const EURO_DISCO: Family = {
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   groove: 'disco',
   playing: { bass: 'motown', chords: 'pulse', perc: 'none' },
-  palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.35, warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.55, order: 1 },
 };

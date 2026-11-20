@@ -10,7 +10,8 @@ const families = Object.values(FAMILIES);
 describe.each(families)('$name', (f) => {
   it('has sensible tempo and swing ranges', () => {
     expect(f.tempo[0]).toBeLessThanOrEqual(f.tempo[1]);
-    expect(f.tempo[0]).toBeGreaterThanOrEqual(60);
+    // (In six-eight the tempo counts dotted quarters: a slow ballad's 50 is 150 eighths.)
+    expect(f.tempo[0]).toBeGreaterThanOrEqual(f.meter === '6/8' ? 40 : 60);
     expect(f.tempo[1]).toBeLessThanOrEqual(180);
     expect(f.swing[0]).toBeGreaterThanOrEqual(0);
     expect(f.swing[1]).toBeLessThanOrEqual(0.33);

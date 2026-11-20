@@ -760,7 +760,10 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka', { quiet: string[]; loud: string[] }> = {
+export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel', { quiet: string[]; loud: string[] }> = {
+  // The reel: a banjo or guitar driving 16ths, the backbeat chopped (a dead stroke on two and four), ups never
+  // stopping; another pattern turns the phrase round.
+  reel: { quiet: ['D.U.D.U.x.U.D.U.', 'D.U.DUD.x.U.DUD.'], loud: ['DUDUDUDUxUDUDUDU', 'DUDUDUDUxUDUDUxU', 'DUDUxUDUDUDUxUDU'] },
   // The polka and the reel: the oom-pah's "pah" on every off-beat, hard (the same attack as ska's skank, in a folk
   // band), with ups driving between when it's loud.
   polka: { quiet: ['..D...D...D...D.', '..D...D...D.x.D.'], loud: ['..D.U.D...D.U.D.', 'x.D.U.D.x.D.U.DU'] },
@@ -778,10 +781,10 @@ export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'p
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka'): NoteEvent[] {
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel'): NoteEvent[] {
   // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
   const full = guitarVoicing(ctx.chord);
-  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
+  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
   const own = ctx.family.strums;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
@@ -819,7 +822,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {
@@ -1346,6 +1349,15 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
     const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
     const tick = at(ctx, n.step - push);
+    // A gospel melisma (soul, Motown): a long note reached by a quick run down from two steps above, the voice
+    // turning through them into it.
+    if (ctx.family.melisma && n.length >= 4 && n.step >= 2 && n.pitch <= 79 && !push && !graced && !straight && rng.chance(ctx.family.melisma * (0.6 + 0.8 * ctx.intent.richness))) {
+      graced = true;
+      const above = [n.pitch + 1, n.pitch + 2, n.pitch + 3, n.pitch + 4].filter((p) => ctx.sketch.scale.contains(p) && p <= 81).slice(0, 2).reverse();
+      above.forEach((p, k) => out.push({ tick: tick - (above.length - k) * (STEP / 2), length: STEP / 2, pitch: p, velocity: v * 0.62, role: 'hook', sing: { vowel: singing[i]!.vowel, ...(k > 0 ? { slideFrom: above[k - 1]! - p } : {}) } }));
+      out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: above[above.length - 1]! - n.pitch } });
+      return;
+    }
     // A grace note: a quick neighbour from the scale just before a long note.
     // Never before the bar's first 16th (it would fall in the bar before), and never outside the tune's range.
     if (n.length >= 2 && !push && n.step >= 1 && !graced && free(0.1)) {

@@ -13,12 +13,14 @@ const stepOf = (t: number) => Math.round((t % BAR) / STEP);
 describe('pub folk', () => {
   const pieces = Array.from({ length: 6 }, (_, i) => compose(FAMILIES['pub-folk']!, i + 1, { chapter: i % 2 }));
 
-  it('the oom-pah: the bass on the beats, the strums off them', () => {
+  it('it drives, not an oom-pah: the bass in 8ths, the banjo in 16ths with the backbeat chopped', () => {
     const e = pieces.flatMap((c) => c.all());
     const bass = e.filter((x) => x.role === 'bass');
-    expect(bass.filter((x) => stepOf(x.tick) % 4 === 0).length / bass.length).toBeGreaterThan(0.8);
-    const strokes = e.filter((x) => x.role === 'chords' && x.stroke && x.stroke.order === 0 && x.stroke.dir === 'down' && !x.stroke.mute);
-    expect(strokes.filter((x) => stepOf(x.tick) % 4 === 2).length / strokes.length).toBeGreaterThan(0.6);
+    // Notes on the off-beat 8ths too, not only the beats.
+    expect(bass.filter((x) => stepOf(x.tick) % 4 === 2).length / bass.length).toBeGreaterThan(0.3);
+    const strokes = e.filter((x) => x.role === 'chords' && x.stroke && x.stroke.order === 0);
+    expect(strokes.filter((x) => stepOf(x.tick) % 2 === 1).length / strokes.length).toBeGreaterThan(0.3);
+    expect(strokes.some((x) => x.stroke!.mute === 'dead' && (stepOf(x.tick) === 4 || stepOf(x.tick) === 12))).toBe(true);
   });
 
   it('everyone sings the chorus: the tune in unison and an octave down, after the first time', () => {

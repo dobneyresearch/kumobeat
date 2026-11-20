@@ -9,7 +9,7 @@ export const PUB_FOLK: Family = {
   name: 'Pub folk',
   group: 'Folk',
   description:
-    'A loud Irish pub band: banjo and guitar hammering the off-beat of an oom-pah, a tin whistle and fiddle on the tune, an accordion answering, everyone shouting the chorus together, fast and raw',
+    'A loud Irish pub band: a banjo driving 16ths, a bass driving 8ths, a hard backbeat with the tambourine, a tin whistle and fiddle on the tune, an accordion answering, everyone shouting the chorus together, fast and raw',
   tempo: [132, 168],
   swing: [0, 0.04],
   modes: ['ionian', 'mixolydian', 'dorian'],
@@ -35,7 +35,8 @@ export const PUB_FOLK: Family = {
   ],
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'folk',
-  playing: { bass: 'oompah', chords: 'polka', perc: 'none' },
+  // Driving, not an oom-pah (the author, 20 Nov: it sounded "a little bit like German oompah, which isn't good").
+  playing: { bass: 'eighths', chords: 'reel', perc: 'none' },
   palette: { accent: 'accordion', gang: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.15 },
 };

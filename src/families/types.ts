@@ -57,7 +57,7 @@ export interface PlayingStyle {
   bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka';
+  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka' | 'reel';
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }
@@ -87,6 +87,8 @@ export interface Palette {
   bass: 'synth' | '808' | 'log' | 'electric' | 'upright';
   /** The bass's level against the mix, dB: negative sits it back (a crooner's, furniture music's). */
   bassTrim?: number;
+  /** The bass guitar's body, 0–1 (default 1, round and thick): less is picked and punchy, as disco's. */
+  bassBody?: number;
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
   warm: boolean;
   /** Kick-driven ducking of the music (house pumping). */
@@ -141,7 +143,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk' | 'ballad';
   /**
    * How the tune is phrased: 'rhythmic' (a sharp beat: the tune locks to it, detached, accented with the beat and the
    * off-beats, few slides; ska, funk, soul, Motown, disco, the guitar bands) or 'legato' (sung across the beat).
@@ -151,6 +153,8 @@ export interface Family {
   phrasing?: 'rhythmic' | 'legato' | 'crooner';
   /** 'open': tune rhythms with a long held note and room after it for an answer (crooners, harmony groups). */
   rhythms?: 'open';
+  /** Gospel melismas: how often a long note is reached by a quick run of notes from above, 0–1 (soul, Motown). */
+  melisma?: number;
   /** 'plaintive': the tune cries out (a leap up to its long top note) and sighs back down (Motown, soul ballads). */
   melody?: 'plaintive';
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */

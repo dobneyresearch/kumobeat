@@ -40,3 +40,27 @@ describe('three-four and six-eight', () => {
     expect(e.filter((x) => x.role === 'hook').every((x) => (x.tick % BAR) % eighth === 0)).toBe(true);
   });
 });
+
+describe('the jig drives; the soul ballad', () => {
+  it('the jig: its strum changes from bar to bar, with chops and the across-the-beat turn; no oom-pah in the bass', () => {
+    const c = compose(FAMILIES['irish-jig']!, 4, { chapter: 1 });
+    const bars = Array.from({ length: c.sketch.totalBars }, (_, b) => c.bar(b));
+    const shapes = new Set(bars.map((ev, b) => ev.filter((e) => e.role === 'chords' && e.stroke?.order === 0).map((e) => `${(e.tick - b * BAR) / (BAR / 12)}${e.stroke!.dir[0]}${e.stroke!.mute ? 'x' : ''}`).join(' ')));
+    expect(shapes.size).toBeGreaterThanOrEqual(3);
+    const all = bars.flat();
+    expect(all.some((e) => e.stroke?.mute === 'dead')).toBe(true);
+    // The bass on the second beat in well under half the bars.
+    const withBass = bars.filter((ev) => ev.some((e) => e.role === 'bass'));
+    const second = withBass.filter((ev, i) => ev.some((e) => e.role === 'bass' && (e.tick % BAR) === BAR / 2)).length;
+    expect(second / withBass.length).toBeLessThan(0.5);
+  });
+
+  it('the soul ballad: the backbeat on the second big beat, the piano in triplets', () => {
+    const e = compose(FAMILIES['soul-ballad']!, 2).all();
+    const snares = e.filter((x) => x.voice === 'snare' && x.velocity > 0.8);
+    expect(snares.length).toBeGreaterThan(0);
+    expect(snares.every((x) => x.tick % BAR === BAR / 2)).toBe(true);
+    const piano = e.filter((x) => x.role === 'chords');
+    expect(piano.every((x) => (x.tick % BAR) % (BAR / 6) === 0)).toBe(true);
+  });
+});

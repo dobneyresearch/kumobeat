@@ -60,6 +60,8 @@ export interface SoundOptions {
   bass: 'synth' | '808' | 'log' | 'acid' | 'electric' | 'upright';
   /** The bass's level against the style's mix, dB (a crooner's bass sits back under the voice). */
   bassTrim?: number;
+  /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
+  bassBody?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
   pump: boolean;
 }
@@ -497,7 +499,7 @@ export function buildSession(
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
-    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
     hook:

@@ -124,6 +124,8 @@ export class Guitar implements Instrument {
     readonly amp: Amp = 'clean',
     private readonly colour: Colour = neutralColour(),
     private readonly sings = 0,
+    /** For the basses: how much of the fundamental's body (1, round and thick; less, picked and punchy, as disco's). */
+    private readonly body = 1,
   ) {
     const a = AMPS[amp];
     this.output = ctx.createGain();
@@ -144,7 +146,9 @@ export class Guitar implements Instrument {
     // The basses keep their fundamentals (a low E is 41 Hz: a 70 Hz high-pass made the bass thin, 20 Nov).
     tight.frequency.value = amp === 'bass' || amp === 'upright' ? 28 : a.drive > 3 ? 110 : 70;
     const level = ctx.createGain();
-    level.gain.value = a.level * (sings ? a.lead : 1);
+    // A bass with less body is quieter: made up, so swapping its body keeps its level (guitar lab, 20 Nov).
+    const bodyMakeup = amp === 'bass' ? 1 + 1.03 * (1 - body) : 1;
+    level.gain.value = a.level * (sings ? a.lead : 1) * bodyMakeup;
     this.makeup = ctx.createGain();
     if (amp === 'upright') {
       // The body: a woody resonance low in the middle.
@@ -230,7 +234,9 @@ export class Guitar implements Instrument {
     const stroke: Stroke | undefined = note.stroke;
     const v = velocityGain(velocity);
     // Harder picking is brighter; the colour's brightness opens it too.
-    const pluck = Math.max(0, Math.min(1, a.pluck + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
+    // A bass with less body is picked harder and brighter, so it punches through instead.
+    const picked = this.amp === 'bass' ? 0.25 * (1 - this.body) : 0;
+    const pluck = Math.max(0, Math.min(1, a.pluck + picked + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
     const src = ctx.createBufferSource();
     src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : 1);
     src.detune.value = detune + 3 * vr.tone;
@@ -283,7 +289,7 @@ export class Guitar implements Instrument {
         body.frequency.value = midiToHz(pitch);
         body.detune.value = detune;
         const bg = ctx.createGain();
-        const amount = (this.amp === 'bass' ? 1.1 : 0.7) * level;
+        const amount = (this.amp === 'bass' ? 1.1 : 0.7) * level * this.body;
         bg.gain.setValueAtTime(0, t);
         bg.gain.linearRampToValueAtTime(amount, t + 0.006);
         bg.gain.setTargetAtTime(amount * 0.5, t + 0.01, this.amp === 'upright' ? 0.25 : 0.6);

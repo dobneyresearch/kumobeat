@@ -52,6 +52,7 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   metal: { voice: 'snare', pitch: 38 },
   disco: { voice: 'clap', pitch: 39 },
   folk: { voice: 'snare', pitch: 38 },
+  ballad: { voice: 'snare', pitch: 38 },
 };
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
@@ -170,6 +171,8 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       // 8th hats, and the tambourine on two and four (in 8ths when it lifts): the Motown sound.
       hits(out, ctx, hats, 'hat', 42, level);
       for (let s = 0; s < 16; s += 2) if (s % 8 === 4 || intent.energy > 0.72) perc(out, ctx, s, 54, s % 8 === 4 ? 0.7 : 0.4);
+      // Handclaps with it on two and four as it lifts.
+      if (intent.energy > 0.6) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.6);
       break;
     case 'funk':
       // 16th hats, an open hat on the "and" of four to lift into the next bar.
@@ -190,9 +193,11 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       break;
     }
     case 'folk':
-      // A pub band's drummer: the off-beats on the hats with the strum, a tambourine where it lifts.
-      hits(out, ctx, hats.map((v, i) => (i % 4 === 2 ? Math.max(v, 0.7) : v * 0.6)), 'hat', 42, level);
-      if (family.palette.perc === 'recorded' && intent.energy > 0.65) for (let s = 2; s < 16; s += 4) perc(out, ctx, s, 54, 0.55);
+      // A pub band's drummer: driving 8ths on the hats, the backbeat hard (the snare grammar), the tambourine in 8ths
+      // as it lifts, an open hat pushing into every other bar.
+      hits(out, ctx, hats, 'hat', 42, level);
+      if (family.palette.perc === 'recorded' && intent.energy > 0.6) for (let s = 0; s < 16; s += 2) perc(out, ctx, s, 54, s % 4 === 0 ? 0.4 : 0.55);
+      if (ctx.inSection % 2 === 1) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
       break;
     case 'dembow':
       hits(out, ctx, hats, 'hat', 42, level);

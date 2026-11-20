@@ -4,7 +4,7 @@ import { AFRO_HOUSE, EURO_POP, NU_DISCO } from './more.ts';
 import type { Family } from './types.ts';
 import { BOSSA_NOVA, CAFE_JAZZ, SKA } from './mellow.ts';
 import { BRITISH_BEAT, GRUNGE, METAL } from './guitar.ts';
-import { FUNK, MOTOWN, SOUL, SWING_CROONER } from './soul.ts';
+import { FUNK, MOTOWN, SOUL, SOUL_BALLAD, SWING_CROONER } from './soul.ts';
 import { DISCO, EURO_DISCO } from './disco.ts';
 import { CELTIC, FURNITURE } from './air.ts';
 import { CHANSON, IRISH_JIG, PUB_FOLK } from './folk.ts';
@@ -40,6 +40,7 @@ export const FAMILIES: Record<string, Family> = {
   [PUB_FOLK.id]: PUB_FOLK,
   [IRISH_JIG.id]: IRISH_JIG,
   [CHANSON.id]: CHANSON,
+  [SOUL_BALLAD.id]: SOUL_BALLAD,
 };
 
 export function family(id: string): Family {

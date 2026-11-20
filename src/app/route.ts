@@ -45,6 +45,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
   'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
   'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
+  'soul-ballad': ['voice', 'sax', 'voice'],
 };
 
 /**
@@ -110,6 +111,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.amp ? { amp: p.amp } : {}),
       ...(p.accent ? { accent: p.accent } : {}),
       ...(p.bassTrim ? { bassTrim: p.bassTrim } : {}),
+      ...(p.bassBody !== undefined ? { bassBody: p.bassBody } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       pad: seed === undefined ? 'saw' : padFor(f, seed),
       warm: p.warm,

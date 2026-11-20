@@ -11,7 +11,7 @@ export const MOTOWN: Family = {
   group: 'Soul & funk',
   description:
     'The mid-60s Detroit sound: the snare on every beat with a tambourine on two and four, a busy melodic bass, guitar chops on the backbeat, strings and backing singers around a bright major tune',
-  tempo: [108, 128],
+  tempo: [112, 132],
   swing: [0.02, 0.06],
   modes: ['ionian', 'mixolydian'],
   tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
@@ -25,11 +25,11 @@ export const MOTOWN: Family = {
   scat: 0.25,
   // The song has a purpose (the author, 20 Nov: Motown "lacked the melodic side… a plaintive crying out for help or
   // offering support"): the tune cries out and sighs, holds its phrase ends, and the group answers every call.
-  phrasing: 'crooner',
-  rhythms: 'open',
+  // On the beat and urgent, gospel-rooted, not a crooner's lazy lag (the author, 20 Nov: "Four Tops, Three Degrees,
+  // Otis Redding… 1960s Motown"): rhythmic lines, the cry, melismas into the long notes, the group answering.
   melody: 'plaintive',
+  melisma: 0.45,
   respond: true,
-  feel: { push: { hook: 12, backing: 8 } },
   silence: 0.7,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
@@ -166,4 +166,38 @@ export const FUNK: Family = {
   playing: { bass: 'funk', chords: 'stabs', perc: 'none' },
   palette: { accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.4, order: 1, warmth: 0.6 },
+};
+
+export const SOUL_BALLAD: Family = {
+  id: 'soul-ballad',
+  name: 'Soul ballad',
+  group: 'Soul & funk',
+  description:
+    'A slow 60s soul ballad in twelve-eight: the piano in triplets, a heavy backbeat on the second big beat, the bass walking into each chord, a voice crying out with gospel runs',
+  meter: '6/8',
+  tempo: [50, 64], // dotted quarters
+  swing: [0, 0],
+  modes: ['ionian', 'mixolydian'],
+  tonics: [7, 2, 9, 5, 0], // G, D, A, F, C
+  progressions: [
+    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'I–vi–IV–V' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'I–IV, two bars each' },
+    { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'I–iii–IV–V' },
+  ],
+  melody: 'plaintive',
+  melisma: 0.5,
+  scat: 0,
+  silence: 0,
+  sections: {
+    intro: { bars: [2], intent: { energy: [0.35, 0.4] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.45, 0.5], density: [0.4, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.65, 0.7], density: [0.55, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    outro: { bars: [4], intent: { energy: [0.55, 0.35] }, roles: ['bass', 'chords', 'hook'] },
+  },
+  forms: [['intro', 'verse', 'chorus', 'verse', 'chorus', 'chorus', 'outro']],
+  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  groove: 'ballad',
+  playing: { bass: 'oompah', chords: 'pulse', perc: 'none' },
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.6, order: 1, warmth: 0.65 },
 };

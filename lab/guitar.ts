@@ -175,6 +175,10 @@ async function check(port: string): Promise<void> {
     await save('bass', bassGuitar);
     const bl = loudness(bassGuitar, FS).integrated - synthBass;
     add('Bass guitar: as loud as the synth bass', Math.abs(bl) <= 1.5, `${bl >= 0 ? '+' : ''}${bl.toFixed(1)} LU`);
+    const picked = await render((c, k) => new Guitar(c, 'bass', k, 0, 0.35), line);
+    await save('bass-picked', picked);
+    const pl = loudness(picked, FS).integrated - synthBass;
+    add('Bass guitar, picked (disco): as loud as the synth bass', Math.abs(pl) <= 1.5, `${pl >= 0 ? '+' : ''}${pl.toFixed(1)} LU`);
     const upright = await render((c, k) => new Guitar(c, 'upright', k), line);
     await save('upright', upright);
     const ul = loudness(upright, FS).integrated - synthBass;

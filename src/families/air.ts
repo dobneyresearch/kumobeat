@@ -37,7 +37,7 @@ export const FURNITURE: Family = {
   ],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   playing: { bass: 'sub', chords: 'sway', perc: 'none' },
-  palette: { accent: 'none', drums: 'synth', perc: 'none', chords: 'upright', hook: 'piano', bass: 'synth', bassTrim: -3, warm: true, pump: false, mix: 'house' },
+  palette: { accent: 'none', drums: 'synth', perc: 'none', chords: 'upright', hook: 'piano', bass: 'synth', bassTrim: -8, warm: true, pump: false, mix: 'house' },
   // The air: vast and still; barely an arrangement (a piano alone, mostly).
   arrange: 0.25,
   intent: { mood: 0.5, order: 1, energy: 0.2, density: 0.2, space: 0.8 },
