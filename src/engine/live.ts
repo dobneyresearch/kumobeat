@@ -19,7 +19,7 @@ import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
 import { swingAt } from '../theory/rhythm.ts';
-import { buildSession, prepareSessions, type Session, type SoundOptions, type Style } from '../sound/session.ts';
+import { type Group, type Trims, buildSession, prepareSessions, type Session, type SoundOptions, type Style } from '../sound/session.ts';
 import { makeRng } from '../core/rng.ts';
 import { noiseBuffer } from '../sound/instruments/types.ts';
 import { strumDelay } from '../sound/instruments/guitar.ts';
@@ -804,7 +804,22 @@ export class LivePlayer {
           variation: steering.variation,
           seed: piece.seed,
         });
+    // The listener's balance, on every session as it's made.
+    session.setTrims(this.trims, this.ctx.currentTime);
     return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
+  }
+
+  /** The listener's balance (dB per group over the style's mix): kept for every piece to come, and applied now. */
+  private trims: Trims = {};
+  setTrims(t: Trims): void {
+    this.trims = { ...this.trims, ...t };
+    for (const run of this.runs) for (const seg of run.segments) seg.session.setTrims(this.trims);
+  }
+
+  /** How loud each group is playing in what is heard now, 0–1. */
+  meters(): Record<Group, number> | null {
+    const pos = this.position();
+    return pos ? pos.segment.session.meters() : null;
   }
 }
 

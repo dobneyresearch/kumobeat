@@ -32,6 +32,18 @@ export const HOOK_ABOVE_BAND = -2;
 /** The instruments a session has, one mixer channel each. */
 export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents';
 
+/**
+ * The listener's mixer (20 Nov, the author: "these could be mixer sliders or levels… the user can adjust the balance
+ * for themselves"): four groups of parts, each with a trim in dB over the style's own mix, and a meter.
+ */
+export type Group = 'rhythm' | 'bass' | 'lead' | 'drums';
+export type Trims = Partial<Record<Group, number>>;
+export const GROUP_OF: Partial<Record<Part, Group>> = {
+  kick: 'drums', clap: 'drums', snare: 'drums', hat: 'drums', shaker: 'drums', conga: 'drums', perc: 'drums', crash: 'drums',
+  bass: 'bass', keys: 'rhythm', pad: 'rhythm', hook: 'lead', backing: 'lead',
+};
+export const GROUPS: Group[] = ['rhythm', 'bass', 'lead', 'drums'];
+
 /** How the mix is built: house (pumping, bright) or boom-bap (no pumping, dusty, the snare in a room). */
 export type Style = 'house' | 'boombap';
 
@@ -390,6 +402,10 @@ export interface Session {
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
   rider: AudioWorkletNode | null;
+  /** The listener's balance: a trim per group, dB (0 is the style's own mix), gliding there from `at`. */
+  setTrims(t: Trims, at?: number): void;
+  /** How loud each group is playing now, 0–1 (an RMS meter). */
+  meters(): Record<Group, number>;
   /**
    * Move the synths' timbres to a place in the colour space (from the next notes they play), and the mix to its place
    * between air and earth (space and grit) from `at` (seconds; now if omitted).
@@ -535,10 +551,34 @@ export function buildSession(
       processorOptions: { target: HOOK_ABOVE_BAND + (sound.hookTrim ?? 0), fader: settings.hook.fader },
     });
   }
+  // The listener's balance: a trim per group before each part's channel (after the rider for the tune, so the rider
+  // doesn't undo it), and a meter on each group.
+  // (The meters run into a silent gain on to the output, so the audio graph pulls them.)
+  const silent = ctx.createGain();
+  silent.gain.value = 0;
+  silent.connect(ctx.destination);
+  const meters = Object.fromEntries(
+    GROUPS.map((g) => {
+      const a = ctx.createAnalyser();
+      a.fftSize = 512;
+      a.smoothingTimeConstant = 0;
+      a.connect(silent);
+      return [g, a];
+    }),
+  ) as Record<Group, AnalyserNode>;
+  const partTrims = new Map<Part, GainNode>(PARTS.filter((p) => GROUP_OF[p]).map((p) => [p, ctx.createGain()]));
+  const trimOf = (part: Part) => partTrims.get(part) ?? null;
   for (const part of PARTS) {
     const channel = mixer.channel(part, settings[part]);
-    if (part === 'hook' && rider) instruments[part].output.connect(rider).connect(channel.input);
-    else instruments[part].output.connect(channel.input);
+    const trim = trimOf(part);
+    const into = (n: AudioNode) => {
+      if (!trim) return n.connect(channel.input);
+      n.connect(trim).connect(channel.input);
+      trim.connect(meters[GROUP_OF[part]!]);
+      return channel.input;
+    };
+    if (part === 'hook' && rider) into(instruments[part].output.connect(rider));
+    else into(instruments[part].output);
     if (rider && part !== 'hook') channel.output.connect(rider, 0, 1);
     if (options.solo && options.solo !== part) channel.output.gain.value = 0;
   }
@@ -562,9 +602,30 @@ export function buildSession(
   const DRIFT_MS: Record<Part, number> = {
     kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10, backing: 8, accents: 6,
   };
+  const levels: Trims = {};
+  const meterBuf = new Float32Array(512);
   return {
     mixer,
     bpm,
+    setTrims(t, at) {
+      const when = at ?? ctx.currentTime;
+      Object.assign(levels, t);
+      for (const [part, node] of partTrims) {
+        const db = levels[GROUP_OF[part]!] ?? 0;
+        node.gain.cancelScheduledValues(when);
+        node.gain.setTargetAtTime(10 ** (db / 20), when, 0.05);
+      }
+    },
+    meters() {
+      const out = {} as Record<Group, number>;
+      for (const g of GROUPS) {
+        meters[g].getFloatTimeDomainData(meterBuf);
+        let sum = 0;
+        for (let i = 0; i < meterBuf.length; i++) sum += meterBuf[i]! * meterBuf[i]!;
+        out[g] = Math.sqrt(sum / meterBuf.length);
+      }
+      return out;
+    },
     variationAt: (part, time) => vary(part, time),
     rider,
     setColour(c, at) {

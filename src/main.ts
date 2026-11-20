@@ -17,7 +17,7 @@ import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, 
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, setSceneWelcome, type Scene } from './compose/scenery.ts';
-import type { SoundOptions } from './sound/session.ts';
+import type { Group, SoundOptions, Trims } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { AHEAD, drawRoad, type RoadBar, type RoadSign } from './ui/road.ts';
 import { Dial } from './ui/dials.ts';
@@ -272,6 +272,8 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player = new LivePlayer(ctx);
     recorder = new Recorder(ctx, player.output);
     player.onPlay = (n) => recorder!.played(n);
+    // Your mix, as you left it.
+    player.setTrims(trims);
     setDial(dial.level);
   }
   // Always listening, so what you just heard can be kept.
@@ -1569,4 +1571,62 @@ try {
 } catch {
   setTab('listen');
 }
+
+// ---- Your mix: the balance of the rhythm, bass, lead and drums (20 Nov) -------------------------------------------
+
+/**
+ * The listener's mixer (the author: "mixer sliders or levels… you set them to where they really are when the song
+ * plays, but the user can adjust the balance for themselves (probably +/- or ^/v buttons…) With a 'change' underneath
+ * to do the switch out"). Each strip shows how loud its part is playing; ▲ and ▼ move it 1.5 dB in your mix (from
+ * −12 to +6), kept for every piece to come and remembered in this browser.
+ */
+const TRIM_STEP = 1.5;
+let trims: Trims = {};
+try {
+  trims = JSON.parse(localStorage.getItem('kumobeat.trims') ?? '{}') as Trims;
+} catch {
+  trims = {};
+}
+
+function setTrim(g: Group, db: number): void {
+  trims = { ...trims, [g]: Math.max(-12, Math.min(6, Math.round(db / TRIM_STEP) * TRIM_STEP)) };
+  try {
+    localStorage.setItem('kumobeat.trims', JSON.stringify(trims));
+  } catch {
+    // Not remembered.
+  }
+  player?.setTrims(trims);
+  showTrims();
+}
+
+function showTrims(): void {
+  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+    const db = trims[strip.dataset.group as Group] ?? 0;
+    strip.querySelector('.strip-db')!.textContent = db === 0 ? '0' : `${db > 0 ? '+' : '−'}${Math.abs(db)}`;
+    strip.querySelector<HTMLButtonElement>('.trim-up')!.disabled = db >= 6;
+    strip.querySelector<HTMLButtonElement>('.trim-down')!.disabled = db <= -12;
+  }
+}
+
+for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+  const g = strip.dataset.group as Group;
+  strip.querySelector('.trim-up')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) + TRIM_STEP));
+  strip.querySelector('.trim-down')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) - TRIM_STEP));
+}
+showTrims();
+
+/** The meters: each strip's bar shows how loud its part is playing, on a −48…0 dB scale, falling back gently. */
+const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
+(function meterLoop() {
+  const p = player as LivePlayer | null;
+  const m = p?.playing ? p.meters() : null;
+  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+    const g = strip.dataset.group as Group;
+    const rms = m?.[g] ?? 0;
+    const level = rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 48) / 48)) : 0;
+    shown[g] = Math.max(level, shown[g] - 0.02);
+    strip.querySelector<HTMLElement>('.strip-meter > span')!.style.height = `${(shown[g] * 100).toFixed(1)}%`;
+  }
+  requestAnimationFrame(meterLoop);
+})();
 

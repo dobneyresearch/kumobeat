@@ -933,25 +933,80 @@ kbd {
   color: #fff;
 }
 
-/* The tweakers (20 Nov): not keen on the rhythm, bass, lead or drums. */
-.tweakers {
+/* Your mix (20 Nov): four strips, each a meter, ▲ ▼ to set your balance, and Change underneath. */
+.mixer {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 0.8rem;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
 }
-.tweakers-name {
+.strip {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 88px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.75rem;
+}
+.strip-name {
+  font-weight: 600;
+}
+.strip-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 64px;
+}
+.strip-meter {
+  position: relative;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--dot-off);
+  overflow: hidden;
+}
+.strip-meter > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: linear-gradient(to top, var(--like), var(--beat));
+}
+.strip-buttons {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+}
+.strip-buttons button {
+  font: inherit;
+  font-size: 0.7rem;
+  width: 26px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+.strip-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.strip-db {
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
-  margin-right: 2px;
 }
 .tweak {
   font: inherit;
-  padding: 3px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--ink);
   cursor: pointer;
 }

@@ -450,6 +450,24 @@ async function toyCheck(): Promise<void> {
   check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && (segAll.steering.tweaks?.rhythm ?? 0) >= 1, JSON.stringify(segAll.steering.tweaks));
   const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
   check('each tweak is remembered as a rejection', ['lead', 'drums', 'bass', 'rhythm'].every((w) => rejected.some((r) => r.what === w)), rejected.map((r) => r.what).join(', '));
+  // Your mix: four strips with meters; ▲ and ▼ set the balance, remembered.
+  const strips = [...doc.querySelectorAll<HTMLElement>('.mixer .strip')];
+  let litMeters = 0;
+  for (let i = 0; i < 20 && litMeters < 2; i++) {
+    await sleep(100);
+    litMeters = strips.filter((st) => parseFloat(st.querySelector<HTMLElement>('.strip-meter > span')!.style.height || '0') > 10).length;
+  }
+  check('four strips, their meters moving with the music', strips.length === 4 && litMeters >= 2, `${litMeters} meters lit`);
+  const drumsStrip = strips.find((st) => st.dataset.group === 'drums')!;
+  drumsStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
+  drumsStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
+  const leadStrip = strips.find((st) => st.dataset.group === 'lead')!;
+  leadStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
+  const saved = JSON.parse(win.localStorage.getItem('kumobeat.trims') ?? '{}') as Record<string, number>;
+  check('▲ and ▼ set your balance, shown and remembered', saved.drums === -3 && saved.lead === 1.5 && drumsStrip.querySelector('.strip-db')!.textContent === '−3', JSON.stringify(saved));
+  drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
+  drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
+  leadStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
   click('#play');
