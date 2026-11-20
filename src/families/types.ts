@@ -84,7 +84,9 @@ export interface Palette {
   /** Always a different colour from the chords (hit-craft rule from listening test 2). */
   hook: 'pluck' | 'vibes' | 'piano' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | import('../sound/session.ts').SoundOptions['hook'];
   /** synth: the plucked synth bass. 808: a long, saturated sine. log: the amapiano log drum. */
-  bass: 'synth' | '808' | 'log' | 'electric';
+  bass: 'synth' | '808' | 'log' | 'electric' | 'upright';
+  /** The bass's level against the mix, dB: negative sits it back (a crooner's, furniture music's). */
+  bassTrim?: number;
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
   warm: boolean;
   /** Kick-driven ducking of the music (house pumping). */

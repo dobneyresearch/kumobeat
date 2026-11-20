@@ -154,7 +154,8 @@ function tripleHook(ctx: BarContext, motif: Motif, meter: Meter): NoteEvent[] {
   return notes.map((n, i) => {
     const accent = n.step % b === 0 ? (n.step === 0 ? 0.08 : 0.05) : -0.04;
     // The jig's tune is light and detached; the waltz sings across its bars.
-    const length = meter === '6/8' ? Math.max(1, n.length * 0.7) : n.length * (straight ? 1 : 0.92);
+    // The jig's tune lightly detached, the waltz's sung across its bars (clipped harder, they sounded chopped, 20 Nov).
+    const length = meter === '6/8' ? Math.max(1, n.length * 0.88) : n.length * (straight ? 1 : 0.97);
     return { tick: at(ctx.bar, n.step), length: length * STEP, pitch: n.pitch, velocity: Math.max(0.3, Math.min(1, base + accent + 0.06 * (rng.next() - 0.5))), role: 'hook' as const, sing: singing[i] };
   });
 }

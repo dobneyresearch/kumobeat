@@ -8,7 +8,7 @@ import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
-import { sectionAt } from './plan.ts';
+import { chordAt, sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
 
@@ -90,9 +90,12 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     }
     const placed = playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
     // The feel of the pattern (straight, broken, half time), read continuously from the intent.
-    // The bass stops at the bar line (it plays the new chord's root on the one).
+    // A bass note ringing over the bar line stops there only if it would clash with the next chord (stopping them all
+    // thinned the bass, 20 Nov).
     const barEnd = (b + 1) * 4 * PPQ;
-    for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd) e.length = Math.max(PPQ / 8, barEnd - e.tick - PPQ / 32);
+    const nextTones = chordAt(sketch, b + 1).tones.slice(0, 4).map((t) => ((t % 12) + 12) % 12);
+    const clashes = (p: number) => nextTones.some((t) => [1, 11].includes((((p % 12) - t) % 12 + 12) % 12));
+    for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd && clashes(e.pitch)) e.length = Math.max(PPQ / 8, barEnd - e.tick);
     return applySilence(clearArrangement(yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed))), section ? undefined : sketch.silences?.[b], b);
   };
   const bar = (b: number) => play(b);

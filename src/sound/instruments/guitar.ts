@@ -12,7 +12,7 @@ import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
-export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo';
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo' | 'upright';
 
 const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
   // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
@@ -25,8 +25,11 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
   // The banjo (pub folk, 20 Nov): bright, picked hard, short-lived, a drum head for a body (no amp).
   banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 2.55, pluck: 1, lead: 0.3 },
+  // The upright bass (the crooner, 20 Nov: the bass guitar was "much too heavy"): plucked with the side of the finger,
+  // dark, a short woody note, no amp.
+  upright: { drive: 0, pickup: 900, q: 0.8, cab: 2500, level: 1.17, pluck: 0.12, lead: 1 },
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
-  bass: { drive: 1.5, pickup: 1600, q: 0.9, cab: 3200, level: 4.2, pluck: 0.3, lead: 1 },
+  bass: { drive: 1.5, pickup: 1100, q: 0.8, cab: 2600, level: 1.24, pluck: 0.18, lead: 1 },
   drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
 };
 
@@ -138,11 +141,21 @@ export class Guitar implements Instrument {
     cab.Q.value = 0.8;
     const tight = ctx.createBiquadFilter();
     tight.type = 'highpass';
-    tight.frequency.value = a.drive > 3 ? 110 : 70;
+    // The basses keep their fundamentals (a low E is 41 Hz: a 70 Hz high-pass made the bass thin, 20 Nov).
+    tight.frequency.value = amp === 'bass' || amp === 'upright' ? 28 : a.drive > 3 ? 110 : 70;
     const level = ctx.createGain();
     level.gain.value = a.level * (sings ? a.lead : 1);
     this.makeup = ctx.createGain();
-    if (amp === 'banjo') {
+    if (amp === 'upright') {
+      // The body: a woody resonance low in the middle.
+      const wood = ctx.createBiquadFilter();
+      wood.type = 'peaking';
+      wood.frequency.value = 110;
+      wood.Q.value = 1;
+      wood.gain.value = 4;
+      this.shaper = null;
+      this.input.connect(squeeze).connect(tight).connect(wood).connect(cab).connect(level).connect(this.output);
+    } else if (amp === 'banjo') {
       // A drum head: a bright, nasal ring and none of a guitar body's low end.
       const head = ctx.createBiquadFilter();
       head.type = 'peaking';
@@ -175,7 +188,12 @@ export class Guitar implements Instrument {
       // breaks it up.
       const pre = ctx.createGain();
       pre.gain.value = 0.3;
-      this.input.connect(squeeze).connect(tight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(cab).connect(level).connect(this.output);
+      // A bass's weight is its fundamental and second harmonic: lifted, so it is round and thick, not all string.
+      const weight = ctx.createBiquadFilter();
+      weight.type = 'lowshelf';
+      weight.frequency.value = 140;
+      weight.gain.value = amp === 'bass' ? 9 : 0;
+      this.input.connect(squeeze).connect(tight).connect(weight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(cab).connect(level).connect(this.output);
     }
   }
 
@@ -214,7 +232,7 @@ export class Guitar implements Instrument {
     // Harder picking is brighter; the colour's brightness opens it too.
     const pluck = Math.max(0, Math.min(1, a.pluck + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
     const src = ctx.createBufferSource();
-    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : 1);
+    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : 1);
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();
@@ -258,6 +276,22 @@ export class Guitar implements Instrument {
       pu.Q.value = a.q;
       src.connect(pu).connect(g);
       if (this.sings && note.sing) sing(ctx, [src.detune], note, off, this.colour, this.sings, { param: g.gain, value: level });
+      // A bass's body: its fundamental, as an amp and a DI give it (the string alone put a twelfth of its energy low
+      // down; the synth bass two thirds). Plucked and decaying with the string, let go with it.
+      if (this.amp === 'bass' || this.amp === 'upright') {
+        const body = ctx.createOscillator();
+        body.frequency.value = midiToHz(pitch);
+        body.detune.value = detune;
+        const bg = ctx.createGain();
+        const amount = (this.amp === 'bass' ? 1.1 : 0.7) * level;
+        bg.gain.setValueAtTime(0, t);
+        bg.gain.linearRampToValueAtTime(amount, t + 0.006);
+        bg.gain.setTargetAtTime(amount * 0.5, t + 0.01, this.amp === 'upright' ? 0.25 : 0.6);
+        bg.gain.setTargetAtTime(0, off, 0.04);
+        body.connect(bg).connect(this.input);
+        body.start(t);
+        body.stop(end);
+      }
     }
     g.connect(this.input);
     src.start(t);

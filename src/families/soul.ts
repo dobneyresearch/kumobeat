@@ -46,7 +46,8 @@ export const MOTOWN: Family = {
   grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'rockHats' },
   groove: 'motown',
   playing: { bass: 'motown', chords: 'chop', perc: 'none' },
-  palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  // The answers from the horns: the synthesised string machine sounded odd answering the singer (20 Nov).
+  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.75, order: 1, warmth: 0.6 },
 };
 
@@ -88,7 +89,8 @@ export const SWING_CROONER: Family = {
   grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'comp', perc: 'none' },
-  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'house' },
+  // An upright bass, set back under the voice (the bass guitar was "much too heavy", 20 Nov).
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', bassTrim: -4, warm: true, pump: false, mix: 'house' },
   intent: { mood: 0.65, order: 1, warmth: 0.6, space: 0.55 },
 };
 

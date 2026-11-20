@@ -175,6 +175,16 @@ async function check(port: string): Promise<void> {
     await save('bass', bassGuitar);
     const bl = loudness(bassGuitar, FS).integrated - synthBass;
     add('Bass guitar: as loud as the synth bass', Math.abs(bl) <= 1.5, `${bl >= 0 ? '+' : ''}${bl.toFixed(1)} LU`);
+    const upright = await render((c, k) => new Guitar(c, 'upright', k), line);
+    await save('upright', upright);
+    const ul = loudness(upright, FS).integrated - synthBass;
+    add('Upright bass: as loud as the synth bass', Math.abs(ul) <= 1.5, `${ul >= 0 ? '+' : ''}${ul.toFixed(1)} LU`);
+    // The basses keep their low end: the energy below 80 Hz of a low A as a share of all of it.
+    const lowA = (await render((c, k) => new Guitar(c, 'bass', k), [{ at: 0, pitch: 33, length: 1, velocity: 0.8 }], neutralColour(), 1.3))[0]!;
+    const below = 1 - above(lowA, 80);
+    const synthA = (await render((c) => new Bass(c), [{ at: 0, pitch: 33, length: 1, velocity: 0.8 }], neutralColour(), 1.3))[0]!;
+    const synthBelow = 1 - above(synthA, 80);
+    add('Bass guitar: as much low end as the synth bass (a low A, 55 Hz)', below > 0.7 * synthBelow, `${(100 * below).toFixed(0)}% of the energy below 80 Hz; the synth bass ${(100 * synthBelow).toFixed(0)}%`);
     const lowE = (await render((c, k) => new Guitar(c, 'bass', k), [{ at: 0, pitch: 28, length: 1, velocity: 0.8 }], neutralColour(), 1.3))[0]!;
     const lowOff = cents(pitchAt(lowE, 0.4, 0.2), 28);
     add('Bass guitar: in tune down to the low E', Math.abs(lowOff) <= 10, `${lowOff.toFixed(1)} cents (E1)`);

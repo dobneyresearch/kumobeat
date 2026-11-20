@@ -57,7 +57,9 @@ export interface SoundOptions {
   /** House clap, shaker and congas: synthesised or recorded hand percussion. */
   perc: 'synth' | 'recorded';
   /** What plays the bass: the plucked synth, an 808 or a log drum. */
-  bass: 'synth' | '808' | 'log' | 'acid' | 'electric';
+  bass: 'synth' | '808' | 'log' | 'acid' | 'electric' | 'upright';
+  /** The bass's level against the style's mix, dB (a crooner's bass sits back under the voice). */
+  bassTrim?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
   pump: boolean;
 }
@@ -173,7 +175,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  */
 // Driven guitars fill everything: 4 dB further back, so the tune and the twin lead sit on top (metal's tune was 5 dB
 // under the band, ridden, 19 Nov).
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9 };
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9, upright: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
   const driven = amp === 'crunch' || amp === 'drive';
@@ -286,6 +288,8 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   if (sound.bass === 'acid') mix.bass = { ...mix.bass, lowpass: 7000, drive: undefined, duck: 0.35 };
   // The bass guitar: its own growl in the low middle, no tape drive on top.
   if (sound.bass === 'electric') mix.bass = { ...mix.bass, highpass: 35, lowpass: 3500, drive: undefined, duck: 0.15 };
+  if (sound.bass === 'upright') mix.bass = { ...mix.bass, highpass: 35, lowpass: 2500, drive: undefined, duck: 0.1 };
+  if (sound.bassTrim) mix.bass = { ...mix.bass, fader: mix.bass.fader + sound.bassTrim };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
   // The arrangement: backing singers well under the lead (about 9 dB: two voices, set back), the accents a little
   // under the tune instruments they are (horns, brass, a lead guitar), stabs from the strings at the pad's level.
@@ -493,7 +497,7 @@ export function buildSession(
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
-    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour) : new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : new Pad(ctx),
     hook:

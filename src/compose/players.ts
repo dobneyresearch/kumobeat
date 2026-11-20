@@ -1513,7 +1513,8 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
         // "Da da TA": a short note on the beat is sung harder, the more so the livelier the music.
         const firm = !croon && sixteenths <= 2 && n.step % 4 === 0 && say.chance(0.1 + 0.4 * energy);
         sung.consonant = firm ? (own.consonant === 'b' ? 'p' : 't') : own.consonant;
-        if (sixteenths <= 2 && rest >= (beat ? 1 : 2) && say.chance((beat ? 0.5 : 0.3) + 0.4 * energy)) sung.stop = 't';
+        // A note stopped dead only with a sharp beat (elsewhere it clipped the tune, 20 Nov).
+        if (beat && sixteenths <= 2 && rest >= 1 && say.chance(0.5 + 0.4 * energy)) sung.stop = 't';
       } else {
         const repeated = !!prev && prev.pitch === n.pitch && prev.step + prev.length >= n.step && n.length <= 1;
         if (repeated) {
@@ -1548,8 +1549,9 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
         if (w.consonant) sung.consonant = w.consonant;
         else if (beat) sung.consonant = 'h';
         else delete sung.consonant;
-        if (w.stop && !next?.step) sung.stop = w.stop;
-        else if (w.stop && (next ? next.step - (n.step + n.length) >= 1 : true)) sung.stop = w.stop;
+        // A word's closing consonant stops the note only with a sharp beat; elsewhere the note sings on (the words
+        // were clipping the tune in the smoother styles, 20 Nov).
+        if (beat && w.stop && (next ? next.step - (n.step + n.length) >= 1 : true)) sung.stop = w.stop;
         else delete sung.stop;
       } else {
         delete sung.consonant;
