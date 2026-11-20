@@ -30,12 +30,22 @@ export interface Recording {
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
 
+/** How much of what was heard the recorder keeps, seconds (Keep the last… offers up to two minutes). */
+export const HISTORY = 180;
+
+/**
+ * The recorder: always listening once started, keeping the last few minutes of what played (the audio, as 16-bit, and
+ * the notes) so what you just heard can be kept (the author, 20 Nov: "I want to record what I just heard, not just
+ * what's coming"), and recording forward from Record as before.
+ */
 export class Recorder {
   private node: AudioWorkletNode | null = null;
-  private chunks: { left: Float32Array; right: Float32Array }[] = [];
+  /** The audio heard, oldest first: each chunk with the audio time it started at. */
+  private chunks: { at: number; left: Int16Array; right: Int16Array }[] = [];
+  private heard = 0;
+  private listenFrom = 0;
   private notes: PlayedNote[] = [];
   private startTime = 0;
-  private flushed: (() => void) | null = null;
   recording = false;
 
   constructor(
@@ -43,53 +53,87 @@ export class Recorder {
     private readonly source: AudioNode,
   ) {}
 
-  async start(): Promise<void> {
+  /** Start listening (once): from now on the last few minutes are always kept. */
+  async listen(): Promise<void> {
+    if (this.node) return;
     if (!loaded.has(this.ctx)) loaded.set(this.ctx, this.ctx.audioWorklet.addModule(captureUrl));
     await loaded.get(this.ctx);
-    if (!this.node) {
-      this.node = new AudioWorkletNode(this.ctx, 'kumobeat-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
-      this.node.port.onmessage = (e: MessageEvent<{ left: Float32Array; right: Float32Array }>) => {
-        this.chunks.push(e.data);
-        if (!this.recording) this.flushed?.();
-      };
-      // The node only runs while it's pulled by the destination; it outputs silence.
-      const silent = this.ctx.createGain();
-      silent.gain.value = 0;
-      this.source.connect(this.node).connect(silent).connect(this.ctx.destination);
-    }
-    this.chunks = [];
-    this.notes = [];
+    if (this.node) return;
+    this.node = new AudioWorkletNode(this.ctx, 'kumobeat-capture', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+    this.listenFrom = this.ctx.currentTime;
+    this.heard = 0;
+    const toInt = (x: Float32Array) => {
+      const out = new Int16Array(x.length);
+      for (let i = 0; i < x.length; i++) out[i] = Math.max(-32768, Math.min(32767, Math.round(x[i]! * 32767)));
+      return out;
+    };
+    this.node.port.onmessage = (e: MessageEvent<{ left: Float32Array; right: Float32Array }>) => {
+      const at = this.listenFrom + this.heard / this.ctx.sampleRate;
+      this.heard += e.data.left.length;
+      this.chunks.push({ at, left: toInt(e.data.left), right: toInt(e.data.right) });
+      // Forget what is older than the history (but never anything since Record was pressed).
+      const keepFrom = Math.min(this.ctx.currentTime - HISTORY, this.recording ? this.startTime : Infinity);
+      while (this.chunks.length && this.chunks[0]!.at + this.chunks[0]!.left.length / this.ctx.sampleRate < keepFrom) this.chunks.shift();
+      while (this.notes.length && this.notes[0]!.time < keepFrom) this.notes.shift();
+    };
+    // The node only runs while it's pulled by the destination; it outputs silence.
+    const silent = this.ctx.createGain();
+    silent.gain.value = 0;
+    this.source.connect(this.node).connect(silent).connect(this.ctx.destination);
+    this.node.port.postMessage({ record: true });
+  }
+
+  /** Record forward from now. */
+  async start(): Promise<void> {
+    await this.listen();
     this.startTime = this.ctx.currentTime;
     this.recording = true;
-    this.node.port.postMessage({ record: true });
   }
 
   /** Called for every note the player plays. */
   played(n: PlayedNote): void {
-    if (this.recording && n.time >= this.startTime) this.notes.push(n);
+    if (this.node) this.notes.push(n);
   }
 
+  /** How many seconds of what was heard are there to keep. */
+  available(): number {
+    return this.chunks.length ? this.ctx.currentTime - this.chunks[0]!.at : 0;
+  }
+
+  /** Stop recording forward and master what was recorded. */
   async stop(name: string): Promise<Recording | null> {
-    if (!this.node || !this.recording) return null;
-    const done = new Promise<void>((r) => (this.flushed = r));
+    if (!this.recording) return null;
     this.recording = false;
-    this.node.port.postMessage({ record: false });
-    await Promise.race([done, new Promise((r) => setTimeout(r, 500))]);
-    const frames = this.chunks.reduce((a, c) => a + c.left.length, 0);
-    if (frames < this.ctx.sampleRate * 0.5) return null;
+    return this.master(name, this.startTime);
+  }
+
+  /** Keep the last `seconds` of what was heard, mastered (recording forward, if it is, carries on). */
+  async keepLast(seconds: number, name: string): Promise<Recording | null> {
+    return this.master(name, this.ctx.currentTime - seconds);
+  }
+
+  private async master(name: string, from: number): Promise<Recording | null> {
+    // Let the last block in flight arrive.
+    await new Promise((r) => setTimeout(r, 150));
+    const sr = this.ctx.sampleRate;
+    const parts = this.chunks.filter((c) => c.at + c.left.length / sr > from);
+    const frames = parts.reduce((a, c) => a + c.left.length, 0);
+    if (frames < sr * 0.5) return null;
     const join = (side: 'left' | 'right') => {
       const out = new Float32Array(frames);
       let at = 0;
-      for (const c of this.chunks) {
-        out.set(c[side], at);
-        at += c[side].length;
+      for (const c of parts) {
+        const x = c[side];
+        for (let i = 0; i < x.length; i++) out[at + i] = x[i]! / 32767;
+        at += x.length;
       }
       return out;
     };
-    const { output, report } = await masterInWorker([join('left'), join('right')], this.ctx.sampleRate);
-    const wav = new Blob([encodeWav(output, this.ctx.sampleRate, 24) as BlobPart], { type: 'audio/wav' });
-    const midi = new Blob([midiOf(this.notes, this.startTime) as BlobPart], { type: 'audio/midi' });
-    return { name, seconds: frames / this.ctx.sampleRate, wav, midi, lufs: report.outputLufs };
+    const startsAt = parts[0]!.at;
+    const { output, report } = await masterInWorker([join('left'), join('right')], sr);
+    const wav = new Blob([encodeWav(output, sr, 24) as BlobPart], { type: 'audio/wav' });
+    const midi = new Blob([midiOf(this.notes.filter((n) => n.time >= startsAt), startsAt) as BlobPart], { type: 'audio/midi' });
+    return { name, seconds: frames / sr, wav, midi, lufs: report.outputLufs };
   }
 }
 

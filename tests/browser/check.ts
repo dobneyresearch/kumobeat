@@ -267,6 +267,16 @@ async function toyCheck(): Promise<void> {
     recorded && rec && rec.seconds > 3.5 && Math.abs(rec.lufs + 14) < 1 && rec.wav > rec.seconds * 48000 * 5 && rec.midi > 200,
     rec ? `${rec.seconds.toFixed(1)} s, ${rec.lufs.toFixed(1)} LUFS, WAV ${(rec.wav / 1e6).toFixed(1)} MB, MIDI ${rec.midi} bytes` : 'none',
   );
+  // Keep that: the last 30 seconds of what was heard, without having pressed Record first.
+  doc.querySelector<HTMLSelectElement>('#keep-length')!.value = '30';
+  click('#keep-last');
+  const kept = await until(() => state().recordings.length === 2, 20000);
+  const last = state().recordings[1];
+  check(
+    'Keep that gives the last 30 s just heard, mastered, with its MIDI',
+    kept && last && last.seconds > 25 && last.seconds < 31 && Math.abs(last.lufs + 14) < 1 && last.midi > 200,
+    last ? `${last.seconds.toFixed(1)} s, ${last.lufs.toFixed(1)} LUFS, MIDI ${last.midi} bytes` : 'none',
+  );
   check('Keep remembers where you were', /·/.test(doc.querySelector('#library li')?.textContent ?? ''), doc.querySelector('#library li')?.textContent);
 
   // Every style is offered, grouped.

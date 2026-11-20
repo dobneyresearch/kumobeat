@@ -49,6 +49,14 @@
           <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again (S)">Stay here</button>
           <button id="keep" class="respond keep" type="button" disabled title="Save this piece, your settings and where you are (K)">＋ Keep</button>
           <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
+          <span class="keep-last" role="group" aria-label="Keep what you just heard">
+            <button id="keep-last" class="respond record" type="button" disabled title="Keep what you just heard, as a mastered WAV and a MIDI file (J)">⟲ Keep that</button>
+            <select id="keep-length" aria-label="How much to keep" title="How much of what you just heard to keep">
+              <option value="30">30 s</option>
+              <option value="60" selected>1 min</option>
+              <option value="120">2 min</option>
+            </select>
+          </span>
         </div>
         <div id="reactions" class="reactions" role="group" aria-label="React to this moment"></div>
       </section>

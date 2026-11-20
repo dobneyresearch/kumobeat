@@ -142,7 +142,7 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.textContent = on ? 'Stop' : 'Play';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#stay', '#keep', '#build', '#record']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#stay', '#keep', '#build', '#record', '#keep-last']) $<HTMLButtonElement>(id).disabled = !on;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.react, #scenery .scene')) b.disabled = !on;
   if (!on) setStaying(false);
 }
@@ -156,6 +156,8 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player.onPlay = (n) => recorder!.played(n);
     setDial(dial.level);
   }
+  // Always listening, so what you just heard can be kept.
+  void recorder?.listen();
   if (player.playing) {
     if (recorder?.recording) await toggleRecord();
     const summary = flushDial();
@@ -611,6 +613,28 @@ async function toggleRecord(): Promise<void> {
   say(`Recorded ${clock(rec.seconds)}, mastered to ${rec.lufs.toFixed(1)} LUFS. Download it below.`);
 }
 
+/** Keep what was just heard: the last 30 s to 2 min, mastered (recording forward, if it is, carries on). */
+async function keepLast(): Promise<void> {
+  if (!recorder) return;
+  const want = Number($<HTMLSelectElement>('#keep-length').value) || 60;
+  const have = recorder.available();
+  if (have < 2) {
+    say('Nothing heard yet to keep.');
+    return;
+  }
+  const seconds = Math.min(want, have);
+  log('keep-last');
+  say('Keeping what you just heard…', 20000);
+  const rec = await recorder.keepLast(seconds, `Kumobeat, the last ${clock(seconds)}`);
+  if (!rec) {
+    say('There wasn’t enough to keep.');
+    return;
+  }
+  recordings.push(rec);
+  renderRecordings();
+  say(`Kept the last ${clock(rec.seconds)}${seconds < want ? ' (all there was)' : ''}, mastered to ${rec.lufs.toFixed(1)} LUFS. Download it below.`);
+}
+
 function renderRecordings(): void {
   $('#recordings-box').hidden = recordings.length === 0;
   const list = $('#recordings');
@@ -866,6 +890,7 @@ $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   say('Forgotten: Kumobeat starts learning your taste afresh.');
 });
 $<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
+$<HTMLButtonElement>('#keep-last').addEventListener('click', () => void keepLast());
 $<HTMLButtonElement>('#next').addEventListener('click', () => void switchPiece('skip', 'NEXT PIECE'));
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
@@ -922,6 +947,7 @@ document.addEventListener('keydown', (e) => {
   }
   else if (e.key === 's' || e.key === 'S') click('#stay');
   else if (e.key === 'r' || e.key === 'R') click('#record');
+  else if (e.key === 'j' || e.key === 'J') click('#keep-last');
   else if (e.key === 'b' || e.key === 'B') click('#build');
 });
 

@@ -584,3 +584,23 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep that: the button and how much, joined (20 Nov). */
+.keep-last {
+  display: inline-flex;
+  align-items: stretch;
+}
+.keep-last .respond {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.keep-last select {
+  font: inherit;
+  font-size: 0.85em;
+  background: transparent;
+  color: var(--hot);
+  border: 1px solid currentColor;
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+  padding: 0 0.5em;
+}
