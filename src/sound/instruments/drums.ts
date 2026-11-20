@@ -358,6 +358,8 @@ export class Moments implements Instrument {
     const t = note.time;
     const v = velocityGain(note.velocity);
     const dur = Math.max(0.2, note.duration);
+    // (117: the same sweep as 115, as a build's layer.)
+    if (note.pitch === 117) note = { ...note, pitch: 115 };
     if (note.pitch === 113 || note.pitch === 115) {
       // Noise through a band that rises: swelling up to the end (113), or sweeping up over the whole length (115).
       const src = noiseSource(ctx, t, dur + 0.05);
@@ -417,7 +419,7 @@ export class PercussionRouter implements Instrument {
   }
 
   play(note: Note): void {
-    if (note.pitch >= 113 && note.pitch <= 116) this.moments.play(note);
+    if (note.pitch >= 113 && note.pitch <= 117) this.moments.play(note);
     else if (note.pitch >= 110 && note.pitch <= 112) this.bodhran.play(note);
     else if (note.pitch === 58) this.slap.play(note);
     else this.rest.play(note);

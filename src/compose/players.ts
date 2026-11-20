@@ -73,15 +73,20 @@ const isHouse = (f: Family) => f.grammar.kick === 'houseKick';
  * What a build is made of. Rolls speed up through the build (quarters, 8ths, 16ths, 32nds); stabs and rises are the
  * melodic kinds. Each build picks a main layer and often a second, so builds differ from piece to piece.
  */
-export type BuildKind = 'clap' | 'snare' | 'kick' | 'hats' | 'perc' | 'stabs' | 'rise';
+export type BuildKind = 'clap' | 'snare' | 'kick' | 'hats' | 'perc' | 'stabs' | 'rise' | 'toms' | 'stomp' | 'sweep';
 
-const BUILD_WEIGHTS: Record<'house' | 'afro' | 'hiphop', [BuildKind, number][]> = {
-  house: [['clap', 3], ['snare', 3], ['kick', 2], ['hats', 1], ['stabs', 2], ['rise', 2]],
-  afro: [['perc', 4], ['kick', 2], ['snare', 1], ['rise', 2], ['stabs', 1]],
-  hiphop: [['snare', 4], ['hats', 2], ['stabs', 2], ['rise', 1]],
+// The clap roll made rare (20 Nov, the author: "the build and drop (with the clapping build up) gets a bit cheesy
+// because it crops up in a number of styles and happens too often as you're running through a set of songs"): in dance
+// styles one of the least likely, elsewhere never. Bands build their own way: a tom roll round the kit, a stomp (kick
+// and snare together on every beat, growing), a rising sweep, the band's stabs.
+const BUILD_WEIGHTS: Record<'house' | 'afro' | 'hiphop' | 'band', [BuildKind, number][]> = {
+  house: [['clap', 0.6], ['snare', 3], ['kick', 2], ['hats', 2], ['stabs', 2], ['rise', 2], ['sweep', 2]],
+  afro: [['perc', 4], ['kick', 2], ['snare', 1], ['rise', 2], ['stabs', 1], ['sweep', 1]],
+  hiphop: [['snare', 4], ['hats', 2], ['stabs', 2], ['rise', 1], ['sweep', 1]],
+  band: [['toms', 3], ['stomp', 3], ['sweep', 2], ['stabs', 2], ['snare', 1]],
 };
 
-const MELODIC: BuildKind[] = ['stabs', 'rise'];
+const MELODIC: BuildKind[] = ['stabs', 'rise', 'sweep'];
 
 export interface BuildPlan {
   layers: BuildKind[];
@@ -97,7 +102,9 @@ export function buildPlan(sketch: Sketch, family: Family, sectionId: string): Bu
       ? 'afro'
       : family.playing.bass === 'locked' || family.groove === 'trap' || family.groove === 'jazz' || family.groove === 'bossa' || family.groove === 'ska'
         ? 'hiphop'
-        : 'house';
+        : family.group === 'Dance'
+          ? 'house'
+          : 'band';
   const weights = BUILD_WEIGHTS[kind];
   const pick = (from: [BuildKind, number][]) => {
     const total = from.reduce((a, [, w]) => a + w, 0);
@@ -132,6 +139,8 @@ const ROLL_VOICE: Partial<Record<BuildKind, { voice: string; pitch: number | num
   kick: { voice: 'kick', pitch: 36, scale: 0.9 },
   hats: { voice: 'hat', pitch: 42, scale: 0.8 },
   perc: { voice: 'perc', pitch: [63, 64, 62, 63, 60, 61], scale: 0.85 },
+  // Round the kit, high to low.
+  toms: { voice: 'tom', pitch: [50, 48, 47, 45, 43, 41], scale: 0.85 },
 };
 
 // ---- Drums -------------------------------------------------------------------------------------------------
@@ -209,8 +218,22 @@ export function drums(ctx: BarContext): NoteEvent[] {
     const plan = buildPlan(ctx.sketch, ctx.family, section.id);
     const keeps = buildKeeps(ctx.inSection / section.bars);
     const rolls = plan.layers.filter((k) => ROLL_VOICE[k]);
-    // A build always has something driving it: melodic builds get a quiet clap roll underneath.
-    if (rolls.length === 0) rolls.push('clap');
+    // A build always has something driving it: a melodic build gets a quiet roll underneath (the hats in dance, the
+    // toms in a band; no longer the clap).
+    const band = ctx.family.group !== 'Dance';
+    if (rolls.length === 0 && !plan.layers.includes('stomp')) rolls.push(band ? 'toms' : 'hats');
+    // The stomp: kick and snare together on every beat, louder bar by bar.
+    if (plan.layers.includes('stomp')) {
+      const grow = 0.55 + 0.4 * ((ctx.inSection + 1) / section.bars);
+      for (const st of [0, 4, 8, 12]) {
+        out.push({ tick: at(ctx, st), length: STEP, pitch: 36, velocity: Math.min(1, grow), role: 'drums', voice: 'kick' });
+        out.push({ tick: at(ctx, st), length: STEP, pitch: 38, velocity: Math.min(1, grow * 0.9), role: 'drums', voice: 'snare' });
+      }
+      // The last bar rolls into the drop: the snare on every 16th, rising.
+      if (ctx.inSection === section.bars - 1) for (let st = 0; st < 16; st++) if (st % 4) out.push({ tick: at(ctx, st), length: STEP / 2, pitch: 38, velocity: Math.min(1, 0.55 + 0.03 * st), role: 'drums', voice: 'snare' });
+    }
+    // The sweep: a rising noise over the whole build, from its first bar.
+    if (plan.layers.includes('sweep') && ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: section.bars * BAR, pitch: 117, velocity: 0.75, role: 'drums', voice: 'perc' });
     const hits = rollHits(ctx);
     for (const kind of rolls) {
       const r = ROLL_VOICE[kind]!;
@@ -222,7 +245,7 @@ export function drums(ctx: BarContext): NoteEvent[] {
         out.push({ tick: h.tick, length: STEP / 2, pitch, velocity: Math.min(1, h.velocity * r.scale * quiet), role: 'drums', voice: r.voice });
       });
     }
-    if (!rolls.includes('kick')) out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
+    if (!rolls.includes('kick') && !plan.layers.includes('stomp')) out.push(...hitsFrom(ctx, kickPattern(ctx), 'kick', 36));
     if (keeps.has('hat') && !rolls.includes('hats')) out.push(...hitsFrom(ctx, GRAMMARS.houseHats(ctx.rng('hats'), 0.4), 'hat', 42, 0.8));
     return out;
   }

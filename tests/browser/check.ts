@@ -468,17 +468,17 @@ async function toyCheck(): Promise<void> {
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   leadStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
-  // Tempo: ▲ makes it 3% quicker, gliding there; the number takes it back to the style's own. (Against the piece's
-  // own tempo: what is playing may still be gliding from the piece before when the button is pressed.)
+  // Tempo: ▲ makes it 3% quicker, gliding there; the number takes it back. Measured as the ratio of the two (a
+  // scene's own small tempo change can sit between what's heard and the next bar, so neither alone is exact).
   const bpmNow = () => position()!.run.bpm;
-  const ownBpm = () => position()!.composition.sketch.bpm;
   click('#tempo-up');
   await sleep(7000);
-  const quicker = bpmNow() / ownBpm();
-  check('Tempo ▲: the music 3% quicker, gliding', Math.abs(quicker - 1.03) < 0.006 && /\d+ BPM/.test(doc.querySelector('#tempo-bpm')!.textContent ?? ''), `${(100 * (quicker - 1)).toFixed(1)}% over the piece's own`);
+  const up = bpmNow();
+  const shown = doc.querySelector('#tempo-change')!.textContent;
   click('#tempo-bpm');
   await sleep(7000);
-  check('… and the number takes it back', Math.abs(bpmNow() / ownBpm() - 1) < 0.006, `${(100 * (bpmNow() / ownBpm() - 1)).toFixed(1)}%`);
+  const back = bpmNow();
+  check('Tempo ▲ then back: 3% quicker, gliding, and back again', Math.abs(up / back - 1.03) < 0.006 && shown === '+3%' && doc.querySelector('#tempo-change')!.textContent === '0%', `${up.toFixed(1)} → ${back.toFixed(1)} BPM (${(100 * (up / back - 1)).toFixed(1)}%)`);
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
   click('#play');

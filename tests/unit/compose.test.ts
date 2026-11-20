@@ -104,7 +104,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
       const inside = events.filter((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
       if (s.kind === 'build') {
         // Whatever the build rolls on (clap, snare, kick, hats, percussion), it's at 16ths or faster by the end.
-        const voices = ['clap', 'snare', 'kick', 'hat', 'perc'];
+        // (And the toms, a band's build, 20 Nov.)
+        const voices = ['clap', 'snare', 'kick', 'hat', 'perc', 'tom'];
         const lastBar = (s.startBar + s.bars - 1) * BAR;
         const counts = voices.map((v) => inside.filter((e) => e.voice === v && e.tick >= lastBar).length);
         expect(Math.max(...counts), s.id).toBeGreaterThanOrEqual(14);
@@ -149,7 +150,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
     for (const s of c.sketch.sections.filter((x) => x.kind === 'build')) {
       const plan = buildPlan(c.sketch, f, s.id);
       expect(plan.layers.length).toBeGreaterThanOrEqual(1);
-      if (f.playing.perc === 'afro') expect(['perc', 'kick', 'snare', 'rise', 'stabs']).toEqual(expect.arrayContaining(plan.layers));
+      if (f.playing.perc === 'afro') expect(['perc', 'kick', 'snare', 'rise', 'stabs', 'sweep']).toEqual(expect.arrayContaining(plan.layers));
     }
   });
 

@@ -332,6 +332,27 @@ The newest and most important direction (19 Nov).
   out things that are disliked and is easier than a selection model where you have to interact more when actually you
   just want to sit back and enjoy." Built: the tweakers under the road, Change it as a rejection, and the choices of
   lead, style, scene and each new track's parts weighted away from what was rejected.
+- **The dashboard.** "These could be mixer sliders or levels… a 'change' underneath"; "keep the mixers on the screen
+  under the drive… almost like the dashboard… add a tempo one too"; then the slider in the same block, full screen,
+  no car ("we're the driver"), the controls floating over the road.
+
+### 13. The producer's angles: a story in every song (20 Nov, night)
+
+- **The critique.** "I sometimes get too much of a style or it becomes one dimensional (the feeling after 180 seconds –
+  particularly in the rhythm section)… If we were hit-makers or producers what other angles would be being built in?
+  I have a feel that there is more of a 'story' in the music so it switches modes. I also want to ban cliched
+  key-changing… We haven't touched on classical things like Bach – that mix of complex into simple and back again. I
+  like things like Art Of Noise, Stromae but also Bert Bacharach, Sergio Mendes, Zaz, Kurt Weill, David Bowie, Roxy
+  Music, Paul Weller where there is something interesting to the music or the voice."
+- **Built (all seven, "let's do all of that"):** no cheap key change; sections dressed for their part (close verse,
+  open chorus, a half-time turn, the biggest last chorus); a signature moment per piece and a dropped beat once;
+  harmonic surprises by adventure; the weave and the unison (complex into simple); French chanson, country, reggae and
+  Britpop; a voice persona (low verse, half-spoken, twin).
+- **Open:** odd phrase lengths (Bacharach's seven-bar phrases, a bar of 2/4) need the engine to allow bars of other
+  lengths; Art of Noise's sampled stabs and found sounds (free recordings needed); cabaret (Weill), art-rock (Roxy,
+  Bowie) and bossa pop (Mendes) as styles; a proper modulation in a middle eight, prepared and back; the sameness
+  measure used by the composer itself, not only by tests.
+
 - **Open:** the driving controls on the road (accelerate, lanes, the radio, horn and lights); more of each style's
   look; the photo to a style feeding the same scenery; whether the DJ set should end tracks too.
 
@@ -374,4 +395,5 @@ The newest and most important direction (19 Nov).
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
 | 19–20 Nov 2026 (night) | The four humours as the colour map's corners; air and earth as a palette; a photo to a style as the long aim. Consonants and scat; chords varied on repeats; the noise map for choices; swing part by part. Guitars and the guitar bands; the arrangement (backing singers, counter-melodies, accents); Motown, funky soul, funk, disco, Euro-disco pop, furniture music, the Celtic air; more creative bass lines; horns that tongue; the tune phrased with the beat |
 | 20 Nov 2026 | The elements on the map; crooning and call and response; Motown's purpose; structural silence; pub folk; words that don't matter; three-four and six-eight (jig, waltz); the minor verse and the major chorus. "Completing a stack on the music side." Next ideas: the noise map visible and editable; recording what you just heard |
+| 20 Nov 2026 (night) | The producer's angles: a story in every song, surprises, complex into simple, four new styles, voice personas, no cheap key change; the dashboard |
 | 20 Nov 2026 (evening) | Keep that; the noise map under the lid; the road view, then a drive centre (styles as turnings, dials, each style's country); two tabs, Listen and Advanced; tracks of about 150 s; Surprise me as a setting; the tweakers and a rejection model |

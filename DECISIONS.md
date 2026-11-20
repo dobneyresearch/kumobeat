@@ -4,6 +4,10 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 20 Nov 2026 | **No lift in key, ever, between times round or into a scene** | The author: "ban cliched key-changing (it's a horrible nasty cheap trick)" |
+| 20 Nov 2026 | **Each section dressed for its part in the song; a signature moment per piece; a weave and a unison by adventure** (`story.ts`) | "It becomes one dimensional… particularly in the rhythm section"; a producer gives each section its own character |
+| 20 Nov 2026 | **Harmonic surprises by each style's adventure, only where the tune fits; the chords hold and the bass fits around them** | "Something interesting to the music" (Bacharach, Bowie, Weill) without rubs |
+| 20 Nov 2026 | **The dashboard under the road (your mix, tempo, love it ↔ change it), floating over the road in full screen** | The author's layout: controls seen all the time, like a car's dashboard |
 | 20 Nov 2026 | **Tracks of about 150 seconds in every mode** (house 210–300, furniture music 240–360; never past 400 unless the listener stays), ending at the next phrase line | The author: "limit tracks to about 180 to 200 seconds", then "150 seconds might be OK"; a track list needs tracks |
 | 20 Nov 2026 | **A rejection model rather than more selecting**: the tweakers and Change it lower the chance of what was turned away (×0.45 each, never below 0.05, fading over weeks) | The author: easier "than a selection model where you have to interact more when actually you just want to sit back and enjoy" |
 | 20 Nov 2026 | **The drive keeps its blend** (briefly it ended each track cleanly) | The overlaps heard were a bug stacking tracks; with it fixed, the author: "keep the 'drive' interpolated transition" |
