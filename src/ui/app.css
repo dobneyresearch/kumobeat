@@ -1023,3 +1023,33 @@ kbd {
   border-color: var(--hot);
   color: #fff;
 }
+
+/* Full screen (20 Nov): just the road, filling the screen; the button stays in its corner to come back. */
+.full-screen {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 26px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(20, 22, 27, 0.55);
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.view:fullscreen {
+  background: #000;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.view:fullscreen .road,
+.view:fullscreen .timeline {
+  width: 100vw;
+  height: 100vh;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+}

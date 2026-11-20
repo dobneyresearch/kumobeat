@@ -1630,3 +1630,23 @@ const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
   requestAnimationFrame(meterLoop);
 })();
 
+// ---- Full screen: just the road and the music (20 Nov) -----------------------------------------------------------
+
+/** "Sometimes it would be good just to let the music play to the image of the driving car": the view fills the screen. */
+function toggleFullScreen(): void {
+  const view = document.querySelector<HTMLElement>('.view')!;
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  else void view.requestFullscreen().catch(() => say('Full screen isn’t available here.'));
+}
+$('#full-screen').addEventListener('click', toggleFullScreen);
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement;
+  $('#full-screen').setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('full-screen', on);
+  // The road at full size at once, playing or not.
+  if (!player?.playing) drawIdle();
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'f' || e.key === 'F') && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey)) toggleFullScreen();
+});
+

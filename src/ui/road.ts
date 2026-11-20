@@ -38,7 +38,7 @@ export interface RoadState {
   /** The bars from just behind to the far distance, in order. */
   bars: RoadBar[];
   signs: RoadSign[];
-  /** How the car drifts across, −1…1 (the music moving on the colour map). */
+  /** How the view drifts across, −1…1 (the music moving on the colour map). */
   steer: number;
   /** For the bends and the things by the road. */
   seed: number;
@@ -298,7 +298,7 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
       g.stroke();
     }
   }
-  car(g, W, H, s.steer, here.phase, energy);
+  // (No car: the listener is the driver, looking out at the road, 20 Nov.)
   if (flash > 0) {
     g.fillStyle = css([255, 248, 230], 0.45 * flash);
     g.fillRect(0, 0, W, H);
@@ -557,48 +557,6 @@ function horizonLand(g: CanvasRenderingContext2D, W: number, y: number, scene: S
   g.restore();
 }
 
-/** The car, from behind: drifting with the steering, its tail lights brighter in the drop. */
-function car(g: CanvasRenderingContext2D, W: number, H: number, steer: number, phase: Phase, energy: number): void {
-  const cw = Math.min(W * 0.2, H * 0.42);
-  const ch = cw * 0.42;
-  const x = W / 2 + steer * W * 0.06;
-  const y = H - 6;
-  g.save();
-  g.translate(x, y);
-  g.rotate(steer * 0.03);
-  // Shadow, body, roof, window.
-  g.fillStyle = 'rgba(0,0,0,0.25)';
-  g.beginPath();
-  g.ellipse(0, 0, cw * 0.55, ch * 0.12, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#2f3a8f';
-  g.beginPath();
-  g.roundRect(-cw / 2, -ch * 0.62, cw, ch * 0.55, ch * 0.12);
-  g.fill();
-  g.beginPath();
-  g.roundRect(-cw * 0.36, -ch, cw * 0.72, ch * 0.45, ch * 0.14);
-  g.fill();
-  g.fillStyle = 'rgba(180,200,230,0.75)';
-  g.beginPath();
-  g.roundRect(-cw * 0.31, -ch * 0.93, cw * 0.62, ch * 0.32, ch * 0.08);
-  g.fill();
-  // Tail lights.
-  const bright = phase === 'drop' ? 1 : 0.55 + 0.3 * energy;
-  for (const sd of [-1, 1]) {
-    const lx = sd * cw * 0.38;
-    const glow = g.createRadialGradient(lx, -ch * 0.42, 0, lx, -ch * 0.42, cw * 0.12 * (0.6 + bright));
-    glow.addColorStop(0, `rgba(255,60,50,${bright})`);
-    glow.addColorStop(1, 'rgba(255,60,50,0)');
-    g.fillStyle = glow;
-    g.fillRect(lx - cw * 0.2, -ch * 0.62, cw * 0.4, ch * 0.4);
-    g.fillStyle = '#e03131';
-    g.fillRect(lx - cw * 0.06, -ch * 0.48, cw * 0.12, ch * 0.1);
-  }
-  // Wheels.
-  g.fillStyle = '#16181d';
-  for (const sd of [-1, 1]) g.fillRect(sd * cw * 0.42 - cw * 0.06, -ch * 0.1, cw * 0.12, ch * 0.12);
-  g.restore();
-}
 
 /** A style's country along the horizon (on the motorway). */
 function lookLand(g: CanvasRenderingContext2D, W: number, y: number, look: Look, low: RGB, seed: number, alpha: number, mood: number): void {
