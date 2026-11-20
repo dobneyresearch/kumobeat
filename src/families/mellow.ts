@@ -31,6 +31,7 @@ export const BOSSA_NOVA: Family = {
   ],
   richness: 0.5,
   scat: 0.45,
+  silence: 0.3,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -65,6 +66,7 @@ export const CAFE_JAZZ: Family = {
   ],
   richness: 0.6,
   scat: 0.6,
+  silence: 0.4,
   sections: songSections,
   forms: [
     ['intro', 'verse', 'hook', 'verse', 'hook', 'break', 'hook', 'outro'],
@@ -103,6 +105,7 @@ export const SKA: Family = {
   ],
   richness: 0.2,
   scat: 0.45,
+  silence: 0.5,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.45, 0.5] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },

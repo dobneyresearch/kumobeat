@@ -24,6 +24,7 @@ export const BRITISH_BEAT: Family = {
   ],
   richness: 0.15,
   scat: 0.25,
+  silence: 0.6,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -59,6 +60,7 @@ export const GRUNGE: Family = {
     { degrees: [0, 6, 5, 5], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'i–VII–VI' },
     { degrees: [0, [1, 'phrygian'], 0, 6], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'i–♭II–i–VII: the half-step lurch' },
   ],
+  silence: 0.5,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.35, 0.4] }, roles: ['chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.4, 0.45], density: [0.4, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -94,6 +96,7 @@ export const METAL: Family = {
     { degrees: [0, [1, 'phrygian']], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'i–♭II: the phrygian menace' },
     { degrees: [0, 3, 5, 6], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'i–iv–VI–VII' },
   ],
+  silence: 0.5,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'] },

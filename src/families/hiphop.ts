@@ -22,6 +22,7 @@ export const BOOM_BAP: Family = {
     { degrees: [0, 3], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'i–iv: a classic sampled-loop pair' },
     { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'rich', weight: 1, note: 'iiø–v–i' },
   ],
+  silence: 0.4,
   sections: hiphopSections,
   forms: [['intro', 'verse', 'hook', 'verse', 'hook', 'outro']],
   grammar: { kick: 'boombapKick', snare: 'boombapSnare', hats: 'houseHats' },

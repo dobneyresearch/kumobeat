@@ -22,6 +22,7 @@ export const FURNITURE: Family = {
   ],
   richness: 0.4,
   scat: 0,
+  silence: 0.1,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.15, 0.2] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     hook: { bars: [8], intent: { energy: [0.22, 0.25], density: [0.2, 0.2] }, roles: ['bass', 'chords', 'hook'] },
@@ -58,6 +59,7 @@ export const CELTIC: Family = {
     { degrees: [0, 2, 6, 0], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'i–III–VII–i' },
   ],
   scat: 0,
+  silence: 0.1,
   sections: {
     intro: { bars: [4], intent: { energy: [0.2, 0.25] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.3, 0.35], density: [0.3, 0.3] }, roles: ['bass', 'chords', 'hook'] },

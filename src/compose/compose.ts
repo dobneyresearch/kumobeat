@@ -4,6 +4,7 @@ import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { arrange } from './arrange.ts';
+import { applySilence, planSilence } from './silence.ts';
 import { varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { sectionAt } from './plan.ts';
@@ -67,7 +68,9 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const carried = first ? { ...planned, theme: themeOf(first), themeTonic: first.scale.tonic } : planned;
   const motif = planMotif(carried);
   // The chords varied on later passes, where the tune still fits them.
-  const sketch: Sketch = { ...carried, varied: varyHarmony(carried, family, motif, fullHook) };
+  const withChords: Sketch = { ...carried, varied: varyHarmony(carried, family, motif, fullHook) };
+  // And where the music falls silent: stop-time, a pause, a cappella, a false ending.
+  const sketch: Sketch = { ...withChords, silences: planSilence(withChords, family) };
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
@@ -87,7 +90,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     // The bass stops at the bar line (it plays the new chord's root on the one).
     const barEnd = (b + 1) * 4 * PPQ;
     for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd) e.length = Math.max(PPQ / 8, barEnd - e.tick - PPQ / 32);
-    return clearArrangement(yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed)));
+    return applySilence(clearArrangement(yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed))), section ? undefined : sketch.silences?.[b], b);
   };
   const bar = (b: number) => play(b);
   return {

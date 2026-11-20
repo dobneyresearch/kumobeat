@@ -23,6 +23,7 @@ export const DISCO: Family = {
   ],
   richness: 0.2,
   scat: 0.2,
+  silence: 0.3,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.65, 0.7], density: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -58,6 +59,7 @@ export const EURO_DISCO: Family = {
     { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 1, note: 'I–iii–IV–V with sevenths' },
   ],
   richness: 0.25,
+  silence: 0.4,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },

@@ -58,6 +58,8 @@ export interface Sketch {
   theme?: number[];
   /** The key the theme was first heard in (its home note), so it moves to this chapter's key by the nearest step. */
   themeTonic?: number;
+  /** Structural silences, by bar (see silence.ts). */
+  silences?: Record<number, import('./silence.ts').Silence>;
   /** Chords varied on repeats, by bar (see harmony.ts): where present, they replace the progression's. */
   varied?: Record<number, Chord>;
   /** The scenery of the chapter before, when different: this chapter slides in from it over its first bars. */

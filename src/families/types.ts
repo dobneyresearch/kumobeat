@@ -147,6 +147,8 @@ export interface Family {
   melody?: 'plaintive';
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
   respond?: boolean;
+  /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */
+  silence?: number;
   /** How much arrangement (backing singers, accents) the style takes, relative to others (default 1). */
   arrange?: number;
   playing: PlayingStyle;

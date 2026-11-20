@@ -1,0 +1,46 @@
+// Structural silence (silence.ts): stop-time, pauses, a cappella and false endings, where the style has an appetite.
+
+import { describe, expect, it } from 'vitest';
+import { compose } from '../../src/compose/compose.ts';
+import { PPQ } from '../../src/core/time.ts';
+import { FAMILIES } from '../../src/families/index.ts';
+
+const BAR = 4 * PPQ;
+const STEP = PPQ / 4;
+const band = (role: string) => role !== 'hook' && role !== 'backing';
+const pieces = (id: string, n = 10) => Array.from({ length: n }, (_, i) => compose(FAMILIES[id]!, i + 1, { chapter: i % 3 }));
+
+describe('structural silence', () => {
+  it('Motown and soul fall silent often; the air styles hardly ever', () => {
+    const count = (id: string) => pieces(id).reduce((a, c) => a + Object.keys(c.sketch.silences ?? {}).length, 0);
+    expect(count('motown')).toBeGreaterThan(5);
+    expect(count('soul')).toBeGreaterThan(5);
+    expect(count('motown')).toBeGreaterThan(count('furniture') * 2);
+  });
+
+  it('each silence plays as it should, and never in the intro', () => {
+    const kinds = new Set<string>();
+    for (const id of ['motown', 'soul', 'british-beat', 'swing-crooner', 'ska']) {
+      for (const c of pieces(id)) {
+        for (const [b, kind] of Object.entries(c.sketch.silences ?? {}).map(([b, k]) => [Number(b), k] as const)) {
+          kinds.add(kind);
+          const s = c.sketch.sections.find((x) => b >= x.startBar && b < x.startBar + x.bars)!;
+          // (A pause at the intro's end, a breath before the first chorus, is fine.)
+          if (kind !== 'pause') expect(s.kind).not.toBe('intro');
+          const ev = c.bar(b);
+          const step = (t: number) => (t - b * BAR) / STEP;
+          if (kind === 'stop') expect(ev.filter((e) => band(e.role)).every((e) => step(e.tick) < 0.5)).toBe(true);
+          if (kind === 'pause') expect(ev.every((e) => e.tick + e.length <= b * BAR + 12 * STEP)).toBe(true);
+          if (kind === 'acappella') expect(ev.some((e) => band(e.role))).toBe(false);
+          if (kind === 'false-end') expect(ev.every((e) => step(e.tick) < 0.5)).toBe(true);
+          if (kind === 'gone') expect(ev.length).toBe(0);
+        }
+      }
+    }
+    for (const k of ['stop', 'pause', 'false-end']) expect(kinds.has(k), k).toBe(true);
+  });
+
+  it('the same piece always falls silent in the same places', () => {
+    expect(JSON.stringify(compose(FAMILIES.motown!, 4).sketch.silences)).toBe(JSON.stringify(compose(FAMILIES.motown!, 4).sketch.silences));
+  });
+});

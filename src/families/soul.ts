@@ -30,6 +30,7 @@ export const MOTOWN: Family = {
   melody: 'plaintive',
   respond: true,
   feel: { push: { hook: 12, backing: 8 } },
+  silence: 0.7,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -72,6 +73,7 @@ export const SWING_CROONER: Family = {
   phrasing: 'crooner',
   rhythms: 'open',
   respond: true,
+  silence: 0.6,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -106,6 +108,7 @@ export const SOUL: Family = {
     { degrees: [0, 0, 0, 3], barsPerChord: 1, notes: 5, colour: 'simple', weight: 2, note: 'three bars on the one, then the four' },
   ],
   scat: 0.6,
+  silence: 0.7,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     groove: { bars: [8, 16], intent: { energy: [0.7, 0.75], density: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -144,6 +147,7 @@ export const FUNK: Family = {
   ],
   richness: 0.2,
   scat: 0.45,
+  silence: 0.6,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.55, 0.65] }, roles: ['drums', 'bass', 'hook'], kind: 'intro' },
     groove: { bars: [8, 16], intent: { energy: [0.65, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
