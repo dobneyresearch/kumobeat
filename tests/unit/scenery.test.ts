@@ -99,7 +99,8 @@ describe('scenery', () => {
       // It always comes back to the motorway now and then.
       expect(restless.slice(1).filter((s) => s === 'motorway').length).toBeGreaterThan(5);
       // Every kind of scenery turns up.
-      expect(new Set(restless).size).toBe(SCENE_ORDER.length);
+      // (The quarry only when asked for.)
+      expect(new Set(restless).size).toBe(SCENE_ORDER.length - 1);
     }
   });
 
@@ -297,7 +298,8 @@ describe('the elements: air and earth', () => {
     const clouds = compose(house, 2, { chapter: 1, scene: 'clouds', from: 'motorway' });
     const quarry = compose(house, 2, { chapter: 1, scene: 'quarry', from: 'motorway' });
     expect(at(clouds, 'space')).toBeGreaterThan(at(road, 'space') + 0.3);
-    expect(at(quarry, 'grit')).toBeGreaterThan(at(road, 'grit') + 0.5);
+    // (Gentler since 20 Nov: it overdrove.)
+    expect(at(quarry, 'grit')).toBeGreaterThan(at(road, 'grit') + 0.2);
     expect(at(quarry, 'space')).toBeLessThan(at(road, 'space'));
     // Sliding: the clouds' space grows over the first bars rather than jumping.
     const start = clouds.sketch.sections[1]!.startBar * BAR;

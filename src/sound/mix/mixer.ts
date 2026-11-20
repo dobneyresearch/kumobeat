@@ -245,7 +245,8 @@ export class Mixer {
     const musicGrit = ctx.createGain();
     musicGrit.gain.value = 0;
     const fuzz = ctx.createWaveShaper();
-    fuzz.curve = saturationCurve(12);
+    // Milder (the quarry "overdriving unpleasantly", 20 Nov).
+    fuzz.curve = saturationCurve(7);
     fuzz.oversample = '2x';
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';

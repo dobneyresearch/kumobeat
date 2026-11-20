@@ -3,7 +3,7 @@
 
 import { makeOrderField } from '../core/order.ts';
 import { PPQ } from '../core/time.ts';
-import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
+import { Clap, Conga, HiHat, Kick, PercussionRouter, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
@@ -507,7 +507,8 @@ export function buildSession(
     hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
-    perc: recordedPerc ? kit('percussion') : new Conga(ctx),
+    // A bodhrán and a vibraslap ride along with whatever plays the hand percussion.
+    perc: new PercussionRouter(ctx, recordedPerc ? kit('percussion') : new Conga(ctx)),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx),

@@ -166,6 +166,6 @@ export const REGGAETON: Family = {
   grammar: { kick: 'dembowKick', snare: 'dembowSnare', hats: 'dembowHats' },
   groove: 'dembow',
   playing: { bass: 'tresillo', chords: 'tresillo', perc: 'none' },
-  palette: { accent: 'brass', drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'marimba', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { vibraslap: true, accent: 'brass', drums: 'synth', perc: 'recorded', chords: 'piano', hook: 'marimba', bass: 'synth', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.4, order: 1 },
 };

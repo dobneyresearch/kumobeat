@@ -258,3 +258,106 @@ export class Snare implements Instrument {
     noise.connect(hp).connect(bp).connect(amp).connect(this.output);
   }
 }
+
+/**
+ * A bodhrán (the Irish jig, 20 Nov): a frame drum played with a double-ended stick. Pitches, as the percussion part
+ * receives them: 110 the open stroke (deep, booming, the skin free), 111 pressed (the hand behind the skin: higher,
+ * tighter, shorter), 112 the tip (a light stroke near the rim: mostly the stick's click). Each stroke drops a little in
+ * pitch as the skin settles, with the stick's click on top.
+ */
+export class Bodhran implements Instrument {
+  readonly output: GainNode;
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+    // Matched to the kick drum's loudness (voices lab, 20 Nov).
+    this.output.gain.value = 1.85;
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const { time: t, velocity, pitch } = note;
+    const vr = variation(note);
+    const v = velocityGain(velocity);
+    const kind = pitch === 111 ? 'pressed' : pitch === 112 ? 'tip' : 'open';
+    const f = (kind === 'open' ? 72 : kind === 'pressed' ? 118 : 160) * (1 + 0.04 * vr.tone);
+    const decay = (kind === 'open' ? 0.28 : kind === 'pressed' ? 0.11 : 0.05) * (1 + 0.2 * vr.decay);
+    // The skin: a low tone dropping as it settles.
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f * 1.45, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+    const g = ctx.createGain();
+    const level = (kind === 'tip' ? 0.25 : 0.8) * v;
+    g.gain.setValueAtTime(level, t);
+    g.gain.setTargetAtTime(0, t + 0.004, decay / 3);
+    o.connect(g).connect(this.output);
+    o.start(t);
+    o.stop(t + decay * 4);
+    // The stick on the skin: a short knock.
+    const click = noiseSource(ctx, t, 0.04);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = kind === 'tip' ? 2400 : 1300;
+    band.Q.value = 1.2;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime((kind === 'tip' ? 0.55 : 0.35) * v, t);
+    cg.gain.setTargetAtTime(0, t + 0.002, 0.008);
+    click.connect(band).connect(cg).connect(this.output);
+  }
+}
+
+/**
+ * A vibraslap (20 Nov): struck, its rattle buzzes, fast at first and slowing as it dies away, about a second long. An
+ * accent at the end of a phrase.
+ */
+export class Vibraslap implements Instrument {
+  readonly output: GainNode;
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const t = note.time;
+    const v = velocityGain(note.velocity);
+    const length = 1.1;
+    const src = noiseSource(ctx, t, length);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 3200;
+    band.Q.value = 2.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    // The rattle: clicks about 30 a second, slowing, each fainter than the last.
+    let at = t;
+    let gap = 1 / 32;
+    let level = 0.5 * v;
+    while (at < t + length) {
+      g.gain.setValueAtTime(level, at);
+      g.gain.setTargetAtTime(0, at + 0.002, 0.006);
+      at += gap;
+      gap *= 1.04;
+      level *= 0.93;
+    }
+    src.connect(band).connect(g).connect(this.output);
+  }
+}
+
+/** The percussion part with a bodhrán (110–112) and a vibraslap (58) beside whatever plays the rest. */
+export class PercussionRouter implements Instrument {
+  readonly output: GainNode;
+  private readonly bodhran: Bodhran;
+  private readonly slap: Vibraslap;
+  constructor(ctx: BaseAudioContext, private readonly rest: Instrument) {
+    this.output = ctx.createGain();
+    this.bodhran = new Bodhran(ctx);
+    this.slap = new Vibraslap(ctx);
+    for (const i of [rest, this.bodhran, this.slap]) i.output.connect(this.output);
+  }
+
+  play(note: Note): void {
+    if (note.pitch >= 110 && note.pitch <= 112) this.bodhran.play(note);
+    else if (note.pitch === 58) this.slap.play(note);
+    else this.rest.play(note);
+  }
+}

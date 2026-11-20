@@ -32,7 +32,11 @@ describe('three-four and six-eight', () => {
   it('the jig: the kick on its two beats, the strum down-up-down, the tune in eighths', () => {
     const e = compose(FAMILIES['irish-jig']!, 2).all();
     const half = (t: number) => (t % BAR) / (BAR / 2);
-    expect(e.filter((x) => x.voice === 'kick').every((x) => half(x.tick) === 0 || half(x.tick) === 1)).toBe(true);
+    // The bodhrán's open stroke (110) only on its two beats.
+    const open = e.filter((x) => x.voice === 'perc' && x.pitch === 110);
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((x) => half(x.tick) === 0 || half(x.tick) === 1)).toBe(true);
+    expect(e.some((x) => x.voice === 'kick')).toBe(false);
     const ups = e.filter((x) => x.role === 'chords' && x.stroke?.dir === 'up');
     expect(ups.length).toBeGreaterThan(0);
     // Every tune note starts on an eighth of the six-eight bar.

@@ -141,6 +141,8 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       // Closed hats in 8ths, a shaker joining as it lifts; the clave carries the tune of the rhythm.
       hits(out, ctx, hats, 'hat', 42, level);
       if (intent.energy > 0.6) for (let st = 0; st < 16; st++) perc(out, ctx, st, 70, st % 2 ? 0.22 : 0.3);
+      // Maracas on the beats as it warms (the large shaker, 20 Nov).
+      if (intent.energy > 0.5 && family.palette.perc === 'recorded') for (const st of [0, 4, 8, 12]) perc(out, ctx, st + 2, 93, 0.35);
       break;
     case 'jazz': {
       // The ride and the hi-hat foot on 2 and 4; brushes (the snare grammar) comp underneath. Drops open up the ride.
@@ -208,6 +210,10 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       break;
   }
 
+  // The vibraslap, now and then, to end a phrase (funk, funky soul, ska, reggaeton; 20 Nov).
+  if (family.palette.vibraslap && ctx.inSection % 8 === 7 && vary.chance(0.4)) perc(out, ctx, 12, 58, 0.75);
+  // The tambourine shaken through a pub band's chorus.
+  if (groove === 'folk' && drop && family.palette.perc === 'recorded' && vary.chance(0.5)) perc(out, ctx, 0, 95, 0.5);
   if (drop && ctx.inSection === 0 && groove !== 'jazz' && groove !== 'bossa') out.push({ tick: at(ctx, 0), length: 8 * BAR, pitch: 49, velocity: 1, role: 'drums', voice: 'crash' });
 
   out.push(...carries(ctx, groove, lastBar));

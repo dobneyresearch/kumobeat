@@ -16,6 +16,8 @@ export type Scene = 'motorway' | 'backroad' | 'hills' | 'lake' | 'castle' | 'clo
 
 export const SCENE_ORDER: Scene[] = ['motorway', 'backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry', 'forge'];
 export const DETOURS: Scene[] = ['backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry', 'forge'];
+/** The detours the journey takes by itself: the quarry only when asked for (it jarred as the music wandered, 20 Nov). */
+export const WANDERS: Scene[] = DETOURS.filter((s) => s !== 'quarry');
 
 export interface SceneInfo {
   name: string;
@@ -87,7 +89,8 @@ export const SCENES: Record<Scene, SceneInfo> = {
   },
   quarry: {
     name: 'Quarry', words: 'down in the quarry: earthy and gritty, driven and close, stripped to the riff',
-    tempo: 1, energy: 0.15, density: 0.1, mood: -0.15, lift: 0, richness: -0.3, feel: 0, warmth: 0.15, space: -0.3, grit: 0.65, slide: 4, drums: 'own', hook: 'own', colour: '#a0785a',
+    // Much gentler (20 Nov: "overdriving unpleasantly… really jars"): a little grit and closeness, slid into slowly.
+    tempo: 1, energy: 0.05, density: 0.05, mood: -0.08, lift: 0, richness: -0.12, feel: 0, warmth: 0.15, space: -0.12, grit: 0.28, slide: 8, drums: 'own', hook: 'own', colour: '#a0785a',
   },
   // Fire, the fourth element (20 Nov): at the top of the map.
   forge: {
@@ -110,7 +113,7 @@ export function nextScene(seed: number, chapter: number, previous: Scene, wander
 
 /** A detour unlike the scene you're in. */
 export function detourFrom(rng: Rng | (() => number), current: Scene): Scene {
-  const options = DETOURS.filter((s) => s !== current);
+  const options = WANDERS.filter((s) => s !== current);
   const r = typeof rng === 'function' ? rng() : rng.next();
   return options[Math.floor(r * options.length)]!;
 }
@@ -118,12 +121,13 @@ export function detourFrom(rng: Rng | (() => number), current: Scene): Scene {
 /** For "this feels off": a detour with a contrasting colour, away from the one you're in. */
 export function contrastWith(current: Scene, r: number): Scene {
   const contrast: Record<Scene, Scene[]> = {
-    motorway: ['lake', 'castle', 'backroad', 'clouds', 'quarry'],
+    // (Never into the quarry unasked: it jarred, 20 Nov.)
+    motorway: ['lake', 'castle', 'backroad', 'clouds'],
     backroad: ['lake', 'hills', 'clouds'],
-    hills: ['lake', 'backroad', 'quarry'],
-    lake: ['castle', 'hills', 'motorway', 'quarry'],
+    hills: ['lake', 'backroad', 'forge'],
+    lake: ['castle', 'hills', 'motorway'],
     castle: ['lake', 'motorway', 'clouds'],
-    clouds: ['quarry', 'castle', 'motorway', 'forge'],
+    clouds: ['castle', 'motorway', 'forge'],
     quarry: ['clouds', 'lake', 'motorway'],
     forge: ['lake', 'clouds', 'motorway'],
   };

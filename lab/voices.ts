@@ -7,6 +7,7 @@ import type { Inflection } from '../src/core/inflection.ts';
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
+import { Bodhran, Kick, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
 import { Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
@@ -371,6 +372,26 @@ async function check(port: string): Promise<void> {
       }
       const db = 10 * Math.log10(Math.max(1e-12, d / e));
       add('Violin: with grit the bow scratches, under the note', db > -26 && db < -8, `the scratch ${db.toFixed(1)} dB under the note`);
+    }
+
+    // The bodhrán: its open stroke about as loud as a kick drum, pressed and tip strokes softer; the vibraslap rattles
+    // for about a second.
+    {
+      const hits = async (make: (c: BaseAudioContext) => Instrument, pitch: number) => {
+        const off = new OfflineAudioContext(2, 2 * FS, FS);
+        const i = make(off);
+        i.output.connect(off.destination);
+        for (let k = 0; k < 4; k++) i.play({ time: 0.1 + 0.4 * k, pitch, velocity: 0.9, duration: 0.2 });
+        const b = await off.startRendering();
+        return [b.getChannelData(0), b.getChannelData(1)];
+      };
+      const kick = loudness(await hits((c) => new Kick(c), 36), FS).integrated;
+      const open = loudness(await hits((c) => new Bodhran(c), 110), FS).integrated - kick;
+      const tip = loudness(await hits((c) => new Bodhran(c), 112), FS).integrated - kick;
+      add('Bodhrán: the open stroke about as loud as a kick, the tip softer', Math.abs(open) <= 4 && tip < open, `open ${open.toFixed(1)} LU, tip ${tip.toFixed(1)} LU against the kick`);
+      const slap = (await hits((c) => new Vibraslap(c), 58))[0]!;
+      const tail = highEnergy(slap, 0.1 + 0.25, 0.1, 0) / Math.max(1e-12, highEnergy(slap, 0.1, 0.1, 0));
+      add('Vibraslap: the rattle carries on, dying away', tail > 0.05 && tail < 1, `a quarter second in ×${tail.toFixed(2)} of its start`);
     }
 
     // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.

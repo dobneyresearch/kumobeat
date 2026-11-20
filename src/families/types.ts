@@ -73,6 +73,8 @@ export interface Palette {
    * a guitar, vibes, a piano, or none.
    */
   accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'accordion' | 'whistle' | 'none';
+  /** A vibraslap now and then at the end of a phrase. */
+  vibraslap?: boolean;
   /** Gang vocals: in the choruses everyone sings the tune, in unison and an octave down, rough and loud (pub folk). */
   gang?: boolean;
   /** The backing singers stacked in two harmonies (a third and a sixth under the tune), often: the 70s pop sound. */

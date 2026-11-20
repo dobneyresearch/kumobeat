@@ -137,7 +137,7 @@ export const SOUL: Family = {
   grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
   groove: 'funk',
   playing: { bass: 'funk', chords: 'scratch', perc: 'none' },
-  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   // Stripped back: the groove and the riff (the stripped end of the richness range is this style).
   intent: { mood: 0.55, order: 1, richness: 0.3 },
 };
@@ -176,7 +176,7 @@ export const FUNK: Family = {
   grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
   groove: 'funk',
   playing: { bass: 'funk', chords: 'stabs', perc: 'none' },
-  palette: { accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { vibraslap: true, accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.4, order: 1, warmth: 0.6 },
 };
 

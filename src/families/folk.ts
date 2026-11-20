@@ -79,10 +79,11 @@ export const IRISH_JIG: Family = {
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.6, 0.65] }, roles: ['chords', 'hook'], kind: 'intro' },
     a: { bars: [8], intent: { energy: [0.7, 0.75], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
-    b: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    // The second part of the tune (a session has no crash cymbal to land a drop on).
+    hook: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'] },
     outro: { bars: [4], intent: { energy: [0.85, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
   },
-  forms: [['intro', 'a', 'b', 'a', 'b', 'b', 'outro']],
+  forms: [['intro', 'a', 'hook', 'a', 'hook', 'hook', 'outro']],
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
   // The guitar back under the tune (it was too prominent, 20 Nov); grit for the fiddle's scratch and the whistle's

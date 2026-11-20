@@ -203,14 +203,19 @@ function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
     for (let st = 0; st < 12; st++) if (st % 2 === 0 || rng.chance(0.35 + 0.3 * e)) hit(st, 'hat', 42, st % 6 === 0 ? 0.45 : st % 2 === 0 ? 0.3 : 0.18);
     if (phraseEnd) for (const st of [8, 9, 10, 11]) hit(st, 'snare', 38, 0.3 + 0.1 * (st - 8));
   } else {
-    // The jig on a bodhrán-like drum: the low stroke on one, the eighths between with their accents shifting from
-    // bar to bar (and across the beat at the end of a phrase), rolls into the turn.
-    hit(0, 'kick', 36, 0.9);
-    if (rng.chance(0.6)) hit(6, 'kick', 36, 0.6);
-    const accents = phraseEnd ? [0, 4, 8] : rng.pick([[0, 6], [0, 4, 6], [0, 6, 10], [0, 2, 6]]);
-    for (let st = 0; st < 12; st += 2) hit(st, 'hat', 42, accents.includes(st) ? 0.6 : 0.28 + 0.1 * rng.next());
-    if (e > 0.55) hit(rng.pick([4, 10]), 'snare', 38, 0.45);
-    if (phraseEnd || rng.chance(0.2)) for (const st of [9, 10, 11]) hit(st, 'snare', 38, 0.3 + 0.1 * (st - 9));
+    // The jig on a bodhrán (20 Nov): the open stroke booming on the two big beats, tips and pressed strokes on the
+    // eighths between (the hand behind the skin moving the pitch from bar to bar), the accents shifting, triplet rolls
+    // into the turn; no kit.
+    const stroke = (st: number, kind: 110 | 111 | 112, v: number) => out.push({ tick: at(ctx.bar, st), length: STEP, pitch: kind, velocity: Math.min(1, v), role: 'drums', voice: 'perc' });
+    const pressedBar = rng.chance(0.35);
+    for (let st = 0; st < 12; st += 2) {
+      const onBeat = st % 6 === 0;
+      if (onBeat) stroke(st, pressedBar && st === 6 ? 111 : 110, st === 0 ? 0.95 : 0.8);
+      else stroke(st, rng.chance(0.3) ? 111 : 112, 0.45 + 0.25 * rng.next() + 0.1 * e);
+    }
+    if (phraseEnd || rng.chance(0.25)) for (const st of [7, 9, 11]) stroke(st, 112, 0.4 + 0.1 * rng.next());
+    if (phraseEnd) for (const st of [8, 9, 10, 11]) stroke(st, st === 10 ? 111 : 112, 0.5 + 0.08 * (st - 8));
+    return out;
   }
   if (ctx.section.kind === 'drop' && ctx.inSection === 0) hit(0, 'crash', 49, 0.9);
   return out;
