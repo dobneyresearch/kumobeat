@@ -793,6 +793,10 @@ function applyLevers(c: Composition, steering: Steering): void {
   const r = steering.richness ?? 0.5;
   if (r === 0.5) c.intent.remove('lever/richness');
   else c.intent.set({ id: 'lever/richness', source: 'lever', blend: 'add', curves: { richness: constant(r - 0.5) } });
+  // The map's left and right are earth and air too (the elements on the map, 20 Nov): darker music a little grittier
+  // and closer, brighter a little more open. The lever pushes further either way.
+  const m = steering.mood - 0.5;
+  c.intent.set({ id: 'map/elements', source: 'lever', blend: 'add', curves: { space: constant(0.35 * m), grit: constant(m < 0 ? -0.5 * m : 0) } });
   // Earth ↔ air: towards earth the grit rises and the space closes in; towards air the space opens and grit falls
   // away, and the music thins a little to let the air in.
   const el = steering.element ?? 0.5;

@@ -165,34 +165,36 @@ export class ColourMap {
     g.fillStyle = heat;
     g.fill();
 
-    // The axes' words.
-    g.font = '600 11px system-ui, sans-serif';
-    g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.textBaseline = 'middle';
-    g.textAlign = 'left';
-    g.fillText('dark', 10, h / 2);
-    g.textAlign = 'right';
-    g.fillStyle = 'rgba(40,40,40,0.75)';
-    g.fillText('bright', w - 10, h / 2);
-    g.textAlign = 'center';
-    g.fillStyle = 'rgba(255,255,255,0.9)';
-    g.fillText('intense', w / 2, 13);
-    g.fillText('calm', w / 2, h - 12);
-    // The four humours in the corners (DIRECTIONS: the old temperaments are this map's quarters): fierce and dark,
-    // cheerful and bright, thoughtful and dark, calm and bright.
-    g.font = 'italic 600 11px system-ui, sans-serif';
-    g.globalAlpha = 0.55;
+    // The elements at the edges, the old square of opposition turned 45° onto this map (the author, 20 Nov): fire at
+    // the top (intense), water at the bottom (calm, flowing), air on the right (bright, open), earth on the left
+    // (dark, grounded); their qualities in the corners: hot (fire and air), dry (fire and earth), cold (earth and
+    // water), wet (water and air).
+    const word = (main: string, sub: string, x: number, y: number, align: CanvasTextAlign, light: boolean) => {
+      g.textAlign = align;
+      g.fillStyle = light ? 'rgba(255,255,255,0.92)' : 'rgba(40,40,40,0.8)';
+      g.font = '700 12px system-ui, sans-serif';
+      g.textBaseline = 'middle';
+      g.fillText(main, x, y);
+      g.font = '500 10px system-ui, sans-serif';
+      g.fillText(sub, x, y + 12);
+    };
+    word('Earth', 'dark', 10, h / 2 - 6, 'left', true);
+    word('Air', 'bright', w - 10, h / 2 - 6, 'right', false);
+    word('Fire', 'intense', w / 2, 12, 'center', true);
+    word('Water', 'calm', w / 2, h - 24, 'center', true);
+    g.font = 'italic 600 10px system-ui, sans-serif';
+    g.globalAlpha = 0.6;
     g.textBaseline = 'top';
     g.textAlign = 'left';
     g.fillStyle = '#fff';
-    g.fillText('choleric', 10, 10);
+    g.fillText('dry', 10, 10);
     g.textBaseline = 'bottom';
-    g.fillText('melancholic', 10, h - 8);
+    g.fillText('cold', 10, h - 8);
     g.textAlign = 'right';
     g.fillStyle = 'rgba(40,40,40,0.9)';
-    g.fillText('phlegmatic', w - 10, h - 8);
+    g.fillText('wet', w - 10, h - 8);
     g.textBaseline = 'top';
-    g.fillText('sanguine', w - 10, 10);
+    g.fillText('hot', w - 10, 10);
     g.globalAlpha = 1;
     g.font = '600 12px system-ui, sans-serif';
 

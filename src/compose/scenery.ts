@@ -12,10 +12,10 @@ import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { NoteEvent } from './types.ts';
 
-export type Scene = 'motorway' | 'backroad' | 'hills' | 'lake' | 'castle' | 'clouds' | 'quarry';
+export type Scene = 'motorway' | 'backroad' | 'hills' | 'lake' | 'castle' | 'clouds' | 'quarry' | 'forge';
 
-export const SCENE_ORDER: Scene[] = ['motorway', 'backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry'];
-export const DETOURS: Scene[] = ['backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry'];
+export const SCENE_ORDER: Scene[] = ['motorway', 'backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry', 'forge'];
+export const DETOURS: Scene[] = ['backroad', 'hills', 'lake', 'castle', 'clouds', 'quarry', 'forge'];
 
 export interface SceneInfo {
   name: string;
@@ -89,6 +89,11 @@ export const SCENES: Record<Scene, SceneInfo> = {
     name: 'Quarry', words: 'down in the quarry: earthy and gritty, driven and close, stripped to the riff',
     tempo: 1, energy: 0.15, density: 0.1, mood: -0.15, lift: 0, richness: -0.3, feel: 0, warmth: 0.15, space: -0.3, grit: 0.65, slide: 4, drums: 'own', hook: 'own', colour: '#a0785a',
   },
+  // Fire, the fourth element (20 Nov): at the top of the map.
+  forge: {
+    name: 'Forge', words: 'into the forge: hot and driving, the drums busier, the sound pushed hard and warm',
+    tempo: 1, energy: 0.3, density: 0.2, mood: -0.02, lift: 0, richness: -0.1, feel: 0, warmth: 0.25, space: -0.1, grit: 0.3, slide: 4, drums: 'busy', hook: 'own', colour: '#e8590c',
+  },
 };
 
 /**
@@ -118,8 +123,9 @@ export function contrastWith(current: Scene, r: number): Scene {
     hills: ['lake', 'backroad', 'quarry'],
     lake: ['castle', 'hills', 'motorway', 'quarry'],
     castle: ['lake', 'motorway', 'clouds'],
-    clouds: ['quarry', 'castle', 'motorway'],
+    clouds: ['quarry', 'castle', 'motorway', 'forge'],
     quarry: ['clouds', 'lake', 'motorway'],
+    forge: ['lake', 'clouds', 'motorway'],
   };
   const options = contrast[current];
   return options[Math.floor(r * options.length)]!;

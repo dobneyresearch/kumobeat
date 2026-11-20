@@ -172,7 +172,7 @@ async function toyCheck(): Promise<void> {
   );
 
   // Scenery: asked for by name, it comes on a phrase boundary, with its own tempo, and is announced.
-  check('seven kinds of scenery are offered (the elements too: clouds and quarry)', doc.querySelectorAll('#scenery .scene').length === 7);
+  check('eight kinds of scenery are offered (the elements too: clouds, quarry, forge)', doc.querySelectorAll('#scenery .scene').length === 8);
   const lakeBpmBefore = position()!.run.bpm;
   click('#scenery [data-scene="lake"]');
   await sleep(150);

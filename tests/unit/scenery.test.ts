@@ -87,7 +87,7 @@ describe('scenery', () => {
   it('wanders as much as it is told: at 0 it stays on the motorway, at 1 it is mostly detours, and comes back', () => {
     const journey = (wander: number, seed: number) => {
       const scenes: Scene[] = ['motorway'];
-      for (let k = 1; k <= 40; k++) scenes.push(nextScene(seed, k, scenes[k - 1]!, wander));
+      for (let k = 1; k <= 80; k++) scenes.push(nextScene(seed, k, scenes[k - 1]!, wander));
       return scenes;
     };
     for (let seed = 1; seed <= 5; seed++) {
