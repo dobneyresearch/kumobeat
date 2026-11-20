@@ -24,7 +24,7 @@ export interface PlanOptions {
   /**
    * Which chapter of an evolving piece (0, the default, is the piece as first composed). Later chapters keep the
    * tempo, the sound and the hook's rhythm, but may take another progression, other section lengths, a developed
-   * hook or a lift in key, each by chance scaled by `evolve`.
+   * hook, each by chance scaled by `evolve` (never a lift in key: banned, 20 Nov).
    */
   chapter?: number;
   /**
@@ -66,10 +66,12 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const detour = (options.scene ?? 'motorway') !== 'motorway';
   const mood = Math.max(0, Math.min(1, (options.mood ?? family.intent.mood ?? 0.5) + scene.mood));
   const mode = modeForMood(mood, family.modes);
-  // A chapter may lift the key a whole tone: the classic way to freshen a last chorus. A detour lifts only if its
-  // scenery does (into the hills).
-  // (Never in a vamp style: the key stays home.)
-  const lift = family.noLift ? 0 : detour ? scene.lift : crng.chance(0.35 * evolve) ? 2 : 0;
+  // No lift in key between times round (20 Nov, the author: "ban cliched key-changing (it's a horrible nasty cheap
+  // trick)"). A change of key now comes only inside a piece, prepared, in a middle eight, and back (harmony.ts). (The
+  // toss that used to decide the lift is still drawn, so everything else a seed plays stays as it was.)
+  crng.chance(0.35 * evolve);
+  const lift = 0;
+  void detour;
   const picked = rng.pick(family.tonics);
   const tonic = ((options.tonic ?? picked) + lift) % 12;
   const scale = new Scale(tonic, mode);

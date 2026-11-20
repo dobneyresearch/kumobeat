@@ -71,8 +71,8 @@ export const SCENES: Record<Scene, SceneInfo> = {
     tempo: 1, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
-    name: 'Hills', words: 'into the hills, up a key, busier and climbing',
-    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 2, richness: 0.1, feel: 0, warmth: -0.1, space: 0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
+    name: 'Hills', words: 'into the hills, busier and climbing',
+    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 0, richness: 0.1, feel: 0, warmth: -0.1, space: 0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
     name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',

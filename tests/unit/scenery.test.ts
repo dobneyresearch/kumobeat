@@ -42,7 +42,8 @@ describe('scenery', () => {
 
   it('each detour changes the colour its own way', () => {
     const own = compose(house, 3, { chapter: 1, evolve: 0 });
-    expect(at('hills').sketch.scale.tonic).toBe((own.sketch.scale.tonic + 2) % 12);
+    // (No lift in key in the hills any more: the cheap key change was banned, 20 Nov.)
+    expect(at('hills').sketch.scale.tonic).toBe(own.sketch.scale.tonic);
     expect(at('lake').sketch.progression.barsPerChord).toBeGreaterThan(own.sketch.progression.barsPerChord);
     expect(at('backroad').sketch.motifVariant).toBe(1);
     // The lake is brighter and the castle darker, by mode.
