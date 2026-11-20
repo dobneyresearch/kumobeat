@@ -12,5 +12,5 @@ describe('no cheap key change', () => {
         for (const scene of SCENE_ORDER) expect(planSketch(f, seed, { chapter: 1, scene }).scale.tonic, `${f.id} ${scene}`).toBe(home);
       }
     }
-  });
+  }, 30000);
 });

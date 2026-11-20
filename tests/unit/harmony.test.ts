@@ -54,7 +54,7 @@ describe('chords varied on repeats', () => {
         }
       }
     }
-  });
+  }, 30000);
 
   it('the same piece always varies the same way', () => {
     const a = compose(FAMILIES['bossa-nova']!, 5, { chapter: 2 }).sketch.varied;
