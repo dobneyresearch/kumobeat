@@ -35,7 +35,9 @@ async function soak(): Promise<void> {
   doc.querySelector<HTMLButtonElement>('#play')!.click();
   for (let i = 0; i < 200 && !toy.state().playing; i++) await sleep(50);
 
-  for (const mode of ['drive', 'set', 'album'] as const) {
+  // (?modes=album to soak one mode; the time is then all its own.)
+  const modes = (params.get('modes')?.split(',') ?? ['drive', 'set', 'album']) as ('drive' | 'set' | 'album')[];
+  for (const mode of modes) {
     doc.querySelector<HTMLButtonElement>(`#modes [data-mode="${mode}"]`)!.click();
     // Listen to what comes out: the player's output, by an analyser.
     const player = toy.player()!;
@@ -54,7 +56,7 @@ async function soak(): Promise<void> {
     let worstLag = 0;
     const start = performance.now();
     const audioStart = ctx.currentTime;
-    const span = (minutes / 3) * 60 * 1000;
+    const span = (minutes / modes.length) * 60 * 1000;
     while (performance.now() - start < span) {
       await sleep(500);
       const s = toy.state();
