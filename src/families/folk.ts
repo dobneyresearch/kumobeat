@@ -76,7 +76,7 @@ export const CHANSON: Family = {
   name: 'Musette waltz',
   group: 'Folk',
   description:
-    'A Paris café waltz in three-four: the accordion carrying the tune, a bass on one and a guitar on two and three (oom-pah-pah), brushes, a minor key that turns major and back',
+    'A Paris café waltz in three-four: the accordion carrying the tune, a bass on one and a guitar on two and three (oom-pah-pah), brushes, a minor key with the major dominant pulling home',
   meter: '3/4',
   tempo: [138, 176], // quarters
   swing: [0, 0],

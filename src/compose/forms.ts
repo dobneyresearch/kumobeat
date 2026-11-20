@@ -6,7 +6,7 @@ import type { Rng } from '../core/rng.ts';
 import type { Family, SectionTemplate } from '../families/types.ts';
 
 /** Sections any style can use, alongside its own. */
-export const SHARED_SECTIONS: Record<string, SectionTemplate & { harmony?: 'bridge' }> = {
+export const SHARED_SECTIONS: Record<string, SectionTemplate> = {
   // The middle eight: new chords, no hook, rising tension, so the hook's return feels like coming home.
   bridge: { bars: [8], intent: { energy: [0.55, 0.7], tension: [0.4, 0.8] }, roles: ['drums', 'bass', 'chords', 'texture'], harmony: 'bridge' },
   // A breakdown to the chords and the whole hook, softly: the tune laid bare.
@@ -19,7 +19,7 @@ export const SHARED_SECTIONS: Record<string, SectionTemplate & { harmony?: 'brid
 /** Does the style have drums at all (furniture music and the Celtic air don't)? */
 export const hasDrums = (family: Family) => Object.values(family.sections).some((t) => t.roles.includes('drums'));
 
-export function templateOf(family: Family, name: string): SectionTemplate & { harmony?: 'bridge' } {
+export function templateOf(family: Family, name: string): SectionTemplate {
   const own = family.sections[name];
   const t = own ?? SHARED_SECTIONS[name];
   if (!t) throw new Error(`No section '${name}' in ${family.id}`);

@@ -47,22 +47,29 @@ export const EURO_DISCO: Family = {
   name: 'Euro-disco pop',
   group: 'Pop & global',
   description:
-    'Late-70s Swedish pop: a pumping piano in straight 8ths, a melodic bass, a disco beat, strings on the accents, and backing singers stacked in three-part harmony over a tune that moves between minor and major',
+    'Late-70s Swedish pop: a pumping piano in straight 8ths, a melodic bass, a disco beat, strings on the accents, backing singers stacked in three-part harmony, and verses in the minor that lift into a major chorus',
   tempo: [100, 124],
   swing: [0, 0.04],
-  modes: ['ionian', 'aeolian'],
-  tonics: [9, 2, 7, 4, 0], // A, D, G, E, C
+  // The chorus in the major; the verses in its relative minor (the minor verse lifting into a major chorus, the
+  // author, 20 Nov: "the major and minor mix").
+  modes: ['ionian'],
+  tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
   progressions: [
-    { degrees: [5, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'vi–IV–I–V: minor-tinged, landing major' },
-    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–V–vi–IV' },
-    { degrees: [0, 6, 5, [4, 'harmonicMinor']], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'i–VII–VI–V (in a minor key), the major V pulling home' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–V–vi–IV' },
+    { degrees: [0, 3, 4, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–IV–V' },
+    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–vi–IV–V' },
     { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 1, note: 'I–iii–IV–V with sevenths' },
+  ],
+  verseProgressions: [
+    { degrees: [5, 3, 4, 5], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'vi–IV–V–vi: the minor verse' },
+    { degrees: [5, 2, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'vi–iii–IV–V' },
+    { degrees: [5, 1, 4, 5], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'vi–ii–V–vi' },
   ],
   richness: 0.25,
   silence: 0.4,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
-    verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'verse' },
     pre: { bars: [4], intent: { energy: [0.6, 0.75], tension: [0.4, 0.85] }, roles: ['drums', 'bass', 'chords', 'texture'], kind: 'build' },
     chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
     middle: { bars: [8], intent: { energy: [0.55, 0.65] }, roles: ['drums', 'bass', 'chords', 'texture'], harmony: 'bridge' },

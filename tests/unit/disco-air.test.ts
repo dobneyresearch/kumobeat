@@ -59,3 +59,17 @@ describe('disco and the air styles', () => {
     }
   });
 });
+
+describe('the minor verse and the major chorus', () => {
+  it('Euro-disco pop: the verses start on the relative minor, the choruses on the home chord', async () => {
+    const { chordAt } = await import('../../src/compose/plan.ts');
+    for (let seed = 1; seed <= 6; seed++) {
+      const c = compose(FAMILIES['euro-disco']!, seed);
+      for (const s of c.sketch.sections) {
+        const first = chordAt(c.sketch, s.startBar);
+        if (s.template === 'verse') expect(pc(first.root), `verse ${seed}`).toBe(pc(c.sketch.scale.tonic + 9));
+        if (s.template === 'chorus') expect(pc(first.root), `chorus ${seed}`).toBe(pc(c.sketch.scale.tonic));
+      }
+    }
+  });
+});

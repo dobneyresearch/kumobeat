@@ -290,25 +290,25 @@ exports[`'Euro pop, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Euro-disco pop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3730,
-  "hash": 2666904696,
-  "plan": "119 BPM, aeolian on 9, Am Em F Dm, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 outro:4",
+  "events": 3769,
+  "hash": 3767988381,
+  "plan": "119 BPM, ionian on 0, C F G G, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Euro-disco pop, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4282,
-  "hash": 3604225890,
-  "plan": "124 BPM, aeolian on 7, Eb Cm Gm Dm, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 middle:8 chorus:8 chorus:8 outro:4",
+  "events": 4281,
+  "hash": 3714476354,
+  "plan": "124 BPM, ionian on 7, G D Em C, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 middle:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Euro-disco pop, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2817,
-  "hash": 3566427179,
-  "plan": "122 BPM, aeolian on 7, Eb Cm Gm Dm, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
+  "events": 2821,
+  "hash": 2078887158,
+  "plan": "122 BPM, ionian on 7, G D Em C, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
 }
 `;
 

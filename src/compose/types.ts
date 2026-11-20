@@ -30,8 +30,8 @@ export interface PlannedSection {
   startBar: number;
   bars: number;
   roles: Role[];
-  /** 'bridge': the section plays the middle eight's chords instead of the main progression. */
-  harmony?: 'bridge';
+  /** 'bridge': the middle eight's chords; 'verse': the verse progression (see Sketch.verse). */
+  harmony?: 'bridge' | 'verse';
 }
 
 export interface Sketch {
@@ -46,6 +46,8 @@ export interface Sketch {
   totalBars: number;
   /** The progression's chords, one per chord change, and how many bars each lasts. */
   progression: { chords: Chord[]; barsPerChord: number; notes: number; note?: string };
+  /** The verses' chords, for sections with harmony 'verse' (a verse in another colour from the chorus). */
+  verse?: { chords: Chord[]; barsPerChord: number };
   /** The middle eight's chords, for sections with harmony 'bridge'. */
   bridge?: { chords: Chord[]; barsPerChord: number };
   /** Which chapter of an evolving piece this is (0: as first composed). */

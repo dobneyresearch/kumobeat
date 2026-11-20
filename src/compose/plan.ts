@@ -111,6 +111,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes), d, scale, tonic),
   );
   // The middle eight's chords: another progression of the style, or the main one started from its middle.
+  // The verses' own colour, where the style has one (the minor verse under a major chorus).
+  const verseProg = family.verseProgressions?.length ? weighted(family.verseProgressions, makeRng(seed, `plan/${family.id}/verse/${chapter}`).next()) : null;
   const bridgeProg = others.length ? weighted(others, makeRng(seed, `plan/${family.id}/bridge/${chapter}`).next()) : null;
   const bridgeChords = bridgeProg
     ? bridgeProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, bridgeProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], bridgeProg.notes), d, scale, tonic))
@@ -126,6 +128,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     totalBars: bar,
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
+    ...(verseProg ? { verse: { chords: verseProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, verseProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], verseProg.notes), d, scale, tonic)), barsPerChord: verseProg.barsPerChord } } : {}),
     chapter,
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
@@ -197,7 +200,7 @@ export function chordAt(sketch: Sketch, bar: number): Chord {
   const varied = sketch.varied?.[bar];
   if (varied) return varied;
   const s = sectionAt(sketch, bar);
-  const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : sketch.progression;
+  const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : s.harmony === 'verse' && sketch.verse ? sketch.verse : sketch.progression;
   const i = Math.floor((bar - s.startBar) / barsPerChord) % chords.length;
   return chords[i]!;
 }

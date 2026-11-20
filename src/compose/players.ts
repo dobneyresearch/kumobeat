@@ -1250,6 +1250,25 @@ export function firstStatement(ctx: BarContext): boolean {
   return !ctx.sketch.chapter && (!firstFull || ctx.section.id === firstFull.id || ctx.section.kind === 'intro');
 }
 
+/**
+ * The tune moved onto other chords (a verse in its own colour): each note on a beat to the nearest chord tone that
+ * keeps the direction the tune moved in, each note between clear of the avoid notes.
+ */
+function refit<N extends { step: number; length: number; pitch: number }>(ctx: BarContext, notes: N[]): N[] {
+  const range = tuneTones(ctx.sketch);
+  const avoid = avoidNotes(ctx.chord);
+  const out: N[] = [];
+  notes.forEach((n, i) => {
+    const prev = out[i - 1];
+    const way = i > 0 ? Math.sign(n.pitch - notes[i - 1]!.pitch) : 0;
+    const options = range.filter((p) => (n.step % 4 === 0 ? isChordTone(ctx.chord, p) : !avoid.has(pc(p))));
+    const cost = (p: number) => Math.abs(p - n.pitch) + (prev && Math.sign(p - prev.pitch) !== way ? 4 : 0);
+    const pitch = options.length ? options.reduce((x, p) => (cost(p) < cost(x) ? p : x), options[0]!) : n.pitch;
+    out.push({ ...n, pitch });
+  });
+  return out;
+}
+
 /** Whether a section plays the hook in full (drops and hook sections) or a lighter version of it. */
 export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook' || s.template === 'strip';
 
@@ -1265,11 +1284,14 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;
   const phrase = motif.segments[segment]!;
   const half = inCycle % 2;
-  const notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  let notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  const froms = notes.map((n) => phrase.indexOf(n));
+  // A verse in its own colour: the tune moved onto its chords, keeping its shape.
+  if (ctx.section.harmony === 'verse') notes = refit(ctx, notes);
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
   const words = full ? lyricFor(ctx.sketch.seed, line, phrase.length) : null;
-  return phrased(ctx, notes.map((n) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: phrase.indexOf(n) })), velocity, phrase, words);
+  return phrased(ctx, notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), velocity, phrase, words);
 }
 
 /**

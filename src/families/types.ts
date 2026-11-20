@@ -36,8 +36,12 @@ export interface SectionTemplate {
    * (roll and filter), 'drop' (impact on bar 1), 'break'.
    */
   kind?: 'intro' | 'build' | 'drop' | 'break';
-  /** 'bridge': plays the middle eight's chords (another progression of the style). */
-  harmony?: 'bridge';
+  /**
+   * 'bridge': plays the middle eight's chords (another progression of the style). 'verse': plays the style's verse
+   * progression (`verseProgressions`): a verse in another colour than the chorus (the minor verse lifting into a major
+   * chorus); the tune is refitted onto it.
+   */
+  harmony?: 'bridge' | 'verse';
 }
 
 /** How the players play: bass, chords and hand percussion. */
@@ -149,6 +153,11 @@ export interface Family {
   melody?: 'plaintive';
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
   respond?: boolean;
+  /**
+   * The verses' own progressions (for sections with harmony 'verse'), in the same key: e.g. centred on the relative
+   * minor (vi–IV–V–vi) under a major chorus, the 70s pop lift.
+   */
+  verseProgressions?: Progression[];
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';

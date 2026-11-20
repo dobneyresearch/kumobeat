@@ -69,7 +69,8 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
   const lean = family.richness ?? 0;
   const chapter = sketch.chapter ?? 0;
   sketch.sections.forEach((s, k) => {
-    if (s.kind === 'intro' || s.kind === 'build') return;
+    // (Not under a verse in its own colour: the tune there is refitted to it already.)
+    if (s.kind === 'intro' || s.kind === 'build' || s.harmony === 'verse') return;
     const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : sketch.progression;
     const passBars = chords.length * barsPerChord;
     if (passBars < 2) return;
