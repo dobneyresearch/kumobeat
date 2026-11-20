@@ -75,7 +75,7 @@ export const IRISH_JIG: Family = {
     { degrees: [0, 6], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'i–VII (in dorian): the modal jig' },
   ],
   scat: 0,
-  silence: 0,
+  silence: 0.3,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.6, 0.65] }, roles: ['chords', 'hook'], kind: 'intro' },
     a: { bars: [8], intent: { energy: [0.7, 0.75], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -109,7 +109,7 @@ export const CHANSON: Family = {
     { degrees: [0, 5, 3, [4, 'harmonicMinor']], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'i–VI–iv–V' },
   ],
   scat: 0,
-  silence: 0,
+  silence: 0.3,
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.4, 0.45] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'] },

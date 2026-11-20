@@ -273,7 +273,8 @@ function boombapMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
         : sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
         ? {
             // The new tune instruments sit where the house mix puts them, relative to the flute.
-            fader: sound.hook === 'flute' ? -1 : sound.hook === 'sax' || sound.hook === 'horns' ? -12 : -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute,
+            // (The fiddle 4 dB up here: it sat 7 dB under the band in the jig, 20 Nov.)
+            fader: sound.hook === 'flute' ? -1 : sound.hook === 'sax' || sound.hook === 'horns' ? -12 : -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute + (sound.hook === 'violin' ? 4 : 0),
             bus: 'music', highpass: 150, pan: -0.1, reverb: 0.3, delay: 0.1, room: 0.2,
           }
         : sound.hook === 'vibes' || sound.hook === 'kalimba' || sound.hook === 'marimba'

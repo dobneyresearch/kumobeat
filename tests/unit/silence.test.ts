@@ -20,7 +20,7 @@ describe('structural silence', () => {
 
   it('each silence plays as it should, and never in the intro', () => {
     const kinds = new Set<string>();
-    for (const id of ['motown', 'soul', 'british-beat', 'swing-crooner', 'ska']) {
+    for (const id of ['motown', 'soul', 'british-beat', 'swing-crooner', 'ska', 'irish-jig', 'chanson', 'soul-ballad']) {
       for (const c of pieces(id)) {
         for (const [b, kind] of Object.entries(c.sketch.silences ?? {}).map(([b, k]) => [Number(b), k] as const)) {
           kinds.add(kind);
@@ -30,7 +30,9 @@ describe('structural silence', () => {
           const ev = c.bar(b);
           const step = (t: number) => (t - b * BAR) / STEP;
           if (kind === 'stop') expect(ev.filter((e) => band(e.role)).every((e) => step(e.tick) < 0.5)).toBe(true);
-          if (kind === 'pause') expect(ev.every((e) => e.tick + e.length <= b * BAR + 12 * STEP)).toBe(true);
+          // (The last beat: a quarter of a 4/4 bar, a third of 3/4, half of 6/8.)
+          const cut = c.sketch.meter?.name === '3/4' ? (2 * BAR) / 3 : c.sketch.meter?.name === '6/8' ? BAR / 2 : 12 * STEP;
+          if (kind === 'pause') expect(ev.every((e) => e.tick + e.length <= b * BAR + cut + 1)).toBe(true);
           if (kind === 'acappella') expect(ev.some((e) => band(e.role))).toBe(false);
           if (kind === 'false-end') expect(ev.every((e) => step(e.tick) < 0.5)).toBe(true);
           if (kind === 'gone') expect(ev.length).toBe(0);

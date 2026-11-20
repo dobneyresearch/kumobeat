@@ -12,9 +12,12 @@ import { masterInWorker } from '../sound/master/master-async.ts';
 /** A note as it was played: its audio-clock time, the tempo then, and which piece it came from. */
 export interface PlayedNote {
   time: number;
+  /** The tempo in quarter notes a minute, as a MIDI file counts it (in 6/8 the dotted quarter is 1.5 quarters). */
   bpm: number;
   note: NoteEvent;
   piece: string;
+  /** The piece's metre, if not 4/4. */
+  meter?: '3/4' | '6/8';
 }
 
 export interface Recording {
@@ -99,7 +102,9 @@ const ROLES: [NoteEvent['role'], string, number, number?][] = [
   ['backing', 'Backing vocals', 5, 54],
   ['accents', 'Accents', 6, 61],
 ];
-const DRUM_PITCH: Record<string, number> = { kick: 36, clap: 39, snare: 38, hat: 42, openhat: 46, shaker: 70, conga: 63, crash: 49, perc: 76 };
+const DRUM_PITCH: Record<string, number> = { kick: 36, clap: 39, snare: 38, hat: 42, openhat: 46, shaker: 70, conga: 63, crash: 49 };
+/** Hand percussion keeps its own General MIDI note; the bodhrán's strokes (110–112) go to the low and high congas. */
+const percPitch = (p: number) => (p === 110 ? 64 : p === 111 ? 63 : p === 112 ? 62 : p);
 
 /**
  * The played notes as MIDI. Times become ticks by following the tempo as it was played: a tempo change is written
@@ -113,9 +118,11 @@ export function midiOf(notes: readonly PlayedNote[], startTime: number): Uint8Ar
     program,
     notes: placed
       .filter((p) => p.n.note.role === role)
-      .map((p) => ({ tick: p.tick, length: p.n.note.length, pitch: p.n.note.voice ? (DRUM_PITCH[p.n.note.voice] ?? p.n.note.pitch) : p.n.note.pitch, velocity: p.n.note.velocity })),
+      .map((p) => ({ tick: p.tick, length: p.n.note.length, pitch: p.n.note.voice === 'perc' || p.n.note.voice === 'tom' ? percPitch(p.n.note.pitch) : p.n.note.voice ? (DRUM_PITCH[p.n.note.voice] ?? p.n.note.pitch) : p.n.note.pitch, velocity: p.n.note.velocity })),
   }));
-  return encodeMidi({ ppq: PPQ, tempo, meter: [4, 4], markers, tracks });
+  // The metre of the first piece (a waltz in 3/4, a jig in 6/8; 4/4 otherwise).
+  const m = notes.find((n) => n.meter)?.meter;
+  return encodeMidi({ ppq: PPQ, tempo, meter: m === '3/4' ? [3, 4] : m === '6/8' ? [6, 8] : [4, 4], markers, tracks });
 }
 
 /** Played notes placed in ticks, following the tempo as it was, with a tempo change wherever it moved. */

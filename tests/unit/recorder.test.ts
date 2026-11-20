@@ -20,3 +20,18 @@ describe('recording to MIDI', () => {
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('MThd');
   });
 });
+
+import { describe as describe2, expect as expect2, it as it2 } from 'vitest';
+describe2('MIDI in other metres', () => {
+  it2('a waltz is written in 3/4, a jig in 6/8; the bodhrán on the congas', () => {
+    const n = (time: number, meter?: '3/4' | '6/8', voice?: string, pitch = 60): PlayedNote => ({ time, bpm: 150, note: { tick: 0, length: 240, pitch, velocity: 0.8, role: voice ? 'drums' : 'hook', ...(voice ? { voice } : {}) }, piece: 'x', ...(meter ? { meter } : {}) });
+    const has = (bytes: Uint8Array, seq: number[]) => bytes.some((_, i) => seq.every((b, k) => bytes[i + k] === b));
+    // The time signature meta event: FF 58 04 nn dd…
+    expect2(has(midiOf([n(1, '3/4')], 1), [0xff, 0x58, 0x04, 3, 2])).toBe(true);
+    expect2(has(midiOf([n(1, '6/8')], 1), [0xff, 0x58, 0x04, 6, 3])).toBe(true);
+    expect2(has(midiOf([n(1)], 1), [0xff, 0x58, 0x04, 4, 2])).toBe(true);
+    // A bodhrán's open stroke (110) is written as a low conga (64), not a note off the drum map.
+    const bytes = midiOf([n(1, undefined, 'perc', 110)], 1);
+    expect2(has(bytes, [0x99, 64])).toBe(true);
+  });
+});

@@ -14,6 +14,8 @@ import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
 import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { varyHarmony } from './harmony.ts';
+import { applySilence, planSilence } from './silence.ts';
 import { barContext, bassLowest, bassRoot, fullHook, inflections, type BarContext, type Motif } from './players.ts';
 import type { Composition } from './compose.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -367,7 +369,11 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   const sketch: Sketch = { ...planned, bpm: Math.round(tickBpm(meter, beatBpm)), meter: { name: meter, beatBpm } };
   // A later chapter carries the first chapter's tune (the same car), moved into its key and onto its chords.
   const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
-  const motif = first ? carryTriple(planTripleMotif({ ...first, meter: sketch.meter }, meter), first, sketch, meter) : planTripleMotif(sketch, meter);
+  const motif0 = first ? carryTriple(planTripleMotif({ ...first, meter: sketch.meter }, meter), first, sketch, meter) : planTripleMotif(sketch, meter);
+  // Chords varied on repeats where the tune fits, and the silences, as in four-four (20 Nov).
+  const varied: Sketch = { ...sketch, varied: varyHarmony(sketch, family, motif0, fullHook) };
+  Object.assign(sketch, varied, { silences: planSilence(varied, family) });
+  const motif = motif0;
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * BAR), section);
@@ -376,7 +382,8 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
     const events = [...tripleDrums(ctx, meter), ...band, ...tune, ...tripleBacking(ctx, motif, meter, tune, band)];
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
-    return events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);
+    const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);
+    return applySilence(kept, section ? undefined : sketch.silences?.[b], b, meter);
   };
   return {
     sketch,

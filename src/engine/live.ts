@@ -241,7 +241,13 @@ class Run {
       source: (from, to) => this.events(from, Math.min(to, this.cutoff)),
       play: ({ note, segment }, time) => {
         sound(segment, note, time, this.scheduler.tempo.bpmAt(note.tick));
-        onPlay({ time, bpm: this.scheduler.tempo.bpmAt(note.tick), note, piece: `${segment.piece.family.name} #${segment.piece.seed}` });
+        // In 3/4 and 6/8 the scheduler runs at a scaled tempo (a bar is four quarters' worth of ticks); MIDI counts in
+        // the style's own quarters, so the bars line up in a sequencer.
+        const meter = segment.composition.sketch.meter;
+        const bpm = meter ? (meter.name === '3/4' ? meter.beatBpm : meter.beatBpm * 1.5) : this.scheduler.tempo.bpmAt(note.tick);
+        // (Note lengths too: they are counted in the scheduler's ticks.)
+        const played = meter ? { ...note, length: Math.round((note.length * bpm) / this.scheduler.tempo.bpmAt(note.tick)) } : note;
+        onPlay({ time, bpm, note: played, piece: `${segment.piece.family.name} #${segment.piece.seed}`, ...(meter ? { meter: meter.name } : {}) });
       },
       setTimer: (fn, ms) => {
         timer.start(fn, ms);

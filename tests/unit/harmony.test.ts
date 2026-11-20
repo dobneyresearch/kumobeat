@@ -18,8 +18,7 @@ const share = (id: string, chapter: number) => {
 
 describe('chords varied on repeats', () => {
   it('every style varies some chords, and a later chapter more than the first', () => {
-    // (Not yet in three-four and six-eight.)
-    for (const id of Object.keys(FAMILIES).filter((x) => !FAMILIES[x]!.meter)) {
+    for (const id of Object.keys(FAMILIES)) {
       expect(share(id, 0), id).toBeGreaterThan(0.02);
       expect(share(id, 3), id).toBeGreaterThan(share(id, 0));
     }
@@ -47,7 +46,9 @@ describe('chords varied on repeats', () => {
         const varied = new Set(Object.keys(c.sketch.varied ?? {}).map(Number));
         for (const e of c.all().filter((x) => x.role === 'hook' && varied.has(Math.floor(x.tick / BAR)) && !x.sing?.ghost)) {
           const chord = chordAt(c.sketch, Math.floor(e.tick / BAR));
-          if ((e.tick % BAR) % PPQ === 0) expect(isChordTone(chord, e.pitch), `${id} ${chord.symbol} under ${e.pitch}`).toBe(true);
+          // On the beats: quarters, or the waltz's three, or the jig's two.
+          const beat = c.sketch.meter ? BAR / (c.sketch.meter.name === '3/4' ? 3 : 2) : PPQ;
+          if ((e.tick % BAR) % beat === 0) expect(isChordTone(chord, e.pitch), `${id} ${chord.symbol} under ${e.pitch}`).toBe(true);
           // Held notes only: a quick passing note may brush past.
           if (e.length >= PPQ / 2) expect(avoidNotes(chord).has(pc(e.pitch)), `${id} ${chord.symbol} under ${e.pitch}`).toBe(false);
         }

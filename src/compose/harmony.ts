@@ -19,21 +19,21 @@ import type { PlannedSection, Sketch } from './types.ts';
 const MAJORISH: Mode[] = ['ionian', 'lydian', 'mixolydian'];
 
 /** The tune's notes over one bar of a section, as [step in the bar, pitch], or none where it rests. */
-function tuneIn(motif: Motif, section: PlannedSection, bar: number, full: boolean): [number, number][] {
+function tuneIn(motif: Motif, section: PlannedSection, bar: number, full: boolean, per = 16): [number, number][] {
   if (!section.roles.includes('hook')) return [];
   const cycle = motif.segments.length * 2;
   const inCycle = (bar - section.startBar) % cycle;
   const segment = Math.floor(inCycle / 2);
   if (!full && segment !== 0) return [];
   const half = inCycle % 2;
-  return motif.segments[segment]!.filter((n) => Math.floor(n.step / 16) === half).map((n) => [n.step - 16 * half, n.pitch]);
+  return motif.segments[segment]!.filter((n) => Math.floor(n.step / per) === half).map((n) => [n.step - per * half, n.pitch]);
 }
 
 /** Whether a chord sits under these tune notes: chord tones on the beats, nothing a semitone above a chord tone. */
-function fits(chord: Chord, notes: [number, number][]): boolean {
+function fits(chord: Chord, notes: [number, number][], beat = 4): boolean {
   if (isDiminished(chord)) return false;
   const avoid = avoidNotes(chord);
-  return notes.every(([step, p]) => (step % 4 === 0 ? isChordTone(chord, p) : true) && !avoid.has(pc(p)));
+  return notes.every(([step, p]) => (step % beat === 0 ? isChordTone(chord, p) : true) && !avoid.has(pc(p)));
 }
 
 /** Near relatives of a chord in the key: the chords a third away that share two notes, and a borrowed minor four. */
@@ -68,6 +68,9 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
   const firstFull = sketch.sections.find(fullHook);
   const lean = family.richness ?? 0;
   const chapter = sketch.chapter ?? 0;
+  // Bars of twelve steps in 3/4 and 6/8 (a beat every four, or six).
+  const per = sketch.meter ? 12 : 16;
+  const beat = sketch.meter?.name === '6/8' ? 6 : 4;
   sketch.sections.forEach((s, k) => {
     // (Not under a verse in its own colour: the tune there is refitted to it already.)
     if (s.kind === 'intro' || s.kind === 'build' || s.harmony === 'verse') return;
@@ -94,7 +97,7 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
         const base = chords[i]!;
         const bars = Array.from({ length: barsPerChord }, (_, b) => s.startBar + pass * passBars + i * barsPerChord + b).filter((b) => b < s.startBar + s.bars);
         if (!bars.length) continue;
-        const options = relatives(scale, base).filter((c) => bars.every((b) => fits(c, tuneIn(motif, s, b, full))));
+        const options = relatives(scale, base).filter((c) => bars.every((b) => fits(c, tuneIn(motif, s, b, full, per), beat)));
         if (!options.length) continue;
         const pick = options[Math.floor(rng.next() * options.length)]!;
         // A chord held for two bars changes only for its second: the change leads on to the next chord.
@@ -107,7 +110,7 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
     if (!plain && next && pc(sketch.progression.chords[0]!.root) === pc(scale.tonic) && next.harmony !== 'bridge') {
       const dom = dominant(scale);
       const from = out[last] ?? chords[Math.floor((last - s.startBar) / barsPerChord) % chords.length]!;
-      if (pc(from.root) !== pc(dom.root) && pc(from.root) !== pc(scale.tonic) && fits(dom, tuneIn(motif, s, last, full)) && rng.chance(0.25 + 0.4 * lean)) out[last] = dom;
+      if (pc(from.root) !== pc(dom.root) && pc(from.root) !== pc(scale.tonic) && fits(dom, tuneIn(motif, s, last, full, per), beat) && rng.chance(0.25 + 0.4 * lean)) out[last] = dom;
     }
   });
   return out;

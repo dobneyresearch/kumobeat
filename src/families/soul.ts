@@ -199,7 +199,7 @@ export const SOUL_BALLAD: Family = {
   melody: 'plaintive',
   melisma: 0.5,
   scat: 0,
-  silence: 0,
+  silence: 0.4,
   sections: {
     intro: { bars: [2], intent: { energy: [0.35, 0.4] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.45, 0.5], density: [0.4, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },

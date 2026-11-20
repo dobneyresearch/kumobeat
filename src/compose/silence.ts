@@ -67,7 +67,7 @@ export function planSilence(sketch: Sketch, family: Family): Record<number, Sile
 const band = (e: NoteEvent) => e.role !== 'hook' && e.role !== 'backing';
 
 /** A bar's events as its silence plays them. */
-export function applySilence(events: NoteEvent[], silence: Silence | undefined, bar: number): NoteEvent[] {
+export function applySilence(events: NoteEvent[], silence: Silence | undefined, bar: number, meter?: '3/4' | '6/8'): NoteEvent[] {
   if (!silence) return events;
   const start = bar * BAR;
   const step = (e: NoteEvent) => (e.tick - start) / STEP;
@@ -78,8 +78,9 @@ export function applySilence(events: NoteEvent[], silence: Silence | undefined, 
         .filter((e) => !band(e) || (step(e) < 0.5 && e.voice !== 'hat' && e.voice !== 'openhat'))
         .map((e) => (band(e) ? { ...e, length: Math.min(e.length, 1.5 * STEP), velocity: Math.min(1, e.velocity * 1.1) } : e));
     case 'pause': {
-      // Everything stops at beat four: a beat of nothing before the chorus.
-      const cut = start + 12 * STEP;
+      // Everything stops for the last beat: a beat of nothing before the chorus (the third in 3/4, the second half of
+      // a 6/8 bar).
+      const cut = start + (meter === '3/4' ? (2 * BAR) / 3 : meter === '6/8' ? BAR / 2 : 12 * STEP);
       return events.filter((e) => e.tick < cut).map((e) => (e.tick + e.length > cut ? { ...e, length: Math.max(STEP / 2, cut - e.tick) } : e));
     }
     case 'acappella':
