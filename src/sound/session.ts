@@ -62,6 +62,8 @@ export interface SoundOptions {
   bass: 'synth' | '808' | 'log' | 'acid' | 'electric' | 'upright';
   /** The bass's level against the style's mix, dB (a crooner's bass sits back under the voice). */
   bassTrim?: number;
+  /** How far each player drifts in time, as a share of the usual (2: a loose pub band). */
+  looseness?: number;
   /** Where the hook rider holds the tune against the band, dB from the usual (negative: the tune sits lower). */
   hookTrim?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
@@ -566,7 +568,8 @@ export function buildSession(
     playNote(part, note) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time);
-      const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part]) / 1000;
+      // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
+      const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
       instruments[part].play({ ...note, time, vary: v });
     },
   };

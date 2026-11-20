@@ -91,6 +91,8 @@ export interface Palette {
   padUnder?: boolean;
   /** The bass's level against the mix, dB: negative sits it back (a crooner's, furniture music's). */
   bassTrim?: number;
+  /** How far each player drifts in time, as a share of the usual (2: a loose, raucous pub band). */
+  looseness?: number;
   /** Where the hook rider holds the tune against the band, dB from the usual: negative sits it lower in the mix. */
   hookTrim?: number;
   /** The bass guitar's body, 0–1 (default 1, round and thick): less is picked and punchy, as disco's. */

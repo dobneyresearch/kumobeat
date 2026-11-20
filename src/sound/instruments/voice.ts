@@ -7,7 +7,7 @@
 // 6b), so they live here as `sing()`, which any instrument with a pitch it can bend calls.
 
 import { hardness, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
-import { midiToHz, neutralColour, noiseSource, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
+import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
 
@@ -586,11 +586,28 @@ export class Voice implements Instrument {
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const into = mouth(ctx, t, f0, vowel, slide ? null : onset, mouthOut, this.colour.bright, {
+    const mouthIn = mouth(ctx, t, f0, vowel, slide ? null : onset, mouthOut, this.colour.bright, {
       hold,
       glide,
       ...(stop ? { close: { at: stop === 'm' ? off - 0.09 : off - 0.025, to: CLOSE[stop] } } : {}),
     });
+    // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
+    // the same level.
+    const grit = this.colour.grit ?? 0;
+    const into: AudioNode = mouthIn;
+    // (After the mouth, as a voice shouted hard into a microphone: the rasp's harmonics aren't filtered away.)
+    let voiced: AudioNode = mouthOut;
+    if (grit > 0.1) {
+      const pre = ctx.createGain();
+      pre.gain.value = 3 + 6 * grit;
+      const rasp = ctx.createWaveShaper();
+      rasp.curve = saturationCurve(2 + 6 * grit);
+      rasp.oversample = '2x';
+      const post = ctx.createGain();
+      post.gain.value = 0.42 / (1 + 0.8 * grit);
+      mouthOut.connect(pre).connect(rasp).connect(post);
+      voiced = post;
+    }
     // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is. Ghost notes are
     // half said: soft.
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
@@ -637,8 +654,8 @@ export class Voice implements Instrument {
     if (shut) amp.gain.setTargetAtTime(0, shut, 0.008);
     else amp.gain.setTargetAtTime(0, off, (stop === 'm' ? 0.12 : 0.07) * (1 + 0.3 * vr.decay));
     const sw = swellNode(ctx, note, off);
-    if (sw) mouthOut.connect(sw).connect(amp);
-    else mouthOut.connect(amp);
+    if (sw) voiced.connect(sw).connect(amp);
+    else voiced.connect(amp);
     amp.connect(this.output);
     sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, 1, { param: amp.gain, value: level });
     for (const o of oscs) {

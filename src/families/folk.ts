@@ -10,7 +10,8 @@ export const PUB_FOLK: Family = {
   group: 'Folk',
   description:
     'A loud Irish pub band: a banjo driving 16ths, a bass driving 8ths, a hard backbeat with the tambourine, a tin whistle and fiddle on the tune, an accordion answering, everyone shouting the chorus together, fast and raw',
-  tempo: [132, 168],
+  // Slower than a reel at full tilt (the author, 20 Nov: "too quick… very messy tempo-wise").
+  tempo: [104, 124],
   swing: [0, 0.04],
   modes: ['ionian', 'mixolydian', 'dorian'],
   tonics: [2, 7, 9, 4], // D, G, A, E: the whistle's and fiddle's keys
@@ -43,11 +44,16 @@ export const PUB_FOLK: Family = {
   respond: true,
   rhythms: 'mixed',
   palette: {
-    accent: 'whistle', gang: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap',
-    hookTrim: -1,
-    levels: { keys: -2, pad: 2, backing: 2, accents: 1 },
+    accent: 'whistle', gang: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: false, pump: false, mix: 'boombap',
+    // Raucous (the author, 20 Nov: "the lead struggling to be heard above the rhythm guitar and other instruments…
+    // the organics of a drunken pub scene… more shouty and less clean"): the singer held low against a loud band,
+    // the bass well back, every player loose in time.
+    hookTrim: -3,
+    looseness: 2,
+    levels: { bass: -5, keys: 1, pad: 0, backing: 3, accents: 2 },
   },
-  intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.15 },
+  // Gritty (the voice rasps with it) and close, a room not a hall.
+  intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.45, space: 0.35 },
 };
 
 export const IRISH_JIG: Family = {

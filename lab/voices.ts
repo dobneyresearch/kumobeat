@@ -343,6 +343,15 @@ async function check(port: string): Promise<void> {
     const [softly, plainly] = [await clar({ vowel: 'ah', consonant: 'l', swell: 0.6 }), await clar({ vowel: 'ah' })];
     add('Clarinet: a soft syllable and a swell start as a plain note does (no "wah")', rise(softly) < 1.1 * rise(plainly), `level later over the start ×${rise(softly).toFixed(2)}, a plain note ×${rise(plainly).toFixed(2)}`);
 
+    // With grit, the voice rasps (a shouted pub chorus): more of its sound up high, at about the same loudness.
+    {
+      const clean = await render(VOICES.voice!.make, PHRASES.tune, neutralColour());
+      const raspy = await render(VOICES.voice!.make, PHRASES.tune, { ...neutralColour(), grit: 0.5 });
+      const share = (x: Float32Array[]) => highEnergy(x[0]!, 0.1, 3.5, 2500) / Math.max(1e-12, highEnergy(x[0]!, 0.1, 3.5, 0));
+      const lu = loudness(raspy, FS).integrated - loudness(clean, FS).integrated;
+      add('Voice: with grit it rasps, at about the same loudness', share(raspy) > 1.3 * share(clean) && Math.abs(lu) <= 2.5, `energy above 2.5 kHz ×${(share(raspy) / share(clean)).toFixed(2)}, ${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+
     // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.
     const trumpet = await loadSampleSet('/sounds/trumpet');
     const horn = async (notes: Sung[], tongued: boolean) => {

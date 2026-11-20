@@ -258,7 +258,8 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
       for (const shift of [0, -12]) {
         const pitch = n.pitch + shift;
         if (pitch < 48) continue;
-        out.push({ tick: Math.max(ctx.bar * BAR, n.tick + Math.round((rough.next() - 0.5) * STEP * 0.3)), length: n.length, pitch, velocity: Math.min(1, n.velocity * 0.85), role: 'backing', voice: 'harmony', sing: { ...(n.sing ?? {}), vibrato: 0 } });
+        // Ragged: each shouts in a little early or late (a pub, not a choir).
+        out.push({ tick: Math.max(ctx.bar * BAR, n.tick + Math.round((rough.next() - 0.5) * STEP * 0.8)), length: n.length, pitch, velocity: Math.min(1, n.velocity * 0.85), role: 'backing', voice: 'harmony', sing: { ...(n.sing ?? {}), vibrato: 0 } });
       }
     }
   } else if (tune.length) {
