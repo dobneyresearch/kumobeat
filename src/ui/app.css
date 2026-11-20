@@ -1050,36 +1050,44 @@ kbd {
   backdrop-filter: blur(4px);
 }
 .drive:fullscreen {
-  display: grid;
-  grid-template-rows: 1fr auto;
+  position: relative;
+  display: block;
   width: 100vw;
   height: 100vh;
-  background: #0d0f14;
+  background: #000;
 }
 .drive:fullscreen .view {
-  min-height: 0;
+  position: absolute;
+  inset: 0;
 }
 .drive:fullscreen .road,
 .drive:fullscreen .timeline {
   width: 100vw;
-  height: 100%;
+  height: 100vh;
   min-height: 0;
   border: none;
   border-radius: 0;
 }
-/* The dashboard in full screen: along the bottom, dark like a car's. */
+/* The dashboard in full screen: the controls float over the road, each strip a pane of tinted glass, no bar. */
 .drive:fullscreen .mixer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
   margin: 0;
-  padding: 10px 16px 14px;
-  background: #14161b;
-  color-scheme: dark;
-  --surface: #1d2027;
-  --bg: #14161b;
-  --ink: #eceef2;
-  --muted: #9298a4;
-  --line: #2e323b;
-  --dot-off: #2b2f38;
+  pointer-events: none;
+  --surface: rgba(16, 18, 24, 0.55);
+  --bg: rgba(255, 255, 255, 0.08);
+  --ink: #f2f3f6;
+  --muted: #b9bec8;
+  --line: rgba(255, 255, 255, 0.18);
+  --dot-off: rgba(255, 255, 255, 0.18);
   color: var(--ink);
+}
+.drive:fullscreen .mixer .strip {
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
 }
 
 /* The tempo strip: a light on each beat, and the tempo now. */
