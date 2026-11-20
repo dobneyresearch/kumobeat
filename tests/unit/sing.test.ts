@@ -177,7 +177,7 @@ describe('the tune with a sharp beat', () => {
   });
 
   it('with a sharp beat, every note has a syllable: no long held vowels', () => {
-    for (const id of ['ska', 'funk', 'motown', 'disco']) {
+    for (const id of ['ska', 'funk', 'soul', 'disco']) {
       const notes = tune(id).filter((e) => !e.sing?.slideFrom);
       expect(share(notes, (e) => !!e.sing?.consonant), id).toBeGreaterThan(0.9);
     }

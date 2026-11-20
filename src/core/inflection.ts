@@ -37,6 +37,8 @@ export interface Inflection {
   stop?: Stop;
   /** A ghost note: a quick, half-said syllable between the tune's notes, for the rhythm more than the pitch. */
   ghost?: boolean;
+  /** The written syllable, where the chorus has words (see compose/words.ts). */
+  text?: string;
 }
 
 /**

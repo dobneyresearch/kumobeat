@@ -17,6 +17,7 @@ import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
+import { lyricFor, type Syllable } from './words.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -1265,7 +1266,10 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const phrase = motif.segments[segment]!;
   const half = inCycle % 2;
   const notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
-  return phrased(ctx, notes.map((n) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch })), velocity, phrase);
+  // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
+  const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
+  const words = full ? lyricFor(ctx.sketch.seed, line, phrase.length) : null;
+  return phrased(ctx, notes.map((n) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: phrase.indexOf(n) })), velocity, phrase, words);
 }
 
 /**
@@ -1274,7 +1278,9 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
  * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
  * All of it is seeded per bar, so a bar always plays the same way.
  */
-function phrased(ctx: BarContext, written: { step: number; length: number; pitch: number }[], velocity: number, phrase: readonly { pitch: number }[]): NoteEvent[] {
+type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean };
+
+function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: readonly { pitch: number }[], words: Syllable[] | null = null): NoteEvent[] {
   if (written.length === 0) return [];
   let notes = written;
   const rng = ctx.rng('hook/feel');
@@ -1295,7 +1301,10 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
   const out: NoteEvent[] = [];
   const manner = mannerOf(ctx, straight);
   if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
-  const singing = inflections(ctx, notes, straight);
+  // The chorus's words, in place of the section's syllables (scat keeps its own): each note its syllable, a note
+  // sung again (scat-style re-rhythming) carrying on its vowel.
+  const lyric = words && manner !== 'scat' ? notes.map((n) => (n.from !== undefined ? words[n.from] : undefined)) : null;
+  const singing = inflections(ctx, notes, straight, lyric, notes.map((n) => !!n.again));
   let graced = false;
   notes.forEach((n, i) => {
     const last = i === notes.length - 1;
@@ -1352,10 +1361,10 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
  * a quick one and the rest on the same pitch ("da-daa", "da-da-daa"), a short note clipped so it stops before the next
  * ("dat"). The last note of the bar keeps its length, so the phrase still ends where it did.
  */
-function chopped(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], manner: Manner): { step: number; length: number; pitch: number }[] {
+function chopped(ctx: BarContext, notes: Written[], manner: Manner): Written[] {
   const rng = ctx.rng('hook/chop');
   const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : (rhythmic(ctx.family) ? 0.25 : 0.08) + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat'));
-  const out: { step: number; length: number; pitch: number }[] = [];
+  const out: Written[] = [];
   notes.forEach((n, i) => {
     const next = notes[i + 1];
     if (!next) return void out.push(n);
@@ -1365,10 +1374,10 @@ function chopped(ctx: BarContext, notes: { step: number; length: number; pitch: 
       const onBeat = parts.slice(0, -1).some((_, k) => (n.step + parts.slice(0, k + 1).reduce((a, b) => a + b, 0)) % 4 === 0);
       if (onBeat && !isChordTone(ctx.chord, n.pitch)) return void out.push(n);
       let step = n.step;
-      for (const length of parts) {
-        out.push({ step, length, pitch: n.pitch });
+      parts.forEach((length, k) => {
+        out.push({ step, length, pitch: n.pitch, ...(n.from !== undefined ? { from: n.from } : {}), ...(k > 0 ? { again: true } : {}) });
         step += length;
-      }
+      });
     } else if (n.length >= 2 && n.length <= 3 && next.step <= n.step + n.length && rng.chance(0.6 * p)) {
       out.push({ ...n, length: 1 });
     } else out.push(n);
@@ -1439,7 +1448,7 @@ function sectionSyllable(ctx: BarContext): { vowel: Vowel; consonant: Consonant 
  * the tune is heard), only the vibrato and the syllables are kept. Instruments that can't bend a note (struck,
  * plucked) ignore all of it; winds, bowed strings and synths borrow the consonants as tonguing, bite and click.
  */
-export function inflections(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], straight: boolean): Inflection[] {
+export function inflections(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], straight: boolean, lyric: (Syllable | undefined)[] | null = null, again: boolean[] = []): Inflection[] {
   const rng = ctx.rng('hook/sing');
   const say = ctx.rng('hook/scat');
   const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
@@ -1503,6 +1512,26 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
         }
         if (sixteenths <= 2 && rest >= 1 && say.chance(0.75)) sung.stop = say.pick(['t', 't', 'p', 'k'] as const);
         else if (last && sixteenths >= 4 && (vowel === 'oo' || vowel === 'oh') && say.chance(0.25)) sung.stop = 'm';
+      }
+    }
+    // The words, where the chorus has them: their consonants, vowels and endings in place of the syllables above (a
+    // slur, or a note sung again, carries on the vowel).
+    const w = lyric?.[i];
+    if (w) {
+      sung.vowel = w.vowel;
+      sung.text = w.text;
+      if (sung.slideFrom === undefined && !again[i]) {
+        // A word starting on its vowel is sung with a light breath in front where the beat is sharp, so it still
+        // lands (the same every time, so the words stay the words).
+        if (w.consonant) sung.consonant = w.consonant;
+        else if (beat) sung.consonant = 'h';
+        else delete sung.consonant;
+        if (w.stop && !next?.step) sung.stop = w.stop;
+        else if (w.stop && (next ? next.step - (n.step + n.length) >= 1 : true)) sung.stop = w.stop;
+        else delete sung.stop;
+      } else {
+        delete sung.consonant;
+        delete sung.stop;
       }
     }
     return sung;
