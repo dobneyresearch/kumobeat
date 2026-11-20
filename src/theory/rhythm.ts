@@ -232,6 +232,22 @@ export const GRAMMARS = {
     return p;
   },
   /** The backbeat on 2 and 4, hard; a ghost before 4 now and then. */
+  /** The one drop (reggae, 20 Nov): the kick on three only, with the rimshot; nothing on the one. */
+  oneDropKick(rng: Rng, density: number): Pattern {
+    const p = pattern('........x.......');
+    if (density > 0.7 && rng.chance(0.25)) p[14] = 0.45;
+    return p;
+  },
+  /** The one drop's rimshot, with the kick on three. */
+  oneDropSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('........x.......');
+    if (rng.chance(density * 0.3)) p[rng.pick([6, 14])] = 0.3;
+    return p;
+  },
+  /** The train beat (country, 20 Nov): brushed 16ths on the snare, the backbeat on two and four, ghosts between. */
+  trainSnare(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 8 === 4 ? 0.85 : i % 2 === 0 ? 0.35 + 0.05 * rng.next() : density > 0.4 ? 0.22 + 0.06 * rng.next() : 0));
+  },
   rockSnare(rng: Rng, density: number): Pattern {
     const p = pattern('....x.......x...', 1, 1);
     if (rng.chance(0.15 + 0.3 * density)) p[rng.pick([7, 15])] = 0.25;

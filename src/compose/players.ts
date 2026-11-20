@@ -809,7 +809,10 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown', { quiet: string[]; loud: string[] }> = {
+export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown' | 'pompe', { quiet: string[]; loud: string[] }> = {
+  // La pompe (French chanson, 20 Nov): a short chop on every beat, the backbeat snapped hardest, an up-stroke ghost
+  // into it when it's loud: the swing guitar's engine.
+  pompe: { quiet: ['D-..D-..D-..D-..'], loud: ['D-..D-.UD-..D-.U', 'D-..D-.UD-.UD-..'] },
   // Motown's guitar: the chop on two and four with dead scratches around it, a different one at a phrase's end.
   motown: { quiet: ['....D.x.....D.x.', '..x.D...x.x.D...'], loud: ['x.x.D.x.x.x.D.x.', '..x.D.xUx.x.D.x.', 'x...D.x.x.x.DUx.'] },
   // The reel: a banjo or guitar driving 16ths, the backbeat chopped (a dead stroke on two and four), ups never
@@ -832,17 +835,23 @@ export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'p
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown'): NoteEvent[] {
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown' | 'pompe'): NoteEvent[] {
   // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
   const full = guitarVoicing(ctx.chord);
-  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' ? full.slice(-4) : style === 'scratch' || style === 'motown' ? full.slice(-3) : powerChord(ctx.chord);
+  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' || style === 'pompe' ? full.slice(-4) : style === 'scratch' || style === 'motown' ? full.slice(-3) : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
   const own = ctx.family.strums;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
   const main = makeRng(ctx.sketch.seed, `chords/strum/${loud}`).int(0, set.length - 1);
   // The fourth bar of a phrase: another pattern, so it turns round.
   const which = ctx.inSection % 4 === 3 && set.length > 1 ? (main + 1) % set.length : main;
-  const pattern = ctx.section.kind === 'break' ? 'D---------------' : set[which]!;
+  let pattern = ctx.section.kind === 'break' ? 'D---------------' : set[which]!;
+  // Richness (20 Nov: strums ignored it): stripped back, the main strokes only (no ups, no dead strokes); rich, an up
+  // stroke on every empty off-beat 8th. The middle is the pattern as written.
+  const richness = ctx.intent.richness ?? 0.5;
+  // (The dead strokes are the scratch's, the chug's and Motown's character: stripped back, those lose only their ups.)
+  if (richness < 0.35) pattern = pattern.replace(style === 'scratch' || style === 'chug' || style === 'motown' ? /U/g : /[Ux]/g, '.');
+  else if (richness > 0.65) pattern = [...pattern].map((c, i) => (c === '.' && i % 4 === 2 ? 'U' : c)).join('');
   const rng = ctx.rng('chords/strum');
   const out: NoteEvent[] = [];
   const level = 0.55 + 0.3 * ctx.intent.energy;
@@ -873,7 +882,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel' || playing === 'motown') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel' || playing === 'motown' || playing === 'pompe') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {

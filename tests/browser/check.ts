@@ -342,7 +342,7 @@ async function toyCheck(): Promise<void> {
 
   // Every style is offered, grouped.
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);
-  check('the styles are offered in groups', groups.length === 7 && groups.reduce((a, b) => a + b, 0) === 31, groups.join(' + '));
+  check('the styles are offered in groups', groups.length === 7 && groups.reduce((a, b) => a + b, 0) === 35, groups.join(' + '));
 
   // A style at another tempo, in the drive: blended in (a lane change), both sounding for a while, the tempo gliding.
   const bpmBefore = position()!.segment.composition.sketch.bpm;
@@ -396,7 +396,7 @@ async function toyCheck(): Promise<void> {
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();
   await sleep(200);
   const turnings = doc.querySelectorAll('#turns-left .turn, #turns-right .turn').length;
-  check('the styles are turnings either side of the road, the list below hidden', turnings === 31 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
+  check('the styles are turnings either side of the road, the list below hidden', turnings === 35 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
   const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
   const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
   const moodGauge = gauges.find((g) => g.getAttribute('aria-label') === 'Mood')!;
@@ -471,14 +471,14 @@ async function toyCheck(): Promise<void> {
   // Tempo: ▲ makes it 3% quicker, gliding there; the number takes it back to the style's own. (Against the piece's
   // own tempo: what is playing may still be gliding from the piece before when the button is pressed.)
   const bpmNow = () => position()!.run.bpm;
-  const own = () => position()!.composition.sketch.bpm;
+  const ownBpm = () => position()!.composition.sketch.bpm;
   click('#tempo-up');
   await sleep(7000);
-  const quicker = bpmNow() / own();
+  const quicker = bpmNow() / ownBpm();
   check('Tempo ▲: the music 3% quicker, gliding', Math.abs(quicker - 1.03) < 0.006 && /\d+ BPM/.test(doc.querySelector('#tempo-bpm')!.textContent ?? ''), `${(100 * (quicker - 1)).toFixed(1)}% over the piece's own`);
   click('#tempo-bpm');
   await sleep(7000);
-  check('… and the number takes it back', Math.abs(bpmNow() / own() - 1) < 0.006, `${(100 * (bpmNow() / own() - 1)).toFixed(1)}%`);
+  check('… and the number takes it back', Math.abs(bpmNow() / ownBpm() - 1) < 0.006, `${(100 * (bpmNow() / ownBpm() - 1)).toFixed(1)}%`);
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
   click('#play');

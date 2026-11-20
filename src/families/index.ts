@@ -9,6 +9,7 @@ import { DISCO, EURO_DISCO } from './disco.ts';
 import { CELTIC, FURNITURE } from './air.ts';
 import { CHANSON, IRISH_JIG, PUB_FOLK } from './folk.ts';
 import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
+import { BRITPOP, COUNTRY, FRENCH_CHANSON, REGGAE } from './newer.ts';
 
 export const FAMILIES: Record<string, Family> = {
   [EURO_HOUSE.id]: EURO_HOUSE,
@@ -38,6 +39,10 @@ export const FAMILIES: Record<string, Family> = {
   [CELTIC.id]: CELTIC,
   [SWING_CROONER.id]: SWING_CROONER,
   [PUB_FOLK.id]: PUB_FOLK,
+  [FRENCH_CHANSON.id]: FRENCH_CHANSON,
+  [COUNTRY.id]: COUNTRY,
+  [REGGAE.id]: REGGAE,
+  [BRITPOP.id]: BRITPOP,
   [IRISH_JIG.id]: IRISH_JIG,
   [CHANSON.id]: CHANSON,
   [SOUL_BALLAD.id]: SOUL_BALLAD,

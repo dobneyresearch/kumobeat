@@ -20,6 +20,9 @@ const LOOKS: Record<string, Look> = {
   'british-beat': 'terraces', ska: 'terraces', grunge: 'peaks', metal: 'peaks',
   // Soul and funk: downtown, neon over the street.
   motown: 'downtown', soul: 'downtown', funk: 'downtown', 'soul-ballad': 'downtown',
+  // The new four (20 Nov): Paris roofs for chanson, fields for country, the palms for reggae, terraced streets for
+  // Britpop.
+  'french-chanson': 'roofs', country: 'fields', reggae: 'palms', britpop: 'terraces',
 };
 
 export function lookOf(familyId: string): Look {

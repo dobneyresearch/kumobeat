@@ -1,0 +1,196 @@
+// Four styles asked for on 20 Nov (the author: "Didn't we have French Chanson as a style to add? We also probably need
+// Country and Reggae and BritPop"), each in the spirit of the music, not anyone's songs, and each built with the song
+// as a story from the start (story.ts) and the harmony's surprises where the style likes them (harmony.ts).
+
+import type { Family } from './types.ts';
+
+/**
+ * Modern French chanson in the swing manner: the guitar's "pompe" (a chop on every beat, the backbeat snapped), a
+ * double bass on the beats, accordion and clarinet answering, a raspy voice that scats; minor-swing harmony with
+ * ii–Vs and the odd surprise.
+ */
+export const FRENCH_CHANSON: Family = {
+  id: 'french-chanson',
+  name: 'French chanson',
+  group: 'Pop & global',
+  description:
+    'Paris in the swing manner: the guitar’s pompe chopping every beat, a double bass on the beats, brushes, an accordion and a clarinet answering, a voice with grit that breaks into scat, minor swing and ii–V turns',
+  tempo: [132, 168],
+  swing: [0.22, 0.3],
+  swingOn: 'eighths',
+  feel: {
+    swing: { hat: 1.2, chords: 1, hook: 1.1, accents: 1.1, bass: 0.6, kick: 0.4 },
+    push: { chords: -6, hook: 4, bass: 3 },
+  },
+  modes: ['aeolian', 'dorian', 'harmonicMinor', 'ionian'],
+  tonics: [2, 9, 7, 4], // D, A, G, E: the guitar's keys
+  progressions: [
+    { degrees: [0, 3, 4, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'i–iv–V7–i: minor swing' },
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'i–VI–ii–V' },
+    { degrees: [0, 3, 6, 2], barsPerChord: 1, notes: 4, colour: 'rich', weight: 2, note: 'i–iv–VII–III: round the circle' },
+    { degrees: [0, 4], barsPerChord: 2, notes: 4, colour: 'simple', weight: 1, note: 'i–V, two bars each' },
+  ],
+  richness: 0.55,
+  adventure: 0.5,
+  scat: 0.5,
+  silence: 0.45,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.45, 0.5] }, roles: ['chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.8, 0.8], density: [0.65, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    outro: { bars: [4], intent: { energy: [0.6, 0.4] }, roles: ['bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'skaKick', snare: 'jazzSnare', hats: 'jazzRide' },
+  groove: 'jazz',
+  playing: { bass: 'walking', chords: 'pompe', perc: 'none' },
+  respond: true,
+  palette: { accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap', levels: { keys: 1 } },
+  // A little grit (the voice rasps with it) and a small room.
+  intent: { mood: 0.35, order: 1, warmth: 0.6, grit: 0.3, space: 0.4 },
+};
+
+/**
+ * Country: the train beat (brushed 16ths on the snare, the backbeat on two and four), the bass alternating root and
+ * fifth, an acoustic strum, a twangy clean guitar, fiddle or harmonica on the tune; three chords and the truth.
+ */
+export const COUNTRY: Family = {
+  id: 'country',
+  name: 'Country',
+  group: 'Folk',
+  description:
+    'Nashville and the open road: the train beat on a brushed snare, the bass walking root to fifth, an acoustic strum, a twangy guitar, fiddle and harmonica on the tune, three chords and a lot of sky',
+  tempo: [100, 124],
+  swing: [0.04, 0.1],
+  modes: ['ionian', 'mixolydian'],
+  tonics: [7, 2, 9, 4, 0], // G, D, A, E, C
+  progressions: [
+    { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–IV–I–V' },
+    { degrees: [0, 0, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–I–IV–V' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–V–vi–IV' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'I–IV, two bars each' },
+  ],
+  richness: 0,
+  adventure: 0.15,
+  scat: 0,
+  silence: 0.4,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.5, 0.55] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.8, 0.85], density: [0.65, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    solo: { bars: [8], intent: { energy: [0.7, 0.75] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    outro: { bars: [4], intent: { energy: [0.6, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'solo', 'chorus', 'outro'],
+    ['intro', 'verse', 'verse', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'skaKick', snare: 'trainSnare', hats: 'rockHats' },
+  groove: 'folk',
+  playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
+  respond: true,
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.7, order: 1, warmth: 0.6, space: 0.6 },
+};
+
+/**
+ * Reggae: the one drop (the kick and a rimshot together on three, nothing on the one), hats swung, the guitar's skank
+ * chopped on two and four, an organ bubbling underneath, a deep melodic bass with space between its notes, and echo.
+ */
+export const REGGAE: Family = {
+  id: 'reggae',
+  name: 'Reggae',
+  group: 'Pop & global',
+  description:
+    'Kingston, the roots sound: the one drop on three, swung hats, the skank chopped on two and four, an organ bubbling under, a deep bass carrying the tune of the groove, and echo everywhere',
+  tempo: [68, 82],
+  swing: [0.12, 0.2],
+  swingOn: 'eighths',
+  feel: {
+    swing: { hat: 1.2, chords: 1, hook: 1, bass: 0.5, kick: 0.3 },
+    // Laid back: everything sits a little behind, the bass most.
+    push: { bass: 10, snare: 8, chords: 4, hook: 6 },
+  },
+  modes: ['aeolian', 'dorian', 'ionian', 'mixolydian'],
+  tonics: [9, 7, 2, 4, 0],
+  progressions: [
+    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 4, note: 'i–iv, two bars each: the riddim' },
+    { degrees: [0, 6, 5, 6], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'i–VII–VI–VII' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–V–vi–IV' },
+    { degrees: [0, 3, 4, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–IV–V–IV' },
+  ],
+  richness: 0.1,
+  adventure: 0.2,
+  scat: 0.15,
+  silence: 0.5,
+  sections: {
+    intro: { bars: [2], intent: { energy: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
+    chorus: { bars: [8], intent: { energy: [0.7, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    dub: { bars: [8], intent: { energy: [0.45, 0.5], space: [0.9, 0.9] }, roles: ['drums', 'bass'], kind: 'break' },
+    outro: { bars: [4], intent: { energy: [0.5, 0.35] }, roles: ['drums', 'bass', 'chords'] },
+  },
+  forms: [
+    // (The chorus first: at this slow tempo a verse first would keep the hook back past 40 seconds.)
+    ['intro', 'chorus', 'verse', 'chorus', 'dub', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'verse', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'oneDropKick', snare: 'oneDropSnare', hats: 'skaHats' },
+  groove: 'ska',
+  playing: { bass: 'beat', chords: 'chop', perc: 'none' },
+  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
+  // Wide and echoing: the dub in it.
+  intent: { mood: 0.45, order: 1, warmth: 0.6, space: 0.75 },
+};
+
+/**
+ * Britpop: rock drums with the tambourine shaking through the choruses, crunchy strummed guitars, a string section
+ * on the big choruses, an 8th-note bass, and chords that borrow (♭VII, the minor iv): the most adventurous of the
+ * guitar styles.
+ */
+export const BRITPOP: Family = {
+  id: 'britpop',
+  name: 'Britpop',
+  group: 'Guitar bands',
+  description:
+    'Mid-90s guitar pop: big strummed guitars, a tambourine shaking through the choruses, strings swelling on the last one, a driving bass, Beatles-ish chord turns that borrow from the minor, and a chorus for a crowd to sing',
+  tempo: [100, 124],
+  swing: [0, 0.04],
+  modes: ['ionian', 'mixolydian'],
+  tonics: [0, 7, 2, 9, 4],
+  progressions: [
+    { degrees: [0, 6, 3, 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–♭VII–IV–I (in mixolydian)' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–V–vi–IV' },
+    { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–iii–IV–V' },
+    { degrees: [5, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'vi–IV–I–V' },
+  ],
+  verseProgressions: [
+    { degrees: [0, 2, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–iii–vi–IV' },
+    { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–IV–I–V' },
+  ],
+  richness: 0.1,
+  adventure: 0.55,
+  scat: 0,
+  silence: 0.35,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'verse' },
+    pre: { bars: [4], intent: { energy: [0.65, 0.8], tension: [0.4, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'build' },
+    chorus: { bars: [8], intent: { energy: [0.85, 0.9], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    outro: { bars: [4], intent: { energy: [0.8, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'pre', 'chorus', 'verse', 'pre', 'chorus', 'middle', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  groove: 'folk',
+  playing: { bass: 'eighths', chords: 'strum', perc: 'none' },
+  palette: { accent: 'strings', twin: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { keys: 1 } },
+  intent: { mood: 0.65, order: 1, warmth: 0.45, grit: 0.25 },
+};

@@ -46,6 +46,12 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
   'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
   'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
+  // (20 Nov) The new four: chanson's voice with grit, the clarinet or the accordion; country's fiddle, harmonica and
+  // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
+  'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin'],
+  'country': ['voice', 'violin', 'harmonica', 'guitar'],
+  'reggae': ['voice', 'voice', 'harmonica', 'horns'],
+  'britpop': ['voice', 'voice', 'guitar'],
   'soul-ballad': ['voice', 'sax', 'voice'],
 };
 
@@ -72,6 +78,9 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'euro-disco': ['strings', 'choir'],
   'soul-ballad': ['organ'],
   'pub-folk': ['accordion'],
+  'french-chanson': ['accordion'],
+  'reggae': ['organ'],
+  'britpop': ['strings'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */
