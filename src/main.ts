@@ -17,8 +17,11 @@ import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
+import { AHEAD, drawRoad, type RoadBar, type RoadSign } from './ui/road.ts';
 import { ColourMap, type MapPlace } from './ui/colourmap.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
+import { NoiseMapView } from './ui/noisemap.ts';
+import { NOISE_MAP, noiseMapChanged, onNoiseMapChange } from './core/noisemap.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -53,6 +56,15 @@ const SECTION_NAMES: Record<string, string> = {
 let ctx: AudioContext | null = null;
 let player: LivePlayer | null = null;
 let recorder: Recorder | null = null;
+/** The stage shows the road (step 26) or the timeline. */
+type View = 'road' | 'timeline';
+let view: View = 'road';
+try {
+  if (localStorage.getItem('kumobeat.view') === 'timeline') view = 'timeline';
+} catch {
+  // The road, then.
+}
+
 let recordingSince = 0;
 const recordings: Recording[] = [];
 let familyId = 'euro-pop';
@@ -447,7 +459,9 @@ function draw(): void {
     labels.push({ tick: p.tick, text: `▸ ${p.text}` });
   }
   marks = marks.filter((m) => m.tick > tick - 2 * BAR);
-  drawTimeline($<HTMLCanvasElement>('#timeline'), {
+  // The road's signs are kept current either way (cheap); it's drawn when it shows.
+  drawRoadView(pos, plan);
+  if (view === 'timeline') drawTimeline($<HTMLCanvasElement>('#timeline'), {
     tick,
     phaseAt,
     progressAt: (t) => {
@@ -953,6 +967,10 @@ document.addEventListener('keydown', (e) => {
 
 /** Before anything plays, the timeline invites a press rather than sitting empty. */
 function drawIdle(): void {
+  if (view === 'road') {
+    drawRoadIdle();
+    return;
+  }
   const canvas = $<HTMLCanvasElement>('#timeline');
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * dpr);
@@ -994,10 +1012,145 @@ drawIdle();
 // A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => unknown; player: () => LivePlayer | null };
+    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown };
   }
 }
 window.kumobeat = {
   player: () => player,
+  road: () => ({ view, signs: roadSigns }),
+  noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
   state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, map: { position: map.position, target: map.target }, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };
+
+// ---- The noise map under the lid (step 42) ------------------------------------------------------------------------
+
+const noiseView = new NoiseMapView($<HTMLCanvasElement>('#noise-map'));
+let mapPiece = '';
+
+function drawNoiseMap(): void {
+  if (!$<HTMLDetailsElement>('#lid').open) return;
+  const pos = player?.playing ? player.position() : null;
+  if (!pos) {
+    noiseView.draw(null);
+    return;
+  }
+  const sketch = pos.composition.sketch;
+  // Paint belongs to a piece: a new piece starts unpainted.
+  const id = `${pos.segment.piece.family.id}#${pos.segment.piece.seed}`;
+  if (id !== mapPiece) {
+    if (mapPiece && NOISE_MAP.paint.size) {
+      NOISE_MAP.paint.clear();
+      noiseMapChanged();
+    }
+    mapPiece = id;
+  }
+  const bars = sketch.sections.reduce((a, s) => Math.max(a, s.startBar + s.bars), 0);
+  const into = (pos.tick % (4 * PPQ)) / (4 * PPQ);
+  noiseView.draw({
+    seed: pos.segment.piece.seed,
+    leanSeed: sketch.seed + 7919 * (sketch.chapter ?? 0),
+    bars,
+    at: pos.pieceBar + into,
+    sections: sketch.sections.map((s) => ({ startBar: s.startBar, bars: s.bars, name: s.id })),
+  });
+}
+
+(function mapLoop() {
+  drawNoiseMap();
+  requestAnimationFrame(mapLoop);
+})();
+
+onNoiseMapChange(() => noiseView.invalidate());
+
+function setBrush(sign: number): void {
+  noiseView.brush = sign;
+  $('#brush-tight').setAttribute('aria-checked', String(sign < 0));
+  $('#brush-loose').setAttribute('aria-checked', String(sign > 0));
+}
+$('#brush-tight').addEventListener('click', () => setBrush(-1));
+$('#brush-loose').addEventListener('click', () => setBrush(1));
+$('#map-clear').addEventListener('click', () => {
+  NOISE_MAP.paint.clear();
+  noiseMapChanged();
+});
+$('#map-reroll').addEventListener('click', () => {
+  NOISE_MAP.reroll++;
+  noiseMapChanged();
+  say('A new roll of the noise map: the playing follows now, the composer’s choices from the next time round.', 5000);
+});
+$<HTMLInputElement>('#map-scale').addEventListener('input', (e) => {
+  NOISE_MAP.scale = 2 ** Number((e.target as HTMLInputElement).value);
+  $('#map-scale-value').textContent = `×${NOISE_MAP.scale >= 1 ? NOISE_MAP.scale : NOISE_MAP.scale.toFixed(2).replace(/0$/, '')}`;
+  noiseMapChanged();
+});
+
+// ---- The road view (step 26) ------------------------------------------------------------------------------------
+
+
+function setView(v: View): void {
+  view = v;
+  try {
+    localStorage.setItem('kumobeat.view', v);
+  } catch {
+    // Not remembered.
+  }
+  $('#road').hidden = v !== 'road';
+  $('#timeline').hidden = v !== 'timeline';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.view-switch button')) b.setAttribute('aria-checked', String(b.dataset.view === v));
+  if (!player?.playing) drawIdle();
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>('.view-switch button')) b.addEventListener('click', () => setView(b.dataset.view as View));
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'v' || e.key === 'V') && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey)) setView(view === 'road' ? 'timeline' : 'road');
+});
+
+/** What the road shows: the bars from just behind to the horizon, their scenery and weather, and the signs. */
+let roadSigns: RoadSign[] = [];
+function drawRoadView(pos: NonNullable<ReturnType<LivePlayer['position']>>, plan: (t: number) => ReturnType<LivePlayer['planAt']>): void {
+  const tick = pos.tick;
+  const at = tick / BAR;
+  const first = Math.max(0, Math.floor(at) - 1);
+  const bars: RoadBar[] = [];
+  const signs: RoadSign[] = [];
+  let prev = plan(first * BAR - 1);
+  for (let bar = first; bar <= Math.floor(at) + AHEAD + 1; bar++) {
+    const p = plan(bar * BAR);
+    if (!p) {
+      if (bars.length) bars.push({ ...bars[bars.length - 1]!, bar });
+      continue;
+    }
+    const intent = p.composition.intent;
+    const t = p.pieceBar * BAR;
+    const scene = p.composition.sketch.scene ?? 'motorway';
+    const phase: RoadBar['phase'] = p.building ? 'build' : p.section.kind === 'drop' || (fullHook(p.section) && p.section.kind !== 'break') ? 'drop' : p.section.kind === 'build' ? 'build' : 'groove';
+    bars.push({ bar, scene, phase, energy: intent.at(t, 'energy'), mood: intent.at(t, 'mood'), warmth: intent.at(t, 'warmth'), space: intent.at(t, 'space'), grit: intent.at(t, 'grit') });
+    if (prev && bar > first) {
+      const prevScene = prev.composition.sketch.scene ?? 'motorway';
+      if (p.segment.piece !== prev.segment.piece) signs.push({ bar, text: p.segment.piece.family.id !== prev.segment.piece.family.id ? `${p.segment.piece.family.name} ▸` : 'A new piece', kind: 'piece' });
+      else if (scene !== prevScene) signs.push({ bar: Math.max(first + 1, bar - 2), text: `${SCENES[scene].name} ▸`, kind: 'exit' });
+      else if (p.chapter !== prev.chapter) signs.push({ bar, text: `Round ${p.chapter + 1}`, kind: 'section' });
+      else if (p.section.id !== prev.section.id) signs.push({ bar, text: p.building ? 'Build' : (SECTION_NAMES[p.section.template] ?? p.section.template), kind: 'section' });
+    }
+    prev = p;
+  }
+  // Something asked for, in place of what was signposted there.
+  for (const p of pending) {
+    const bar = Math.round(p.tick / BAR);
+    for (let i = signs.length - 1; i >= 0; i--) if (signs[i]!.bar === bar) signs.splice(i, 1);
+    signs.push({ bar, text: `▸ ${p.text.charAt(0)}${p.text.slice(1).toLowerCase()}`, kind: 'ask' });
+  }
+  roadSigns = signs;
+  const meter = pos.composition.sketch.meter?.name;
+  const steer = map.position && map.target ? Math.max(-1, Math.min(1, (map.target.x - map.position.x) * 4)) : 0;
+  if (view === 'road') drawRoad($<HTMLCanvasElement>('#road'), { at, beats: meter === '3/4' ? 3 : meter === '6/8' ? 2 : 4, bars, signs, steer, seed: pos.segment.piece.seed % 1000 });
+}
+
+/** Before Play: the road at rest, at dusk, waiting. */
+function drawRoadIdle(): void {
+  const canvas = $<HTMLCanvasElement>('#road');
+  const bars: RoadBar[] = Array.from({ length: AHEAD + 3 }, (_, i) => ({ bar: i - 1, scene: 'motorway', phase: 'groove', energy: 0.3, mood: 0.45, warmth: 0.65, space: 0.6, grit: 0 }));
+  drawRoad(canvas, { at: 0.001, beats: 4, bars, signs: [{ bar: 3, text: 'Press Play', kind: 'section' }], steer: 0, seed: 7 });
+}
+
+setView(view);
+

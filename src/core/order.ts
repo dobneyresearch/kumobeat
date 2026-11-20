@@ -5,6 +5,7 @@
 import { makeNoise } from './noise.ts';
 import { makeRng } from './rng.ts';
 import { PPQ } from './time.ts';
+import { NOISE_MAP, paintAt, rolled } from './noisemap.ts';
 
 export interface OrderSpec {
   /** Most free value, 0–1. */
@@ -49,7 +50,7 @@ export function makeOrderField(spec: OrderSpec): OrderField {
   };
 }
 
-const leans = new Map<number, OrderField>();
+const leans = new Map<string, OrderField>();
 
 /**
  * The composer's structured randomness (the noise map applied to choices, not only to touch): a smooth lean in
@@ -58,13 +59,15 @@ const leans = new Map<number, OrderField>();
  * bolder and plainer in waves rather than flickering bar to bar. Each purpose has its own lean.
  */
 export function phraseLean(seed: number, tick: number, purpose: string): number {
-  let field = leans.get(seed);
+  // As the noise map under the lid sets it: re-rolled, its areas resized, painted bolder or plainer.
+  const key = `${seed}/${NOISE_MAP.reroll}/${NOISE_MAP.scale}`;
+  let field = leans.get(key);
   if (!field) {
     if (leans.size > 64) leans.clear();
-    field = makeOrderField({ low: 0, high: 1, bars: 8, seed: seed ^ 0x5bd1e995 });
-    leans.set(seed, field);
+    field = makeOrderField({ low: 0, high: 1, bars: 8 * NOISE_MAP.scale, seed: rolled(seed) ^ 0x5bd1e995 });
+    leans.set(key, field);
   }
   let h = 0;
   for (let i = 0; i < purpose.length; i++) h = (h * 31 + purpose.charCodeAt(i)) % 997;
-  return 2 * field.at(tick, h / 37) - 1;
+  return Math.max(-1, Math.min(1, 2 * field.at(tick, h / 37) - 1 + 0.8 * paintAt(Math.floor(tick / (4 * PPQ)))));
 }

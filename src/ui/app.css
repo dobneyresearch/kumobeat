@@ -604,3 +604,65 @@ kbd {
   border-radius: 0 999px 999px 0;
   padding: 0 0.5em;
 }
+
+/* The noise map under the lid (step 42). */
+.noise-map {
+  display: block;
+  width: 100%;
+  margin: 0.5em 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.lid-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  align-items: center;
+}
+.lid-scale {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+}
+
+/* The road view (step 26), in the timeline's place, with a switch between them. */
+.view {
+  position: relative;
+  min-width: 0;
+}
+.road {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #1c2240;
+}
+.view .timeline {
+  display: block;
+}
+.view [hidden] {
+  display: none;
+}
+.view-switch {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(20, 22, 27, 0.55);
+  backdrop-filter: blur(4px);
+}
+.view-switch button {
+  font: inherit;
+  font-size: 0.75rem;
+  color: #fff;
+  background: transparent;
+  border: none;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.view-switch button[aria-checked='true'] {
+  background: rgba(255, 255, 255, 0.25);
+}

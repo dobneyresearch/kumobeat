@@ -62,6 +62,22 @@ async function toyCheck(): Promise<void> {
   await sleep(1500);
   check('it plays on', position()!.tick > startTick, `${position()!.tick - startTick} ticks in 1.5 s`);
 
+  // The road view, the stage's default: drawn while it plays, with signposts ahead.
+  const roadInfo = () => (toy() as unknown as { road: () => { view: string; signs: { bar: number; text: string; kind: string }[] } }).road();
+  doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();
+  await sleep(400);
+  const road = doc.querySelector<HTMLCanvasElement>('#road')!;
+  const roadColours = (() => {
+    const d = road.getContext('2d')!.getImageData(0, 0, road.width, road.height).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < d.length; i += 4 * 31) seen.add((d[i]! >> 4) * 256 + (d[i + 1]! >> 4) * 16 + (d[i + 2]! >> 4));
+    return seen.size;
+  })();
+  check('the road is drawn: sky, land, road, posts', road.width > 200 && roadColours > 40, `${road.width}×${road.height}, ${roadColours} colours`);
+  // (Its signs are checked once Another one is asked for, below.)
+  doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
+  await sleep(200);
+
   // The timeline is drawn.
   const canvas = doc.querySelector<HTMLCanvasElement>('#timeline')!;
   const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -75,6 +91,8 @@ async function toyCheck(): Promise<void> {
   const marked = await until(() => state().pending.some((p) => p.text === 'NEXT PIECE'), 3000);
   const at = state().pending.find((p) => p.text === 'NEXT PIECE');
   check('Another one is shown ahead on the timeline, on a bar line', marked && at && at.tick % BAR === 0, at ? `bar ${at.tick / BAR + 1}` : 'no marker');
+  const askSign = roadInfo().signs.find((x) => x.kind === 'ask');
+  check('… and signposted on the road', !!askSign, askSign ? `"${askSign.text}" at bar ${askSign.bar + 1}` : JSON.stringify(roadInfo()));
   const oldAt = at ? toy()!.player()!.planAt(at.tick) : null;
   const oldScale = oldAt?.composition.sketch.scale;
   check(
@@ -278,6 +296,28 @@ async function toyCheck(): Promise<void> {
     last ? `${last.seconds.toFixed(1)} s, ${last.lufs.toFixed(1)} LUFS, MIDI ${last.midi} bytes` : 'none',
   );
   check('Keep remembers where you were', /·/.test(doc.querySelector('#library li')?.textContent ?? ''), doc.querySelector('#library li')?.textContent);
+
+  // The noise map under the lid: drawn while the music plays, painted by dragging.
+  const lid = doc.querySelector<HTMLDetailsElement>('#lid')!;
+  lid.open = true;
+  await sleep(300);
+  const noiseCanvas = doc.querySelector<HTMLCanvasElement>('#noise-map')!;
+  const colours = () => {
+    const d = noiseCanvas.getContext('2d')!.getImageData(0, 0, noiseCanvas.width, noiseCanvas.height).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < d.length; i += 4 * 37) seen.add((d[i]! >> 4) * 256 + (d[i + 1]! >> 4) * 16 + (d[i + 2]! >> 4));
+    return seen.size;
+  };
+  check('the noise map draws, players and choices shaded across the bars', noiseCanvas.height > 100 && colours() > 20, `${noiseCanvas.width}×${noiseCanvas.height}, ${colours()} colours`);
+  const mr = noiseCanvas.getBoundingClientRect();
+  const fire = (type: string, x: number) => noiseCanvas.dispatchEvent(new (win as unknown as { PointerEvent: typeof PointerEvent }).PointerEvent(type, { clientX: mr.left + x, clientY: mr.top + 40, pointerId: 1, bubbles: true }));
+  fire('pointerdown', 130);
+  fire('pointermove', mr.width * 0.5);
+  fire('pointerup', mr.width * 0.5);
+  const noisePainted = (win as unknown as { kumobeat: { noiseMap: () => { paint: number } } }).kumobeat.noiseMap().paint;
+  check('dragging paints bars of the map', noisePainted >= 2, `${noisePainted} bars painted`);
+  doc.querySelector<HTMLButtonElement>('#map-clear')!.click();
+  lid.open = false;
 
   // Every style is offered, grouped.
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);

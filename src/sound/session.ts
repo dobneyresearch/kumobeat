@@ -1,7 +1,7 @@
 // The sound session: instruments and mix for a style, built on an audio context (live or offline), playing notes
 // by part. Everything Kumobeat plays goes through here: the toy, the composed sketches and the lab's proof loops.
 
-import { makeOrderField } from '../core/order.ts';
+import { looseness, touchField } from '../core/noisemap.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, PercussionRouter, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
@@ -385,7 +385,7 @@ export interface Session {
   /** The session's tempo (sets delay times and ducking). */
   bpm: number;
   /** Play a note on a part. Kicks also duck the music in house mixes. Variation is added from the order map. */
-  playNote(part: Part, note: Note): void;
+  playNote(part: Part, note: Note, where?: { tick: number; bar: number }): void;
   /** The variation a part's note at a time would get (for checking it). */
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
@@ -544,12 +544,16 @@ export function buildSession(
   }
   // The random sheet applied to sound: a smooth field over time and player, so each player's touch drifts.
   const amount = options.variation ?? 0;
-  const field = makeOrderField({ low: 0, high: 1, bars: 2, seed: options.seed ?? 1 });
+  const seed = options.seed ?? 1;
   const PLAYER: Record<Part, number> = { kick: 0, clap: 1, hat: 2, shaker: 3, conga: 4, bass: 5, keys: 6, pad: 7, hook: 8, perc: 9, snare: 10, crash: 11, backing: 12, accents: 13 };
-  const vary = (part: Part, time: number) => {
+  // Where in the piece the note is (its tick and bar), so the noise map's areas and painting line up with the bars.
+  const vary = (part: Part, time: number, where?: { tick: number; bar: number }) => {
     if (amount <= 0) return undefined;
-    const tick = (time * bpm * PPQ) / 60;
-    const d = (channel: string) => Math.max(-1, Math.min(1, 2.5 * field.drift(tick, PLAYER[part], channel))) * amount;
+    const tick = where?.tick ?? (time * bpm * PPQ) / 60;
+    const field = touchField(seed);
+    // The beat-scale drift, as wide as this player's area of the map is loose (step 42).
+    const loose = looseness(seed, tick, PLAYER[part], where?.bar ?? Math.floor(tick / (4 * PPQ)));
+    const d = (channel: string) => Math.max(-1, Math.min(1, 2.5 * loose * field.drift(tick, PLAYER[part], channel))) * amount;
     return { tone: d('tone'), decay: d('decay'), level: d('level'), timing: d('timing') };
   };
   // How far each part may drift in time at full variation, ms. The kick anchors the beat; keys and percussion
@@ -567,9 +571,9 @@ export function buildSession(
       Object.assign(colour, c);
       if (c.space !== undefined || c.grit !== undefined) mixer.setElements(colour.space ?? 0.5, colour.grit ?? 0, at ?? ctx.currentTime);
     },
-    playNote(part, note) {
+    playNote(part, note, where) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
-      const v = note.vary ?? vary(part, note.time);
+      const v = note.vary ?? vary(part, note.time, where);
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
       instruments[part].play({ ...note, time, vary: v });

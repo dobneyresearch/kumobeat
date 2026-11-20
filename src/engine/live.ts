@@ -381,6 +381,9 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   const swing = grooveOffset(seg.piece.family, sketch, e, bpm);
   // A strummed chord's strings sound one after another, low to high on a down stroke (a dead "chk" is quicker).
   const sweep = e.stroke ? strumDelay(e.stroke) : 0;
+  // Where in the piece, for the noise map.
+  const { pieceBar } = pieceBarOf(seg, Math.floor(e.tick / BAR));
+  const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR) };
   seg.session.playNote(target.part, {
     time: time + swing + sweep,
     pitch: target.pitch,
@@ -388,7 +391,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
     duration: (e.length / STEP) * sixteenth * 0.95,
     sing: e.sing,
     ...(e.stroke ? { stroke: e.stroke } : {}),
-  });
+  }, where);
 }
 
 export class LivePlayer {

@@ -31,7 +31,14 @@
 
       <section class="stage" aria-label="What’s playing">
         <div class="stage-row">
-          <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
+          <div class="view">
+            <canvas id="road" class="road" aria-label="The road: driving into the music. Posts pass on the beat, a tall one at each bar; signposts show the sections and changes of scenery ahead; the sky and the land follow the mood and the elements; a build climbs a crest and the drop goes over it"></canvas>
+            <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
+            <div class="view-switch" role="radiogroup" aria-label="View">
+              <button type="button" data-view="road" role="radio" aria-checked="true" title="Driving into the music (V to switch)">Road</button>
+              <button type="button" data-view="timeline" role="radio" aria-checked="false" title="A block per beat, height for energy (V to switch)">Timeline</button>
+            </div>
+          </div>
           <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest. The green line on the timeline follows it.">
             <span class="dial-end">love it</span>
             <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you like what you hear" />
@@ -159,6 +166,24 @@
               <button id="build" class="respond small" type="button" disabled title="A two-bar build, then the drop (B)">Build now</button>
               <span class="lever-help">A two-bar build from the style’s own sounds, then the drop or chorus.</span>
             </div>
+          </div>
+        </details>
+        <details id="lid" class="more lid">
+          <summary>Under the lid: the noise map</summary>
+          <p class="lever-help">The music’s structured randomness. Above: how loosely each player plays, bar by bar (cool is tight, warm is loose), scaled by the Variation lever. Below: what the composer leans towards for each kind of choice. Drag across the map to paint bars tighter, or looser (hold Shift to paint the other way). The playing follows at once; the composer’s leans from the next time round.</p>
+          <canvas id="noise-map" class="noise-map" aria-label="The noise map: players and the composer's choices across the bars of the piece"></canvas>
+          <div class="lid-controls">
+            <span class="brush" role="radiogroup" aria-label="Paint">
+              <button type="button" class="chip" id="brush-tight" role="radio" aria-checked="true">Paint tighter</button>
+              <button type="button" class="chip" id="brush-loose" role="radio" aria-checked="false">Paint looser</button>
+            </span>
+            <button type="button" class="respond small" id="map-clear" title="Take the paint off">Clear paint</button>
+            <button type="button" class="respond small" id="map-reroll" title="A new roll of the map: the same music, played and chosen differently">Re-roll</button>
+            <label class="lid-scale">
+              <span>Area size</span>
+              <input id="map-scale" type="range" min="-2" max="2" step="0.5" value="0" />
+              <span id="map-scale-value" class="muted">×1</span>
+            </label>
           </div>
         </details>
       </section>
