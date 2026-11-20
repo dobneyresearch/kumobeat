@@ -174,7 +174,7 @@ function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   } else {
     // The jig: the bodhrán's two big beats, the eighths between, a lift into the next bar.
     for (const s of [0, 6]) hit(s, 'kick', 36, s === 0 ? 0.9 : 0.75);
-    for (let s = 0; s < 12; s += 2) hit(s, 'hat', 42, s % 6 === 0 ? 0.7 : 0.45);
+    for (let s = 0; s < 12; s += 2) hit(s, 'hat', 42, s % 6 === 0 ? 0.55 : 0.35);
     if (e > 0.55) for (const s of [3, 9]) hit(s, 'snare', 38, 0.5);
     if (rng.chance(0.4)) hit(rng.pick([5, 11]), 'snare', 38, 0.3);
     if (ctx.inSection % 4 === 3) for (const s of [8, 9, 10, 11]) hit(s, 'snare', 38, 0.35 + 0.08 * (s - 8));
@@ -223,7 +223,8 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   } else {
     // Down-up-down on each beat's three eighths (only the beats' downs, stripped back; a 16th lift, rich).
     const all = [[0, 'down'], [2, 'up'], [4, 'down'], [6, 'down'], [8, 'up'], [10, 'down']] as const;
-    for (const [s, dir] of r < 0.25 ? all.filter(([s]) => s % 6 === 0) : all) stroke(s, dir, (s % 6 === 0 ? 0.68 : 0.52) + 0.15 * e, 1.6);
+    // Light, under the fiddle (it measured 7 dB under the band strummed harder).
+    for (const [s, dir] of r < 0.25 ? all.filter(([s]) => s % 6 === 0) : all) stroke(s, dir, (s % 6 === 0 ? 0.5 : 0.36) + 0.1 * e, 1.6);
     if (r > 0.7) stroke(11, 'up', 0.4, 0.9);
   }
   return out;

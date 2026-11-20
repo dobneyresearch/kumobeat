@@ -67,7 +67,7 @@ export const IRISH_JIG: Family = {
   forms: [['intro', 'a', 'b', 'a', 'b', 'b', 'outro']],
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
-  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'violin', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.65, order: 1 },
 };
 

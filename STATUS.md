@@ -7,7 +7,7 @@ ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS
 
 ## In one paragraph
 
-Kumobeat composes music live in thirty styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and a piece starts in about a second;
+Kumobeat composes music live in twenty-nine styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and a piece starts in about a second;
 energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
 round is a new chapter, and every piece takes its own shape. A piece is a journey: mostly on the motorway (its own
 groove), with detours that change the scenery (a backroad, hills, a lake, a castle) and come back. You can ask for
@@ -134,7 +134,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 `npm run check:all` runs everything (about 40 minutes now): 1,597 unit tests and the browser checks in headless
 Firefox, including one that plays the toy end to end (51 checks: morphs, evolution, scenery, reactions, the dial's
-steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all thirty styles
+steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all twenty-nine styles
 to −14 LUFS (about 11 minutes); `npm run check:voices` (56), `check:guitar` (26) and `check:elements` (7) check the
 synth voices and horns, the guitars and the air and earth mix; `npm run check:sounds` plays every recorded set (17).
 All passed on 20 Nov. The browser checks can run side by side on other ports (`APP_PORT=5193 REPORT_PORT=8793 npm run
@@ -171,6 +171,7 @@ starts again (this is what made long runs time out on 19 Nov).
 | Horns (20 Nov) | After "ska's horns… need more punch and brass… more bip": the trumpet and trombone tongue every note (a slur becomes a soft re-tongue), short notes stop dead, a harder accent and louder blat, a bright bite as each note speaks; scoops and falls kept (`check:voices`, 50 checks) |
 | The tune with a sharp beat (20 Nov) | After "slurring the lead across the rhythm sounds lazy… a vocalist would hit and emphasise or phrase with the beat" (ska: "an orchestral player playing notes, but not joining the rhythm"): in the sharp-beat styles (ska, funk, soul, Motown, disco, the guitar bands) the tune is detached (notes clipped to half to three quarters, held ones to 80%), accented harder with the beat and on the off-beat 8ths, sung on a syllable every note, with a third as many slides, scoops and swells and vibrato only on the longest notes; in ska it swings with the skank and sits on top of the beat with it. Liked on 20 Nov: funky soul, Euro-disco pop. Tested (`sing.test.ts`); not yet heard |
 | The music stack completed (20 Nov, second session) | After "most things worked"; Motown "lacked the melodic side… a plaintive crying out"; "something more raw on the folk side"; "structural silence"; "crooner style… call-and-response"; "lorem ipsum… sing in latin"; the elements on the map: (1) fire, water, air and earth at the map's edges (hot, dry, cold, wet in the corners), a Forge scene, the map's left and right leaning earth and air; (2) crooner phrasing (behind the beat, line ends held with swell and late vibrato), open tune rhythms with room, every call answered by the group or the band, Motown's tune crying out (a leap to its long top note) and sighing down, a Swing crooner style; (3) structural silence: stop-time, a pause before the chorus, an a cappella bar, the false ending, by each style's appetite; (4) Pub folk (banjo, tin whistle, accordion, oom-pah, polka strum, gang vocals) in a Folk group; (5) the chorus sings its own Latin-like lyric, the same syllables on the same notes every time; (6) three-four and six-eight (bars of twelve steps at a scaled tempo, their own players): an Irish jig and a musette waltz; (7) a verse in its own progression (Euro-disco pop's verses in the relative minor under a major chorus), the tune refitted. Not yet in triple time: the arrangement, chord variation, silences, scenery's drum reshaping. All tested; not yet heard |
+| The effort of holding a note (20 Nov) | After held hook notes sounded "a bit plasticky… real instruments and the voice trill and become a little more chaotic the longer it is held": every singing instrument (voice, synth leads, whistle, accordion, recorded winds, horns and violin, the lead guitar) now wanders in pitch, more the longer, higher and louder the note; trembles after half a second; its vibrato's speed and width drift; its breath flickers. Smooth noise, different on every note; short notes clean (`check:voices`: a long high voice note wavers 3 cents early, 11 late, still in tune on average). The Irish jig leads with the whistle: the fiddle sample sat 7 dB under the band in the hip-hop mix (it may sit low in other styles using that mix too). Not yet heard |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
@@ -196,7 +197,7 @@ for so far is in (20 Nov). What remains there is listening and refining; the nex
 ```
 src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
-src/families/   the thirty style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
+src/families/   the twenty-nine style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
 src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), chords varied
                 on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
                 players (triple.ts) and the hit-craft critic

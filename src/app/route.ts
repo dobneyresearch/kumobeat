@@ -42,7 +42,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'vibes'],
   'pub-folk': ['whistle', 'violin', 'voice', 'accordion'],
-  'irish-jig': ['violin', 'whistle', 'flute', 'accordion'],
+  // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
+  'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
   'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
 };
 

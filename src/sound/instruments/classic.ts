@@ -93,7 +93,7 @@ export class Lead implements Instrument {
       o.connect(g).connect(filter.input);
       oscs.push(o);
     }
-    sing(ctx, oscs.map((o) => o.detune), note, off, c);
+    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.7, { param: amp.gain, value: level });
     for (const o of oscs) {
       o.start(t);
       o.stop(end);
@@ -159,7 +159,7 @@ export class SoftSquare implements Instrument {
     o.frequency.value = f;
     o.detune.value = detune + 4 * vr.tone;
     o.connect(lp);
-    sing(ctx, [o.detune], note, off, c);
+    sing(ctx, [o.detune], note, off, c, 0.6, { param: amp.gain, value: level });
     o.start(t);
     o.stop(off + 0.6);
   }
@@ -226,7 +226,7 @@ export class SynthBrass implements Instrument {
     // Brass always reaches up into a note a little, unless it is slurred from the last.
     const own = note.sing ?? {};
     const inflection = own.slideFrom || own.scoop ? own : { ...own, scoop: 22 + 10 * (1 - v) };
-    sing(ctx, oscs.map((o) => o.detune), { ...note, sing: inflection }, off, c, 0.6);
+    sing(ctx, oscs.map((o) => o.detune), { ...note, sing: inflection }, off, c, 0.6, { param: amp.gain, value: level });
     for (const o of oscs) {
       o.start(t);
       o.stop(end);
@@ -430,7 +430,7 @@ export class Whistle implements Instrument {
     o.connect(amp);
     if (tg) amp.connect(tg).connect(this.output);
     else amp.connect(this.output);
-    sing(ctx, [o.detune], note, off, this.colour, 0.5);
+    sing(ctx, [o.detune], note, off, this.colour, 0.5, { param: amp.gain, value: level });
     o.start(t);
     o.stop(off + 0.3);
   }
@@ -496,7 +496,7 @@ export class Accordion implements Instrument {
       o.connect(lp);
       oscs.push(o);
     }
-    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.3);
+    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.3, { param: amp.gain, value: level });
     for (const o of [...oscs, lfo]) {
       o.start(t);
       o.stop(off + 0.3);

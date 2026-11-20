@@ -192,7 +192,7 @@ export class Sampler implements Instrument {
     let into: AudioNode = amp;
     if (this.options.sings && note.sing && this.set.kind === 'pitched') {
       const off = t + duration * (1 + 0.12 * vr.decay);
-      sing(ctx, [src.detune], note, off, undefined, this.options.sings);
+      sing(ctx, [src.detune], note, off, undefined, this.options.sings, { param: amp.gain, value: level });
       const sw = swellNode(ctx, note, off);
       if (sw) {
         sw.connect(amp);

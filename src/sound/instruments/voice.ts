@@ -17,12 +17,22 @@ import { midiToHz, neutralColour, noiseSource, variation, velocityGain, type Col
  * end. The vibrato's speed and width drift with the order map, as a singer's do. `width` scales the vibrato (bowed
  * strings and winds use less than a voice).
  */
-export function sing(ctx: BaseAudioContext, targets: AudioParam[], note: Note, off: number, colour: Colour = neutralColour(), width = 1): void {
+export function sing(
+  ctx: BaseAudioContext,
+  targets: AudioParam[],
+  note: Note,
+  off: number,
+  colour: Colour = neutralColour(),
+  width = 1,
+  /** The note's loudness, for the breath's unevenness over a held note (see effort). */
+  level?: { param: AudioParam; value: number },
+): void {
   const s = note.sing;
   if (!s || targets.length === 0) return;
   const t = note.time;
   const vr = variation(note);
   const end = off + 0.8;
+  effort(ctx, note, off, targets, level, width);
   if (s.slideFrom || s.scoop || s.fall) {
     const bendBy = ctx.createConstantSource();
     const o = bendBy.offset;
@@ -60,8 +70,105 @@ export function sing(ctx: BaseAudioContext, targets: AudioParam[], note: Note, o
     depth.gain.linearRampToValueAtTime(cents, Math.min(off, begin + 0.5));
     lfo.connect(depth);
     for (const p of targets) depth.connect(p);
+    // A held vibrato isn't a clock: its speed and width drift as the effort of holding the note goes on.
+    if (held > 0.6) {
+      const drift = slowNoise(ctx, 'wander', t, end);
+      const rateDrift = ctx.createGain();
+      rateDrift.gain.value = 0.45;
+      drift.connect(rateDrift).connect(lfo.frequency);
+      const widthDrift = ctx.createGain();
+      widthDrift.gain.setValueAtTime(0, t);
+      widthDrift.gain.linearRampToValueAtTime(cents * 0.3, off);
+      drift.connect(widthDrift).connect(depth.gain);
+    }
     lfo.start(t);
     lfo.stop(end);
+  }
+}
+
+const slowNoises = new WeakMap<BaseAudioContext, Record<'wander' | 'tremble', AudioBuffer>>();
+
+/**
+ * Smooth random curves to steer a held note with, eight seconds long, between −1 and 1: 'wander' changes about five
+ * times a second, 'tremble' about nine (seeded, so the same every time). Played from a place chosen by the note's
+ * time, so no two held notes waver alike.
+ */
+function slowNoise(ctx: BaseAudioContext, kind: 'wander' | 'tremble', t: number, end: number): AudioBufferSourceNode {
+  let curves = slowNoises.get(ctx);
+  if (!curves) {
+    const make = (rate: number, seed: number) => {
+      const fs = ctx.sampleRate;
+      const length = 8 * fs;
+      const b = ctx.createBuffer(1, length, fs);
+      const d = b.getChannelData(0);
+      let x = seed;
+      const rand = () => {
+        x ^= x << 13;
+        x ^= x >>> 17;
+        x ^= x << 5;
+        return ((x >>> 0) / 0xffffffff) * 2 - 1;
+      };
+      const points = Array.from({ length: Math.ceil(8 * rate) + 2 }, rand);
+      for (let i = 0; i < length; i++) {
+        const p = (i / fs) * rate;
+        const k = Math.floor(p);
+        const f = (1 - Math.cos((p - k) * Math.PI)) / 2;
+        d[i] = points[k]! * (1 - f) + points[k + 1]! * f;
+      }
+      return b;
+    };
+    curves = { wander: make(5, 0x2545f491), tremble: make(9, 0x9e3779b9) };
+    slowNoises.set(ctx, curves);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = curves[kind];
+  src.loop = true;
+  const from = (Math.abs(Math.sin(t * 91.7) * 4375.85) % 1) * 7;
+  src.start(t, from);
+  src.stop(end);
+  return src;
+}
+
+/**
+ * The effort of holding a note (the author, 20 Nov: held notes sound "a bit plasticky… real instruments and the voice
+ * trill and become a little more chaotic the longer it is held, due to the effort of holding the note"): the pitch
+ * wanders a few cents, more the longer the note goes on and the higher and louder it is; after about a second, a high
+ * note starts to tremble; and the breath behind it is uneven, the level flickering a little. Short notes are left
+ * clean. All of it smooth noise, never a regular wobble, and different on every note.
+ */
+export function effort(ctx: BaseAudioContext, note: Note, off: number, detunes: AudioParam[], level?: { param: AudioParam; value: number }, width = 1): void {
+  const t = note.time;
+  const held = off - t;
+  if (held < 0.25 || detunes.length === 0) return;
+  const end = off + 0.4;
+  const height = Math.max(0, Math.min(1, (note.pitch - 60) / 24));
+  const strain = (0.6 + 0.8 * height) * (0.7 + 0.6 * note.velocity) * Math.max(0.3, width);
+  const by = Math.min(held, 3);
+  // The pitch wandering, growing.
+  const wander = slowNoise(ctx, 'wander', t, end);
+  const cents = ctx.createGain();
+  cents.gain.setValueAtTime(1.5 * strain, t);
+  cents.gain.linearRampToValueAtTime((5 + 9 * height) * strain, t + by);
+  wander.connect(cents);
+  for (const p of detunes) cents.connect(p);
+  // The tremble, on a note held past half a second: faster and irregular, growing to the end.
+  if (held > 0.6) {
+    const tremble = slowNoise(ctx, 'tremble', t, end);
+    const shake = ctx.createGain();
+    shake.gain.setValueAtTime(0, t);
+    shake.gain.setValueAtTime(0, t + 0.45);
+    shake.gain.linearRampToValueAtTime((3 + 7 * height) * strain, off);
+    tremble.connect(shake);
+    for (const p of detunes) shake.connect(p);
+  }
+  // The breath: the level flickering, a little more as the note goes on.
+  if (level) {
+    const breath = slowNoise(ctx, 'tremble', t + 0.37, end);
+    const flicker = ctx.createGain();
+    flicker.gain.setValueAtTime(0.025 * level.value * strain, t);
+    flicker.gain.linearRampToValueAtTime(0.08 * level.value * strain, t + by);
+    flicker.gain.setTargetAtTime(0, off, 0.05);
+    breath.connect(flicker).connect(level.param);
   }
 }
 
@@ -478,7 +585,7 @@ export class Voice implements Instrument {
     if (sw) mouthOut.connect(sw).connect(amp);
     else mouthOut.connect(amp);
     amp.connect(this.output);
-    sing(ctx, oscs.map((o) => o.detune), note, off, this.colour);
+    sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, 1, { param: amp.gain, value: level });
     for (const o of oscs) {
       o.start(t);
       o.stop(end);

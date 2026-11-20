@@ -257,7 +257,7 @@ export class Guitar implements Instrument {
       pu.frequency.value = a.pickup;
       pu.Q.value = a.q;
       src.connect(pu).connect(g);
-      if (this.sings && note.sing) sing(ctx, [src.detune], note, off, this.colour, this.sings);
+      if (this.sings && note.sing) sing(ctx, [src.detune], note, off, this.colour, this.sings, { param: g.gain, value: level });
     }
     g.connect(this.input);
     src.start(t);

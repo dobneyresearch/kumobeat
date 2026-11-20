@@ -308,6 +308,22 @@ async function check(port: string): Promise<void> {
     };
     const [vt, vd] = [await bitten('t'), await bitten('d')];
     add('Violin (recorded): bites a "t", eases into a "d"', vt > vd * 1.3, `start energy ×${(vt / Math.max(1e-12, vd)).toFixed(2)}`);
+    // The effort of holding a note: a long, high note wanders and trembles more as it goes on, in pitch and level,
+    // without a vibrato asked for, and stays in tune on average.
+    for (const name of ['voice', 'lead', 'whistle'] as const) {
+      const held = (await render(VOICES[name]!.make, [[0, 79, 2.2, { vowel: 'ah' }]], neutralColour(), 2.8))[0]!;
+      const early = track(held, 0.15, 0.5, 79);
+      const late = track(held, 1.5, 2.0, 79);
+      const mean = [...early, ...late].reduce((a, b) => a + b, 0) / (early.length + late.length);
+      add(`${VOICES[name]!.title}: a held note wavers more as it goes on`, spread(late) > spread(early) * 1.6 && spread(late) > 2 && Math.abs(mean) < 12, `spread ${spread(early).toFixed(1)} cents early, ${spread(late).toFixed(1)} late; mean ${mean.toFixed(1)}`);
+      const rmsAt = (from: number) => Array.from({ length: 10 }, (_, k) => Math.sqrt(highEnergy(held, 0.1 + from + k * 0.04, 0.04, 0) / (0.04 * FS)));
+      const unevenness = (xs: number[]) => {
+        const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+        return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length) / m;
+      };
+      add(`${VOICES[name]!.title}: the breath behind it is uneven`, unevenness(rmsAt(1.5)) > 0.01, `level varies ${(100 * unevenness(rmsAt(1.5))).toFixed(1)}% late in the note`);
+    }
+
     // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.
     const trumpet = await loadSampleSet('/sounds/trumpet');
     const horn = async (notes: Sung[], tongued: boolean) => {
