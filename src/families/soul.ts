@@ -9,47 +9,46 @@ export const MOTOWN: Family = {
   id: 'motown',
   name: 'Motown',
   group: 'Soul & funk',
+  // Rebuilt from scratch on 20 Nov (the author: "Motown still doesn't sound like Motown at all… too much dull chords…
+  // doesn't have the harmony feel or dance-ability… it needs more of the funk and gospel feel"), on what works in
+  // funky soul: a dance beat with the snare on every beat, a syncopated, busy bass, a guitar chopping and scratching,
+  // gospel chord moves, the group singing under every chorus and answering the lead, a lead that cries and runs.
   description:
-    'The mid-60s Detroit sound: the snare on every beat with a tambourine on two and four, a busy melodic bass, guitar chops on the backbeat, strings and backing singers around a bright major tune',
-  tempo: [112, 132],
-  swing: [0.02, 0.06],
+    'Mid-60s Detroit: the snare on every beat with the tambourine and claps on two and four, a busy syncopated bass full of pickups and octave pops, a guitar chopping the backbeat, gospel chords, a harmony group under every chorus answering a lead who cries out',
+  tempo: [116, 132],
+  swing: [0.06, 0.12],
   modes: ['ionian', 'mixolydian'],
   tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
   progressions: [
-    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–vi–IV–V' },
-    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'I–IV, two bars each' },
-    { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'ii–V–I' },
-    { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 2, note: 'I–iii–IV–V with sevenths' },
+    { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'I–IV–I–V: the gospel turn' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'I–IV, two bars each (the plagal vamp)' },
+    { degrees: [1, 4, 0, 3], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'ii7–V7–I–IV' },
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'I–vi–ii–V' },
   ],
-  richness: 0.3,
-  scat: 0.25,
-  // The song has a purpose (the author, 20 Nov: Motown "lacked the melodic side… a plaintive crying out for help or
-  // offering support"): the tune cries out and sighs, holds its phrase ends, and the group answers every call.
-  // On the beat and urgent, gospel-rooted, not a crooner's lazy lag (the author, 20 Nov: "Four Tops, Three Degrees,
-  // Otis Redding… 1960s Motown"): rhythmic lines, the cry, melismas into the long notes, the group answering.
+  richness: 0.45,
+  scat: 0.3,
+  phrasing: 'legato',
   melody: 'plaintive',
   melisma: 0.45,
   respond: true,
-  silence: 0.7,
+  oohs: 'chorus',
+  silence: 0.5,
   sections: {
-    intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
-    verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'] },
-    chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
-    middle: { bars: [8], intent: { energy: [0.6, 0.7] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
-    break: { bars: [4], intent: { energy: [0.5, 0.55] }, roles: ['drums', 'bass'], kind: 'break' },
-    outro: { bars: [4, 8], intent: { energy: [0.85, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    intro: { bars: [2, 4], intent: { energy: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.65, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.85, 0.9], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.7, 0.75] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    outro: { bars: [8], intent: { energy: [0.9, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'] },
   },
   forms: [
     ['intro', 'verse', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
-    ['intro', 'chorus', 'verse', 'chorus', 'break', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
   ],
-  grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'rockHats' },
+  grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'funkHats' },
   groove: 'motown',
-  // The piano on the beats, varied (a guitar chop the same every bar was monotonous, 20 Nov).
-  playing: { bass: 'motown', chords: 'motown', perc: 'none' },
-  // The answers from the horns: the synthesised string machine sounded odd answering the singer (20 Nov).
-  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: true, pump: false, mix: 'boombap' },
-  intent: { mood: 0.75, order: 1, warmth: 0.6 },
+  playing: { bass: 'jamerson', chords: 'motown', perc: 'none' },
+  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.7, warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.7, order: 1, warmth: 0.55 },
 };
 
 export const SWING_CROONER: Family = {
@@ -97,6 +96,7 @@ export const SWING_CROONER: Family = {
 
 export const SOUL: Family = {
   id: 'soul',
+  noLift: true,
   name: 'Funky soul',
   group: 'Soul & funk',
   description:
@@ -134,6 +134,7 @@ export const SOUL: Family = {
 
 export const FUNK: Family = {
   id: 'funk',
+  noLift: true,
   name: 'Funk',
   group: 'Soul & funk',
   description:

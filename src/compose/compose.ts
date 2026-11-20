@@ -59,7 +59,10 @@ function clearArrangement(events: NoteEvent[]): NoteEvent[] {
   const STEP = PPQ / 4;
   const rub = (e: NoteEvent) =>
     band.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= STEP / 2 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
-  return events.filter((e) => (e.role !== 'backing' && e.role !== 'accents') || !rub(e));
+  // (The keys' little answers too: a guitar's chord shape holds other notes than the keys' voicing.)
+  const others = events.filter((e) => e.role === 'chords' && e.voice !== 'answer');
+  const rubsChords = (e: NoteEvent) => others.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= STEP / 2 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
+  return events.filter((e) => (e.role === 'chords' && e.voice === 'answer' ? !rub(e) && !rubsChords(e) : (e.role !== 'backing' && e.role !== 'accents') || !rub(e)));
 }
 
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {

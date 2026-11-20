@@ -168,8 +168,10 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       break;
     }
     case 'motown':
-      // 8th hats, and the tambourine on two and four (in 8ths when it lifts): the Motown sound.
-      hits(out, ctx, hats, 'hat', 42, level);
+      // 16th hats with a little swing, the tambourine on two and four (in 8ths when it lifts), an open hat lifting into
+      // the next bar now and then: the Motown dance floor.
+      hits(out, ctx, hats, 'hat', 42, level * 0.85);
+      if (ctx.inSection % 2 === 1 && vary.chance(0.6)) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
       for (let s = 0; s < 16; s += 2) if (s % 8 === 4 || intent.energy > 0.72) perc(out, ctx, s, 54, s % 8 === 4 ? 0.55 : 0.32);
       // Handclaps with it on two and four as it lifts.
       if (intent.energy > 0.6) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.42);

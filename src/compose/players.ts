@@ -601,6 +601,54 @@ function melodicBass(ctx: BarContext, root: number, kind: 'beat' | 'motown'): No
 }
 
 /**
+ * The Motown bass (in the spirit of the Detroit session players): busy and syncopated, round the root, the fifth,
+ * the octave and the major sixth, with ghost notes and pickups, and a chromatic step into each new chord. A figure a
+ * piece, another now and then (more in a bold stretch) and at the end of a phrase; every note clear of the tune.
+ */
+function jamersonBass(ctx: BarContext, root: number): NoteEvent[] {
+  // [step, length in 16ths, what]: r root, o octave, 5 fifth, 6 sixth, 3 third, g a ghost on the note before, a the
+  // approach into the next chord.
+  const figures: [number, number, string][][] = [
+    [[0, 2, 'r'], [3, 1, 'g'], [4, 2, '5'], [6, 1, 'o'], [7, 1, '6'], [8, 2, 'r'], [10, 1, '3'], [11, 1, '5'], [12, 2, 'o'], [14, 1, '6'], [15, 1, 'a']],
+    [[0, 3, 'r'], [3, 1, 'r'], [6, 2, '5'], [8, 1, 'o'], [10, 2, 'r'], [11, 1, 'g'], [12, 1, '3'], [13, 1, '5'], [14, 2, 'a']],
+    [[0, 2, 'r'], [2, 1, 'g'], [3, 2, '5'], [6, 1, '6'], [7, 1, 'o'], [8, 2, 'r'], [11, 1, '5'], [12, 2, '6'], [14, 1, '5'], [15, 1, 'a']],
+  ];
+  const rng = ctx.rng('bass/jamerson');
+  const main = makeRng(ctx.sketch.seed, 'bass/jamerson/figure').int(0, figures.length - 1);
+  const other = rng.chance(0.25 * (1 + ctx.lean('bass'))) || ctx.inSection % 4 === 3;
+  const fig = figures[other ? (main + 1 + rng.int(0, 1)) % figures.length : main]!;
+  const tones = ctx.chord.tones.slice(0, 4).map((t) => pc(t - ctx.chord.root));
+  const third = tones[1] ?? 4;
+  const fifth = tones.includes(7) ? 7 : 0;
+  const sixth = third === 4 && !avoidNotes(ctx.chord).has(pc(ctx.chord.root + 9)) ? 9 : fifth;
+  const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)) : [];
+  const clear = (p: number, step: number, length: number) =>
+    !tune.some((t) => t.tick < at(ctx, step) + length && at(ctx, step) < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - p) % 12));
+  const next = nextChange(ctx);
+  const out: NoteEvent[] = [];
+  let last = root;
+  for (const [step, len, what] of fig) {
+    const length = STEP * (len - 0.25);
+    let pitch: number;
+    let velocity = step % 4 === 0 ? 0.9 : 0.78;
+    if (what === 'g') {
+      pitch = last;
+      velocity = 0.42;
+    } else if (what === 'a') {
+      const into = next ? approachNote(ctx, step, next) : null;
+      pitch = into ?? root + fifth;
+    } else {
+      const d = what === 'r' ? 0 : what === 'o' ? 12 : what === '5' ? fifth : what === '6' ? sixth : third;
+      pitch = root + d > 52 ? root + d - 12 : root + d;
+    }
+    if (!clear(pitch, step, length)) pitch = [root, root + 12, root + fifth].find((p) => p <= 52 && clear(p, step, length)) ?? root;
+    out.push({ tick: at(ctx, step), length: what === 'g' ? STEP / 2 : length, pitch, velocity, role: 'bass' });
+    last = pitch;
+  }
+  return out;
+}
+
+/**
  * The funk bass: the one hit hard ("on the one"), then syncopated 16ths with rests between, octave pops, the minor
  * seventh, and ghost notes: space as much as notes. A two-bar figure a piece, the second bar answering.
  */
@@ -645,6 +693,7 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   }
   if (style === 'beat' || style === 'motown') return leadIn(ctx, melodicBass(ctx, root, style), 0.7);
   if (style === 'funk') return funkBass(ctx, root);
+  if (style === 'jamerson') return jamersonBass(ctx, root);
   if (style === 'oompah') {
     // The oom of the oom-pah: root and fifth on the beats (the fifth below where it fits), the guitars on the "pah".
     const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
@@ -760,7 +809,9 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel', { quiet: string[]; loud: string[] }> = {
+export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown', { quiet: string[]; loud: string[] }> = {
+  // Motown's guitar: the chop on two and four with dead scratches around it, a different one at a phrase's end.
+  motown: { quiet: ['....D.x.....D.x.', '..x.D...x.x.D...'], loud: ['x.x.D.x.x.x.D.x.', '..x.D.xUx.x.D.x.', 'x...D.x.x.x.DUx.'] },
   // The reel: a banjo or guitar driving 16ths, the backbeat chopped (a dead stroke on two and four), ups never
   // stopping; another pattern turns the phrase round.
   reel: { quiet: ['D.U.D.U.x.U.D.U.', 'D.U.DUD.x.U.DUD.'], loud: ['DUDUDUDUxUDUDUDU', 'DUDUDUDUxUDUDUxU', 'DUDUxUDUDUDUxUDU'] },
@@ -781,10 +832,10 @@ export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'p
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel'): NoteEvent[] {
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown'): NoteEvent[] {
   // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
   const full = guitarVoicing(ctx.chord);
-  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
+  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' ? full.slice(-4) : style === 'scratch' || style === 'motown' ? full.slice(-3) : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
   const own = ctx.family.strums;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
@@ -822,7 +873,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel' || playing === 'motown') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {
@@ -862,13 +913,6 @@ export function chords(ctx: BarContext): NoteEvent[] {
     // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
     const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
     rhythm.forEach(([step, length]) => add(step, length, 0.7));
-  } else if (style === 'motown') {
-    // The Motown piano: chords on every beat, two and four leaning in (with the snare and tambourine), a push into a
-    // new chord on the last 8th, now and then a lighter bar (the author, 20 Nov: the guitar's "same continuous chop").
-    const rng = ctx.rng('chords/motown');
-    const light = rng.chance(0.18 * (1.2 - ctx.intent.richness));
-    for (const step of light ? [0, 8] : [0, 4, 8, 12]) add(step, step % 8 === 4 ? 2.6 : 3.2, step % 8 === 4 ? 0.62 : 0.5);
-    if (!light && rng.chance(0.3 + 0.3 * ctx.intent.richness)) add(14, 1.6, 0.46);
   } else if (style === 'pulse') {
     // The pumping piano: chords on every 8th, the beats a little stronger (the 70s pop piano).
     for (let step = 0; step < 16; step += 2) add(step, 1.6, step % 4 === 0 ? 0.64 : 0.54);
@@ -1659,7 +1703,8 @@ export function texture(ctx: BarContext): NoteEvent[] {
   const tune = ctx.section.roles.includes('hook') ? hook(ctx, motifOf(ctx.sketch)).map((n) => pc(n.pitch)) : [];
   // And any a semitone from what the chords are playing (a guitar's shape holds other notes of the chord than the
   // pad's voicing: a major seventh under the pad's root).
-  const held = ctx.section.roles.includes('chords') ? chords(ctx).map((n) => pc(n.pitch)) : [];
+  // (And the bass: a busy one moves through notes a held pad would rub with.)
+  const held = [...(ctx.section.roles.includes('chords') ? chords(ctx).map((n) => pc(n.pitch)) : []), ...(ctx.section.roles.includes('bass') ? bass(ctx).map((n) => pc(n.pitch)) : [])];
   const rubsAny = (p: number, list: number[]) => list.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
   const notes = [root, ...v].filter((p, i) => (i === 0 ? !rubsAny(p, held) || held.length === 0 : !rubsAny(p, tune) && !rubsAny(p, held)));
   // When the chords push into the next chord, the pad lets go as they do.

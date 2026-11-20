@@ -266,15 +266,17 @@ export const GRAMMARS = {
   },
   // ---- Added 19 Nov: Motown, soul and funk ----
 
-  /** Motown: the kick on every beat, light, with a pickup before three now and then. */
+  /** Motown: the kick on every beat for the dance floor, with a pickup into three or the next bar now and then. */
   motownKick(rng: Rng, density: number): Pattern {
-    const p = pattern('x...x...x...x...', 0.85, 0.7);
-    if (density > 0.5 && rng.chance(0.35)) p[7] = 0.5;
+    const p = pattern('x...x...x...x...', 0.9, 0.72);
+    if (density > 0.5 && rng.chance(0.4)) p[rng.pick([7, 10, 15])] = 0.55;
     return p;
   },
-  /** The Motown snare: on every beat, two and four hard (the tambourine doubles them). */
-  motownSnare(): Pattern {
-    return [0.45, 0, 0, 0, 1, 0, 0, 0, 0.45, 0, 0, 0, 1, 0, 0, 0];
+  /** The Motown snare: on every beat (two and four hard), and the funk drummer's ghost notes around it. */
+  motownSnare(rng: Rng, density: number): Pattern {
+    const p: Pattern = [0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 0, 0];
+    for (const s of [3, 7, 11, 14, 15]) if (rng.chance(0.1 + 0.3 * density)) p[s] = 0.2 + 0.08 * rng.next();
+    return p;
   },
   /** Funk: the one hit hard, then the kick dances round the snare: a different place each bar. */
   funkKick(rng: Rng, density: number): Pattern {

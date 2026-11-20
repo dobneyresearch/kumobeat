@@ -24,6 +24,31 @@ describe('soul and funk', () => {
     for (const s of [0, 4, 8, 12]) expect(snares.has(s)).toBe(true);
   });
 
+  it('Motown (rebuilt): the snare on every beat, a syncopated bass, the guitar chopping, the group under every chorus', () => {
+    const cs = Array.from({ length: 4 }, (_, i) => compose(FAMILIES.motown!, i + 1, { chapter: 1 }));
+    const e = cs.flatMap((c) => c.all());
+    const snareSteps = new Set(e.filter((x) => x.voice === 'snare' && x.velocity > 0.4).map((x) => stepOf(x.tick)));
+    for (const st of [0, 4, 8, 12]) expect(snareSteps.has(st)).toBe(true);
+    const bass = e.filter((x) => x.role === 'bass');
+    expect(bass.filter((x) => stepOf(x.tick) % 2 === 1).length / bass.length).toBeGreaterThan(0.2);
+    expect(e.some((x) => x.role === 'chords' && x.stroke?.mute === 'dead')).toBe(true);
+    for (const c of cs) {
+      for (const sec of c.sketch.sections.filter((x) => x.template === 'chorus')) {
+        const bars = Array.from({ length: sec.bars }, (_, k) => sec.startBar + k);
+        const withOohs = bars.filter((b) => c.bar(b).some((x) => x.voice === 'ooh')).length;
+        expect(withOohs / bars.length).toBeGreaterThan(0.6);
+      }
+    }
+  });
+
+  it('funky soul and funk never change key', () => {
+    for (const id of ['soul', 'funk']) {
+      const tonic = compose(FAMILIES[id]!, 3).sketch.scale.tonic;
+      for (let chapter = 1; chapter <= 6; chapter++) expect(compose(FAMILIES[id]!, 3, { chapter, evolve: 1 }).sketch.scale.tonic, id).toBe(tonic);
+      expect(compose(FAMILIES[id]!, 3, { chapter: 1, scene: 'hills' }).sketch.scale.tonic, `${id} hills`).toBe(tonic);
+    }
+  });
+
   it('funky soul: the chicken scratch, mostly dead strokes, with the chord cutting through', () => {
     const g = events('soul').filter((x) => x.role === 'chords' && x.stroke);
     const dead = g.filter((x) => x.stroke!.mute === 'dead').length;

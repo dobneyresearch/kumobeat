@@ -194,10 +194,13 @@ function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   } else if (ballad(ctx)) {
     // The soul ballad: the kick on one, a heavy backbeat on the second big beat, soft eighths on the hats, a fill of
     // 16ths into each phrase.
+    // With funk in it (the author, 20 Nov: "a bit more funk"): the kick moving round the beat, ghost notes on the
+    // snare either side of the backbeat, 16th ghosts on the hats.
     hit(0, 'kick', 36, 0.85);
-    if (rng.chance(0.4)) hit(10, 'kick', 36, 0.55);
+    for (const st of rng.pick([[3], [9], [3, 10], [11], [5, 9]])) hit(st, 'kick', 36, 0.55);
     hit(6, 'snare', 38, 0.95);
-    for (let st = 0; st < 12; st += 2) hit(st, 'hat', 42, st % 6 === 0 ? 0.45 : 0.3);
+    for (const st of [4, 5, 8, 10, 11]) if (rng.chance(0.3 + 0.3 * e)) hit(st, 'snare', 38, 0.18 + 0.08 * rng.next());
+    for (let st = 0; st < 12; st++) if (st % 2 === 0 || rng.chance(0.35 + 0.3 * e)) hit(st, 'hat', 42, st % 6 === 0 ? 0.45 : st % 2 === 0 ? 0.3 : 0.18);
     if (phraseEnd) for (const st of [8, 9, 10, 11]) hit(st, 'snare', 38, 0.3 + 0.1 * (st - 8));
   } else {
     // The jig on a bodhrán-like drum: the low stroke on one, the eighths between with their accents shifting from
@@ -226,9 +229,22 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
   };
   if (meter === '3/4') return [note(0, 3.5, ctx.inSection % 2 && fifth ? low : root)];
   const rng = ctx.rng('triple/bass');
+  // The soul ballad's bass syncopates: the root, a pickup on the 16th before the second beat, the octave or fifth on
+  // it, a push before the next bar.
+  if (ballad(ctx)) {
+    const out = [note(0, 4.5, root), note(5, 1, root, 0.6), note(6, 2.5, rng.chance(0.5) && root + 12 <= 52 ? root + 12 : fifth ? root + 7 : root, 0.8)];
+    if (rng.chance(0.5)) out.push(note(9, 1, fifth ? root + 7 : root, 0.6));
+    const nx = chordAt(ctx.sketch, ctx.bar + 1);
+    const target = bassRoot(nx, bassLowest(ctx.family));
+    // Clear of the tune and of the chord still sounding.
+    const held = ctx.chord.tones.slice(0, 4).map((t) => pc(t));
+    const into = [target - 1, target + 1, target - 2].find((p) => clear(p, at(ctx.bar, 11), STEP) && !held.some((t) => [1, 11].includes((pc(p) - t + 12) % 12)));
+    if (pc(nx.root) !== pc(ctx.chord.root) && into !== undefined) out.push({ tick: at(ctx.bar, 11), length: 0.9 * STEP, pitch: into, velocity: 0.7, role: 'bass' as const });
+    return out;
+  }
   // Six-eight: the root held from the one (no oom-pah on every beat); now and then a third or fifth on the second
   // beat, and into a new chord a pickup a step from its root.
-  const out = [note(0, ballad(ctx) ? 5.5 : 5, root)];
+  const out = [note(0, 5, root)];
   const third = ctx.chord.tones[1] !== undefined ? root + pc(ctx.chord.tones[1]! - ctx.chord.root) : root;
   if (rng.chance(ballad(ctx) ? 0.5 : 0.35)) out.push(note(6, 3, rng.chance(0.5) && fifth ? root + 7 : third, 0.72));
   const next = chordAt(ctx.sketch, ctx.bar + 1);

@@ -42,7 +42,7 @@ export function planFor(ctx: BarContext): Plan {
   const none = { harmony: false, counter: false, oohs: false, echo: false, punches: false, answers: false };
   if (!ctx.section.roles.includes('hook') || ctx.section.kind === 'intro' || ctx.section.kind === 'build') return none;
   // Call and response is part of the song itself, so it answers even the first time; the rest waits.
-  if (firstStatement(ctx)) return ctx.family.respond ? { ...none, echo: true, answers: true } : none;
+  if (firstStatement(ctx)) return ctx.family.respond ? { ...none, echo: true, answers: true, oohs: ctx.family.oohs === 'chorus' && fullHook(ctx.section) } : none;
   const phrase = Math.floor(ctx.inSection / 2);
   const rng = makeRng(ctx.sketch.seed, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
   const r = ctx.intent.richness;
@@ -57,7 +57,8 @@ export function planFor(ctx: BarContext): Plan {
   return {
     harmony,
     counter,
-    oohs: !counter && rng.chance((0.15 + 0.3 * r) * lean),
+    // A harmony group (Motown) sings under every chorus; elsewhere, now and then.
+    oohs: (ctx.family.oohs === 'chorus' && full) || (!counter && rng.chance((0.15 + 0.3 * r) * lean)),
     echo: ctx.family.respond || rng.chance((0.3 + 0.3 * r) * lean),
     punches: full && rng.chance(0.45 + 0.35 * ctx.intent.energy),
     answers: ctx.family.respond || rng.chance((0.3 + 0.3 * r) * lean),

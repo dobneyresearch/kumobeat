@@ -21,7 +21,7 @@ describe('the arrangement', () => {
         for (const e of c.all().filter((x) => x.role === 'backing' || x.role === 'accents')) {
           const s = c.sketch.sections.find((x) => e.tick >= x.startBar * BAR && e.tick < (x.startBar + x.bars) * BAR)!;
           // Call and response (crooners, harmony groups) answers from the first statement on: it is part of the song.
-          if (FAMILIES[id]!.respond && s.id === first.id && (e.voice === 'echo' || e.voice === 'answer')) continue;
+          if (FAMILIES[id]!.respond && s.id === first.id && (e.voice === 'echo' || e.voice === 'answer' || (e.voice === 'ooh' && FAMILIES[id]!.oohs === 'chorus'))) continue;
           expect(s.kind === 'intro' || s.kind === 'build' || s.id === first.id, `${id} ${e.voice} in ${s.id}`).toBe(false);
         }
       }

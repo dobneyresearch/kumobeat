@@ -66,7 +66,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const mode = modeForMood(mood, family.modes);
   // A chapter may lift the key a whole tone: the classic way to freshen a last chorus. A detour lifts only if its
   // scenery does (into the hills).
-  const lift = detour ? scene.lift : crng.chance(0.35 * evolve) ? 2 : 0;
+  // (Never in a vamp style: the key stays home.)
+  const lift = family.noLift ? 0 : detour ? scene.lift : crng.chance(0.35 * evolve) ? 2 : 0;
   const picked = rng.pick(family.tonics);
   const tonic = ((options.tonic ?? picked) + lift) % 12;
   const scale = new Scale(tonic, mode);

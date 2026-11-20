@@ -54,7 +54,7 @@ export interface PlayingStyle {
    * eighths: rock, driving 8ths on the root. beat and motown: a melodic bass, chord tones on the beats and passing
    * notes between, octave leaps and ghost notes (Motown's busier). funk: on the one, syncopated 16ths and space.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah' | 'jamerson';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
   chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka' | 'reel' | 'motown';
@@ -153,6 +153,10 @@ export interface Family {
   phrasing?: 'rhythmic' | 'legato' | 'crooner';
   /** 'open': tune rhythms with a long held note and room after it for an answer (crooners, harmony groups). */
   rhythms?: 'open';
+  /** The key never lifts (a vamp stays home: funk, funky soul), not for a new chapter, not into the hills. */
+  noLift?: boolean;
+  /** The backing group sings "ooh" chords under every chorus (a Motown harmony group), not only now and then. */
+  oohs?: 'chorus';
   /** Gospel melismas: how often a long note is reached by a quick run of notes from above, 0–1 (soul, Motown). */
   melisma?: number;
   /** 'plaintive': the tune cries out (a leap up to its long top note) and sighs back down (Motown, soul ballads). */
