@@ -496,7 +496,8 @@ export class Whistle implements Instrument {
     bp.frequency.value = midiToHz(pitch) * 2;
     bp.Q.value = 2;
     const bg = ctx.createGain();
-    bg.gain.value = 0.25 * (0.6 + 0.4 * this.colour.bright);
+    // More breath with grit: an organic, rough whistle.
+    bg.gain.value = 0.25 * (0.6 + 0.4 * this.colour.bright) * (1 + 2.5 * (this.colour.grit ?? 0));
     breath.connect(bp).connect(bg).connect(amp);
     const tg = tongue(ctx, note, off, this.output, 'wind');
     o.connect(amp);

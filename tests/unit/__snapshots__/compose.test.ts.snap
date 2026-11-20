@@ -554,25 +554,25 @@ exports[`'Nu-disco, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Pub folk, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3431,
-  "hash": 4148085759,
-  "plan": "122 BPM, mixolydian on 7, G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
+  "events": 3434,
+  "hash": 2561362453,
+  "plan": "136 BPM, mixolydian on 7, G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
 }
 `;
 
 exports[`'Pub folk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 5629,
-  "hash": 1033655386,
-  "plan": "121 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 strip:8 chorus:8 chorus:8 outro:4",
+  "events": 5588,
+  "hash": 2263738159,
+  "plan": "135 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 strip:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Pub folk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4482,
-  "hash": 3801340117,
-  "plan": "107 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 chorus:8 outro:4",
+  "events": 4443,
+  "hash": 2732722794,
+  "plan": "121 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 chorus:8 outro:4",
 }
 `;
 

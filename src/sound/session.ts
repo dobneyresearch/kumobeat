@@ -423,7 +423,7 @@ export function buildSession(
   };
   const sampler = (name: SetName) => new Sampler(ctx, set(name));
   // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
-  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}) });
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], shade: colour, ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}) });
   // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
   const colour: Colour = neutralColour();
   const synthHook = (h: SynthHook): Instrument => {

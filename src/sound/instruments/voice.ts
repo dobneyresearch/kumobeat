@@ -309,7 +309,7 @@ const TONGUES: Record<Tongue, { noise: number; pitch: number }> = {
  * accent with a little noise; a "d", "l" or "n" a soft start; a closing "t" stops the note crisply. Returns the gain
  * to put the note through (null when the note has no consonants); the attack noise goes to `out`.
  */
-export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: AudioNode, kind: Tongue): GainNode | null {
+export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: AudioNode, kind: Tongue, grit = 0): GainNode | null {
   const s = note.sing;
   const c = s?.slideFrom ? undefined : s?.consonant;
   const how = hardness(c);
@@ -327,7 +327,8 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
     g.gain.setValueAtTime(0.45, t);
     g.gain.linearRampToValueAtTime(1, t + 0.035);
   }
-  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3), TONGUES[kind].pitch);
+  // Grit (the earth) roughens the attack: more scratch, more breath.
+  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3) * (1 + 3 * grit), TONGUES[kind].pitch);
   if (s?.stop && s.stop !== 'm') {
     // Stopped by the tongue: the note ends crisply instead of fading.
     g.gain.setTargetAtTime(0, off - 0.004, 0.008);
@@ -414,6 +415,28 @@ export function bite(ctx: BaseAudioContext, note: Note): BiquadFilterNode {
   f.gain.setValueAtTime(peak * (0.6 + 0.6 * note.velocity), note.time);
   f.gain.setTargetAtTime(0, note.time + 0.015, 0.04);
   return f;
+}
+
+/**
+ * The rasp of a bowed string or a blown pipe (an organic sound, 20 Nov): with grit, a scratch or breath of noise under
+ * the whole note, a little more at its start, at the instrument's own place in the spectrum. Into `out`; nothing
+ * without grit.
+ */
+export function rasp(ctx: BaseAudioContext, note: Note, off: number, out: AudioNode, kind: Tongue, grit: number): void {
+  if (grit < 0.1 || (kind !== 'bow' && kind !== 'wind' && kind !== 'reed')) return;
+  const t = note.time;
+  const src = noiseSource(ctx, t, off - t + 0.1);
+  src.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = kind === 'bow' ? 2600 : kind === 'wind' ? midiToHz(note.pitch) * 2.5 : 1800;
+  band.Q.value = kind === 'bow' ? 0.9 : 1.6;
+  const g = ctx.createGain();
+  const level = (kind === 'bow' ? 0.2 : kind === 'wind' ? 0.12 : 0.1) * grit * velocityGain(note.velocity);
+  g.gain.setValueAtTime(level * 2.2, t);
+  g.gain.setTargetAtTime(level, t + 0.02, 0.06);
+  g.gain.setTargetAtTime(0, off, 0.04);
+  src.connect(band).connect(g).connect(out);
 }
 
 /**

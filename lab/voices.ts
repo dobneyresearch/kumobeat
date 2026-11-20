@@ -352,6 +352,27 @@ async function check(port: string): Promise<void> {
       add('Voice: with grit it rasps, at about the same loudness', share(raspy) > 1.3 * share(clean) && Math.abs(lu) <= 2.5, `energy above 2.5 kHz ×${(share(raspy) / share(clean)).toFixed(2)}, ${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }
 
+    // With grit, the fiddle's bow scratches (an organic session): more noise up high, from the attack and under the note.
+    {
+      const fiddle = async (grit: number) => {
+        const off = new OfflineAudioContext(2, 1.5 * FS, FS);
+        const s = new Sampler(off, violin, { sings: 0.75, tongue: 'bow', playing: PLAYINGS.violin, shade: { ...neutralColour(), grit } });
+        s.output.connect(off.destination);
+        s.play({ time: 0.1, pitch: 69, velocity: 0.8, duration: 0.9, sing: { consonant: 't' } });
+        return (await off.startRendering()).getChannelData(0);
+      };
+      const [smooth, rough] = [await fiddle(0), await fiddle(0.5)];
+      // The two differ only by the scratch: its level against the note's, audible but well under it.
+      let d = 0;
+      let e = 0;
+      for (let i = 0; i < smooth.length; i++) {
+        d += (rough[i]! - smooth[i]!) ** 2;
+        e += smooth[i]! ** 2;
+      }
+      const db = 10 * Math.log10(Math.max(1e-12, d / e));
+      add('Violin: with grit the bow scratches, under the note', db > -26 && db < -8, `the scratch ${db.toFixed(1)} dB under the note`);
+    }
+
     // The horns: every note tongued (a slur re-tongued), short ones stopped ("bip"), at much the level they had.
     const trumpet = await loadSampleSet('/sounds/trumpet');
     const horn = async (notes: Sung[], tongued: boolean) => {

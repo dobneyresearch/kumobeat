@@ -11,7 +11,8 @@ export const PUB_FOLK: Family = {
   description:
     'A loud Irish pub band: a banjo driving 16ths, a bass driving 8ths, a hard backbeat with the tambourine, a tin whistle and fiddle on the tune, an accordion answering, everyone shouting the chorus together, fast and raw',
   // Slower than a reel at full tilt (the author, 20 Nov: "too quick… very messy tempo-wise").
-  tempo: [104, 124],
+  // Between the old rush (132–168) and a plod (the author, 20 Nov: "a bit too pedestrian").
+  tempo: [118, 138],
   swing: [0, 0.04],
   modes: ['ionian', 'mixolydian', 'dorian'],
   tonics: [2, 7, 9, 4], // D, G, A, E: the whistle's and fiddle's keys
@@ -37,20 +38,21 @@ export const PUB_FOLK: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'folk',
   // Driving, not an oom-pah (the author, 20 Nov: it sounded "a little bit like German oompah, which isn't good").
-  playing: { bass: 'eighths', chords: 'reel', perc: 'none' },
+  // A plucked double bass walking and leaping (root 8ths were pedestrian, 20 Nov).
+  playing: { bass: 'beat', chords: 'reel', perc: 'none' },
   // What made Motown, folk-style (20 Nov: pub folk "still feels a little dull"): an accordion holding the chords
   // under everything, a singer leading with the gang shouting back and the whistle answering in the gaps, some tunes
   // with room for it, the banjo a little back and the bed and the gang forward.
   respond: true,
   rhythms: 'mixed',
   palette: {
-    accent: 'whistle', gang: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: false, pump: false, mix: 'boombap',
+    accent: 'whistle', gang: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'voice', bass: 'upright', warm: false, pump: false, mix: 'boombap',
     // Raucous (the author, 20 Nov: "the lead struggling to be heard above the rhythm guitar and other instruments…
     // the organics of a drunken pub scene… more shouty and less clean"): the singer held low against a loud band,
     // the bass well back, every player loose in time.
     hookTrim: -3,
     looseness: 2,
-    levels: { bass: -5, keys: 1, pad: 0, backing: 3, accents: 2 },
+    levels: { bass: -2, keys: 1, pad: 0, backing: 3, accents: 2 },
   },
   // Gritty (the voice rasps with it) and close, a room not a hall.
   intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.45, space: 0.35 },
@@ -83,8 +85,10 @@ export const IRISH_JIG: Family = {
   forms: [['intro', 'a', 'b', 'a', 'b', 'b', 'outro']],
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
-  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
-  intent: { mood: 0.65, order: 1 },
+  // The guitar back under the tune (it was too prominent, 20 Nov); grit for the fiddle's scratch and the whistle's
+  // breath (an organic, rough session).
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { keys: -4 } },
+  intent: { mood: 0.65, order: 1, grit: 0.35 },
 };
 
 export const CHANSON: Family = {
