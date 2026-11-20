@@ -38,6 +38,13 @@ export interface Story {
   signature: Candy | null;
   /** Moments that happen once, by bar. */
   once: Record<number, Candy>;
+  /**
+   * Complex into simple (20 Nov, the author on Bach: "that mix of complex into simple and back again"): a middle
+   * chorus where the backing singers imitate the tune in canon (the weave), and an ending where the whole band plays
+   * the tune's line together in octaves for the last two bars (the unison). Section ids, or none.
+   */
+  weave: string | null;
+  unison: string | null;
 }
 
 const middleLike = (s: PlannedSection) => s.harmony === 'bridge' || /middle|bridge/.test(s.template);
@@ -75,7 +82,12 @@ export function planStory(sketch: Sketch, family: Family): Story {
     const c = rng.pick(later);
     if (c.startBar > 0) once[c.startBar - 1] = 'drop';
   }
-  return { dress, signature, once };
+  // The weave in a middle chorus, the unison at the end of the last, by the style's adventure.
+  const adventure = family.adventure ?? ({ Mellow: 0.45, 'Soul & funk': 0.4, 'Pop & global': 0.35, 'Guitar bands': 0.3 } as Record<string, number>)[family.group] ?? 0.15;
+  const middle = choruses.slice(1, -1).filter((c) => c.roles.includes('hook'));
+  const weave = middle.length && rng.chance(Math.min(0.8, 0.3 + adventure)) ? rng.pick(middle).id : null;
+  const unison = choruses.length > 1 && last && last.roles.includes('hook') && last.roles.includes('drums') && last.bars >= 4 && rng.chance(0.2 + 0.5 * adventure) ? last.id : null;
+  return { dress, signature, once, weave, unison };
 }
 
 const isKick = (e: NoteEvent) => e.voice === 'kick';
@@ -86,8 +98,50 @@ const stepOf = (e: NoteEvent, bar: number) => Math.round((e.tick - bar * BAR) / 
 export function dressBar(events: NoteEvent[], story: Story, section: PlannedSection, bar: number, seed: number): NoteEvent[] {
   const dress = story.dress[section.id] ?? 'plain';
   const inSection = bar - section.startBar;
-  const out = applyDress(events, dress, bar, inSection, section.bars, seed);
+  let out = applyDress(events, dress, bar, inSection, section.bars, seed);
+  if (story.weave === section.id) out = weaveBar(out, bar);
+  if (story.unison === section.id && inSection >= section.bars - 2) out = unisonBar(out, bar, inSection === section.bars - 2);
   return out.sort((a, b) => a.tick - b.tick);
+}
+
+/** The weave: the backing singers answer each note of the tune a beat later, an octave down (rubs are cleared later). */
+function weaveBar(events: NoteEvent[], bar: number): NoteEvent[] {
+  const end = (bar + 1) * BAR;
+  const canon = events
+    .filter((e) => e.role === 'hook' && !e.sing?.ghost && e.tick + PPQ < end)
+    .map((e) => ({ ...e, tick: e.tick + PPQ, length: Math.min(e.length, end - e.tick - PPQ), pitch: e.pitch - 12, velocity: e.velocity * 0.5, role: 'backing' as const, voice: 'canon' }))
+    .filter((e) => e.pitch >= 52);
+  return [...events, ...canon];
+}
+
+/**
+ * The unison: everyone on the tune's line. The bass takes it in its own range, the chords an octave under the tune
+ * (one note each), the drums hit with each note (the kick and snare together, a crash to open), and the hats fall
+ * silent: complex to simple, a band as one voice.
+ */
+function unisonBar(events: NoteEvent[], bar: number, first: boolean): NoteEvent[] {
+  const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
+  if (!tune.length) return events;
+  const kick = events.find((e) => e.voice === 'kick');
+  const snare = events.find((e) => e.voice === 'snare' || e.voice === 'clap');
+  const inBass = (p: number) => {
+    let q = p;
+    while (q > 50) q -= 12;
+    while (q < 36) q += 12;
+    return q;
+  };
+  // (On the one the bass keeps its own note, the chord's: the tune's line from there.)
+  const bassOnOne = events.find((e) => e.role === 'bass' && e.tick === bar * BAR);
+  const out = events.filter((e) => e.role !== 'bass' && e.role !== 'chords' && e.role !== 'drums' && e.role !== 'texture');
+  if (bassOnOne) out.push(bassOnOne);
+  for (const n of tune) {
+    if (!(bassOnOne && n.tick === bar * BAR)) out.push({ ...n, role: 'bass', pitch: inBass(n.pitch), velocity: Math.min(1, n.velocity * 1.05), voice: undefined, sing: undefined });
+    out.push({ ...n, role: 'chords', pitch: n.pitch - 12, velocity: Math.min(1, n.velocity * 0.9), voice: undefined, sing: undefined });
+    if (kick) out.push({ ...kick, tick: n.tick, length: STEP, velocity: 0.9 });
+    if (snare) out.push({ ...snare, tick: n.tick, length: STEP, velocity: 0.7 });
+  }
+  if (first && (kick || snare)) out.push({ tick: bar * BAR, length: 4 * BAR, pitch: 49, velocity: 0.8, role: 'drums', voice: 'crash' });
+  return out;
 }
 
 function applyDress(events: NoteEvent[], dress: Dress, bar: number, inSection: number, bars: number, seed: number): NoteEvent[] {
