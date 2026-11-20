@@ -55,6 +55,8 @@ export interface Steering {
   richness?: number;
   /** Earth (0: gritty, close) ↔ air (1: vast, ethereal); 0.5, the default, leaves the piece as it is. */
   element?: number;
+  /** The chorus sings Latin-like words (off by default). */
+  words?: boolean;
 }
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
@@ -137,7 +139,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic });
+    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: !!seg.steering.words });
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -627,7 +629,7 @@ export class LivePlayer {
     const { pieceBar, chapter } = pieceBarOf(current, bar);
     const was = current.steering;
     // Energy and richness only move the intent: no new composition or sound needed.
-    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic;
+    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && !!was.words === !!steering.words;
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
@@ -766,7 +768,7 @@ export class LivePlayer {
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
     const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic });
+    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: !!steering.words });
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, steering.hook ? { hook: steering.hook } : {}, piece.seed);
     const sameSound =

@@ -1300,7 +1300,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (ctx.section.harmony === 'verse') notes = refit(ctx, notes);
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
-  const words = full ? lyricFor(ctx.sketch.seed, line, phrase.length) : null;
+  const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.length) : null;
   return phrased(ctx, notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), velocity, phrase, words);
 }
 

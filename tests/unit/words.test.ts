@@ -9,7 +9,11 @@ import { FAMILIES } from '../../src/families/index.ts';
 
 const BAR = 4 * PPQ;
 
-describe('the chorus has words', () => {
+describe('the chorus has words (when asked for)', () => {
+  it('off by default: no words anywhere', () => {
+    expect(compose(FAMILIES.motown!, 2).all().some((e) => e.sing?.text)).toBe(false);
+  });
+
   it('letters become what the voice sings', () => {
     expect(sung('lux')).toEqual({ text: 'lux', consonant: 'l', vowel: 'oo', stop: 'k' });
     expect(sung('a')).toEqual({ text: 'a', vowel: 'ah' });
@@ -21,7 +25,7 @@ describe('the chorus has words', () => {
   it('every chorus sings the same syllables where it plays the same notes; the verses have none', () => {
     for (const id of ['euro-pop', 'motown', 'british-beat', 'bossa-nova']) {
       for (let seed = 1; seed <= 4; seed++) {
-        const c = compose(FAMILIES[id]!, seed);
+        const c = compose(FAMILIES[id]!, seed, { words: true });
         const all = c.all().filter((e) => e.role === 'hook' && !e.sing?.ghost);
         const choruses = c.sketch.sections.filter(fullHook);
         const words = (s: (typeof choruses)[number]) =>

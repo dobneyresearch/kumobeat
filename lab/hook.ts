@@ -69,7 +69,7 @@ async function make(ctx: BaseAudioContext, inst: Inst, full: boolean, effort = t
 /** The tune of a piece's first chorus (four bars), and its band, as notes from the chorus's start. */
 function phrase(): { tune: NoteEvent[]; band: NoteEvent[]; start: number; bpm: number } {
   const f = FAMILIES[$<HTMLSelectElement>('#style').value]!;
-  const c = compose(f, Number($<HTMLInputElement>('#seed').value) || 1, { chapter: 1 });
+  const c = compose(f, Number($<HTMLInputElement>('#seed').value) || 1, { chapter: 1, words: $<HTMLInputElement>('#words').checked });
   const s = c.sketch.sections.find(fullHook) ?? c.sketch.sections[1]!;
   const start = s.startBar * BAR;
   const bars = Array.from({ length: Math.min(4, s.bars) }, (_, k) => c.bar(s.startBar + k)).flat();
