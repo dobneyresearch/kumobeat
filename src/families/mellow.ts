@@ -41,6 +41,8 @@ export const BOSSA_NOVA: Family = {
   groove: 'bossa',
   playing: { bass: 'bossa', chords: 'bossa', perc: 'none' },
   // A soft bed under everything (lighter than Motown's).
+  // Two voices on the tune in unison, the Brazilian pop way.
+  persona: { twin: true },
   palette: { accent: 'strings', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'flute', bass: 'synth', warm: false, pump: false, mix: 'boombap', levels: { pad: -2 } },
   intent: { mood: 0.65, order: 1, energy: 0.45 },
 };

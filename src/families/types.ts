@@ -176,6 +176,12 @@ export interface Family {
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
   respond?: boolean;
   /**
+   * The voice's persona (20 Nov, the author: "something interesting to the music or the voice"): 'lowVerse' sings
+   * the verses an octave lower and lifts for the chorus; 'spoken' half-speaks the verses, short and clipped, with no
+   * slides; 'twin' doubles the tune with a second voice in unison throughout.
+   */
+  persona?: { lowVerse?: boolean; spoken?: boolean; twin?: boolean };
+  /**
    * The verses' own progressions (for sections with harmony 'verse'), in the same key: e.g. centred on the relative
    * minor (vi–IV–V–vi) under a major chorus, the 70s pop lift.
    */

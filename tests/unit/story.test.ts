@@ -87,3 +87,26 @@ describe('complex into simple', () => {
     expect(unisons).toBeGreaterThan(5);
   }, 60000);
 });
+
+describe('the voice persona', () => {
+  it('a low verse sits under the chorus; spoken verses are clipped; a twin doubles the tune', () => {
+    const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
+    let lower = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const c = compose(FAMILIES['britpop']!, seed);
+      const story = planStory(c.sketch, FAMILIES['britpop']!);
+      const pitches = (d: string) => c.all().filter((e) => e.role === 'hook' && c.sketch.sections.some((s) => story.dress[s.id] === d && e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR)).map((e) => e.pitch);
+      if (mean(pitches('close')) < mean(pitches('open')) - 6) lower++;
+    }
+    expect(lower).toBeGreaterThan(0);
+    const pop = compose(FAMILIES['euro-pop']!, 1);
+    const popStory = planStory(pop.sketch, FAMILIES['euro-pop']!);
+    const verse = pop.sketch.sections.find((s) => popStory.dress[s.id] === 'close')!;
+    const verseNotes = pop.all().filter((e) => e.role === 'hook' && e.tick >= verse.startBar * BAR && e.tick < (verse.startBar + verse.bars) * BAR);
+    expect(verseNotes.every((e) => e.length <= 1.5 * STEP)).toBe(true);
+    const bossa = compose(FAMILIES['bossa-nova']!, 1).all();
+    const tune = bossa.filter((e) => e.role === 'hook' && !e.sing?.ghost);
+    const twins = new Set(bossa.filter((e) => e.voice === 'twin').map((e) => `${e.tick}/${e.pitch}`));
+    expect(tune.filter((e) => twins.has(`${e.tick}/${e.pitch}`)).length / tune.length).toBeGreaterThan(0.9);
+  }, 30000);
+});

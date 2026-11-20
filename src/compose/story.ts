@@ -45,6 +45,8 @@ export interface Story {
    */
   weave: string | null;
   unison: string | null;
+  /** The voice's persona (Family.persona). */
+  persona: NonNullable<Family['persona']>;
 }
 
 const middleLike = (s: PlannedSection) => s.harmony === 'bridge' || /middle|bridge/.test(s.template);
@@ -87,7 +89,7 @@ export function planStory(sketch: Sketch, family: Family): Story {
   const middle = choruses.slice(1, -1).filter((c) => c.roles.includes('hook'));
   const weave = middle.length && rng.chance(Math.min(0.8, 0.3 + adventure)) ? rng.pick(middle).id : null;
   const unison = choruses.length > 1 && last && last.roles.includes('hook') && last.roles.includes('drums') && last.bars >= 4 && rng.chance(0.2 + 0.5 * adventure) ? last.id : null;
-  return { dress, signature, once, weave, unison };
+  return { dress, signature, once, weave, unison, persona: family.persona ?? {} };
 }
 
 const isKick = (e: NoteEvent) => e.voice === 'kick';
@@ -99,9 +101,33 @@ export function dressBar(events: NoteEvent[], story: Story, section: PlannedSect
   const dress = story.dress[section.id] ?? 'plain';
   const inSection = bar - section.startBar;
   let out = applyDress(events, dress, bar, inSection, section.bars, seed);
+  if (dress === 'close' || dress === 'fuller') out = verseVoice(out, story.persona);
+  if (story.persona.twin) out = twinVoice(out);
   if (story.weave === section.id) out = weaveBar(out, bar);
   if (story.unison === section.id && inSection >= section.bars - 2) out = unisonBar(out, bar, inSection === section.bars - 2);
   return out.sort((a, b) => a.tick - b.tick);
+}
+
+/** The verse's voice: an octave lower (where that stays in range), and half-spoken, by the persona. */
+function verseVoice(events: NoteEvent[], persona: Story['persona']): NoteEvent[] {
+  const tune = events.filter((e) => e.role === 'hook');
+  const low = persona.lowVerse && tune.length > 0 && tune.every((e) => e.pitch - 12 >= 60);
+  if (!low && !persona.spoken) return events;
+  return events.map((e) => {
+    if (e.role !== 'hook') return e;
+    let out = low ? { ...e, pitch: e.pitch - 12 } : e;
+    if (persona.spoken && out.sing) {
+      const { slideFrom: _slide, scoop: _scoop, vibrato: _vibrato, ...rest } = out.sing;
+      out = { ...out, length: Math.min(out.length, 1.5 * STEP), velocity: out.velocity * 0.92, sing: rest };
+    } else if (persona.spoken) out = { ...out, length: Math.min(out.length, 1.5 * STEP) };
+    return out;
+  });
+}
+
+/** A second voice on the tune, in unison (as the backing singers, softer). */
+function twinVoice(events: NoteEvent[]): NoteEvent[] {
+  const twin = events.filter((e) => e.role === 'hook' && !e.sing?.ghost).map((e) => ({ ...e, velocity: e.velocity * 0.6, role: 'backing' as const, voice: 'twin' }));
+  return [...events, ...twin];
 }
 
 /** The weave: the backing singers answer each note of the tune a beat later, an octave down (rubs are cleared later). */

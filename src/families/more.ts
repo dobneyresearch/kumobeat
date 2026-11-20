@@ -29,6 +29,8 @@ export const EURO_POP: Family = {
   forms: [['intro', 'verse', 'pre', 'chorus', 'verse', 'pre', 'chorus', 'break', 'chorus', 'outro']],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
   playing: { bass: 'offbeat', chords: 'stabs', perc: 'house' },
+  // Half-spoken verses, low, lifting into a sung chorus (the dance chanson's way).
+  persona: { spoken: true, lowVerse: true },
   palette: { accent: 'strings', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'pluck', bass: 'synth', warm: false, pump: true },
   intent: { mood: 0.3, order: 1 },
 };

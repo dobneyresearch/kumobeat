@@ -22,6 +22,8 @@ describe('the arrangement', () => {
           const s = c.sketch.sections.find((x) => e.tick >= x.startBar * BAR && e.tick < (x.startBar + x.bars) * BAR)!;
           // Call and response (crooners, harmony groups) answers from the first statement on: it is part of the song.
           if (FAMILIES[id]!.respond && s.id === first.id && (e.voice === 'echo' || e.voice === 'answer' || (e.voice === 'ooh' && FAMILIES[id]!.oohs === 'chorus'))) continue;
+          // A twin voice is the lead's own (the persona, 20 Nov), not an arrangement layer.
+          if (e.voice === 'twin') continue;
           expect(s.kind === 'intro' || s.kind === 'build' || s.id === first.id, `${id} ${e.voice} in ${s.id}`).toBe(false);
         }
       }

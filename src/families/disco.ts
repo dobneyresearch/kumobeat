@@ -86,6 +86,8 @@ export const EURO_DISCO: Family = {
   playing: { bass: 'motown', chords: 'pulse', perc: 'none' },
   // As before the Motown ingredients, which took away the dance punch (the author, 20 Nov: "it was good before"),
   // with a little more bass.
+  // Two voices on the tune in unison, as Swedish pop's front line sang.
+  persona: { twin: true },
   palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.35, warm: false, pump: false, mix: 'house', levels: { bass: 2 } },
   intent: { mood: 0.55, order: 1 },
 };

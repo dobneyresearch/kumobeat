@@ -49,6 +49,8 @@ export const FRENCH_CHANSON: Family = {
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'pompe', perc: 'none' },
   respond: true,
+  // The verses half-spoken, clipped: the chanson singer telling the story.
+  persona: { spoken: true },
   palette: { accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap', levels: { keys: 1 } },
   // A little grit (the voice rasps with it) and a small room.
   intent: { mood: 0.35, order: 1, warmth: 0.6, grit: 0.3, space: 0.4 },
@@ -191,6 +193,8 @@ export const BRITPOP: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'folk',
   playing: { bass: 'eighths', chords: 'strum', perc: 'none' },
+  // The verse low and close, the chorus an octave up, for the crowd.
+  persona: { lowVerse: true },
   palette: { accent: 'strings', twin: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { keys: 1 } },
   intent: { mood: 0.65, order: 1, warmth: 0.45, grit: 0.25 },
 };

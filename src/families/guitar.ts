@@ -40,6 +40,8 @@ export const BRITISH_BEAT: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'rock',
   playing: { bass: 'beat', chords: 'strum', perc: 'none' },
+  // The verse low, the chorus up.
+  persona: { lowVerse: true },
   palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'jangle', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.7, order: 1, warmth: 0.6 },
 };
