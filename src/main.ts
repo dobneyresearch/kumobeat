@@ -1664,7 +1664,8 @@ try {
 }
 
 function setTempoScale(f: number): void {
-  tempoScale = Math.max(0.8, Math.min(1.25, Math.round(f / TEMPO_STEP) * TEMPO_STEP || 1));
+  // In steps of 3% from the style's own tempo (rounding from zero landed the first step on 2%).
+  tempoScale = Math.max(0.8, Math.min(1.25, 1 + Math.round((f - 1) / TEMPO_STEP) * TEMPO_STEP));
   if (Math.abs(tempoScale - 1) < 0.001) tempoScale = 1;
   try {
     localStorage.setItem('kumobeat.tempo', String(tempoScale));
