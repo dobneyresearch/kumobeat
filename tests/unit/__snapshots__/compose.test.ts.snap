@@ -458,24 +458,24 @@ exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is d
 
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2112,
-  "hash": 4258071892,
+  "events": 2131,
+  "hash": 2274831846,
   "plan": "123 BPM, ionian on 0, C F, intro:2 chorus:8 verse:8 chorus:8 drumbreak:4 break:4 chorus:8 outro:4",
 }
 `;
 
 exports[`'Motown, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2350,
-  "hash": 896308961,
+  "events": 2281,
+  "hash": 3416336571,
   "plan": "115 BPM, ionian on 5, F Bb, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Motown, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2759,
-  "hash": 3291037700,
+  "events": 2667,
+  "hash": 2798071354,
   "plan": "112 BPM, ionian on 7, G C, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;
@@ -549,6 +549,30 @@ exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is del
   "events": 1064,
   "hash": 1454349732,
   "plan": "117 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
+}
+`;
+
+exports[`'Swing crooner, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1539,
+  "hash": 2747533700,
+  "plan": "98 BPM, mixolydian on 3, Eb9 Cm7 Fm9 Bbm9, intro:2 hook:8 verse:8 hook:8 bridge:8 hook:8 outro:4",
+}
+`;
+
+exports[`'Swing crooner, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2117,
+  "hash": 2289117910,
+  "plan": "107 BPM, mixolydian on 5, Gm7 Cm7 F7 F7, intro:2 verse:8 hook:8 verse:8 hook:8 bridge:8 strip:4 hook:8 hook:8 outro:4",
+}
+`;
+
+exports[`'Swing crooner, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1798,
+  "hash": 3561084410,
+  "plan": "132 BPM, mixolydian on 5, F7 Dm7 Gm7 Cm7, intro:2 verse:8 hook:8 verse:8 hook:8 bridge:8 hook:8 outro:4",
 }
 `;
 

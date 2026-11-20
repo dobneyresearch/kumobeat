@@ -40,7 +40,9 @@ export interface Plan {
 
 export function planFor(ctx: BarContext): Plan {
   const none = { harmony: false, counter: false, oohs: false, echo: false, punches: false, answers: false };
-  if (!ctx.section.roles.includes('hook') || ctx.section.kind === 'intro' || ctx.section.kind === 'build' || firstStatement(ctx)) return none;
+  if (!ctx.section.roles.includes('hook') || ctx.section.kind === 'intro' || ctx.section.kind === 'build') return none;
+  // Call and response is part of the song itself, so it answers even the first time; the rest waits.
+  if (firstStatement(ctx)) return ctx.family.respond ? { ...none, echo: true, answers: true } : none;
   const phrase = Math.floor(ctx.inSection / 2);
   const rng = makeRng(ctx.sketch.seed, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
   const r = ctx.intent.richness;
@@ -56,9 +58,9 @@ export function planFor(ctx: BarContext): Plan {
     harmony,
     counter,
     oohs: !counter && rng.chance((0.15 + 0.3 * r) * lean),
-    echo: rng.chance((0.3 + 0.3 * r) * lean),
+    echo: ctx.family.respond || rng.chance((0.3 + 0.3 * r) * lean),
     punches: full && rng.chance(0.45 + 0.35 * ctx.intent.energy),
-    answers: rng.chance((0.3 + 0.3 * r) * lean),
+    answers: ctx.family.respond || rng.chance((0.3 + 0.3 * r) * lean),
   };
 }
 
@@ -153,13 +155,15 @@ function oohs(ctx: BarContext): NoteEvent[] {
   return pick.map((pitch) => ({ tick: at(ctx, 0), length: 15.5 * STEP, pitch, velocity: 0.42, role: 'backing' as const, voice: 'ooh', sing: { vowel: backingVowel(ctx), swell: 0.4 } }));
 }
 
-/** The echo: in a bar where the tune rests, the backing singers repeat the end of its call, softer, on the chord. */
-function echo(ctx: BarContext, motif: Motif): NoteEvent[] {
+/**
+ * The echo: where the tune rests, the backing singers repeat the end of its call, softer, on the chord (from beat
+ * two of a resting bar, or just after the tune's held note ends).
+ */
+function echo(ctx: BarContext, motif: Motif, from = 4): NoteEvent[] {
   const call = motif.a.filter((n) => n.step < 16);
   const tail = call.slice(-3);
   if (tail.length < 2) return [];
-  // From beat two of the resting bar.
-  const shift = 4 - tail[0]!.step;
+  const shift = from - tail[0]!.step;
   const out: NoteEvent[] = [];
   tail.forEach((n, i) => {
     const step = Math.min(14, n.step + shift);
@@ -239,14 +243,20 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const plan = planFor(ctx);
   const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
   const out: NoteEvent[] = [];
+  // Call and response (crooners, harmony groups): where the tune's line ends early in a bar (its held note done), the
+  // answer comes, from the group or the band, by turns.
+  const end = tune.length ? Math.max(...tune.map((n) => (n.tick + n.length - ctx.bar * BAR) / STEP)) : 0;
+  const responding = !!ctx.family.respond && (!tune.length || end <= 9);
+  const groupTurn = !accents || Math.floor(ctx.inSection / 2) % 2 === 0;
   if (tune.length) {
     if (plan.harmony) out.push(...harmony(ctx, tune));
     if (plan.counter) out.push(...counter(ctx, tune, motif));
     if (plan.oohs) out.push(...oohs(ctx));
-  } else if (plan.echo) out.push(...echo(ctx, motif));
+  }
+  if (responding ? groupTurn && plan.echo : !tune.length && plan.echo) out.push(...echo(ctx, motif, responding && tune.length ? Math.min(10, Math.ceil(end / 2) * 2 + 1) : 4));
   if (accents) {
     if (plan.punches) out.push(...punches(ctx));
-    if (plan.answers) out.push(...answer(ctx, tune));
+    if (responding ? !groupTurn && plan.answers : plan.answers) out.push(...answer(ctx, tune));
   }
   // Everything ends in its bar: the next may be on another chord.
   for (const e of out) e.length = Math.min(e.length, (ctx.bar + 1) * BAR - e.tick - STEP / 8);

@@ -23,6 +23,13 @@ export const MOTOWN: Family = {
   ],
   richness: 0.3,
   scat: 0.25,
+  // The song has a purpose (the author, 20 Nov: Motown "lacked the melodic side… a plaintive crying out for help or
+  // offering support"): the tune cries out and sighs, holds its phrase ends, and the group answers every call.
+  phrasing: 'crooner',
+  rhythms: 'open',
+  melody: 'plaintive',
+  respond: true,
+  feel: { push: { hook: 12, backing: 8 } },
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.5, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -38,8 +45,49 @@ export const MOTOWN: Family = {
   grammar: { kick: 'motownKick', snare: 'motownSnare', hats: 'rockHats' },
   groove: 'motown',
   playing: { bass: 'motown', chords: 'chop', perc: 'none' },
-  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.75, order: 1, warmth: 0.6 },
+};
+
+export const SWING_CROONER: Family = {
+  id: 'swing-crooner',
+  name: 'Swing crooner',
+  group: 'Mellow',
+  description:
+    'A late-50s big-band singer: the voice laid back behind the swing, holding the ends of its lines while the horn section and strings answer, a walking bass, the ride cymbal and brushes, a piano comping',
+  tempo: [96, 132],
+  swing: [0.26, 0.33],
+  swingOn: 'eighths',
+  feel: { swing: { hat: 1.05, bass: 0.8, hook: 0.9 }, push: { hook: 35, backing: 20, bass: -2 } },
+  modes: ['ionian', 'mixolydian'],
+  tonics: [5, 10, 3, 0, 7], // F, B♭, E♭, C, G: horn keys
+  progressions: [
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'I–vi–ii–V' },
+    { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'ii–V–I' },
+    { degrees: [0, 3, 2, 5], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'I–IV–iii–vi' },
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 5, colour: 'rich', weight: 2, note: 'I–vi–ii–V with ninths' },
+  ],
+  richness: 0.55,
+  scat: 0.2,
+  phrasing: 'crooner',
+  rhythms: 'open',
+  respond: true,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    hook: { bars: [8], intent: { energy: [0.65, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
+    bridge: { bars: [8], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'texture'], harmony: 'bridge' },
+    outro: { bars: [4], intent: { energy: [0.6, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'hook', 'verse', 'hook', 'bridge', 'hook', 'outro'],
+    ['intro', 'hook', 'verse', 'hook', 'bridge', 'hook', 'outro'],
+  ],
+  grammar: { kick: 'jazzKick', snare: 'jazzSnare', hats: 'jazzRide' },
+  groove: 'jazz',
+  playing: { bass: 'walking', chords: 'comp', perc: 'none' },
+  palette: { accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'house' },
+  intent: { mood: 0.65, order: 1, warmth: 0.6, space: 0.55 },
 };
 
 export const SOUL: Family = {

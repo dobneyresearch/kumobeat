@@ -271,7 +271,7 @@ async function toyCheck(): Promise<void> {
 
   // Every style is offered, grouped.
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);
-  check('the styles are offered in groups', groups.length === 6 && groups.reduce((a, b) => a + b, 0) === 26, groups.join(' + '));
+  check('the styles are offered in groups', groups.length === 6 && groups.reduce((a, b) => a + b, 0) === 27, groups.join(' + '));
 
   // A style at another tempo: a new run takes over at the bar line.
   const bpmBefore = position()!.segment.composition.sketch.bpm;

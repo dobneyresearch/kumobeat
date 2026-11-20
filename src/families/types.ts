@@ -137,9 +137,16 @@ export interface Family {
   /**
    * How the tune is phrased: 'rhythmic' (a sharp beat: the tune locks to it, detached, accented with the beat and the
    * off-beats, few slides; ska, funk, soul, Motown, disco, the guitar bands) or 'legato' (sung across the beat).
+   * 'crooner': behind the beat, the phrase ends held with a swell and a late vibrato, a syllable a note but legato.
    * Default: rhythmic for those grooves, legato otherwise.
    */
-  phrasing?: 'rhythmic' | 'legato';
+  phrasing?: 'rhythmic' | 'legato' | 'crooner';
+  /** 'open': tune rhythms with a long held note and room after it for an answer (crooners, harmony groups). */
+  rhythms?: 'open';
+  /** 'plaintive': the tune cries out (a leap up to its long top note) and sighs back down (Motown, soul ballads). */
+  melody?: 'plaintive';
+  /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
+  respond?: boolean;
   /** How much arrangement (backing singers, accents) the style takes, relative to others (default 1). */
   arrange?: number;
   playing: PlayingStyle;

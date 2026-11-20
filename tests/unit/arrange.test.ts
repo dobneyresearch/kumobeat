@@ -20,6 +20,8 @@ describe('the arrangement', () => {
         const first = c.sketch.sections.find(fullHook)!;
         for (const e of c.all().filter((x) => x.role === 'backing' || x.role === 'accents')) {
           const s = c.sketch.sections.find((x) => e.tick >= x.startBar * BAR && e.tick < (x.startBar + x.bars) * BAR)!;
+          // Call and response (crooners, harmony groups) answers from the first statement on: it is part of the song.
+          if (FAMILIES[id]!.respond && s.id === first.id && (e.voice === 'echo' || e.voice === 'answer')) continue;
           expect(s.kind === 'intro' || s.kind === 'build' || s.id === first.id, `${id} ${e.voice} in ${s.id}`).toBe(false);
         }
       }
@@ -70,7 +72,8 @@ describe('the arrangement', () => {
     for (const id of ['ska', 'bossa-nova', 'euro-house', 'grunge']) {
       for (const c of pieces(id, 4)) {
         const all = c.all();
-        for (const e of all.filter((x) => x.voice === 'echo')) expect(all.some((x) => x.role === 'hook' && Math.floor(x.tick / BAR) === Math.floor(e.tick / BAR))).toBe(false);
+        // An echo never sounds over the tune (it answers in the space after it).
+        for (const e of all.filter((x) => x.voice === 'echo')) expect(all.some((x) => x.role === 'hook' && overlap(x, e) >= STEP)).toBe(false);
         for (const e of all.filter((x) => x.role === 'backing' || x.role === 'accents')) {
           for (const x of all.filter((y) => (y.role === 'hook' || y.role === 'bass') && overlap(y, e) >= STEP / 2)) expect([1, 11]).not.toContain(Math.abs(x.pitch - e.pitch) % 12);
         }

@@ -17,6 +17,7 @@ import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
+import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
 const STEP = PPQ / 4;
@@ -954,6 +955,56 @@ const HOOK_RHYTHMS: [number, number][][] = [
   [[2, 2], [4, 2], [6, 4], [12, 2], [14, 2], [18, 2], [20, 2], [22, 4], [28, 4]],
 ];
 
+/**
+ * Tune rhythms with room in them (the crooner's, a harmony group's lead): a line, a long held note, then space where
+ * the band or the group answers (the author, 20 Nov: "the lead holds the note… followed by the rhythm… a sort of
+ * call-and-response").
+ */
+const OPEN_RHYTHMS: [number, number][][] = [
+  [[0, 3], [3, 1], [4, 4], [8, 12]],
+  [[2, 2], [4, 2], [6, 2], [8, 2], [10, 12]],
+  [[0, 4], [4, 2], [6, 2], [8, 14]],
+  [[0, 2], [2, 2], [4, 2], [6, 2], [8, 3], [11, 11]],
+];
+
+/** The tune rhythms a style chooses from. */
+function rhythmsFor(sketch: Sketch): [number, number][][] {
+  return FAMILIES[sketch.familyId]?.rhythms === 'open' ? OPEN_RHYTHMS : HOOK_RHYTHMS;
+}
+
+/**
+ * The plaintive line (Motown, the crooners; the author, 20 Nov: "a plaintive crying out for help or offering support"):
+ * the longest note is the cry, reached by a leap up to the top of the line, and the notes after it sigh down by
+ * step. Applied to a candidate before it is scored.
+ */
+function cry(pitches: number[], rhythm: [number, number][], inRange: number[], plaintive: boolean, rng: Rng): number[] {
+  if (!plaintive) return pitches;
+  const longest = rhythm.reduce((best, [, len], k) => (len >= rhythm[best]![1] ? k : best), 0);
+  if (longest === 0) return pitches;
+  const out = [...pitches];
+  const from = inRange.indexOf(out[longest - 1]!);
+  const top = Math.min(inRange.length - 1, Math.max(from, 0) + rng.int(3, 4));
+  out[longest] = inRange[top]!;
+  for (let k = longest + 1, j = top - 1; k < out.length && j >= 0; k++, j--) out[k] = inRange[j]!;
+  return out;
+}
+
+/** An open line has few notes, so each must move: a note repeated (stuck on one pitch) counts against it. */
+function openScore(pitches: number[]): number {
+  return -1.5 * pitches.slice(1).filter((p, i) => p === pitches[i]).length;
+}
+
+/** How well a candidate cries out: its longest note the highest, leapt up to, sighing down after. */
+function cryScore(pitches: number[], rhythm: [number, number][]): number {
+  const longest = rhythm.reduce((best, [, len], k) => (len >= rhythm[best]![1] ? k : best), 0);
+  const p = pitches[longest]!;
+  let score = 0;
+  if (p === Math.max(...pitches)) score += 4;
+  if (longest > 0 && p - pitches[longest - 1]! >= 4) score += 3;
+  if (longest + 1 < pitches.length && pitches[longest]! - pitches[longest + 1]! <= 2 && pitches[longest]! > pitches[longest + 1]!) score += 2;
+  return score;
+}
+
 type HookNote = { step: number; length: number; pitch: number };
 
 export interface Motif {
@@ -1000,7 +1051,9 @@ function tuneTones(sketch: Sketch): number[] {
  */
 export function themeOf(sketch: Sketch): number[] {
   const base = makeRng(sketch.seed, 'hook/motif');
-  const rhythm = HOOK_RHYTHMS[base.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const rhythms = rhythmsFor(sketch);
+  const rhythm = rhythms[base.int(0, rhythms.length - 1)]!;
+  const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
   const inRange = tuneTones(sketch);
   const strong = rhythm.map(([st]) => st % 4 === 0);
   const { chords: cs, barsPerChord } = sketch.progression;
@@ -1009,11 +1062,11 @@ export function themeOf(sketch: Sketch): number[] {
   let bestScore = -Infinity;
   for (let c = 0; c < 64; c++) {
     let i = base.int(2, inRange.length - 3);
-    const pitches = rhythm.map(() => {
+    const pitches = cry(rhythm.map(() => {
       i = Math.max(0, Math.min(inRange.length - 1, i + base.pick([-2, -1, -1, 0, 1, 1, 2])));
       return inRange[i]!;
-    });
-    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
+    }), rhythm, inRange, plaintive, base);
+    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (rhythms === OPEN_RHYTHMS ? openScore(pitches) : 0);
     if (s > bestScore) {
       bestScore = s;
       best = pitches;
@@ -1043,23 +1096,27 @@ function develop(theme: number[], variant: number, seed: number): number[] {
 function developOnce(theme: number[], variant: number, seed: number, pass: number): number[] {
   const rng = makeRng(seed, `hook/develop/${variant}/${pass}`);
   const half = Math.floor(theme.length / 2);
+  // A short theme (the crooners' open lines) changes only its last notes, or it would no longer be itself.
+  const tail = theme.length >= 8 ? 4 : 2;
   switch (rng.int(0, 2)) {
     case 0: {
       const by = rng.pick([1, -1]);
       return theme.map((d, i) => (i >= half && i < theme.length - 1 ? d + by : d));
     }
     case 1: {
-      const pivot = theme[theme.length - 4] ?? 0;
-      return theme.map((d, i) => (i >= theme.length - 4 && i < theme.length - 1 ? 2 * pivot - d : d));
+      const pivot = theme[theme.length - tail] ?? 0;
+      return theme.map((d, i) => (i >= theme.length - tail && i < theme.length - 1 ? 2 * pivot - d : d));
     }
     default:
-      return theme.map((d, i) => (i >= theme.length - 3 ? d + rng.pick([-1, 1, 2]) : d));
+      return theme.map((d, i) => (i >= theme.length - Math.min(3, tail) ? d + rng.pick([-1, 1, 2]) : d));
   }
 }
 
 export function planMotif(sketch: Sketch): Motif {
   const base = makeRng(sketch.seed, 'hook/motif');
-  const rhythm = HOOK_RHYTHMS[base.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const rhythms = rhythmsFor(sketch);
+  const rhythm = rhythms[base.int(0, rhythms.length - 1)]!;
+  const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
   // A developed hook keeps the rhythm (what makes it recognisable) and draws a new contour.
   const rng = sketch.motifVariant ? makeRng(sketch.seed, `hook/motif/${sketch.motifVariant}`) : base;
   const scale = sketch.scale;
@@ -1090,11 +1147,11 @@ export function planMotif(sketch: Sketch): Motif {
     let bestScore = -Infinity;
     for (let c = 0; c < 64; c++) {
       let i = rng.int(2, inRange.length - 3);
-      const pitches = rhythm.map(() => {
+      const pitches = cry(rhythm.map(() => {
         i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
         return inRange[i]!;
-      });
-      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0]));
+      }), rhythm, inRange, plaintive, rng);
+      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (rhythms === OPEN_RHYTHMS ? openScore(pitches) : 0);
       if (s > bestScore) {
         bestScore = s;
         best = pitches;
@@ -1127,7 +1184,8 @@ export function planMotif(sketch: Sketch): Motif {
       else if (!sketch.theme) out.push(nearestTone(pitch, chord));
       else {
         const options = inRange.filter((n) => isChordTone(chord, n));
-        const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : 3);
+        // And never an octave's leap from the note before that the theme didn't have.
+        const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : pitches.length < 8 ? 7 : 3) + (k > 0 && Math.abs(n - out[k - 1]!) >= 12 && Math.abs(pitch - pitches[k - 1]!) < 12 ? 12 : 0);
         out.push(options.reduce((x, n) => (cost(n) < cost(x) ? n : x), options[0] ?? pitch));
       }
     });
@@ -1147,9 +1205,14 @@ export function planMotif(sketch: Sketch): Motif {
   const home = isChordTone(finalChord, scale.tonic)
     ? tonicNotes.reduce((x, n) => (Math.abs(n - lastPitch) < Math.abs(x - lastPitch) ? n : x), tonicNotes[0] ?? lastPitch)
     : nearestTone(lastPitch, finalChord);
-  answerPitches[lastIndex] = home;
+  // Never an octave's leap into the last note: the home note nearest the note before it, if the tune would leap.
+  const before = answerPitches[lastIndex - 1];
+  if (before !== undefined && Math.abs(home - before) >= 12) {
+    const closer = [home - 12, home + 12].filter((h) => inRange.includes(h)).sort((x, y) => Math.abs(x - before) - Math.abs(y - before))[0];
+    answerPitches[lastIndex] = closer !== undefined && Math.abs(closer - before) < Math.abs(home - before) ? closer : home;
+  } else answerPitches[lastIndex] = home;
   if (!strong[lastIndex - 1]) {
-    const above = inRange.find((x) => x > home) ?? answerPitches[lastIndex - 1]!;
+    const above = inRange.find((x) => x > answerPitches[lastIndex]!) ?? answerPitches[lastIndex - 1]!;
     answerPitches[lastIndex - 1] = clear(above, chordFor(rhythm[lastIndex - 1]![0], answerOffset));
   }
   const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
@@ -1210,7 +1273,9 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
   // notes clipped as the skank and the hats are, so the tune joins the rhythm instead of floating over it (the
   // author, 19 Nov: ska's tune "sounds like an orchestral player playing notes, but not joining the rhythm").
   const beat = rhythmic(ctx.family);
-  const legato = beat ? 0.5 + 0.2 * rng.next() : 0.75 + 0.3 * rng.next();
+  // A crooner holds every note its full length (and the band answers in the space after).
+  const croon = ctx.family.phrasing === 'crooner';
+  const legato = beat ? 0.5 + 0.2 * rng.next() : croon ? 1 : 0.75 + 0.3 * rng.next();
   const out: NoteEvent[] = [];
   const manner = mannerOf(ctx, straight);
   if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
@@ -1250,6 +1315,19 @@ function phrased(ctx: BarContext, written: { step: number; length: number; pitch
     }
     out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i] });
   });
+  // A note held over the bar line (a crooner's long note) carries on into the next chord only if it belongs there;
+  // otherwise it ends at the bar line, where the band answers.
+  const barEnd = (ctx.bar + 1) * BAR;
+  if (out.some((e) => e.tick + e.length > barEnd)) {
+    const next = chordAt(ctx.sketch, ctx.bar + 1);
+    const avoid = avoidNotes(next);
+    const tones = next.tones.slice(0, 4).map((t) => pc(t));
+    for (const e of out) {
+      if (e.tick + e.length <= barEnd) continue;
+      const rubs = avoid.has(pc(e.pitch)) || tones.some((t) => [1, 11].includes((pc(e.pitch) - t + 12) % 12));
+      if (rubs) e.length = Math.max(STEP / 2, barEnd - e.tick - STEP / 8);
+    }
+  }
   return manner === 'scat' ? [...out, ...ghosts(ctx, out)].sort((a, b) => a.tick - b.tick) : out;
 }
 
@@ -1319,8 +1397,8 @@ export function mannerOf(ctx: BarContext, straight: boolean): Manner {
   const lean = phraseLean(ctx.sketch.seed + 7919 * (ctx.sketch.chapter ?? 0), ctx.section.startBar * BAR, 'scat');
   const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness) * (1 + 0.6 * lean));
   if (r < scat) return 'scat';
-  // With a sharp beat, a syllable on every note: the consonants are the rhythm.
-  if (rhythmic(ctx.family)) return 'syllables';
+  // With a sharp beat, a syllable on every note: the consonants are the rhythm. A crooner sings words too.
+  if (rhythmic(ctx.family) || ctx.family.phrasing === 'crooner') return 'syllables';
   const syllables = 0.25 + 0.4 * ctx.intent.energy;
   return r < scat + syllables * (1 - scat) ? 'syllables' : 'held';
 }
@@ -1351,7 +1429,9 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
   const free = (p: number) => !straight && rng.chance(p * (0.5 + ctx.intent.richness) * (1 + 0.5 * ctx.lean('sing')));
   // With a sharp beat, the singer's bends are rarer: few slides, scoops or swells, vibrato only on the longest notes.
   const beat = rhythmic(ctx.family);
-  const bend = beat ? 0.3 : 1;
+  // A crooner bends more: reaching up into leaps, swelling the long notes, a fall at the end of a line.
+  const croon = ctx.family.phrasing === 'crooner';
+  const bend = beat ? 0.3 : croon ? 1.4 : 1;
   const manner = mannerOf(ctx, straight);
   const own = sectionSyllable(ctx);
   // A hummed section keeps its mouth closed, so it has no consonants; scat opens a hum to ooh.
@@ -1371,7 +1451,12 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
     if (sixteenths >= (beat ? 6 : 3)) sung.vibrato = (straight ? 0.5 : 0.45 + 0.55 * rng.next()) * (beat ? 0.7 : 1);
     if (sixteenths >= 6 && free(0.5 * bend)) sung.swell = 0.35 + 0.4 * rng.next();
     const last = i === notes.length - 1 && n.step + n.length <= 16;
-    if (last && sixteenths >= 2 && free(0.18)) sung.fall = 120 + 180 * rng.next();
+    if (last && sixteenths >= 2 && free(croon ? 0.3 : 0.18)) sung.fall = 120 + 180 * rng.next();
+    // The crooner's held note: a swell and a vibrato that comes late and slow.
+    if (croon && sixteenths >= 6) {
+      sung.vibrato = 0.75 + 0.25 * rng.next();
+      if (!straight || rng.chance(0.5)) sung.swell = Math.max(sung.swell ?? 0, 0.4 + 0.3 * rng.next());
+    }
     // The consonants. A slurred note has none: it carries on the vowel.
     const rest = (next ? next.step : 16) - (n.step + n.length);
     if (sung.slideFrom === undefined && vowel !== 'mm') {
@@ -1379,7 +1464,7 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
         if (!prev || prev.step + prev.length < n.step - 1) sung.consonant = own.consonant;
       } else if (manner === 'syllables') {
         // "Da da TA": a short note on the beat is sung harder, the more so the livelier the music.
-        const firm = sixteenths <= 2 && n.step % 4 === 0 && say.chance(0.1 + 0.4 * energy);
+        const firm = !croon && sixteenths <= 2 && n.step % 4 === 0 && say.chance(0.1 + 0.4 * energy);
         sung.consonant = firm ? (own.consonant === 'b' ? 'p' : 't') : own.consonant;
         if (sixteenths <= 2 && rest >= (beat ? 1 : 2) && say.chance((beat ? 0.5 : 0.3) + 0.4 * energy)) sung.stop = 't';
       } else {

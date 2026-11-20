@@ -40,6 +40,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'euro-disco': ['voice', 'piano', 'violin'],
   'furniture': ['piano', 'harp', 'clarinet'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
+  'swing-crooner': ['voice', 'sax', 'clarinet', 'vibes'],
 };
 
 /**
@@ -61,6 +62,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'disco': ['strings'],
   'euro-disco': ['strings', 'choir'],
   'celtic-air': ['choir'],
+  'swing-crooner': ['strings'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */

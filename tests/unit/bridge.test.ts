@@ -37,7 +37,9 @@ describe('the turnaround into a new chapter', () => {
         }
         const chordsLate = ev.filter((e) => e.role === 'chords' && e.tick >= bar * BAR + 8 * STEP);
         const dom = dominantOf(into);
-        if (chordsLate.length) expect(chordsLate.every((e) => dom.tones.some((t) => pc(t) === pc(e.pitch)))).toBe(true);
+        // (Unless the chord doesn't change: then the bar is left as it was.)
+        const same = chordAt(now.sketch, bar).symbol === into.symbol;
+        if (chordsLate.length && !same) expect(chordsLate.every((e) => dom.tones.some((t) => pc(t) === pc(e.pitch))), `${f.id} ${scene}`).toBe(true);
       }
     }
   });
