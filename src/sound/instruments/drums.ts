@@ -343,20 +343,82 @@ export class Vibraslap implements Instrument {
   }
 }
 
+/**
+ * The moments (20 Nov, the song as a story): 113 a reversed cymbal swelling up to the next beat, 114 a burst like an
+ * orchestra hit's attack (under a stab of the chords), 115 a rising sweep over its length, 116 a deep impact.
+ */
+export class Moments implements Instrument {
+  readonly output: GainNode;
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const t = note.time;
+    const v = velocityGain(note.velocity);
+    const dur = Math.max(0.2, note.duration);
+    if (note.pitch === 113 || note.pitch === 115) {
+      // Noise through a band that rises: swelling up to the end (113), or sweeping up over the whole length (115).
+      const src = noiseSource(ctx, t, dur + 0.05);
+      const band = ctx.createBiquadFilter();
+      band.type = note.pitch === 113 ? 'highpass' : 'bandpass';
+      band.Q.value = note.pitch === 113 ? 0.7 : 3;
+      band.frequency.setValueAtTime(note.pitch === 113 ? 3000 : 400, t);
+      band.frequency.exponentialRampToValueAtTime(note.pitch === 113 ? 9000 : 6000, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime((note.pitch === 113 ? 0.5 : 0.3) * v, t + dur);
+      g.gain.setValueAtTime(0, t + dur + 0.01);
+      src.connect(band).connect(g).connect(this.output);
+      return;
+    }
+    if (note.pitch === 114) {
+      // A bright burst, gone in a moment.
+      const src = noiseSource(ctx, t, 0.3);
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 1800;
+      band.Q.value = 0.8;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.6 * v, t);
+      g.gain.setTargetAtTime(0, t + 0.01, 0.06);
+      src.connect(band).connect(g).connect(this.output);
+      return;
+    }
+    if (note.pitch === 116) {
+      // A deep impact: a low sine falling in pitch, with a thump.
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(90, t);
+      o.frequency.exponentialRampToValueAtTime(32, t + 0.6);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.9 * v, t);
+      g.gain.setTargetAtTime(0, t + 0.05, 0.35);
+      o.connect(g).connect(this.output);
+      o.start(t);
+      o.stop(t + 2);
+    }
+  }
+}
+
 /** The percussion part with a bodhrán (110–112) and a vibraslap (58) beside whatever plays the rest. */
 export class PercussionRouter implements Instrument {
   readonly output: GainNode;
   private readonly bodhran: Bodhran;
   private readonly slap: Vibraslap;
+  private readonly moments: Moments;
   constructor(ctx: BaseAudioContext, private readonly rest: Instrument) {
     this.output = ctx.createGain();
     this.bodhran = new Bodhran(ctx);
     this.slap = new Vibraslap(ctx);
-    for (const i of [rest, this.bodhran, this.slap]) i.output.connect(this.output);
+    this.moments = new Moments(ctx);
+    for (const i of [rest, this.bodhran, this.slap, this.moments]) i.output.connect(this.output);
   }
 
   play(note: Note): void {
-    if (note.pitch >= 110 && note.pitch <= 112) this.bodhran.play(note);
+    if (note.pitch >= 113 && note.pitch <= 116) this.moments.play(note);
+    else if (note.pitch >= 110 && note.pitch <= 112) this.bodhran.play(note);
     else if (note.pitch === 58) this.slap.play(note);
     else this.rest.play(note);
   }

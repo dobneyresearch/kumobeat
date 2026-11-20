@@ -1,5 +1,6 @@
 // The composer: plan a sketch, then compose it bar by bar with the five players.
 
+import { candyBar, dressBar, planStory } from './story.ts';
 import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
@@ -79,6 +80,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   // And where the music falls silent: stop-time, a pause, a cappella, a false ending.
   const sketch: Sketch = { ...withChords, silences: planSilence(withChords, family) };
   const intent = sketchIntent(family, sketch);
+  const story = planStory(sketch, family);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
@@ -96,6 +98,13 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     if (s.kind === 'build' && b - s.startBar === s.bars - 1 && buildPlan(sketch, family, s.id).breath) {
       const cut = b * 4 * PPQ + 14 * (PPQ / 4);
       events = events.filter((e) => e.tick < cut);
+    }
+    // The song as a story: the section dressed for its part, and the piece's moments (story.ts).
+    events = candyBar(story, sketch, b, dressBar(events, story, s, b, sketch.seed));
+    // A bass locked to the kick goes where the kick goes (half time, a dropped beat).
+    if (family.playing.bass === 'locked') {
+      const kicks = new Set(events.filter((e) => e.voice === 'kick').map((e) => e.tick));
+      events = events.filter((e) => e.role !== 'bass' || kicks.has(e.tick));
     }
     const placed = playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
     // The feel of the pattern (straight, broken, half time), read continuously from the intent.

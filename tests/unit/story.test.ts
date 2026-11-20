@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { compose } from '../../src/compose/compose.ts';
+import { planStory } from '../../src/compose/story.ts';
+import { PPQ } from '../../src/core/time.ts';
+import { FAMILIES } from '../../src/families/index.ts';
+
+const BAR = 4 * PPQ;
+const STEP = PPQ / 4;
+
+describe('the song as a story', () => {
+  const styles = Object.values(FAMILIES).filter((f) => !f.meter);
+
+  it('the chorus opens up from the first verse: open hats where the verse keeps them closed', () => {
+    let compared = 0;
+    for (const f of styles) {
+      const c = compose(f, 1);
+      const story = planStory(c.sketch, f);
+      const verse = c.sketch.sections.find((s) => story.dress[s.id] === 'close');
+      const chorus = c.sketch.sections.find((s) => story.dress[s.id] === 'open');
+      if (!verse || !chorus) continue;
+      const inS = (s: typeof verse, half = false) => c.all().filter((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + (half ? Math.max(2, Math.floor(s.bars / 2)) : s.bars)) * BAR);
+      const verseOpen = inS(verse, true).filter((e) => e.voice === 'openhat' || e.voice === 'crash').length;
+      expect(verseOpen, `${f.id}: the first verse's first half is closed`).toBe(0);
+      if (inS(chorus).some((e) => e.voice === 'hat' || e.voice === 'openhat')) {
+        expect(inS(chorus).some((e) => e.voice === 'openhat'), `${f.id}: the chorus opens its hats`).toBe(true);
+        compared++;
+      }
+    }
+    expect(compared).toBeGreaterThan(10);
+  });
+
+  it('every song with two choruses goes somewhere else once: a turn in half time', () => {
+    for (const f of styles) {
+      for (const seed of [1, 2]) {
+        const c = compose(f, seed);
+        const story = planStory(c.sketch, f);
+        const choruses = Object.values(story.dress).filter((d) => d === 'open' || d === 'full').length;
+        const turn = c.sketch.sections.find((s) => story.dress[s.id] === 'turn');
+        if (choruses < 2 || !turn) continue;
+        // The backbeat, where there is one, falls on three.
+        const back = c.all().filter((e) => (e.voice === 'snare' || e.voice === 'clap') && e.velocity > 0.5 && e.tick >= turn.startBar * BAR && e.tick < (turn.startBar + turn.bars) * BAR);
+        for (const e of back) expect(Math.round((e.tick % BAR) / STEP), `${f.id} #${seed} ${turn.id}`).not.toBe(4);
+      }
+    }
+  });
+
+  it('the moments sound only where the band plays, never in a build', () => {
+    for (const f of styles) {
+      const c = compose(f, 3);
+      for (const e of c.all().filter((x) => x.voice === 'perc' && x.pitch >= 113 && x.pitch <= 116)) {
+        const s = c.sketch.sections.find((x) => Math.floor(e.tick / BAR) >= x.startBar && Math.floor(e.tick / BAR) < x.startBar + x.bars)!;
+        expect(s.roles).toContain('drums');
+        expect(s.kind).not.toBe('build');
+      }
+    }
+  });
+});

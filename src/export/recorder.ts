@@ -148,7 +148,8 @@ const ROLES: [NoteEvent['role'], string, number, number?][] = [
 ];
 const DRUM_PITCH: Record<string, number> = { kick: 36, clap: 39, snare: 38, hat: 42, openhat: 46, shaker: 70, conga: 63, crash: 49 };
 /** Hand percussion keeps its own General MIDI note; the bodhrán's strokes (110–112) go to the low and high congas. */
-const percPitch = (p: number) => (p === 110 ? 64 : p === 111 ? 63 : p === 112 ? 62 : p);
+// (The moments: the swell and the riser as a crash, the burst as a second crash, the impact as a low kick.)
+const percPitch = (p: number) => (p === 110 ? 64 : p === 111 ? 63 : p === 112 ? 62 : p === 113 || p === 115 ? 49 : p === 114 ? 57 : p === 116 ? 35 : p);
 
 /**
  * The played notes as MIDI. Times become ticks by following the tempo as it was played: a tempo change is written

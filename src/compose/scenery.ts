@@ -180,7 +180,7 @@ const isBackbeat = (e: NoteEvent) => e.voice === 'clap' || e.voice === 'snare' |
 const stepOf = (e: NoteEvent, bar: number) => Math.round((e.tick - bar * BAR) / STEP);
 
 /** Half time: the backbeat moves from 2 and 4 to 3, and the kick keeps only the one and its syncopations. */
-function halfTime(drums: NoteEvent[], bar: number): NoteEvent[] {
+export function halfTime(drums: NoteEvent[], bar: number): NoteEvent[] {
   const back = drums.filter(isBackbeat);
   const kicks = drums.filter(isKick);
   const keptKicks = kicks.filter((e) => {
