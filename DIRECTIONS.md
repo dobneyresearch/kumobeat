@@ -276,6 +276,32 @@ The newest and most important direction (19 Nov).
   can overlay pure random on top of a noise-map to get a mixed approach."
 - **Next to discuss:** a sung ↔ played lever; words; the jazz styles' scat on instruments.
 
+### 11. Purpose, silence, words, and the stack complete (20 Nov)
+
+- **A song with a purpose:** Motown "lacked the melodic side: there's often something of a plaintive crying out for
+  help or offering support… so they feel like they have a purpose, not just music for the sake of music". Built as a
+  plaintive line (a leap up to the long top note, a sigh down), held, and answered by the group.
+- **Crooners and call and response:** "the lead holds the note and sound which feels like it is then followed by the
+  rhythm… a sort of call-and-response idea from crooners… Sinatra or Dean Martin, but also the Four Tops". Built as a
+  third phrasing (behind the beat, held line ends) with open tune rhythms and an answer to every call.
+- **Structural silence:** "perhaps as an alternative or add-on to build and drop". Built as stop-time, the pause, a
+  cappella, the false ending. Tension from emptiness, not from rising.
+- **Raw folk:** "like the Pogues or Dubliners which bring some of the rhythmic attack of ska but in a folk context".
+  The oom-pah's off-beat is the skank; built as pub folk, with the jig and waltz in their own metres.
+- **Words that don't matter:** "some form of lorem ipsum… where the words don't matter (eg sing in latin) but they help
+  set a pattern". Built as each chorus's own Latin-like lyric; the slot is there for real words later.
+- **The elements on the map:** "use fire, water, air, earth on the map rather than choleric, sanguine… follow through
+  on your rotation 45 degrees". Fire at the top, water at the bottom, air right, earth left.
+- **"This all feels like completing a stack on the music side. The photo-stuff and car-journey are then back into
+  user-interface design and visualisation."**
+- **The noise map, visible and editable** ("an 'advanced' option"): the order field drawn as a strip, time across and
+  players down, tight to loose, with a cursor moving through it; the composer's leans (scat, arrangement, chord swaps)
+  as a second strip. Re-roll it, change its scale (slow drift or quick change), paint areas tighter or looser as an
+  overlay kept with the piece, so it stays repeatable. Under More controls, beside the step grid (step 14). Step 42.
+- **Record what I just heard:** "I want to record what I just heard, not just what's coming". A recorder always
+  listening: a rolling buffer of the last few minutes of audio (about 55 MB for five minutes at 16 bits) and notes;
+  Keep that saves the last 30 s to 2 min, Record goes on from there. Step 41.
+
 ---
 
 ## How the author works (for designing and testing)
@@ -316,3 +342,4 @@ The newest and most important direction (19 Nov).
 | 19 Nov 2026 (afternoon) | The newer styles lag the originals: deepen styles, with carries and simple ↔ rich. Transitions should slide (change lanes) or stop and restart (a turn); three listening modes. A free-form colour map; driving into the scene as a view. Classic synths. A singing voice asked about. All planned as milestone C, the drive |
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
 | 19–20 Nov 2026 (night) | The four humours as the colour map's corners; air and earth as a palette; a photo to a style as the long aim. Consonants and scat; chords varied on repeats; the noise map for choices; swing part by part. Guitars and the guitar bands; the arrangement (backing singers, counter-melodies, accents); Motown, funky soul, funk, disco, Euro-disco pop, furniture music, the Celtic air; more creative bass lines; horns that tongue; the tune phrased with the beat |
+| 20 Nov 2026 | The elements on the map; crooning and call and response; Motown's purpose; structural silence; pub folk; words that don't matter; three-four and six-eight (jig, waltz); the minor verse and the major chorus. "Completing a stack on the music side." Next ideas: the noise map visible and editable; recording what you just heard |

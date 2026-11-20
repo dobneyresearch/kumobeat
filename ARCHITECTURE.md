@@ -453,6 +453,16 @@ at the same loudness. `Note.stroke` (down or up, the string's place in the sweep
 strumming player (`STRUMS`, `strummed` in `players.ts`, shapes from `theory/guitar.ts`); `strumDelay` spreads the
 strings in time in the live player.
 
+**Crooning, silence, words, triple time (20 Nov):** a family's `phrasing` may be 'crooner' (held, behind the beat),
+`rhythms: 'open'` picks tune rhythms with room (`OPEN_RHYTHMS`), `melody: 'plaintive'` shapes the motif's cry and sigh
+(`cry`, `cryScore` in `players.ts`), `respond` makes the arrangement answer every call. `compose/silence.ts` plans
+stop-time, pauses, a cappella and false endings by bar (`sketch.silences`) and applies them last in `compose`.
+`compose/words.ts` gives each piece's chorus a Latin-like lyric, threaded from `hook()` (each note's place in the
+phrase) through `phrased` into `inflections` (`Inflection.text`). `compose/triple.ts` composes three-four and six-eight
+(`family.meter`): bars of twelve steps in the usual bar length, the scheduler's tempo scaled (`sketch.bpm`), the style's
+own tempo kept as `sketch.meter.beatBpm`. A section with `harmony: 'verse'` plays the family's `verseProgressions`
+(`sketch.verse`), the tune refitted (`refit`).
+
 **The arrangement (19–20 Nov):** `compose/arrange.ts` adds notes with two new roles, `backing` (harmonies, stacked in
 some styles; a counter-melody; oohs; echoes) and `accents` (punches, answering fills; metal's twin-guitar harmony).
 They play on two new session parts: `backing` (the `Backing` instrument: two voices left and right) and `accents`

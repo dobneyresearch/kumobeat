@@ -4,6 +4,11 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 20 Nov 2026 | **Triple time by its own players, bars kept the same length in ticks** (twelve steps, the scheduler's tempo scaled) | Every bar-based part of the engine (scheduling, timeline, scenery, recording) works unchanged; the four-four styles are untouched |
+| 20 Nov 2026 | **The chorus has fixed words, the verses don't** | The same syllables on the same notes make the hook learnable; varied syllables elsewhere keep it alive |
+| 20 Nov 2026 | **Call and response answers from the first statement** (unlike the rest of the arrangement) | It is part of a crooner's or harmony group's song, not decoration |
+| 20 Nov 2026 | **Silence as moves at the joins between sections**, each style with its own appetite | Tension from emptiness where build and drop don't belong (Motown, soul, folk, crooners) |
+| 20 Nov 2026 | **The map's elements at the edges (fire up, water down, air right, earth left)**; the map's left and right also lean earth and air | The 45° rotation of the old square: elements at edges, qualities in the corners; ties the map to the Earth ↔ Air dimensions |
 | 20 Nov 2026 | **Sharp-beat styles phrase the tune with the beat** (detached, accented, a syllable a note, few bends); others sing across it | "Slurring the lead across the rhythm sounds lazy"; heard in ska as "more like a vocal singer" |
 | 20 Nov 2026 | **Horns tongue every note**; slurs become a soft re-tongue, short notes stop dead | Sliding horns sounded like violins; ska's horns need "punch… bip" |
 | 20 Nov 2026 | **Styles in the spirit of artists, never their songs**: genre names in the app (British beat, Euro-disco pop, furniture music, Celtic air), descriptions of the sound | The author named artists as references; recreating anyone's music isn't the aim, and a genre generalises |

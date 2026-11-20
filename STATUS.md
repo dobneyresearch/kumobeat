@@ -7,7 +7,7 @@ ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS
 
 ## In one paragraph
 
-Kumobeat composes music live in twenty-five styles (six groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk) and lets you steer it. Press Play and a piece starts in about a second;
+Kumobeat composes music live in thirty styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and a piece starts in about a second;
 energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
 round is a new chapter, and every piece takes its own shape. A piece is a journey: mostly on the motorway (its own
 groove), with detours that change the scenery (a backroad, hills, a lake, a castle) and come back. You can ask for
@@ -132,10 +132,10 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 40 minutes now): 1,391 unit tests and the browser checks in headless
+`npm run check:all` runs everything (about 40 minutes now): 1,597 unit tests and the browser checks in headless
 Firefox, including one that plays the toy end to end (51 checks: morphs, evolution, scenery, reactions, the dial's
-steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all twenty-five styles
-to −14 LUFS (about 9 minutes); `npm run check:voices` (50), `check:guitar` (25) and `check:elements` (7) check the
+steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all thirty styles
+to −14 LUFS (about 11 minutes); `npm run check:voices` (56), `check:guitar` (26) and `check:elements` (7) check the
 synth voices and horns, the guitars and the air and earth mix; `npm run check:sounds` plays every recorded set (17).
 All passed on 20 Nov. The browser checks can run side by side on other ports (`APP_PORT=5193 REPORT_PORT=8793 npm run
 check:sketch`). Don't edit source files while a browser check runs: the dev server reloads the page and the check
@@ -170,42 +170,36 @@ starts again (this is what made long runs time out on 19 Nov).
 | Disco, Euro-disco pop and the air styles (20 Nov) | Disco (four on the floor, the open hat on every off-beat, the octave bass, a 16th guitar scratch, strings on the accents and as a pad), Euro-disco pop (a pumping 8th-note piano, a melodic bass, the disco beat, backing singers stacked in two harmonies, minor-tinged progressions landing major), Furniture music (no drums, a low held bass, soft seventh chords on beat two swaying between two without resolving, the tune on the piano, vast space, barely any arrangement) and Celtic air (no drums, a drone on the home note and its fifth, a choir pad, a harp answering, a voice with stacked harmonies, a long hall). A style's appetite for arrangement; drumless styles keep their drums out of shared sections. The turnaround now turns a minor v into V7. Tested (`tests/unit/disco-air.test.ts`); not yet heard |
 | Horns (20 Nov) | After "ska's horns… need more punch and brass… more bip": the trumpet and trombone tongue every note (a slur becomes a soft re-tongue), short notes stop dead, a harder accent and louder blat, a bright bite as each note speaks; scoops and falls kept (`check:voices`, 50 checks) |
 | The tune with a sharp beat (20 Nov) | After "slurring the lead across the rhythm sounds lazy… a vocalist would hit and emphasise or phrase with the beat" (ska: "an orchestral player playing notes, but not joining the rhythm"): in the sharp-beat styles (ska, funk, soul, Motown, disco, the guitar bands) the tune is detached (notes clipped to half to three quarters, held ones to 80%), accented harder with the beat and on the off-beat 8ths, sung on a syllable every note, with a third as many slides, scoops and swells and vibrato only on the longest notes; in ska it swings with the skank and sits on top of the beat with it. Liked on 20 Nov: funky soul, Euro-disco pop. Tested (`sing.test.ts`); not yet heard |
+| The music stack completed (20 Nov, second session) | After "most things worked"; Motown "lacked the melodic side… a plaintive crying out"; "something more raw on the folk side"; "structural silence"; "crooner style… call-and-response"; "lorem ipsum… sing in latin"; the elements on the map: (1) fire, water, air and earth at the map's edges (hot, dry, cold, wet in the corners), a Forge scene, the map's left and right leaning earth and air; (2) crooner phrasing (behind the beat, line ends held with swell and late vibrato), open tune rhythms with room, every call answered by the group or the band, Motown's tune crying out (a leap to its long top note) and sighing down, a Swing crooner style; (3) structural silence: stop-time, a pause before the chorus, an a cappella bar, the false ending, by each style's appetite; (4) Pub folk (banjo, tin whistle, accordion, oom-pah, polka strum, gang vocals) in a Folk group; (5) the chorus sings its own Latin-like lyric, the same syllables on the same notes every time; (6) three-four and six-eight (bars of twelve steps at a scaled tempo, their own players): an Irish jig and a musette waltz; (7) a verse in its own progression (Euro-disco pop's verses in the relative minor under a major chorus), the tune refitted. Not yet in triple time: the arrangement, chord variation, silences, scenery's drum reshaping. All tested; not yet heard |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
 ## Suggested next steps
 
-Where the session of 19–20 November left off (the author: "this is really getting better… I really like Funky Soul
-and Euro-disco pop is a good addition"; "the ska voice is definitely better, more like a vocal singer"). Everything
-below the arrangement in the table above was built that night; much is tested but not yet heard.
+The music side is, in the author's words, "completing a stack": every style, metre, phrasing and arrangement asked
+for so far is in (20 Nov). What remains there is listening and refining; the next work is the interface.
 
-1. **Listen** to what hasn't been heard: the arrangement (backing singers, counter-melodies, echoes, accents) in every
-   style; British beat's twelve-string jangle and melodic bass; metal's twin guitars; Motown and funk; disco, furniture
-   music and the Celtic air; café jazz and bossa's new bass lines; the reworked horns; the air and earth ends of the
-   Earth ↔ Air lever after the fixes. Questions: are the backing singers and accents too loud or too quiet? Does the
-   rhythmic phrasing suit funk and Motown as it does ska, or is it too clipped anywhere?
-2. **Measure the arrangement's levels** (backing and accents against the tune, per style, as the hook rider was
-   calibrated); they are set by reasoning. Metal's tune still sits 5 dB under the band, ridden.
-3. **Three-four and six-eight time** (engine work: the grid, grooves, drums, forms), then **Irish folk** (jigs and
-   reels: fiddle, tin whistle, bodhrán) and **chanson** (the accordion waltz). Needs an accordion and fiddle (free sounds
-   or synthesised).
-4. **A section-level mode change**, so a verse can be minor and the chorus major (the Swedish pop move; Euro-disco pop
-   only approximates it with minor-tinged chords).
-5. **The photo-to-style lab** (DIRECTIONS 9): read a photo's colours into the colour space, colour first, a local
-   image model (CLIP) later if colour alone is shallow.
-6. **Milestone C still open:** the road view (step 26, with the humours as region names and the elements as scenery),
-   the dial as a search (27), a slip road between pieces, the 30-minute soak of the listening modes, an album that goes
-   round the four seasons and humours.
-7. **Maybe next:** a sung ↔ played lever for the phrasing; words; more scat in other instruments.
+1. **Listen** to the second session's work: Motown (does the tune now have its purpose?), the swing crooner, pub folk,
+   the Irish jig and the musette waltz, the chorus words, the silences, Euro-disco pop's minor verses, the elements on
+   the map. And the first session's unheard parts (the arrangement's levels, metal's tune 5 dB under).
+2. **Record what you just heard** (DIRECTIONS 11): a rolling buffer of the last few minutes of audio and notes, so
+   Keep that saves the last 30 s to 2 min, and Record carries on from there. Small: the capture worklet and recorder
+   exist.
+3. **The noise map under the lid** (DIRECTIONS 11): see the order field as a strip (bars across, players down, tight
+   to loose) and the composer's leans; re-roll, scale, and paint tighter or looser as an overlay. An advanced option.
+4. **The road view** (step 26) and **the photo to a style** (step 34): back to interface design and visualisation.
+5. **Triple time, deeper:** the arrangement, chord variation and silences for the waltz and jig.
+6. Milestone C's other open items: the dial as a search (27), a slip road between pieces, the 30-minute soak.
 
 ## Where things are
 
 ```
 src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
-src/families/   the twenty-five style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air)
+src/families/   the thirty style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
 src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), chords varied
-                on repeats (harmony.ts) and the hit-craft critic
+                on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
+                players (triple.ts) and the hit-craft critic
 src/engine/     scheduler, timers, build and drop, the live player
 src/sound/      instruments (synths, classic synths, the voice and backing singers, the guitar), sampler, mixer
                 (with air and earth), effects, mastering, the sound session
