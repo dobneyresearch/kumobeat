@@ -18,6 +18,7 @@ import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.t
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { AHEAD, drawRoad, type RoadBar, type RoadSign } from './ui/road.ts';
+import { Dial } from './ui/dials.ts';
 import { ColourMap, type MapPlace } from './ui/colourmap.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
 import { NoiseMapView } from './ui/noisemap.ts';
@@ -532,6 +533,7 @@ function renderStyles(): void {
     if (group === GROUPS[GROUPS.length - 1]) chip('surprise', 'Surprise me');
     box.append(row);
   }
+  renderTurns();
 }
 
 
@@ -1096,6 +1098,11 @@ function setView(v: View): void {
   }
   $('#road').hidden = v !== 'road';
   $('#timeline').hidden = v !== 'timeline';
+  // The drive centre: the styles as turnings either side of the road, in place of the list below.
+  $('#turns-left').hidden = v !== 'road';
+  $('#turns-right').hidden = v !== 'road';
+  $('#styles-section').hidden = v === 'road';
+  document.querySelector('.stage-row')!.classList.toggle('driving', v === 'road');
   for (const b of document.querySelectorAll<HTMLButtonElement>('.view-switch button')) b.setAttribute('aria-checked', String(b.dataset.view === v));
   if (!player?.playing) drawIdle();
 }
@@ -1153,4 +1160,102 @@ function drawRoadIdle(): void {
 }
 
 setView(view);
+// At rest, the road is drawn again when its size changes (the page settling, the window resized).
+new ResizeObserver(() => {
+  if (!player?.playing) drawIdle();
+}).observe($('#road'));
+
+// ---- The drive centre: turnings and the dashboard ------------------------------------------------------------------
+
+function renderTurns(): void {
+  // The style groups either side of the road: darker and earthier to the left, brighter to the right. (Here, not at
+  // the top level: the styles are first drawn before the end of this file has run.)
+  const TURNS: { side: 'left' | 'right'; groups: (typeof GROUPS)[number][] }[] = [
+    { side: 'left', groups: ['Hip-hop', 'Mellow', 'Guitar bands', 'Folk'] },
+    { side: 'right', groups: ['Dance', 'Soul & funk', 'Pop & global'] },
+  ];
+  for (const { side, groups } of TURNS) {
+    const box = $(`#turns-${side}`);
+    box.innerHTML = '';
+    for (const group of groups) {
+      const g = document.createElement('div');
+      g.className = 'turn-group';
+      const name = document.createElement('span');
+      name.className = 'turn-group-name';
+      name.textContent = side === 'left' ? `◂ ${group}` : `${group} ▸`;
+      g.append(name);
+      for (const f of Object.values(FAMILIES)) {
+        if (f.group !== group) continue;
+        g.append(turnButton(f.id, f.name, f.description));
+      }
+      box.append(g);
+    }
+    if (side === 'right') {
+      const g = document.createElement('div');
+      g.className = 'turn-group';
+      g.append(turnButton('surprise', 'Surprise me', 'Any other style'));
+      box.append(g);
+    }
+  }
+}
+
+function turnButton(id: string, label: string, title: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'turn';
+  b.textContent = label;
+  b.title = title;
+  b.dataset.style = id;
+  b.setAttribute('aria-pressed', String(id === familyId));
+  // Taking a turning is choosing the style: the same as its chip below.
+  b.addEventListener('click', () => [...document.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === label)?.click());
+  return b;
+}
+
+/** A lever as a dial: setting it is the same as moving its slider. */
+const lever = (id: string) => ({
+  get: () => Number($<HTMLInputElement>(id).value),
+  set: (v: number) => {
+    const input = $<HTMLInputElement>(id);
+    input.value = String(v);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  },
+});
+
+const dials: Dial[] = [
+  new Dial({
+    label: 'Energy',
+    ends: ['calm', 'intense'],
+    title: 'The energy: the needle follows the piece until you turn it; Let go hands it back (or tick “follow the piece”)',
+    get: () => Number($<HTMLInputElement>('#energy').value),
+    set: (v) => {
+      // Taking the wheel: the energy no longer follows the piece.
+      const follow = $<HTMLInputElement>('#follow');
+      if (follow.checked) {
+        follow.checked = false;
+        follow.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const input = $<HTMLInputElement>('#energy');
+      input.disabled = false;
+      input.value = String(v);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    live: () => {
+      if (!$<HTMLInputElement>('#follow').checked) return null;
+      const pos = player?.playing ? player.position() : null;
+      return pos ? pos.composition.intent.at(pos.pieceBar * BAR + (pos.tick % BAR), 'energy') : 0;
+    },
+  }),
+  new Dial({ label: 'Mood', ends: ['dark', 'bright'], title: 'Dark to bright: night to day on the road', ...lever('#mood') }),
+  new Dial({ label: 'Richness', ends: ['stripped', 'rich'], title: 'Stripped back to the groove, or rich: fuller chords, more comping, ornaments and fills', ...lever('#richness') }),
+  new Dial({ label: 'Earth ↔ Air', ends: ['earth', 'air'], title: 'Earth: gritty, driven and close. Air: wide, floating, long echoes', ...lever('#element') }),
+  new Dial({ label: 'Variation', ends: ['exact', 'loose'], title: 'How much each hit differs, like a live player', ...lever('#variation') }),
+  new Dial({ label: 'Each time round', ends: ['same', 'grows'], title: 'When the piece comes round again: much the same, or new chords, a new shape, a lift', ...lever('#evolve') }),
+];
+for (const d of dials) $('#dash').append(d.element);
+(function dashLoop() {
+  for (const d of dials) d.update();
+  requestAnimationFrame(dashLoop);
+})();
+renderTurns();
 

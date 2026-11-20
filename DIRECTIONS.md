@@ -343,3 +343,10 @@ The newest and most important direction (19 Nov).
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
 | 19–20 Nov 2026 (night) | The four humours as the colour map's corners; air and earth as a palette; a photo to a style as the long aim. Consonants and scat; chords varied on repeats; the noise map for choices; swing part by part. Guitars and the guitar bands; the arrangement (backing singers, counter-melodies, accents); Motown, funky soul, funk, disco, Euro-disco pop, furniture music, the Celtic air; more creative bass lines; horns that tongue; the tune phrased with the beat |
 | 20 Nov 2026 | The elements on the map; crooning and call and response; Motown's purpose; structural silence; pub folk; words that don't matter; three-four and six-eight (jig, waltz); the minor verse and the major chorus. "Completing a stack on the music side." Next ideas: the noise map visible and editable; recording what you just heard |
+
+- **20 Nov, evening: the drive centre.** On the first road view: "a good start. I think we'll start to find ways to use
+  and improve it over time. It starts to become almost a drive centre, possibly with the styles/directions around the
+  outside and then some dials to act as controls, and perhaps starting to bring in different images for the styles
+  too." Built first: the styles as turnings either side of the road and a dashboard of dials. Open: images for the
+  styles (each its own landscape), the driving controls, the photo to a style feeding the same scenery.
+

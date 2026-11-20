@@ -379,6 +379,23 @@ async function toyCheck(): Promise<void> {
   check('and the next starts afresh', faded, state().now);
   click('#modes [data-mode="drive"]');
 
+  // The drive centre: the styles as turnings either side of the road, the dashboard's dials working the levers.
+  doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();
+  await sleep(200);
+  const turnings = doc.querySelectorAll('#turns-left .turn, #turns-right .turn').length;
+  check('the styles are turnings either side of the road, the list below hidden', turnings === 31 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
+  const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
+  const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
+  const moodGauge = gauges.find((g) => g.getAttribute('aria-label') === 'Mood')!;
+  moodGauge.focus();
+  for (let i = 0; i < 4; i++) moodGauge.dispatchEvent(new KeyboardEvent('keydown', { key: moodBefore > 0.5 ? 'ArrowDown' : 'ArrowUp', bubbles: true }));
+  const moodAfter = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
+  check('six dials on the dashboard; turning one moves its lever', gauges.length === 6 && Math.abs(moodAfter - moodBefore) >= 0.15, `mood ${moodBefore.toFixed(2)} → ${moodAfter.toFixed(2)}`);
+  doc.querySelector<HTMLButtonElement>('#turns-left .turn[data-style="bossa-nova"]')?.click();
+  const turnedOff = await until(() => position()?.segment.piece.family.id === 'bossa-nova' && toy()!.player()!.runCount === 1, 25000);
+  check('taking a turning changes the style', turnedOff && doc.querySelector('#turns-left .turn[data-style="bossa-nova"]')?.getAttribute('aria-pressed') === 'true', state().now);
+  doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
+
   click('#play');
   await sleep(300);
   check('Stop stops', !state().playing);

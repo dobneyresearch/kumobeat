@@ -15,6 +15,7 @@ interface Moment {
   signs?: RoadSign[];
   steer?: number;
   beats?: number;
+  seed?: number;
 }
 
 const MOMENTS: Moment[] = [
@@ -29,13 +30,14 @@ const MOMENTS: Moment[] = [
   { name: 'clouds', caption: 'The clouds: air, wide and pale', at: 18.9, scenes: () => 'clouds', weather: { energy: 0.3, mood: 0.75, warmth: 0.4, space: 0.95, grit: 0 } },
   { name: 'quarry', caption: 'The quarry: earth, dusty and close', at: 27.3, scenes: () => 'quarry', weather: { energy: 0.6, mood: 0.45, warmth: 0.6, space: 0.3, grit: 0.4 } },
   { name: 'forge', caption: 'The forge at night', at: 9.8, scenes: () => 'forge', weather: { energy: 0.8, mood: 0.15, warmth: 0.8, space: 0.3, grit: 0.5 }, signs: [{ bar: 12, text: 'Chorus', kind: 'section' }] },
+  { name: 'rest', caption: 'At rest, before Play', at: 0.001, scenes: () => 'motorway', weather: { energy: 0.3, mood: 0.45, warmth: 0.65, space: 0.6, grit: 0 }, signs: [{ bar: 3, text: 'Press Play', kind: 'section' }], seed: 7 },
   { name: 'jig', caption: 'A jig: two beats a bar, posts passing quicker', at: 6.4, beats: 2, scenes: () => 'backroad', weather: { energy: 0.75, mood: 0.7, warmth: 0.65, space: 0.4, grit: 0.3 } },
 ];
 
 function stateOf(m: Moment): RoadState {
   const bars: RoadBar[] = [];
   for (let b = Math.floor(m.at) - 1; b <= Math.floor(m.at) + AHEAD + 1; b++) bars.push({ bar: b, scene: m.scenes(b), phase: m.phases?.(b) ?? 'groove', ...m.weather });
-  return { at: m.at, beats: m.beats ?? 4, bars, signs: m.signs ?? [], steer: m.steer ?? 0, seed: 3 };
+  return { at: m.at, beats: m.beats ?? 4, bars, signs: m.signs ?? [], steer: m.steer ?? 0, seed: m.seed ?? 3 };
 }
 
 const box = document.getElementById('roads')!;

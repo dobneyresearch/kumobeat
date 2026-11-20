@@ -666,3 +666,140 @@ kbd {
 .view-switch button[aria-checked='true'] {
   background: rgba(255, 255, 255, 0.25);
 }
+
+/* The drive centre (20 Nov): the styles as turnings either side of the road, the dashboard under it. */
+.stage-row.driving {
+  grid-template-columns: minmax(120px, 170px) 1fr minmax(120px, 170px) auto;
+}
+.stage-row.driving .road {
+  height: 100%;
+  min-height: 300px;
+}
+.turns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+.turns-left {
+  align-items: flex-end;
+  text-align: right;
+}
+.turn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.turns-left .turn-group {
+  justify-content: flex-end;
+}
+.turn-group-name {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.turn {
+  font: inherit;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.turn:hover {
+  border-color: var(--accent);
+}
+.turn[aria-pressed='true'] {
+  background: #1f6f4a;
+  border-color: #1f6f4a;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .stage-row.driving {
+    grid-template-columns: 1fr auto;
+  }
+  .stage-row.driving .view {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .stage-row.driving .dial {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .stage-row.driving .turns {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .stage-row.driving .turns-left .turn-group {
+    justify-content: flex-start;
+  }
+}
+
+.dash {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+}
+.gauge {
+  width: 96px;
+  display: grid;
+  justify-items: center;
+  color: var(--ink);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  border-radius: 10px;
+}
+.gauge:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.gauge svg {
+  width: 84px;
+  height: 70px;
+  overflow: visible;
+}
+.gauge-track {
+  fill: none;
+  stroke: var(--dot-off);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.gauge-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.gauge.following .gauge-fill {
+  stroke: var(--beat);
+}
+.gauge-tick {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+.gauge-needle {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.gauge-hub {
+  fill: var(--ink);
+}
+.gauge-ends {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: -14px;
+  font-size: 0.625rem;
+  color: var(--muted);
+}
+.gauge-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

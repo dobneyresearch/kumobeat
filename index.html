@@ -31,6 +31,7 @@
 
       <section class="stage" aria-label="What’s playing">
         <div class="stage-row">
+          <nav id="turns-left" class="turns turns-left" aria-label="Styles: turnings to the left"></nav>
           <div class="view">
             <canvas id="road" class="road" aria-label="The road: driving into the music. Posts pass on the beat, a tall one at each bar; signposts show the sections and changes of scenery ahead; the sky and the land follow the mood and the elements; a build climbs a crest and the drop goes over it"></canvas>
             <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
@@ -39,12 +40,14 @@
               <button type="button" data-view="timeline" role="radio" aria-checked="false" title="A block per beat, height for energy (V to switch)">Timeline</button>
             </div>
           </div>
+          <nav id="turns-right" class="turns turns-right" aria-label="Styles: turnings to the right"></nav>
           <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest. The green line on the timeline follows it.">
             <span class="dial-end">love it</span>
             <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you like what you hear" />
             <span class="dial-end">not for me</span>
           </label>
         </div>
+        <div id="dash" class="dash" role="group" aria-label="The dashboard: dials for the controls"></div>
         <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
         <p id="hint" class="hint"></p>
       </section>
@@ -78,7 +81,7 @@
         <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
       </section>
 
-      <section class="styles" aria-label="Style">
+      <section id="styles-section" class="styles" aria-label="Style">
         <div id="styles" class="style-groups" role="radiogroup" aria-label="Style"></div>
       </section>
 

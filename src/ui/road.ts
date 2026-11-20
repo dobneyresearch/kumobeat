@@ -248,7 +248,7 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
         post(g, near.cx - near.w * 1.2, near.y, near.scale, H, atBar, energy, fogNow, low);
         post(g, near.cx + near.w * 1.2, near.y, near.scale, H, atBar, energy, fogNow, low);
         scenery(g, b.scene, near.cx, near.y, near.w, near.scale, H, bp, s.seed, fogNow, low);
-        if (atBar) for (const sign of s.signs.filter((x) => x.bar === barNo)) board(g, sign, near.cx + near.w * 1.35, near.y, near.scale, H, fogNow, low);
+        if (atBar) for (const sign of s.signs.filter((x) => x.bar === barNo)) board(g, sign, near.cx + near.w * 1.35, near.y, near.scale, H, fogNow, low, W);
       });
       // Drawn far to near with the ground: each beat's props right after its strip.
       props.pop()!();
@@ -304,7 +304,7 @@ function post(g: CanvasRenderingContext2D, x: number, y: number, scale: number, 
 }
 
 /** A signpost: green for the sections, brown for a change of scenery, blue for something asked for. */
-function board(g: CanvasRenderingContext2D, sign: RoadSign, x: number, y: number, scale: number, H: number, fog: number, low: RGB): void {
+function board(g: CanvasRenderingContext2D, sign: RoadSign, roadX: number, y: number, scale: number, H: number, fog: number, low: RGB, W: number): void {
   const font = Math.min(18, 0.2 * H * scale);
   if (font < 6) return;
   g.font = `600 ${font}px system-ui, sans-serif`;
@@ -313,6 +313,8 @@ function board(g: CanvasRenderingContext2D, sign: RoadSign, x: number, y: number
   const bw = tw + 2 * pad;
   const bh = font * 1.5;
   const legH = Math.min(0.42 * H * scale, font * 3);
+  // On a bend the roadside can be out of view: the sign stays in it.
+  const x = Math.max(bw * 0.15 + 4, Math.min(roadX, W - bw * 0.85 - 4));
   const colour: RGB = sign.kind === 'exit' ? [122, 76, 40] : sign.kind === 'ask' ? [36, 78, 160] : sign.kind === 'piece' ? [120, 50, 120] : [24, 104, 64];
   g.fillStyle = css(mix([90, 90, 90], low, fog));
   g.fillRect(x - 1, y - legH, Math.max(1.5, 2 * scale * 4), legH);
