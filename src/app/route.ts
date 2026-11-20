@@ -41,7 +41,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'furniture': ['piano', 'harp', 'clarinet'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'vibes'],
-  'pub-folk': ['whistle', 'violin', 'voice', 'accordion'],
+  'pub-folk': ['voice', 'whistle', 'violin'],
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
   'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
   'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
@@ -70,6 +70,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'disco': ['strings'],
   'euro-disco': ['strings'],
   'soul-ballad': ['organ'],
+  'pub-folk': ['accordion'],
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */

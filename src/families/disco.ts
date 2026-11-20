@@ -44,8 +44,9 @@ export const DISCO: Family = {
   palette: {
     accent: 'strings', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.5, warm: true, pump: false, mix: 'house',
     // The tune a little lower against the band, the bass up (checked after Euro-disco pop's, 20 Nov).
-    hookTrim: -1.5,
-    levels: { bass: 1.5, pad: 3, backing: 3 },
+    // More bass, the tune lower and the group nearer it, as Motown's balance (20 Nov).
+    hookTrim: -3,
+    levels: { bass: 3, pad: 3, backing: 5 },
   },
   intent: { mood: 0.6, order: 1, warmth: 0.55 },
 };
@@ -99,8 +100,9 @@ export const EURO_DISCO: Family = {
     accent: 'strings', stacked: true, padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: false, pump: false, mix: 'house',
     // The beat at full strength and more bass under it, the tune sitting lower against the band (the author, 20
     // Nov: "needs more bass and better balance… the lead is too strong over the beat").
-    hookTrim: -2.5,
-    levels: { bass: 2.5, keys: -1.5, pad: 2, backing: 2, accents: 1 },
+    // More bass again, the tune lower still and the group nearer it, as Motown's balance (20 Nov).
+    hookTrim: -4,
+    levels: { bass: 4, keys: -1.5, pad: 2, backing: 5, accents: 1 },
   },
   intent: { mood: 0.55, order: 1 },
 };

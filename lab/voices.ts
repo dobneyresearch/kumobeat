@@ -28,6 +28,7 @@ const VOICES: Record<string, { title: string; make: Make; kind: 'tune' | 'pad' |
   strings: { title: 'String ensemble', make: (c, k) => new Strings(c, k), kind: 'pad' },
   choir: { title: 'Choir', make: (c, k) => new Choir(c, k), kind: 'pad' },
   organ: { title: 'Gospel organ', make: (c, k) => new Organ(c, k), kind: 'pad' },
+  accordionPad: { title: 'Accordion (as a pad)', make: (c, k) => new Accordion(c, k), kind: 'pad' },
   acid: { title: 'Acid line', make: (c, k) => new Acid(c, k), kind: 'bass' },
 };
 /** What each kind is measured against. */

@@ -45,13 +45,13 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright' | 'guitar';
   /** What plays the arrangement's accents (punches and answering fills); none if not set. */
-  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'accordion' | 'none';
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'accordion' | 'whistle' | 'none';
   /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
   amp?: Amp;
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
-  pad: 'saw' | 'strings' | 'choir' | 'organ';
+  pad: 'saw' | 'strings' | 'choir' | 'organ' | 'accordion';
   /** Per-part level trims for the style, dB (Motown sets its rhythm section back and its group forward). */
   levels?: Partial<Record<Part, number>>;
   /** Kick, hi-hats (and the boom-bap snare): synthesised or the recorded drum kit. */
@@ -303,7 +303,7 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   const voiceFader = style === 'boombap' ? -1 + HOUSE_HOOK_FADER.voice - HOUSE_HOOK_FADER.flute : HOUSE_HOOK_FADER.voice;
   mix.backing = { fader: voiceFader - 9, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
   const ACCENT_FADER: Record<NonNullable<SoundOptions['accent']>, number> = {
-    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, accordion: -1.6, none: -40,
+    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, accordion: -1.6, whistle: -2.6, none: -40,
   };
   const accent = sound.accent ?? 'none';
   mix.accents = {
@@ -478,6 +478,8 @@ export function buildSession(
         return sampler('harp');
       case 'accordion':
         return new Accordion(ctx, colour);
+      case 'whistle':
+        return new Whistle(ctx, colour);
       default:
         return { output: ctx.createGain(), play: () => {} };
     }
@@ -506,7 +508,7 @@ export function buildSession(
     perc: recordedPerc ? kit('percussion') : new Conga(ctx),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
-    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : new Pad(ctx),
+    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx),
     hook:
       sound.hook === 'pluck'
         ? new Pluck(ctx)

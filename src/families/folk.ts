@@ -37,7 +37,16 @@ export const PUB_FOLK: Family = {
   groove: 'folk',
   // Driving, not an oom-pah (the author, 20 Nov: it sounded "a little bit like German oompah, which isn't good").
   playing: { bass: 'eighths', chords: 'reel', perc: 'none' },
-  palette: { accent: 'accordion', gang: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  // What made Motown, folk-style (20 Nov: pub folk "still feels a little dull"): an accordion holding the chords
+  // under everything, a singer leading with the gang shouting back and the whistle answering in the gaps, some tunes
+  // with room for it, the banjo a little back and the bed and the gang forward.
+  respond: true,
+  rhythms: 'mixed',
+  palette: {
+    accent: 'whistle', gang: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap',
+    hookTrim: -1,
+    levels: { keys: -2, pad: 2, backing: 2, accents: 1 },
+  },
   intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.15 },
 };
 
