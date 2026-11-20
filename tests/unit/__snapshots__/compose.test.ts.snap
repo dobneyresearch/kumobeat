@@ -3,15 +3,15 @@
 exports[`'Afro house, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1375,
-  "hash": 2595468828,
+  "hash": 4104513331,
   "plan": "122 BPM, dorian on 4, Em7 Cmaj7 Dmaj7 Em7, intro:2 groove:8 build:4 drop:8 outro:4",
 }
 `;
 
 exports[`'Afro house, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2006,
-  "hash": 2535424120,
+  "events": 2009,
+  "hash": 1380663298,
   "plan": "119 BPM, dorian on 9, Am7 Fmaj7 Gmaj7 Am7, intro:2 groove:8 build:4 drop:8 strip:4 drop:8 outro:4",
 }
 `;
@@ -19,7 +19,7 @@ exports[`'Afro house, seed 2' > matches its snapshot (so any change to the music
 exports[`'Afro house, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3181,
-  "hash": 2910018002,
+  "hash": 341873815,
   "plan": "120 BPM, dorian on 4, Em7 Cmaj7 Dmaj7 Em7, intro:2 groove:8 build:4 drop:16 break:4 bridge:8 drop:8 outro:4",
 }
 `;
@@ -27,15 +27,15 @@ exports[`'Afro house, seed 3' > matches its snapshot (so any change to the music
 exports[`'Amapiano, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3466,
-  "hash": 3709810027,
+  "hash": 2986471353,
   "plan": "111 BPM, dorian on 5, Gm7 Cm7 Fm7 C#maj7, intro:4 groove:8 drop:16 break:8 groove:8 bridge:8 drop:8 outro:4",
 }
 `;
 
 exports[`'Amapiano, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2763,
-  "hash": 3587729394,
+  "events": 2764,
+  "hash": 4169698079,
   "plan": "113 BPM, dorian on 9, Fmaj7 D7 Am7 Em7, intro:4 groove:8 drop:16 drumbreak:4 break:4 drop:8 outro:4",
 }
 `;
@@ -67,7 +67,7 @@ exports[`'Boom-bap, seed 2' > matches its snapshot (so any change to the music i
 exports[`'Boom-bap, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1609,
-  "hash": 2569058912,
+  "hash": 2382220455,
   "plan": "86 BPM, aeolian on 4, Em7 Cmaj7 Gmaj7 D7, intro:2 verse:8 hook:8 verse:8 hook:8 hook:8 hook:8 outro:4",
 }
 `;
@@ -75,7 +75,7 @@ exports[`'Boom-bap, seed 3' > matches its snapshot (so any change to the music i
 exports[`'Bossa nova, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1756,
-  "hash": 3236490431,
+  "hash": 1932956440,
   "plan": "125 BPM, dorian on 2, Dm7 Bbmaj7 Em7 Am7, intro:2 hook:8 verse:8 strip:4 hook:8 outro:4",
 }
 `;
@@ -115,31 +115,31 @@ exports[`'British beat, seed 2' > matches its snapshot (so any change to the mus
 exports[`'British beat, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3942,
-  "hash": 1979529986,
+  "hash": 400686399,
   "plan": "132 BPM, mixolydian on 7, G C, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Café jazz, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1418,
-  "hash": 1720154203,
+  "events": 1426,
+  "hash": 623973563,
   "plan": "115 BPM, dorian on 3, Fm7 Bbm7 Ebm7 Bmaj7, intro:2 verse:8 hook:8 hook:8 break:4 hook:8 outro:4",
 }
 `;
 
 exports[`'Café jazz, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2194,
-  "hash": 3221206648,
+  "events": 2204,
+  "hash": 799753784,
   "plan": "113 BPM, dorian on 10, Cm7 Fm7 Bbm7 F#maj7, intro:2 verse:8 hook:8 verse:8 hook:8 break:4 bridge:8 hook:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Café jazz, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1463,
-  "hash": 2231715847,
+  "events": 1465,
+  "hash": 2887314545,
   "plan": "106 BPM, dorian on 7, Gm9 Ebmaj9 Am7 Dm9, intro:2 hook:8 verse:8 hook:8 bridge:8 hook:8 outro:4",
 }
 `;
@@ -155,15 +155,15 @@ exports[`'Celtic air, seed 1' > matches its snapshot (so any change to the music
 exports[`'Celtic air, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 656,
-  "hash": 1676580529,
+  "hash": 551393007,
   "plan": "76 BPM, dorian on 9, Am G F G, intro:4 verse:8 hook:8 verse:8 hook:8 rest:4 hook:8 outro:4",
 }
 `;
 
 exports[`'Celtic air, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 815,
-  "hash": 3210927654,
+  "events": 812,
+  "hash": 1679044557,
   "plan": "76 BPM, dorian on 2, Dm C, intro:4 verse:8 hook:8 verse:8 hook:8 rest:4 strip:4 hook:8 outro:8",
 }
 `;
@@ -179,7 +179,7 @@ exports[`'Deep house, seed 1' > matches its snapshot (so any change to the music
 exports[`'Deep house, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 2642,
-  "hash": 1950479383,
+  "hash": 2508688991,
   "plan": "118 BPM, aeolian on 2, Dm7 Gm7, intro:2 groove:8 build:4 drop:16 break:8 bridge:8 drop:8",
 }
 `;
@@ -194,16 +194,16 @@ exports[`'Deep house, seed 3' > matches its snapshot (so any change to the music
 
 exports[`'Disco, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4725,
-  "hash": 3208614461,
+  "events": 4737,
+  "hash": 790045906,
   "plan": "121 BPM, dorian on 2, Dm7 Cmaj7 Bbmaj7 Cmaj7, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 strip:8 chorus:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Disco, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4487,
-  "hash": 2190855590,
+  "events": 4491,
+  "hash": 2851028479,
   "plan": "122 BPM, dorian on 7, Gm7 Fmaj7 Ebmaj7 Fmaj7, intro:2 verse:8 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:8",
 }
 `;
@@ -211,23 +211,23 @@ exports[`'Disco, seed 2' > matches its snapshot (so any change to the music is d
 exports[`'Disco, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 5545,
-  "hash": 3237133793,
+  "hash": 489947967,
   "plan": "120 BPM, dorian on 0, Cm7 F7, intro:2 verse:8 chorus:8 verse:8 chorus:8 break:8 chorus:8 bridge:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Drum & bass, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2213,
-  "hash": 209752849,
+  "events": 2215,
+  "hash": 3690087822,
   "plan": "172 BPM, dorian on 0, Abmaj7 Bbmaj7 Cm7 Cm7, intro:4 groove:8 build:4 drop:16 strip:4 build:4 drop:16 outro:8",
 }
 `;
 
 exports[`'Drum & bass, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3060,
-  "hash": 1797537982,
+  "events": 3063,
+  "hash": 2455255392,
   "plan": "173 BPM, dorian on 5, Fm7 C#maj7 Abmaj7 Ebmaj7, intro:4 groove:8 build:4 drop:16 drumbreak:4 break:8 build:4 drop:16 drop:16 outro:8",
 }
 `;
@@ -259,7 +259,7 @@ exports[`'Euro house, seed 2' > matches its snapshot (so any change to the music
 exports[`'Euro house, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3078,
-  "hash": 2737122491,
+  "hash": 2940917217,
   "plan": "124 BPM, aeolian on 7, Gm7 F7 Ebmaj7 F7, intro:2 groove:8 build:4 drop:8 drumbreak:4 break:4 drop:8 drop:16",
 }
 `;
@@ -267,7 +267,7 @@ exports[`'Euro house, seed 3' > matches its snapshot (so any change to the music
 exports[`'Euro pop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 2971,
-  "hash": 321193840,
+  "hash": 2214873230,
   "plan": "118 BPM, aeolian on 2, Dm7 C7 Bbmaj7 A7, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
 }
 `;
@@ -298,8 +298,8 @@ exports[`'Euro-disco pop, seed 1' > matches its snapshot (so any change to the m
 
 exports[`'Euro-disco pop, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3999,
-  "hash": 903332232,
+  "events": 3998,
+  "hash": 3122152733,
   "plan": "124 BPM, ionian on 7, G D Em C, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 middle:8 chorus:8 chorus:8 outro:4",
 }
 `;
@@ -322,8 +322,8 @@ exports[`'Funk, seed 1' > matches its snapshot (so any change to the music is de
 
 exports[`'Funk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3061,
-  "hash": 3150283457,
+  "events": 3056,
+  "hash": 3496665659,
   "plan": "99 BPM, dorian on 4, Em7 Dmaj7 A7 Em7, intro:2 groove:8 chorus:8 drumbreak:4 groove:16 break:4 chorus:8 outro:8",
 }
 `;
@@ -378,8 +378,8 @@ exports[`'Furniture music, seed 2' > matches its snapshot (so any change to the 
 
 exports[`'Furniture music, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 611,
-  "hash": 7119485,
+  "events": 616,
+  "hash": 3172572775,
   "plan": "66 BPM, dorian on 0, Cm7 Abmaj7 F7 Cm7, intro:2 hook:8 hook:8 rest:4 b:8 hook:8 hook:8 outro:4",
 }
 `;
@@ -411,7 +411,7 @@ exports[`'Grunge, seed 3' > matches its snapshot (so any change to the music is 
 exports[`'Irish jig, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1633,
-  "hash": 1433233215,
+  "hash": 455352902,
   "plan": "220 BPM, mixolydian on 4, E A E Bm, intro:2 a:8 hook:8 a:8 hook:8 hook:8 outro:4",
 }
 `;
@@ -434,16 +434,16 @@ exports[`'Irish jig, seed 3' > matches its snapshot (so any change to the music 
 
 exports[`'Lo-fi hip-hop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1818,
-  "hash": 1688508750,
+  "events": 1815,
+  "hash": 1182036699,
   "plan": "80 BPM, ionian on 0, Dm7 G7 Cmaj7 Am7, intro:2 verse:8 hook:8 verse:16 bridge:8 hook:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Lo-fi hip-hop, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1226,
-  "hash": 3600077755,
+  "events": 1224,
+  "hash": 1020808939,
   "plan": "87 BPM, ionian on 5, Gm7 C7 Fmaj7 Dm7, intro:2 verse:8 hook:8 verse:8 strip:4 hook:8 outro:4",
 }
 `;
@@ -451,15 +451,15 @@ exports[`'Lo-fi hip-hop, seed 2' > matches its snapshot (so any change to the mu
 exports[`'Lo-fi hip-hop, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1307,
-  "hash": 2634761936,
+  "hash": 304925032,
   "plan": "83 BPM, ionian on 5, Gm7 C7 Fmaj7 Dm7, intro:2 verse:8 hook:8 verse:8 strip:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Metal, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2472,
-  "hash": 3223122576,
+  "events": 2473,
+  "hash": 3116202809,
   "plan": "138 BPM, phrygian on 9, Am F Gm Am, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
 }
 `;
@@ -482,24 +482,24 @@ exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is d
 
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3525,
-  "hash": 1323950679,
+  "events": 3517,
+  "hash": 937027467,
   "plan": "128 BPM, mixolydian on 0, Dm7 Gm7 C7 Fmaj7, intro:2 chorus:8 verse:8 chorus:8 drumbreak:4 chorus:8 outro:8",
 }
 `;
 
 exports[`'Motown, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3929,
-  "hash": 803009250,
+  "events": 3933,
+  "hash": 2314572313,
   "plan": "122 BPM, mixolydian on 5, F7 Bbmaj7, intro:2 chorus:8 verse:8 chorus:8 chorus:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Motown, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3935,
-  "hash": 2457213050,
+  "events": 3934,
+  "hash": 204224728,
   "plan": "119 BPM, mixolydian on 7, G7 Cmaj7, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;
@@ -555,15 +555,15 @@ exports[`'Nu-disco, seed 3' > matches its snapshot (so any change to the music i
 exports[`'Pub folk, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3485,
-  "hash": 3489697938,
+  "hash": 1671317869,
   "plan": "136 BPM, mixolydian on 7, G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
 }
 `;
 
 exports[`'Pub folk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 5232,
-  "hash": 1119588981,
+  "events": 5231,
+  "hash": 3672012418,
   "plan": "135 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 strip:8 chorus:8 chorus:8 outro:4",
 }
 `;
@@ -571,15 +571,15 @@ exports[`'Pub folk, seed 2' > matches its snapshot (so any change to the music i
 exports[`'Pub folk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 4154,
-  "hash": 327490455,
+  "hash": 1345852608,
   "plan": "121 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Reggaeton, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2787,
-  "hash": 2068960369,
+  "events": 2784,
+  "hash": 2470959873,
   "plan": "88 BPM, aeolian on 2, Dm Bb F C, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
 }
 `;
@@ -619,15 +619,15 @@ exports[`'Ska, seed 2' > matches its snapshot (so any change to the music is del
 exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1094,
-  "hash": 3128935822,
+  "hash": 2019504697,
   "plan": "117 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Soul ballad, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1698,
-  "hash": 1323865533,
+  "events": 1699,
+  "hash": 3097754203,
   "plan": "108 BPM, mixolydian on 5, F7 Abmaj7 Bbmaj7 Cm7, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 chorus:8 outro:4",
 }
 `;
@@ -643,31 +643,31 @@ exports[`'Soul ballad, seed 2' > matches its snapshot (so any change to the musi
 exports[`'Soul ballad, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1466,
-  "hash": 516932191,
+  "hash": 4156199083,
   "plan": "110 BPM, mixolydian on 9, A7 F#m7 Dmaj7 Em7, intro:2 verse:8 chorus:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Swing crooner, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1619,
-  "hash": 3112646008,
+  "events": 1612,
+  "hash": 1366483115,
   "plan": "98 BPM, mixolydian on 3, Eb9 Cm7 Fm9 Bbm9, intro:2 hook:8 verse:8 hook:8 bridge:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Swing crooner, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2186,
-  "hash": 1714341110,
+  "events": 2182,
+  "hash": 2799620227,
   "plan": "107 BPM, mixolydian on 5, Gm7 Cm7 F7 F7, intro:2 verse:8 hook:8 verse:8 hook:8 bridge:8 strip:4 hook:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Swing crooner, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1833,
-  "hash": 2145704229,
+  "events": 1825,
+  "hash": 3658469771,
   "plan": "132 BPM, mixolydian on 5, F7 Dm7 Gm7 Cm7, intro:2 verse:8 hook:8 verse:8 hook:8 bridge:8 hook:8 outro:4",
 }
 `;
@@ -691,7 +691,7 @@ exports[`'Trap, seed 2' > matches its snapshot (so any change to the music is de
 exports[`'Trap, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1373,
-  "hash": 1666864509,
+  "hash": 2113550092,
   "plan": "149 BPM, aeolian on 7, Gm Eb, intro:2 hook:8 verse:8 hook:8 drumbreak:4 verse:8 bridge:8 hook:8 outro:4",
 }
 `;
@@ -707,15 +707,15 @@ exports[`'UK garage, seed 1' > matches its snapshot (so any change to the music 
 exports[`'UK garage, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3292,
-  "hash": 3339450401,
+  "hash": 3246380019,
   "plan": "132 BPM, dorian on 5, Fm7 Bb7, intro:2 groove:8 drop:16 groove:8 build:4 bridge:8 strip:4 drop:8 outro:8",
 }
 `;
 
 exports[`'UK garage, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2877,
-  "hash": 1043639654,
+  "events": 2881,
+  "hash": 406206693,
   "plan": "131 BPM, dorian on 2, Dm7 Bbmaj7 Cmaj7 Dm7, intro:2 groove:8 drop:16 groove:8 build:4 strip:4 drop:8 outro:4",
 }
 `;

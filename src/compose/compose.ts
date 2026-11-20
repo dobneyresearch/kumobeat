@@ -8,7 +8,7 @@ import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { arrange } from './arrange.ts';
 import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
-import { varyHarmony } from './harmony.ts';
+import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
@@ -106,6 +106,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
       const kicks = new Set(events.filter((e) => e.voice === 'kick').map((e) => e.tick));
       events = events.filter((e) => e.role !== 'bass' || kicks.has(e.tick));
     }
+    events = bassUnderSurprises(events, sketch, b);
     const placed = playScene(events.sort((x, y) => x.tick - y.tick), sketch.scene, b, sketch.seed, { from: sketch.fromScene, start: sketch.sections[1]?.startBar ?? 0 });
     // The feel of the pattern (straight, broken, half time), read continuously from the intent.
     // A bass note ringing over the bar line stops there only if it would clash with the next chord (stopping them all

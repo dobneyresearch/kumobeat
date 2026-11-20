@@ -12,9 +12,9 @@ import type { Family } from '../families/types.ts';
 import { avoidNotes, chordOn, isChordTone, isDiminished, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { Scale, type Mode } from '../theory/scales.ts';
-import { diatonicChord } from './plan.ts';
+import { chordAt, diatonicChord } from './plan.ts';
 import type { Motif } from './players.ts';
-import type { PlannedSection, Sketch } from './types.ts';
+import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
 const MAJORISH: Mode[] = ['ionian', 'lydian', 'mixolydian'];
 
@@ -51,6 +51,31 @@ function relatives(scale: Scale, chord: Chord): Chord[] {
 }
 
 const isBorrowedFour = (scale: Scale, c: Chord) => pc(c.root) === pc(scale.tonic + 5);
+
+const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const chordOf = (root: number, intervals: number[], suffix: string): Chord => ({ root: pc(root), tones: intervals.map((i) => pc(root + i)), intervals, symbol: `${NAMES[pc(root)]}${suffix}` });
+
+/**
+ * Surprises (20 Nov, the author on Bacharach, Bowie, Weill: "something interesting to the music"): chords from outside
+ * the key that still lead somewhere. The chord before another becomes its own dominant (a secondary dominant); in a
+ * major key, chords borrowed from the parallel minor (♭VI, ♭VII) and a bright major chord a third away (♭III, a
+ * chromatic mediant); in a minor key, the dorian's major four and the Neapolitan ♭II. Each is offered only where the
+ * tune over it still fits.
+ */
+function surprises(scale: Scale, chord: Chord, next: Chord | undefined): Chord[] {
+  const t = scale.tonic;
+  const out: Chord[] = [];
+  if (next && pc(next.root) !== pc(chord.root)) out.push(chordOf(next.root + 7, [0, 4, 7, 10], '7'));
+  if (MAJORISH.includes(scale.mode)) out.push(chordOf(t + 8, [0, 4, 7, 11], 'maj7'), chordOf(t + 10, [0, 4, 7], ''), chordOf(t + 3, [0, 4, 7], ''));
+  else out.push(chordOf(t + 5, [0, 4, 7, 10], '7'), chordOf(t + 1, [0, 4, 7], ''));
+  return out.filter((c) => pc(c.root) !== pc(chord.root) && pc(c.root) !== pc(t));
+}
+
+/** How adventurous a style's harmony is, 0–1: how often a varied chord is a surprise rather than a near relative. */
+const GROUP_ADVENTURE: Record<string, number> = { Dance: 0.1, 'Hip-hop': 0.15, Mellow: 0.45, 'Pop & global': 0.35, 'Guitar bands': 0.3, 'Soul & funk': 0.4, Folk: 0.15 };
+export function adventureOf(family: Family): number {
+  return family.adventure ?? GROUP_ADVENTURE[family.group] ?? 0.2;
+}
 
 /** The dominant of the key, as a seventh: major in minor keys too (borrowed from the harmonic minor), as players do. */
 function dominant(scale: Scale): Chord {
@@ -97,7 +122,12 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
         const base = chords[i]!;
         const bars = Array.from({ length: barsPerChord }, (_, b) => s.startBar + pass * passBars + i * barsPerChord + b).filter((b) => b < s.startBar + s.bars);
         if (!bars.length) continue;
-        const options = relatives(scale, base).filter((c) => bars.every((b) => fits(c, tuneIn(motif, s, b, full, per), beat)));
+        const fitsHere = (c: Chord) => bars.every((b) => fits(c, tuneIn(motif, s, b, full, per), beat));
+        // Now and then, by the style's appetite for it, a surprise instead of a near relative.
+        // (Its own stream of chance, so the choices made without surprises stay exactly as they were.)
+        const srng = makeRng(sketch.seed, `harmony/surprise/${chapter}/${s.id}/${pass}/${i}`);
+        const surprise = srng.chance(adventureOf(family)) ? surprises(scale, base, chords[(i + 1) % chords.length]).filter(fitsHere) : [];
+        const options = surprise.length ? surprise : relatives(scale, base).filter(fitsHere);
         if (!options.length) continue;
         const pick = options[Math.floor(rng.next() * options.length)]!;
         // A chord held for two bars changes only for its second: the change leads on to the next chord.
@@ -114,4 +144,44 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
     }
   });
   return out;
+}
+
+/**
+ * Around a chord from outside the key (in its bar, and the bar leading into it), the harmony kept clean. The chords
+ * hold their chord through the bar instead of pushing the next one in early (a surprise gets its whole bar, and a push
+ * against it rubbed with the bass); a bass note that isn't in the chord, or that rubs with what sounds with it, moves
+ * to the nearest chord tone that doesn't (its rhythm kept, never above the bass's range). And anywhere, a bass note
+ * from outside the key that rubs is moved the same way.
+ */
+export function bassUnderSurprises(events: NoteEvent[], sketch: Sketch, bar: number): NoteEvent[] {
+  const BAR = 4 * PPQ;
+  const isOutside = (c: Chord | undefined) => !!c && !c.tones.every((t) => sketch.scale.contains(t));
+  const around = isOutside(sketch.varied?.[bar]) || isOutside(sketch.varied?.[bar + 1]);
+  const tonesAt = (b: number) => chordAt(sketch, b).tones.slice(0, 4).map(pc);
+  // The chords hold: no early push of the next chord in the second half of the bar.
+  const held = around
+    ? events.filter((e) => e.role !== 'chords' || e.voice === 'answer' || e.tick < bar * BAR + 2 * PPQ || tonesAt(Math.floor(e.tick / BAR)).includes(pc(e.pitch)))
+    : events;
+  const others = held.filter((e) => e.role !== 'bass' && e.role !== 'drums');
+  const rubsAt = (e: NoteEvent, p: number) =>
+    others.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= PPQ / 8 && [1, 11].includes(Math.abs(p - x.pitch) % 12));
+  return held.map((e) => {
+    if (e.role !== 'bass') return e;
+    const b = Math.floor(e.tick / BAR);
+    const tones = tonesAt(b);
+    const rubsChord = (p: number) => tones.some((t) => [1, 11].includes(pc(p - t)));
+    const chromatic = !sketch.scale.contains(e.pitch) && (rubsAt(e, e.pitch) || rubsChord(e.pitch));
+    const here = around && (b === bar || b === bar + 1);
+    if (!here && !chromatic) return e;
+    if (!rubsAt(e, e.pitch) && tones.includes(pc(e.pitch))) return e;
+    // The nearest chord tone that rubs with nothing (within a fourth, never above the bass's range).
+    for (let d = 1; d <= 5; d++) {
+      for (const p of [e.pitch - d, e.pitch + d]) {
+        // (On the one, a note of the triad itself.)
+        const allowed = e.tick % BAR === 0 ? tones.slice(0, 3) : tones;
+        if (allowed.includes(pc(p)) && !rubsAt(e, p) && p <= Math.max(52, e.pitch) && p >= 28) return { ...e, pitch: p };
+      }
+    }
+    return e;
+  });
 }

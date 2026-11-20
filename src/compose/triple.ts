@@ -14,7 +14,7 @@ import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
 import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
-import { varyHarmony } from './harmony.ts';
+import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { barContext, bassLowest, bassRoot, fullHook, inflections, type BarContext, type Motif } from './players.ts';
 import type { Composition } from './compose.ts';
@@ -383,7 +383,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
     const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);
-    return applySilence(kept, section ? undefined : sketch.silences?.[b], b, meter);
+    return applySilence(bassUnderSurprises(kept, sketch, b), section ? undefined : sketch.silences?.[b], b, meter);
   };
   return {
     sketch,

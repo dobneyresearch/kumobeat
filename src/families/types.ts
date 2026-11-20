@@ -139,6 +139,8 @@ export interface Family {
    * are used, as the author prefers for most styles; bossa nova and café jazz live on richer harmony (19 Nov).
    */
   richness?: number;
+  /** How adventurous the harmony is on repeats, 0–1 (borrowed chords, secondary dominants, mediants); by group if unset. */
+  adventure?: number;
   /**
    * How readily a voice scats the tune here, 0–1 (default 0.2): the jazz-rooted styles most. Otherwise it sings
    * held vowels or a syllable on every note.
