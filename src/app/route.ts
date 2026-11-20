@@ -68,7 +68,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'swing-crooner': ['strings'],
   'motown': ['organ'],
   'disco': ['strings'],
-  'euro-disco': ['strings'],
+  'euro-disco': ['strings', 'choir'],
   'soul-ballad': ['organ'],
   'pub-folk': ['accordion'],
 };

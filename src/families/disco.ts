@@ -38,16 +38,9 @@ export const DISCO: Family = {
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   groove: 'disco',
   playing: { bass: 'octave', chords: 'scratch', perc: 'house' },
-  // Strings under everything and the group answering (what made Motown, 20 Nov); the drums stay forward to dance to.
-  respond: true,
-  oohs: 'chorus',
-  palette: {
-    accent: 'strings', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.5, warm: true, pump: false, mix: 'house',
-    // The tune a little lower against the band, the bass up (checked after Euro-disco pop's, 20 Nov).
-    // More bass, the tune lower and the group nearer it, as Motown's balance (20 Nov).
-    hookTrim: -3,
-    levels: { bass: 3, pad: 3, backing: 5 },
-  },
+  // As before the Motown ingredients, which took away the dance punch (the author, 20 Nov: "it was good before"),
+  // with a little more bass.
+  palette: { accent: 'strings', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.4, warm: true, pump: false, mix: 'house', levels: { bass: 2 } },
   intent: { mood: 0.6, order: 1, warmth: 0.55 },
 };
 
@@ -91,18 +84,8 @@ export const EURO_DISCO: Family = {
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   groove: 'disco',
   playing: { bass: 'motown', chords: 'pulse', perc: 'none' },
-  // Strings under everything, the group answering the lead, some tunes with room for it, the harmony in front of the
-  // rhythm (what made Motown, 20 Nov).
-  respond: true,
-  oohs: 'chorus',
-  rhythms: 'mixed',
-  palette: {
-    accent: 'strings', stacked: true, padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.6, warm: false, pump: false, mix: 'house',
-    // The beat at full strength and more bass under it, the tune sitting lower against the band (the author, 20
-    // Nov: "needs more bass and better balance… the lead is too strong over the beat").
-    // More bass again, the tune lower still and the group nearer it, as Motown's balance (20 Nov).
-    hookTrim: -4,
-    levels: { bass: 4, keys: -1.5, pad: 2, backing: 5, accents: 1 },
-  },
+  // As before the Motown ingredients, which took away the dance punch (the author, 20 Nov: "it was good before"),
+  // with a little more bass.
+  palette: { accent: 'strings', stacked: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.35, warm: false, pump: false, mix: 'house', levels: { bass: 2 } },
   intent: { mood: 0.55, order: 1 },
 };
