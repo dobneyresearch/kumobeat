@@ -451,7 +451,7 @@ async function toyCheck(): Promise<void> {
   const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
   check('each tweak is remembered as a rejection', ['lead', 'drums', 'bass', 'rhythm'].every((w) => rejected.some((r) => r.what === w)), rejected.map((r) => r.what).join(', '));
   // Your mix: four strips with meters; ▲ and ▼ set the balance, remembered.
-  const strips = [...doc.querySelectorAll<HTMLElement>('.mixer .strip')];
+  const strips = [...doc.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')];
   let litMeters = 0;
   for (let i = 0; i < 20 && litMeters < 2; i++) {
     await sleep(100);
@@ -468,6 +468,17 @@ async function toyCheck(): Promise<void> {
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   leadStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
+  // Tempo: ▲ makes it 3% quicker, gliding there; the number takes it back to the style's own. (Against the piece's
+  // own tempo: what is playing may still be gliding from the piece before when the button is pressed.)
+  const bpmNow = () => position()!.run.bpm;
+  const own = () => position()!.composition.sketch.bpm;
+  click('#tempo-up');
+  await sleep(7000);
+  const quicker = bpmNow() / own();
+  check('Tempo ▲: the music 3% quicker, gliding', Math.abs(quicker - 1.03) < 0.006 && /\d+ BPM/.test(doc.querySelector('#tempo-bpm')!.textContent ?? ''), `${(100 * (quicker - 1)).toFixed(1)}% over the piece's own`);
+  click('#tempo-bpm');
+  await sleep(7000);
+  check('… and the number takes it back', Math.abs(bpmNow() / own() - 1) < 0.006, `${(100 * (bpmNow() / own() - 1)).toFixed(1)}%`);
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
   click('#play');

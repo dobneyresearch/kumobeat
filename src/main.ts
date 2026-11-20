@@ -274,6 +274,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player.onPlay = (n) => recorder!.played(n);
     // Your mix, as you left it.
     player.setTrims(trims);
+    player.setTempoScale(tempoScale);
     setDial(dial.level);
   }
   // Always listening, so what you just heard can be kept.
@@ -1600,7 +1601,7 @@ function setTrim(g: Group, db: number): void {
 }
 
 function showTrims(): void {
-  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')) {
     const db = trims[strip.dataset.group as Group] ?? 0;
     strip.querySelector('.strip-db')!.textContent = db === 0 ? '0' : `${db > 0 ? '+' : '−'}${Math.abs(db)}`;
     strip.querySelector<HTMLButtonElement>('.trim-up')!.disabled = db >= 6;
@@ -1608,7 +1609,7 @@ function showTrims(): void {
   }
 }
 
-for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')) {
   const g = strip.dataset.group as Group;
   strip.querySelector('.trim-up')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) + TRIM_STEP));
   strip.querySelector('.trim-down')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) - TRIM_STEP));
@@ -1620,7 +1621,7 @@ const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
 (function meterLoop() {
   const p = player as LivePlayer | null;
   const m = p?.playing ? p.meters() : null;
-  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip')) {
+  for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')) {
     const g = strip.dataset.group as Group;
     const rms = m?.[g] ?? 0;
     const level = rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 48) / 48)) : 0;
@@ -1634,7 +1635,8 @@ const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
 
 /** "Sometimes it would be good just to let the music play to the image of the driving car": the view fills the screen. */
 function toggleFullScreen(): void {
-  const view = document.querySelector<HTMLElement>('.view')!;
+  // The road and its dashboard together.
+  const view = document.querySelector<HTMLElement>('#drive')!;
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   else void view.requestFullscreen().catch(() => say('Full screen isn’t available here.'));
 }
@@ -1649,4 +1651,58 @@ document.addEventListener('fullscreenchange', () => {
 document.addEventListener('keydown', (e) => {
   if ((e.key === 'f' || e.key === 'F') && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey)) toggleFullScreen();
 });
+
+// ---- Tempo: the listener's own, from the mixer (20 Nov) ----------------------------------------------------------
+
+/** "Add a tempo one too, so the user can adjust the BPM": ▲ ▼ in steps of 3%, gliding; the number goes back to 0. */
+const TEMPO_STEP = 0.03;
+let tempoScale = 1;
+try {
+  tempoScale = Math.max(0.8, Math.min(1.25, Number(localStorage.getItem('kumobeat.tempo') ?? '1') || 1));
+} catch {
+  tempoScale = 1;
+}
+
+function setTempoScale(f: number): void {
+  tempoScale = Math.max(0.8, Math.min(1.25, Math.round(f / TEMPO_STEP) * TEMPO_STEP || 1));
+  if (Math.abs(tempoScale - 1) < 0.001) tempoScale = 1;
+  try {
+    localStorage.setItem('kumobeat.tempo', String(tempoScale));
+  } catch {
+    // Not remembered.
+  }
+  player?.setTempoScale(tempoScale);
+  showTempo();
+}
+
+function showTempo(): void {
+  const pct = Math.round((tempoScale - 1) * 100);
+  $('#tempo-change').textContent = pct === 0 ? '0%' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`;
+  $<HTMLButtonElement>('#tempo-up').disabled = tempoScale >= 1.25;
+  $<HTMLButtonElement>('#tempo-down').disabled = tempoScale <= 0.8;
+}
+$('#tempo-up').addEventListener('click', () => setTempoScale(tempoScale + TEMPO_STEP));
+$('#tempo-down').addEventListener('click', () => setTempoScale(tempoScale - TEMPO_STEP));
+$('#tempo-bpm').addEventListener('click', () => setTempoScale(1));
+showTempo();
+
+/** The tempo shown as it plays (the beat a waltz or a jig is counted in), and a light on each beat. */
+(function tempoLoop() {
+  const p = player as LivePlayer | null;
+  const pos = p?.playing ? p.position() : null;
+  if (pos) {
+    const sk = pos.composition.sketch;
+    const raw = pos.run.bpm;
+    // In 3/4 and 6/8 the run's tempo counts ticks; the style's own beat is shown.
+    const bpm = sk.meter ? sk.meter.beatBpm * (raw / sk.bpm) : raw;
+    const text = `${Math.round(bpm)} BPM`;
+    if ($('#tempo-bpm').textContent !== text) $('#tempo-bpm').textContent = text;
+    const beat = sk.meter?.name === '6/8' ? 1.5 * PPQ : PPQ;
+    $('.beat-light').classList.toggle('on', pos.tick % beat < beat / 4);
+  } else {
+    $('.beat-light').classList.remove('on');
+    if ($('#tempo-bpm').textContent !== '— BPM') $('#tempo-bpm').textContent = '— BPM';
+  }
+  requestAnimationFrame(tempoLoop);
+})();
 

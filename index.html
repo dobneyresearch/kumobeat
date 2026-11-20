@@ -37,6 +37,7 @@
       <section class="stage" aria-label="What’s playing">
         <div class="stage-row">
           <nav id="turns-left" class="turns turns-left" aria-label="Styles: turnings to the left"></nav>
+          <div id="drive" class="drive">
           <div class="view">
             <canvas id="road" class="road" aria-label="The road: driving into the music. Posts pass on the beat, a tall one at each bar; signposts show the sections and changes of scenery ahead; the sky and the land follow the mood and the elements; a build climbs a crest and the drop goes over it"></canvas>
             <canvas id="timeline" class="timeline" aria-label="Timeline: a block per beat; height is energy, colour heats from groove to build to drop; the green line is your like dial"></canvas>
@@ -44,68 +45,81 @@
               <button type="button" data-view="road" role="radio" aria-checked="true" title="Driving into the music (V to switch)">Road</button>
               <button type="button" data-view="timeline" role="radio" aria-checked="false" title="A block per beat, height for energy (V to switch)">Timeline</button>
             </div>
-            <button type="button" id="full-screen" class="full-screen" title="Full screen: just the road and the music (F; Esc or press again to come back)" aria-label="Full screen" aria-pressed="false">⛶</button>
+            <button type="button" id="full-screen" class="full-screen" title="Full screen: the road and its dashboard (F; Esc or press again to come back)" aria-label="Full screen" aria-pressed="false">⛶</button>
+          </div>
+          <div id="dashboard" class="mixer" role="group" aria-label="Your mix: the balance of the rhythm, bass, lead and drums, and Change to swap a part you're not keen on">
+            <div class="strip" data-group="rhythm">
+              <span class="strip-name">Rhythm</span>
+              <div class="strip-row">
+                <span class="strip-meter" aria-hidden="true"><span></span></span>
+                <span class="strip-buttons">
+                  <button type="button" class="trim-up" title="The rhythm (chords) louder in your mix" aria-label="Rhythm up">▲</button>
+                  <span class="strip-db" aria-live="polite">0</span>
+                  <button type="button" class="trim-down" title="The rhythm quieter in your mix" aria-label="Rhythm down">▼</button>
+                </span>
+              </div>
+              <button id="tweak-rhythm" class="tweak" type="button" disabled title="Not keen on the rhythm: another instrument or another way of playing it, from the next bar; it comes up less often">Change</button>
+            </div>
+            <div class="strip" data-group="bass">
+              <span class="strip-name">Bass</span>
+              <div class="strip-row">
+                <span class="strip-meter" aria-hidden="true"><span></span></span>
+                <span class="strip-buttons">
+                  <button type="button" class="trim-up" title="The bass louder in your mix" aria-label="Bass up">▲</button>
+                  <span class="strip-db" aria-live="polite">0</span>
+                  <button type="button" class="trim-down" title="The bass quieter in your mix" aria-label="Bass down">▼</button>
+                </span>
+              </div>
+              <button id="tweak-bass" class="tweak" type="button" disabled title="Not keen on the bass: another instrument or another line, from the next bar; it comes up less often">Change</button>
+            </div>
+            <div class="strip" data-group="lead">
+              <span class="strip-name">Lead</span>
+              <div class="strip-row">
+                <span class="strip-meter" aria-hidden="true"><span></span></span>
+                <span class="strip-buttons">
+                  <button type="button" class="trim-up" title="The lead (the tune) louder in your mix" aria-label="Lead up">▲</button>
+                  <span class="strip-db" aria-live="polite">0</span>
+                  <button type="button" class="trim-down" title="The lead quieter in your mix" aria-label="Lead down">▼</button>
+                </span>
+              </div>
+              <button id="tweak-lead" class="tweak" type="button" disabled title="Not keen on the lead: another instrument from the next bar; this one comes up less often">Change</button>
+            </div>
+            <div class="strip" data-group="drums">
+              <span class="strip-name">Drums</span>
+              <div class="strip-row">
+                <span class="strip-meter" aria-hidden="true"><span></span></span>
+                <span class="strip-buttons">
+                  <button type="button" class="trim-up" title="The drums louder in your mix" aria-label="Drums up">▲</button>
+                  <span class="strip-db" aria-live="polite">0</span>
+                  <button type="button" class="trim-down" title="The drums quieter in your mix" aria-label="Drums down">▼</button>
+                </span>
+              </div>
+              <button id="tweak-drums" class="tweak" type="button" disabled title="Not keen on the drums: the other kit and another pattern, from the next bar; it comes up less often">Change</button>
+            </div>
+            <div class="strip tempo-strip">
+              <span class="strip-name">Tempo</span>
+              <div class="strip-row">
+                <span class="beat-light" aria-hidden="true"></span>
+                <span class="strip-buttons">
+                  <button type="button" id="tempo-up" title="Quicker: 3% faster, gliding over two bars" aria-label="Tempo up">▲</button>
+                  <span class="strip-db" id="tempo-change" aria-live="polite">0%</span>
+                  <button type="button" id="tempo-down" title="Slower: 3% slower, gliding over two bars" aria-label="Tempo down">▼</button>
+                </span>
+              </div>
+              <button type="button" id="tempo-bpm" class="tweak tempo-bpm" title="The tempo now (click to go back to the style's own)">— BPM</button>
+            </div>
+            <div class="strip feel-strip dial-box">
+              <button id="stay" class="respond small dial-stay" type="button" aria-pressed="false" disabled title="Stay with this: loop the section you’re in, and the track won’t end, until you press again (S)">Stay here</button>
+              <label class="dial" title="Turn it up when you love what you hear, down when you want a change (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest.">
+                <span class="dial-end">love it</span>
+                <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you love what you hear, or want a change" />
+                <span class="dial-end">change it</span>
+              </label>
+              <button id="next" class="respond small dial-next" type="button" disabled title="Change it: the next track, blended in (N)">Change it ⏭</button>
+            </div>
+          </div>
           </div>
           <nav id="turns-right" class="turns turns-right" aria-label="Styles: turnings to the right"></nav>
-          <div class="dial-box">
-            <button id="stay" class="respond small dial-stay" type="button" aria-pressed="false" disabled title="Stay with this: loop the section you’re in, and the track won’t end, until you press again (S)">Stay here</button>
-            <label class="dial" title="Turn it up when you love what you hear, down when you want a change (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest.">
-              <span class="dial-end">love it</span>
-              <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you love what you hear, or want a change" />
-              <span class="dial-end">change it</span>
-            </label>
-            <button id="next" class="respond small dial-next" type="button" disabled title="Change it: the next track, blended in (N)">Change it ⏭</button>
-          </div>
-        </div>
-        <div class="mixer" role="group" aria-label="Your mix: the balance of the rhythm, bass, lead and drums, and Change to swap a part you're not keen on">
-          <div class="strip" data-group="rhythm">
-            <span class="strip-name">Rhythm</span>
-            <div class="strip-row">
-              <span class="strip-meter" aria-hidden="true"><span></span></span>
-              <span class="strip-buttons">
-                <button type="button" class="trim-up" title="The rhythm (chords) louder in your mix" aria-label="Rhythm up">▲</button>
-                <span class="strip-db" aria-live="polite">0</span>
-                <button type="button" class="trim-down" title="The rhythm quieter in your mix" aria-label="Rhythm down">▼</button>
-              </span>
-            </div>
-            <button id="tweak-rhythm" class="tweak" type="button" disabled title="Not keen on the rhythm: another instrument or another way of playing it, from the next bar; it comes up less often">Change</button>
-          </div>
-          <div class="strip" data-group="bass">
-            <span class="strip-name">Bass</span>
-            <div class="strip-row">
-              <span class="strip-meter" aria-hidden="true"><span></span></span>
-              <span class="strip-buttons">
-                <button type="button" class="trim-up" title="The bass louder in your mix" aria-label="Bass up">▲</button>
-                <span class="strip-db" aria-live="polite">0</span>
-                <button type="button" class="trim-down" title="The bass quieter in your mix" aria-label="Bass down">▼</button>
-              </span>
-            </div>
-            <button id="tweak-bass" class="tweak" type="button" disabled title="Not keen on the bass: another instrument or another line, from the next bar; it comes up less often">Change</button>
-          </div>
-          <div class="strip" data-group="lead">
-            <span class="strip-name">Lead</span>
-            <div class="strip-row">
-              <span class="strip-meter" aria-hidden="true"><span></span></span>
-              <span class="strip-buttons">
-                <button type="button" class="trim-up" title="The lead (the tune) louder in your mix" aria-label="Lead up">▲</button>
-                <span class="strip-db" aria-live="polite">0</span>
-                <button type="button" class="trim-down" title="The lead quieter in your mix" aria-label="Lead down">▼</button>
-              </span>
-            </div>
-            <button id="tweak-lead" class="tweak" type="button" disabled title="Not keen on the lead: another instrument from the next bar; this one comes up less often">Change</button>
-          </div>
-          <div class="strip" data-group="drums">
-            <span class="strip-name">Drums</span>
-            <div class="strip-row">
-              <span class="strip-meter" aria-hidden="true"><span></span></span>
-              <span class="strip-buttons">
-                <button type="button" class="trim-up" title="The drums louder in your mix" aria-label="Drums up">▲</button>
-                <span class="strip-db" aria-live="polite">0</span>
-                <button type="button" class="trim-down" title="The drums quieter in your mix" aria-label="Drums down">▼</button>
-              </span>
-            </div>
-            <button id="tweak-drums" class="tweak" type="button" disabled title="Not keen on the drums: the other kit and another pattern, from the next bar; it comes up less often">Change</button>
-          </div>
         </div>
         <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
         <p id="hint" class="hint"></p>

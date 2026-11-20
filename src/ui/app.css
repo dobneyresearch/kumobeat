@@ -152,7 +152,7 @@ kbd {
 
 .stage-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
   gap: 10px;
   align-items: stretch;
 }
@@ -669,7 +669,13 @@ kbd {
 
 /* The drive centre (20 Nov): the styles as turnings either side of the road, the dashboard under it. */
 .stage-row.driving {
-  grid-template-columns: minmax(120px, 170px) 1fr minmax(120px, 170px) auto;
+  grid-template-columns: minmax(120px, 170px) 1fr minmax(120px, 170px);
+}
+/* The drive: the road with its dashboard (your mix, the tempo, love it to change it) under it. */
+.drive {
+  display: grid;
+  gap: 0;
+  min-width: 0;
 }
 .stage-row.driving .road {
   height: 100%;
@@ -720,16 +726,12 @@ kbd {
   .stage-row.driving {
     grid-template-columns: 1fr auto;
   }
-  .stage-row.driving .view {
+  .stage-row.driving .drive {
     grid-column: 1;
     grid-row: 1;
   }
-  .stage-row.driving .dial-box {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .stage-row.driving .turns {
-    grid-column: 1 / -1;
+    grid-column: 1;
     align-items: flex-start;
     text-align: left;
   }
@@ -841,11 +843,19 @@ kbd {
   display: grid;
   grid-template-rows: auto 1fr auto;
   justify-items: center;
-  gap: 6px;
-  width: 92px;
+  gap: 4px;
+  width: 116px;
 }
 .dial-box .dial {
   width: auto;
+}
+/* In the dashboard, the slider as tall as the other strips. */
+.feel-strip .dial input {
+  min-height: 0;
+  height: 70px;
+}
+.feel-strip .dial {
+  gap: 2px;
 }
 .dial-box .respond.small {
   font-size: 0.75rem;
@@ -1039,17 +1049,52 @@ kbd {
   cursor: pointer;
   backdrop-filter: blur(4px);
 }
-.view:fullscreen {
-  background: #000;
-  display: block;
+.drive:fullscreen {
+  display: grid;
+  grid-template-rows: 1fr auto;
   width: 100vw;
   height: 100vh;
+  background: #0d0f14;
 }
-.view:fullscreen .road,
-.view:fullscreen .timeline {
+.drive:fullscreen .view {
+  min-height: 0;
+}
+.drive:fullscreen .road,
+.drive:fullscreen .timeline {
   width: 100vw;
-  height: 100vh;
+  height: 100%;
   min-height: 0;
   border: none;
   border-radius: 0;
+}
+/* The dashboard in full screen: along the bottom, dark like a car's. */
+.drive:fullscreen .mixer {
+  margin: 0;
+  padding: 10px 16px 14px;
+  background: #14161b;
+  color-scheme: dark;
+  --surface: #1d2027;
+  --bg: #14161b;
+  --ink: #eceef2;
+  --muted: #9298a4;
+  --line: #2e323b;
+  --dot-off: #2b2f38;
+  color: var(--ink);
+}
+
+/* The tempo strip: a light on each beat, and the tempo now. */
+.beat-light {
+  width: 10px;
+  height: 10px;
+  margin-top: 26px;
+  border-radius: 50%;
+  background: var(--dot-off);
+  transition: background 60ms;
+}
+.beat-light.on {
+  background: var(--beat);
+}
+.tempo-bpm {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

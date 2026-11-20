@@ -63,6 +63,13 @@ export interface Steering {
   tweaks?: Tweaks;
 }
 
+/**
+ * The listener's tempo (20 Nov, the author: "add a tempo one too, so the user can adjust the BPM"): every piece's
+ * tempo times this, 0.8 to 1.25. One player plays at a time, so it lives here, read wherever a tempo is set.
+ */
+let tempoScale = 1;
+const scaled = (bpm: number) => bpm * tempoScale;
+
 /** The pattern variations asked for by the tweakers. */
 export type Tweaks = Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
 
@@ -238,7 +245,7 @@ class Run {
     private readonly timer: TimerSource,
     now: () => number,
     readonly bus: Bus,
-    tempo: TempoMap = TempoMap.constant(first.composition.sketch.bpm),
+    tempo: TempoMap = TempoMap.constant(scaled(first.composition.sketch.bpm)),
     onPlay: (n: PlayedNote) => void = () => {},
   ) {
     this.segments = [first];
@@ -340,7 +347,7 @@ class Run {
       // A chapter at another tempo (a detour slows or quickens a little): glide to it over two bars.
       if (this.followTempo && c.sketch.bpm !== this.chapterBpm) {
         this.chapterBpm = c.sketch.bpm;
-        this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 4 * BAR, c.sketch.bpm));
+        this.scheduler.setTempo(this.scheduler.tempo.withGlide(Math.max(bar * BAR, this.scheduler.scheduledThrough), 4 * BAR, scaled(c.sketch.bpm)));
       }
       // Warmth: above the middle, the top softens (to about 5 kHz at the warmest), easing in over a second.
       const warmth = c.intent.at(pieceBar * BAR, 'warmth');
@@ -530,7 +537,7 @@ export class LivePlayer {
     const at = place ?? { chapter: 0, pieceBar: fresh ? 0 : compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
-    const toBpm = seg.composition.sketch.bpm;
+    const toBpm = scaled(seg.composition.sketch.bpm);
     run.followTempo = false;
     const fader = run.bus.fader.gain;
     const retire = (when: number) => {
@@ -807,6 +814,20 @@ export class LivePlayer {
     // The listener's balance, on every session as it's made.
     session.setTrims(this.trims, this.ctx.currentTime);
     return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
+  }
+
+  /** The listener's tempo, × each piece's own (0.8–1.25): from the next bar line, gliding there over two bars. */
+  setTempoScale(f: number): void {
+    tempoScale = Math.max(0.8, Math.min(1.25, f));
+    const run = this.latest;
+    if (!run) return;
+    const bar = run.nextBar();
+    const c = chapterOf(run.segmentAt(bar), pieceBarOf(run.segmentAt(bar), bar).chapter);
+    run.scheduler.setTempo(run.scheduler.tempo.withGlide(Math.max(bar * BAR, run.scheduler.scheduledThrough), 2 * BAR, scaled(c.sketch.bpm)));
+  }
+
+  get tempoScale(): number {
+    return tempoScale;
   }
 
   /** The listener's balance (dB per group over the style's mix): kept for every piece to come, and applied now. */
