@@ -1,5 +1,6 @@
 // The composer: plan a sketch, then compose it bar by bar with the five players.
 
+import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
@@ -80,7 +81,12 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const intent = sketchIntent(family, sketch);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
-    let events = [...drums(ctx), ...bass(ctx), ...chords(ctx), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
+    // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
+    const take = (part: 'drums' | 'bass' | 'rhythm'): typeof ctx => {
+      const t = options.tweaks?.[part];
+      return t ? { ...ctx, rng: (purpose: string) => makeRng(sketch.seed + 104729 * t, `${part}/${ctx.section.id}/${b}/${purpose}`) } : ctx;
+    };
+    let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
     // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
     // for them).
     events.push(...arrange(ctx, motif, events, !!family.palette.accent && family.palette.accent !== 'none'));

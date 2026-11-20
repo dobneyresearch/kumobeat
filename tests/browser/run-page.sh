@@ -64,8 +64,12 @@ class H(http.server.BaseHTTPRequestHandler):
             done = True
         self.send_response(200); self.end_headers()
     def log_message(self, *a): pass
-s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = int(sys.argv[3])
-while not done:
+import time
+# The limit is for the whole run (the browser is stopped then too): the listener gives up at it, rather than waiting
+# for ever, so a page that never reports ends with "No results arrived".
+s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[2])), H); s.timeout = 5
+start = time.time()
+while not done and time.time() - start < int(sys.argv[3]):
     s.handle_request()
 ' "$results" "$report_port" "$limit" "$files_dir" &
 listener=$!

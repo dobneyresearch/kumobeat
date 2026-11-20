@@ -96,11 +96,14 @@ As built (19 Nov), with planned modules marked. The first plan's `players/`, `pl
 
 ```
 src/
-  main.ts            the toy: wiring, the draw loop, responses, the dial
-  app/               routing from styles to sound, the kept library and responses, the taste model, proposals
-  core/              rng, noise, the order field, curves, time (ticks, tempo map), the intent bus, the project model
+  main.ts            the toy: wiring, the draw loop, the tabs, the tracks and Surprise me, the tweakers, responses,
+                     the dial
+  app/               routing from styles to sound, the kept library and responses, the taste model, the rejection
+                     model (rejections.ts), proposals
+  core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: re-roll, area size,
+                     paint), curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
-  families/          the fifteen style recipes, by group
+  families/          the twenty-nine style recipes, by group (each with its own track length, `track`)
   compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts),
                      chords varied on repeats (harmony.ts), the hit-craft critic
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
@@ -112,7 +115,8 @@ src/
     worklets/        AudioWorklet processors
     session.ts       instruments and mix for a style, playing notes by part; the hook rider [planned, step 18]
   export/            WAV, MIDI, the recorder
-  ui/                the timeline, reactions, rounds; colour map and road views [planned, steps 25 and 26]
+  ui/                the road (road.ts) and each style's country (looks.ts), the dashboard dials (dials.ts), the
+                     noise map panel (noisemap.ts), the colour map, the timeline, reactions, rounds
 lab/                 listening and checking pages
 public/sounds/       recorded sample sets, each with its manifest and licence; CREDITS.md
 public/brand/        logo, icons and share card
@@ -400,6 +404,11 @@ the players read as the probability of playing each hit from the new pattern.
 Today's eight-bar morph between pieces (section 13) becomes "change lanes"; the scenery detours become legs of a
 journey. The listening mode (drive, set, album) picks the manoeuvres.
 
+As built (`Manoeuvre` in `engine/live.ts`): lane, tunnel, turn and fade. The drive blends each track into the next
+(lane), the DJ set too (a tunnel into another style), the album turns or fades. In every mode a track ends by itself after
+its style's length (about 150 s; house and furniture music longer; never past 400 s) unless the listener stays; one
+change is prepared at a time (`main.ts`), so a change on its way is never doubled.
+
 ## 14. Sound engine (`sound/`)
 
 ### Instruments
@@ -542,6 +551,12 @@ little, at about the same loudness (`check:elements`).
   (step 26) all read the same position, heading and route and write only to the journey's drivers. The road is drawn
   on a 2D canvas in pseudo-3D, as arcade racers did, so it needs no 3D library: road posts placed on beat ticks,
   scenery sprites at the route's places, signposts from the route.
+- **As built (20 Nov):** the road (`ui/road.ts`) is the stage's default view: the next ten bars ahead, posts on the
+  beat, each scene's verges and horizon, each style's country on the motorway (`ui/looks.ts`), signs from the plan
+  (sections, rounds, exits, the next piece, what was asked for), weather from mood, warmth, space and grit, a crest for
+  a build. It takes a plain `RoadState` (bars with scene, look, phase and the colour space), so `lab/road.html` draws
+  it from made-up moments. Around it, the drive centre: the styles as turnings, the love-it/change-it slider, and
+  under Advanced the dashboard dials (`ui/dials.ts`) and the noise map panel (`ui/noisemap.ts`).
 - **Landscape** [Ph 3]: BackgroundGenerator's `core/` (rng, noise, field, colour, palette) brought in as a shared
   module, drawing terrain from intent curves and section structure, and turning painting and movement back into intent.
 

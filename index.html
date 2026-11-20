@@ -56,6 +56,13 @@
             <button id="next" class="respond small dial-next" type="button" disabled title="Change it: the next track, blended in (N)">Change it ⏭</button>
           </div>
         </div>
+        <div class="tweakers" role="group" aria-label="Not keen on part of it? Each press plays that part another way, and it comes up less often">
+          <span class="tweakers-name">Not keen on the</span>
+          <button id="tweak-rhythm" class="tweak" type="button" disabled title="The rhythm (the chords: piano, guitar…): another instrument or another way of playing it, from the next bar; it comes up less often">Rhythm</button>
+          <button id="tweak-bass" class="tweak" type="button" disabled title="The bass: another instrument or another line, from the next bar; it comes up less often">Bass</button>
+          <button id="tweak-lead" class="tweak" type="button" disabled title="The lead (the tune): another instrument from the next bar; this one comes up less often">Lead</button>
+          <button id="tweak-drums" class="tweak" type="button" disabled title="The drums: the other kit and another pattern, from the next bar; it comes up less often">Drums</button>
+        </div>
         <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
         <p id="hint" class="hint"></p>
       </section>
@@ -81,7 +88,7 @@
       <section class="tracks-box" aria-label="Tracks">
         <h2>Tracks</h2>
         <ol id="tracks" class="tracks"></ol>
-        <p id="tracks-empty" class="hint">Press Play and Kumobeat drives through the tracks, each about three minutes (house and furniture music longer); Stay here keeps one going.</p>
+        <p id="tracks-empty" class="hint">Press Play and Kumobeat drives through the tracks, each about two and a half minutes (house and furniture music longer); Stay here keeps one going.</p>
       </section>
       <section class="library" aria-label="Recordings" id="recordings-box" hidden>
         <h2>Recordings</h2>

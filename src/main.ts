@@ -12,9 +12,11 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
-import { hookFor } from './app/route.ts';
+import { STYLE_HOOKS, hookFor, soundFor } from './app/route.ts';
+import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
+import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
-import { SCENES, SCENE_ORDER, detourFrom, type Scene } from './compose/scenery.ts';
+import { SCENES, SCENE_ORDER, detourFrom, setSceneWelcome, type Scene } from './compose/scenery.ts';
 import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { AHEAD, drawRoad, type RoadBar, type RoadSign } from './ui/road.ts';
@@ -106,8 +108,102 @@ function steering(): Steering {
     element: Number($<HTMLInputElement>('#element').value),
     words: $<HTMLInputElement>('#words').checked,
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
+    ...partsNow(),
   };
 }
+
+// ---- The tweakers and the rejection model (20 Nov) -------------------------------------------------------------------
+
+/**
+ * The tweakers (the author: "four little 'tweakers'… a rejection of one of 'rhythm', 'bass', 'lead' or 'drums' so it
+ * gets moved to a new instrument or variation"): each press plays that part another way from the next bar (another
+ * instrument where the style has one that suits, and always a new take of its pattern) and is remembered as a
+ * rejection, so what was playing is picked less often from then on.
+ */
+type TweakPart = 'rhythm' | 'bass' | 'lead' | 'drums';
+type PartKey = 'keys' | 'bass' | 'drums';
+const PART_KEY: Record<Exclude<TweakPart, 'lead'>, PartKey> = { rhythm: 'keys', bass: 'bass', drums: 'drums' };
+/** What else can play a part without leaving the style's world (a synth bass stays a synth: its take changes). */
+const ALTERNATIVES: Record<PartKey, Record<string, string[]>> = {
+  keys: { piano: ['upright', 'epiano'], upright: ['piano', 'epiano'], epiano: ['piano', 'upright'] },
+  bass: { electric: ['upright'], upright: ['electric'] },
+  drums: { synth: ['recorded'], recorded: ['synth'] },
+};
+const PART_WORDS: Record<PartKey, Record<string, string>> = {
+  keys: { piano: 'grand piano', upright: 'upright piano', epiano: 'electric piano', guitar: 'guitar' },
+  bass: { electric: 'bass guitar', upright: 'double bass', synth: 'synth bass', '808': '808', log: 'log drum', acid: 'acid bass' },
+  drums: { synth: 'synthesised kit', recorded: 'recorded kit' },
+};
+
+/** The parts as tweaked for this track: other instruments, and new takes. */
+let pieceParts: { seed: number; parts: NonNullable<Steering['parts']>; tweaks: NonNullable<Steering['tweaks']> } | null = null;
+
+/** This track's parts: as tweaked; otherwise, where the style's own was rejected before, maybe something else. */
+function partsNow(): Pick<Steering, 'parts' | 'tweaks'> {
+  if (pieceParts?.seed === seed) return { parts: pieceParts.parts, tweaks: pieceParts.tweaks };
+  const own = soundFor(getFamily(familyId), {}, seed).sound;
+  const rng = makeRng(seed, 'parts');
+  const parts: NonNullable<Steering['parts']> = {};
+  for (const key of ['keys', 'bass', 'drums'] as PartKey[]) {
+    const current = String(own[key] ?? (key === 'keys' ? 'piano' : 'synth'));
+    const what: Rejected = key === 'keys' ? 'rhythm' : key;
+    const alts = ALTERNATIVES[key][current] ?? [];
+    // The style's own, three times as likely as each other, until it has been rejected.
+    const pick = alts.length && rejectionWeight(what, current, familyId) < 1 ? pickAvoiding([current, ...alts], what, familyId, () => rng.next(), (o) => (o === current ? 3 : 1)) : current;
+    if (pick && pick !== current) (parts as Record<string, string>)[key] = pick;
+  }
+  return Object.keys(parts).length ? { parts } : {};
+}
+
+async function tweak(part: TweakPart): Promise<void> {
+  if (!player?.playing) return;
+  const family = getFamily(familyId);
+  flash(`#tweak-${part}`);
+  log('tweak');
+  if (part === 'lead') {
+    const current = steering().hook ?? hookFor(family, seed);
+    reject('lead', current, familyId);
+    const style = (STYLE_HOOKS[familyId] ?? []).filter((h) => h !== current);
+    const pool = style.length ? style : HOOK_SOUNDS.filter((h) => h !== current);
+    const hook = pickAvoiding(pool, 'lead', familyId, Math.random)!;
+    if ($<HTMLSelectElement>('#hook').value) $<HTMLSelectElement>('#hook').value = hook;
+    else pieceHook = { seed, hook };
+    const tick = await player.steer(steering());
+    mark(tick, 'LEAD');
+    say(`The lead moves from ${HOOK_NAMES[current]} to ${HOOK_NAMES[hook]}; ${HOOK_NAMES[current]} will come up less often.`, 5000);
+    showTaste();
+    return;
+  }
+  const key = PART_KEY[part];
+  const now = steering();
+  const current = String(now.parts?.[key] ?? soundFor(family, {}, seed).sound[key] ?? (key === 'keys' ? 'piano' : 'synth'));
+  reject(part, current, familyId);
+  const alts = ALTERNATIVES[key][current] ?? [];
+  const other = alts.length ? pickAvoiding(alts, part, familyId, Math.random) : null;
+  const pp = pieceParts?.seed === seed ? { ...pieceParts, parts: { ...pieceParts.parts }, tweaks: { ...pieceParts.tweaks } } : { seed, parts: { ...(now.parts ?? {}) }, tweaks: {} };
+  pp.tweaks[part] = (pp.tweaks[part] ?? 0) + 1;
+  if (other) (pp.parts as Record<string, string>)[key] = other;
+  pieceParts = pp;
+  const tick = await player.steer(steering());
+  mark(tick, part.toUpperCase());
+  const name = (v: string) => PART_WORDS[key][v] ?? v;
+  const label = part === 'rhythm' ? 'The rhythm' : part === 'bass' ? 'The bass' : 'The drums';
+  say(other ? `${label}: the ${name(other)} instead of the ${name(current)}, playing it another way; the ${name(current)} will come up less often here.` : `${label} plays another way from the next bar (noted: less of that ${name(current)} take here).`, 5000);
+  showTaste();
+}
+
+/** Change it is a rejection too: of a scene that has only just arrived, otherwise of the style. */
+function rejectWhatsPlaying(): void {
+  const pos = player?.position();
+  if (!pos) return;
+  const sketch = pos.composition.sketch;
+  const into = pos.pieceBar - (pos.chapter > 0 ? (sketch.sections[1]?.startBar ?? 0) : 0);
+  if (sketch.scene && sketch.scene !== 'motorway' && into < 8) reject('scene', sketch.scene, familyId);
+  else reject('style', pos.segment.piece.family.id, pos.segment.piece.family.id);
+  showTaste();
+}
+
+setSceneWelcome((s) => rejectionWeight('scene', s));
 
 const piece = (): Piece => ({ family: getFamily(familyId), seed });
 
@@ -120,8 +216,16 @@ function log(kind: ResponseKind): void {
 /** What the taste model has learned, in words, once it has something to say. */
 function showTaste(): void {
   const words = describeTaste(learn(tasteResponses()));
-  $('#taste-box').hidden = !words;
-  $('#taste').textContent = words ?? '';
+  // And what comes up less often: the rejections.
+  const less = mostRejected((r) =>
+    r.what === 'lead' ? (HOOK_NAMES[r.value as SoundOptions['hook']] ?? r.value)
+    : r.what === 'style' ? (FAMILIES[r.value]?.name ?? r.value)
+    : r.what === 'scene' ? `the ${(SCENES[r.value as Scene]?.name ?? r.value).toLowerCase()}`
+    : `${PART_WORDS[r.what === 'rhythm' ? 'keys' : (r.what as PartKey)]?.[r.value] ?? r.value} in ${FAMILIES[r.style]?.name ?? r.style}`,
+  );
+  const text = [words, less.length ? `Less often now: ${less.join(', ')}.` : ''].filter(Boolean).join(' ');
+  $('#taste-box').hidden = !text;
+  $('#taste').textContent = text;
 }
 
 /** The next piece in the current style: the best of several candidates by craft and taste. */
@@ -156,7 +260,7 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.textContent = on ? 'Stop' : 'Play';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#stay', '#keep', '#build', '#record', '#keep-last']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#stay', '#keep', '#build', '#record', '#keep-last', '#tweak-rhythm', '#tweak-bass', '#tweak-lead', '#tweak-drums']) $<HTMLButtonElement>(id).disabled = !on;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.react, #scenery .scene')) b.disabled = !on;
   if (!on) setStaying(false);
 }
@@ -189,6 +293,12 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     return;
   }
   $('#now').textContent = 'Composing…';
+  // With Surprise me on, a fresh start is a surprise too (not when carrying on from a kept place).
+  if (surprise && !at) {
+    familyId = proposeStyle(learn(tasteResponses()), familyId);
+    $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+    renderStyles();
+  }
   await player.start(piece(), steering(), at);
   newPieceClock();
   log('play');
@@ -273,13 +383,13 @@ $<HTMLButtonElement>('#let-go').addEventListener('click', () => {
 // ---- Listening modes ------------------------------------------------------------------------------------------
 
 /**
- * How to listen (DESIGN_PLAN section 5a): one continuous drive (the scenery changing, each track blending into the
- * next by a lane change); a DJ set (a new piece every few minutes, blended in, a tunnel when the
+ * How to listen (DESIGN_PLAN section 5a): a drive (the scenery changing, each track blending into the next by a
+ * lane change); a DJ set (a new piece every few minutes, blended in, a tunnel when the
  * style changes); an album (each piece a track, ending with a fade or a turn before the next one starts).
  */
 type Mode = 'drive' | 'set' | 'album';
 const MODES: Record<Mode, { name: string; title: string }> = {
-  drive: { name: 'Drive', title: 'One continuous drive: the scenery changing, each track blending into the next' },
+  drive: { name: 'Drive', title: 'A drive through the tracks: the scenery changing, each track blending into the next' },
   set: { name: 'DJ set', title: 'A new piece every few minutes, blended in as a DJ would' },
   album: { name: 'Album', title: 'Tracks: each piece ends (a fade or a turn) and the next starts afresh' },
 };
@@ -313,13 +423,54 @@ let tracks: Track[] = [];
 let upNext = '';
 
 function trackSeconds(id: string): number {
-  const [lo, hi] = getFamily(id).track ?? [180, 200];
+  const [lo, hi] = getFamily(id).track ?? [140, 160];
   return Math.min(LONGEST_TRACK, lo + Math.random() * (hi - lo));
 }
 
-/** What comes next: a DJ set sometimes moves to another style the listener likes; otherwise the same style. */
+/**
+ * Surprise me (20 Nov, the author: "the 'surprise me' would pick styles/track types for me – so it doesn't need to
+ * switch into the track, just be the setting that the next track… is being picked automatically"): on, every next
+ * track is a style chosen from the listener's taste, shown as Up next; the track playing carries on. Choosing a style
+ * turns it off.
+ */
+let surprise = false;
+try {
+  surprise = localStorage.getItem('kumobeat.surprise') === 'on';
+} catch {
+  // Off, then.
+}
+const SURPRISE_TITLE = 'Surprise me: each next track in a style picked for you, from what you like (the one playing carries on; Change it goes to it now)';
+
+/** What comes next: a surprise; or, in a DJ set, sometimes another style the listener likes; otherwise the same style. */
 function chooseNext(): void {
-  upNext = mode === 'set' && Math.random() < 0.35 ? proposeStyle(learn(tasteResponses()), familyId) : familyId;
+  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId) : familyId;
+}
+
+/** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
+function chooseStyle(id: string): void {
+  if (id === 'surprise') {
+    surprise = !surprise;
+    try {
+      localStorage.setItem('kumobeat.surprise', surprise ? 'on' : 'off');
+    } catch {
+      // Not remembered.
+    }
+    chooseNext();
+    renderStyles();
+    renderTracks(true);
+    say(surprise ? `Surprise me: the next tracks are picked for you${player?.playing ? `, starting with ${getFamily(upNext).name}` : ''}. Change it goes there now.` : 'Surprise me off: the tracks stay in this style.', 5000);
+    return;
+  }
+  surprise = false;
+  try {
+    localStorage.setItem('kumobeat.surprise', 'off');
+  } catch {
+    // Not remembered.
+  }
+  familyId = id;
+  $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+  renderStyles();
+  void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
 }
 
 function renderModes(): void {
@@ -364,6 +515,8 @@ function newPieceClock(): void {
 function manoeuvreFor(styleChange: boolean, ending = false): Manoeuvre {
   if (mode === 'album') return ending ? 'fade' : 'turn';
   if (mode === 'set') return styleChange ? 'tunnel' : 'lane';
+  // The drive blends one track into the next (the author, 20 Nov: "keep the 'drive' interpolated transition"; the
+  // overlaps heard were tracks stacked by a bug, now fixed).
   return 'lane';
 }
 
@@ -376,7 +529,10 @@ const MANOEUVRE_WORDS: Record<Manoeuvre, string> = {
 
 /** The next track comes by itself when this one has had its time (in any mode), unless Stay here holds it. */
 function autoNext(): void {
-  if (!player?.playing || player.staying || pending.some((p) => p.text === 'NEXT PIECE' || p.text === 'NEXT TRACK')) return;
+  // (Not while a change is being prepared or is on its way: the next track is composed before it's scheduled, and a
+  // change into another style is marked with the style's name, so asking again then stacked tracks on top of each
+  // other: "two tracks playing on top of each other", 20 Nov.)
+  if (!player?.playing || player.staying || switching || pending.length) return;
   const now = tracks[tracks.length - 1];
   if (!now || performance.now() - now.since < now.seconds * 1000) return;
   void nextTrack(null, true);
@@ -394,8 +550,27 @@ async function nextTrack(kind: ResponseKind | null, ending = false): Promise<voi
 }
 
 /** A new piece (a new seed, or a new style) from the next phrase line, by the mode's manoeuvre. */
+/** A change of piece being prepared (composed, not yet scheduled): one at a time. */
+let switching = false;
+
 async function switchPiece(kind: ResponseKind | null, label: string, how: Manoeuvre = manoeuvreFor(false)): Promise<void> {
-  if (!player?.playing) return;
+  if (!player?.playing || switching) return;
+  // A change already on its way (scheduled, not yet started): another now would stack a third piece on top.
+  const last = player.lastSwitch;
+  if (last && ctx && ctx.currentTime < last.start + 0.5) {
+    say('The next track is already on its way.');
+    return;
+  }
+  switching = true;
+  try {
+    await switchNow(kind, label, how);
+  } finally {
+    switching = false;
+  }
+}
+
+async function switchNow(kind: ResponseKind | null, label: string, how: Manoeuvre): Promise<void> {
+  if (!player) return;
   if (kind) log(kind);
   const why = propose();
   // In a key that blends with what's playing: the style's key sharing the most notes with it.
@@ -558,14 +733,9 @@ function renderStyles(): void {
     b.className = 'chip';
     b.textContent = label;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(id === familyId));
-    b.addEventListener('click', () => {
-      familyId = id === 'surprise' ? proposeStyle(learn(tasteResponses()), familyId) : id;
-      $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
-      renderStyles();
-      void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
-    });
-    b.title = id === 'surprise' ? 'Any other style' : getFamily(id).description;
+    b.setAttribute('aria-checked', String(id === 'surprise' ? surprise : id === familyId));
+    b.addEventListener('click', () => chooseStyle(id));
+    b.title = id === 'surprise' ? SURPRISE_TITLE : getFamily(id).description;
     row.append(b);
   };
   for (const group of GROUPS) {
@@ -948,12 +1118,19 @@ $<HTMLButtonElement>('#play').addEventListener('click', () => {
 });
 $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   forgetTaste();
+  forgetRejections();
   showTaste();
   say('Forgotten: Kumobeat starts learning your taste afresh.');
 });
 $<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
 $<HTMLButtonElement>('#keep-last').addEventListener('click', () => void keepLast());
-$<HTMLButtonElement>('#next').addEventListener('click', () => void nextTrack('skip'));
+$<HTMLButtonElement>('#next').addEventListener('click', () => {
+  // (Not when a change is already on its way: that press does nothing.)
+  const last = player?.lastSwitch;
+  if (player?.playing && !switching && !(last && ctx && ctx.currentTime < last.start + 0.5)) rejectWhatsPlaying();
+  void nextTrack('skip');
+});
+for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
   const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
@@ -1060,12 +1237,13 @@ drawIdle();
 // A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown };
+    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown };
   }
 }
 window.kumobeat = {
   player: () => player,
   road: () => ({ view, signs: roadSigns }),
+  tracks: () => ({ surprise, upNext, familyId, count: tracks.length }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
   state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, map: { position: map.position, target: map.target }, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };
@@ -1239,7 +1417,7 @@ function renderTurns(): void {
     if (side === 'right') {
       const g = document.createElement('div');
       g.className = 'turn-group';
-      g.append(turnButton('surprise', 'Surprise me', 'Any other style'));
+      g.append(turnButton('surprise', 'Surprise me ✦', SURPRISE_TITLE));
       box.append(g);
     }
   }
@@ -1252,9 +1430,10 @@ function turnButton(id: string, label: string, title: string): HTMLButtonElement
   b.textContent = label;
   b.title = title;
   b.dataset.style = id;
-  b.setAttribute('aria-pressed', String(id === familyId));
-  // Taking a turning is choosing the style: the same as its chip below.
-  b.addEventListener('click', () => [...document.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === label)?.click());
+  b.setAttribute('aria-pressed', String(id === 'surprise' ? surprise : id === familyId));
+  if (id === 'surprise') b.classList.add('surprise');
+  // Taking a turning is choosing the style (Surprise me: the next tracks picked for you).
+  b.addEventListener('click', () => chooseStyle(id));
   return b;
 }
 
@@ -1349,7 +1528,7 @@ function renderTracks(force = false): void {
     b.type = 'button';
     b.className = 'track-go';
     b.title = 'Go to it now (N)';
-    b.textContent = `Up next: ${getFamily(upNext).name} ⏭`;
+    b.textContent = `Up next: ${surprise ? '✦ ' : ''}${getFamily(upNext).name}${surprise ? ' (a surprise)' : ''} ⏭`;
     b.addEventListener('click', () => $<HTMLButtonElement>('#next').click());
     li.append(b);
     rows.push(li);

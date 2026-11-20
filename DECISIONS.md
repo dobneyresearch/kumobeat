@@ -4,6 +4,15 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 20 Nov 2026 | **Tracks of about 150 seconds in every mode** (house 210–300, furniture music 240–360; never past 400 unless the listener stays), ending at the next phrase line | The author: "limit tracks to about 180 to 200 seconds", then "150 seconds might be OK"; a track list needs tracks |
+| 20 Nov 2026 | **A rejection model rather than more selecting**: the tweakers and Change it lower the chance of what was turned away (×0.45 each, never below 0.05, fading over weeks) | The author: easier "than a selection model where you have to interact more when actually you just want to sit back and enjoy" |
+| 20 Nov 2026 | **The drive keeps its blend** (briefly it ended each track cleanly) | The overlaps heard were a bug stacking tracks; with it fixed, the author: "keep the 'drive' interpolated transition" |
+| 20 Nov 2026 | **Browser-check limits cover the whole run** | A 120-second limit stopped Firefox two minutes into a ten-minute check, which looked like a freeze in the app |
+| 20 Nov 2026 | **One change of piece at a time** | Asking again while the next track was being composed stacked pieces on top of each other |
+| 20 Nov 2026 | **Surprise me is a setting for the next tracks, not a jump** | The author: "it doesn't need to switch into the track, just be the setting that the next track… is being picked automatically" |
+| 20 Nov 2026 | **Two tabs: Listen (the road, the slider, Play, Keep, Record, Listen as, the tracks) and Advanced (everything else)** | The author's layout: listening first; the settings for "people who want to play with the settings and drive the music themselves" |
+| 20 Nov 2026 | **The road is the stage's default view, drawn in 2D pseudo-3D from a plain state** | Glanceable and cheap (2–4 ms a frame); a lab page can draw any moment; the timeline stays one click away |
+| 20 Nov 2026 | **The noise map's areas shape each player's looseness** (0.5× to 1.5× the Variation lever, 1× on average) | Before, only the beat-scale drift was used, so a map shown under the lid would have shown nothing heard |
 | 20 Nov 2026 | **Triple time by its own players, bars kept the same length in ticks** (twelve steps, the scheduler's tempo scaled) | Every bar-based part of the engine (scheduling, timeline, scenery, recording) works unchanged; the four-four styles are untouched |
 | 20 Nov 2026 | **The chorus has fixed words, the verses don't** | The same syllables on the same notes make the hook learnable; varied syllables elsewhere keep it alive |
 | 20 Nov 2026 | **Call and response answers from the first statement** (unlike the rest of the arrangement) | It is part of a crooner's or harmony group's song, not decoration |

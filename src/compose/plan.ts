@@ -32,6 +32,8 @@ export interface PlanOptions {
    * cleaner without the added phrasing"), so it can be heard with and without.
    */
   words?: boolean;
+  /** New variations of the drums', bass's or rhythm's patterns (the tweakers): the tune is untouched. */
+  tweaks?: Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
   evolve?: number;
   /** The key's home note (pitch class), instead of the style's own choice: set so a piece blends with the one before. */

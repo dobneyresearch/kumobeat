@@ -7,15 +7,17 @@ ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS
 
 ## In one paragraph
 
-Kumobeat composes music live in twenty-nine styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands, Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and a piece starts in about a second;
-energy and mood (and, under More controls, each time round, variation and the hook sound) change it from the next bar line. Pieces don't loop: each time
-round is a new chapter, and every piece takes its own shape. A piece is a journey: mostly on the motorway (its own
-groove), with detours that change the scenery (a backroad, hills, a lake, a castle) and come back. You can ask for
-scenery by name. A new piece or style morphs in over eight bars like a DJ mix. You can react to a moment (love,
-samey, off), turn a like dial that steers how restless the journey is, stay in a section, keep a piece (it reopens where you kept it) and record what you hear as
-a mastered WAV and MIDI. In the author's words it has gone from "telephone music" to "starting to sound like real
-music", and the variation (the random-sheet idea applied to sound) is "absolutely key". This is the toy, Phase 1 of
-the plan.
+Kumobeat composes music live in twenty-nine styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
+Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives through
+the tracks: each about two and a half minutes (house and furniture music longer, never past 400 seconds unless you
+stay), blending one into the next, the next one shown as Up next;
+Surprise me picks the next tracks' styles for you. Four tweakers (not keen on the rhythm, bass, lead or drums) play
+a part another way, and a rejection model makes what you turn away from come up less often. The screen is a drive centre: the road runs into the music (posts on the beat, signposts for what's
+coming, each style's own country on the horizon), the styles are turnings either side, and a slider runs from love it
+to change it, with Stay here above and Change it below. Play, Keep, Record, Keep that and Listen as sit together;
+everything for driving the music yourself (dials, reactions, scenery, the colour map, every setting, the noise map)
+is under Advanced. In the author's words it has gone from "telephone music" to "starting to sound like real music",
+the music side "completing a stack". This is the toy, Phase 1 of the plan.
 
 ## The logo
 
@@ -32,30 +34,29 @@ npm run dev
 Then open **http://localhost:5180/** in Firefox: the toy. (If the dev server was left running from before, stop it
 and start it again so it picks up the latest files.)
 
-**In the toy**, all changes land on the next bar line and are marked ahead on the timeline. Play stands alone, the
-responses sit in one group beside it, and the less used controls are folded under **More controls** (it remembers
-whether you left it open). Hover over a button or style for what it does.
+**In the toy**, all changes land on the next bar line or phrase line and are signposted ahead on the road (or marked
+on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Hover over a button for what it does.
 
-| Control | Key | What it does |
-|---|---|---|
-| Play / Stop | Space | Starts a piece in the chosen style |
-| Styles (Dance, Hip-hop, Mellow, Pop & global), Surprise me | | A new piece in that style, morphed in over eight bars |
-| Another one | N | A new piece in the same style, morphed in: the best of six candidates by craft and your taste (one in five explores) |
-| Reactions: ♥ Love, zz Samey, ⇄ Ugh | 1–3 (L for Love) | A coloured badge on the timeline at that moment. Samey takes a detour from the next phrase; Ugh swaps the tune instrument for this piece and goes somewhere of another colour |
-| Scenery: Motorway, Backroad, Hills, Lake, Castle | | Go there from the next four-bar phrase: the button lights at once and counts down ("in 3 bars"); a coloured strip on the timeline shows it ahead, and it's announced when it arrives. Backroad: other chords, a broken beat, the tune developed, a touch slower. Hills: up a key, busier, a touch faster. Lake: brighter, slow chords, the drums a whisper, a pad, the tune resting. Castle: darker, half time, the tune doubled below |
-| Listen as: Drive, DJ set, Album | | Drive: one continuous piece changing scenery; new pieces blend in (a lane change) when asked. DJ set: a new piece every few minutes, blended, through a tunnel when the style changes. Album: tracks that end (a fade, or a turn: slowing, ringing out, a breath) and start afresh |
-| Like dial (beside the timeline) | ↑ ↓ | Turn it as you listen: a green line on the timeline follows it. It steers: low, more detours (held low, a detour at the next section); high, it stays on course. Left alone it drifts back to rest, a little below the middle; at "love it" it stays. Read with a 1.5 s delay per section; when a piece ends it says where you peaked |
-| Stay here / Move on | S | Loops the section you're in, still varying, until pressed again |
-| ＋ Keep | K | Adds the piece, your settings and where you were to the Kept list; click one to play it from there |
-| Build & drop (More controls) | B | A two-bar build from the style's own vocabulary, then the drop or chorus |
-| ● Record | R | Records what you hear; when stopped, a mastered WAV and a MIDI file to download |
-| Colour map (the main control) | arrows when focused | Drag across it to steer: across is dark to bright, up is calm to intense. The white dot is the music, gliding there; places (Motorway, Backroad, Hills, Lake, Castle) sit where they belong: tap one to go there. Let go hands the energy back to the piece |
-| Energy (More controls) | | Follows the piece, or untick "follow the piece" to drive it (the map sets it too) |
-| Mood (More controls) | | Dark ↔ bright: recomposes the same piece in a darker or brighter mode, on the next phrase line with a turnaround (the map sets it too) |
-| Richness | | Stripped ↔ rich (jazz to James Brown and back): stripped keeps the groove, the riff and plain chords; rich adds ninths, more comping, ornaments, lead-ins and fills. The middle is the piece as it is |
-| Variation (More controls) | | Exact ↔ loose: how much each hit differs in tone, length, level and timing (default 0.7) |
-| Each time round (More controls; was Evolve) | | Much the same ↔ grows and changes: how much the piece changes when it comes round again: new chords, a new shape, the tune developed, sometimes up a key (default 0.5). Each new round says what changed. Changes of piece or style always blend, whatever this is set to |
-| Hook sound (More controls) | | The melody's instrument. Left at "the style's own", each piece picks one of its style's (half the time the style's usual one). Fourteen: soft pluck, vibraphone, kalimba, marimba, grand piano, flute, tenor sax, horns, clarinet, violin, harp, glockenspiel, harmonica, ocarina |
+| Control | Where | Key | What it does |
+|---|---|---|---|
+| Play / Stop | Listen | Space | Starts driving through the tracks |
+| The road / the timeline | Listen | V | The road: driving into the music, signposts for sections, rounds, exits and the next piece. The timeline: a block per beat |
+| Styles as turnings, Surprise me ✦ | Listen (either side of the road) | | A style: its next track from the next phrase line, and the tracks stay in it. Surprise me: a setting; each next track's style picked for you from your taste, shown as Up next |
+| Love it ↔ change it slider | Listen | ↑ ↓ | Turn it as you listen. Low, more detours; high, it stays on course. Left alone it drifts back to rest |
+| Stay here / Move on | Listen (above the slider) | S | Loops the section you're in, and the track won't end, until pressed again |
+| Change it ⏭ | Listen (below the slider) | N | The next track (Up next), from the next phrase line. Also a rejection: of the style, or of a scene that arrived in the last eight bars, which then come up less often |
+| Not keen on the: Rhythm · Bass · Lead · Drums | Listen (under the road) | | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
+| ＋ Keep | Listen | K | Adds the piece, your settings and where you were to the Kept list |
+| ● Record | Listen | R | Records from now; when stopped, a mastered WAV and a MIDI file |
+| ⟲ Keep that, 30 s / 1 / 2 min | Listen | J | Saves what you just heard (the recorder always listens), mastered, with its MIDI |
+| Listen as: Drive, DJ set, Album | Listen | | Drive: each track blends into the next over eight bars. DJ set: tracks blended (a tunnel when the style changes), sometimes moving to another style you like. Album: tracks end with a turn or a fade |
+| Tracks | Listen | | The last four tracks, the one playing (time, length, progress) and Up next (click to go now) |
+| Dials: energy, mood, richness, earth ↔ air, variation, each time round | Advanced | | Drag, wheel or arrow keys; the same as the sliders. Energy's needle follows the piece until you turn it |
+| Reactions: ♥ Love, zz Samey, ⇄ Ugh | Advanced | 1–3 (L) | A badge at that moment. Samey takes a detour; Ugh swaps the tune instrument and goes somewhere of another colour |
+| Scenery | Advanced | | Motorway, Backroad, Hills, Lake, Castle, Clouds, Quarry, Forge: go there from the next phrase (the quarry only when asked for) |
+| Colour map, richness, earth ↔ air, Let go | Advanced | arrows | Drag to steer (across dark to bright, up calm to intense); tap a place to go there |
+| More controls | Advanced | B (build) | Energy, mood, each time round, chorus words, variation, hook sound, build and drop |
+| Under the lid: the noise map | Advanced | | Each player's looseness and the composer's leans across the bars; paint tighter or looser, re-roll, area size |
 
 **The lab pages**, for focused listening and checking (same server):
 
@@ -66,19 +67,17 @@ whether you left it open). Hover over a button or style for what it does.
 | /lab/listen.html | Blind A/B listening tests |
 | /lab/drop.html | The original build-and-drop experiment |
 | /lab/sound.html, /lab/timing.html, /lab/composer.html | Phase 0 proofs |
+| /lab/voices.html, /lab/guitar.html, /lab/elements.html | The synth voices, horns and percussion; the guitars; air and earth (each with `?auto=1` checks) |
+| /lab/hook.html | Blind A/B of hook sounds, with a tally |
+| /lab/road.html | The road view: every scene, a build and drop, signs, and each style's country, moving at 120 bpm |
 
 ## What exists
 
-- **Fifteen styles, in four groups:**
-  - Dance: Euro house, deep house, Afro house (a recorded percussion section on the son clave), nu-disco, UK garage
-    (the two-step: skipping kick, heavy shuffle, rimshots, a bouncing bass riff), drum & bass (liquid: a recorded
-    breakbeat with ghost notes and ride at 170+ BPM, a slow sub, piano chords).
-  - Hip-hop: boom-bap, trap (half time, hi-hat rolls in 16ths, triplets and 32nds, a long 808).
-  - Mellow: lo-fi hip-hop, bossa nova (the clave on a side stick, a bass that anticipates the beat, soft piano
-    comping, vibraphone), café jazz (swung ride and brushes, a walking bass, Charleston piano, vibraphone).
-  - Pop & global: Euro pop (Stromae-like dance chanson, with the Andalusian cadence), amapiano (the log drum's tune, a
-    shaker throughout, woodblocks, jazzy piano), reggaeton (the dembow's 3+3+2 in drums, bass and piano), ska (the
-    skank on every off-beat, a walking bass, rimshots on 2 and 4).
+- **Twenty-nine styles, in seven groups** (the full list is in `src/families/`; the history of each is in the table
+  under Known gaps): Dance (Euro house, deep house, Afro house, nu-disco, UK garage, drum & bass, disco), Hip-hop
+  (boom-bap, trap), Mellow (lo-fi hip-hop, bossa nova, café jazz, furniture music, Celtic air, swing crooner), Pop &
+  global (Euro pop, amapiano, reggaeton, ska, Euro-disco pop), Guitar bands (British beat, grunge, metal), Soul & funk
+  (Motown, funky soul, funk, soul ballad), Folk (pub folk, Irish jig in 6/8, musette waltz in 3/4).
 - **A composer:** a planner (key, mode from mood, tempo, progression, form) and five players (drums, bass, chords,
   hook, texture), built on a theory library (modes ordered by brightness, voice-leading proven smoothest, rhythm
   grammars, galant schemata). Hit craft built in: a taste of the hook in the first second, the full hook within 40
@@ -106,6 +105,8 @@ whether you left it open). Hover over a button or style for what it does.
   quick skips, the reactions and the like dial, and says what it has learned under the Kept list (with Forget
   it): what you lean towards and skip, which styles make you move, and which kinds of section lift your dial.
 - **A hook rider** keeps the tune a steady amount under the band whatever plays it, as a mix engineer rides a vocal.
+- **Tracks, the road and the drive centre** (20 Nov): see the controls above, and the rows from "Keep that" on in the
+  table under Known gaps.
 - **Exports:** Record in the toy (mastered WAV and MIDI of what you heard, tempo glides included); whole pieces from
   the sketch lab (WAV, and MIDI with named tracks, section markers and the intent curves).
 
@@ -132,14 +133,17 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 40 minutes now): 1,597 unit tests and the browser checks in headless
-Firefox, including one that plays the toy end to end (51 checks: morphs, evolution, scenery, reactions, the dial's
-steering and drift, stay, record, the style groups, proposals…). `npm run check:sketch` renders all twenty-nine styles
-to −14 LUFS (about 11 minutes); `npm run check:voices` (56), `check:guitar` (26) and `check:elements` (7) check the
-synth voices and horns, the guitars and the air and earth mix; `npm run check:sounds` plays every recorded set (17).
-All passed on 20 Nov. The browser checks can run side by side on other ports (`APP_PORT=5193 REPORT_PORT=8793 npm run
-check:sketch`). Don't edit source files while a browser check runs: the dev server reloads the page and the check
-starts again (this is what made long runs time out on 19 Nov).
+`npm run check:all` runs everything (about 45 minutes): about 1,665 unit tests and the browser checks in headless
+Firefox, including one that plays the toy end to end (67 checks: changes of track and style and the blend, the tabs,
+the track list, Surprise me, Change it pressed twice, the tweakers, the road and its
+signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
+check:sketch` renders all twenty-nine styles to −14 LUFS (about 11 minutes); `check:voices` (74), `check:guitar` (29)
+and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
+`check:sounds` plays every recorded set. `npm run check:soak` plays each listening mode for ten minutes in the real
+app (`?modes=album` for one; `?minutes=` to change the time): no stalls, no gap of silence, the audio clock keeping
+up, tracks moving on, none past about 400 s. The browser checks can run side by side on other ports (`APP_PORT=5193
+REPORT_PORT=8793 npm run check:sketch`), but anything heavy alongside the soak makes its clock lag. Don't edit source
+files (or `index.html`) while a browser check runs: the dev server reloads the page and the run fails.
 
 ## Known gaps and open questions
 
@@ -187,11 +191,14 @@ starts again (this is what made long runs time out on 19 Nov).
 | A bodhrán, a vibraslap, the quarry tamed (20 Nov, night) | Asked for: "a bodhrán for the Irish jig"; "tambourine and maracas/shakers and a vibraslap"; the quarry "overdriving unpleasantly… as the styles meander through the scenes quarry really jars". A synthesised bodhrán (open, pressed and tip strokes, the skin settling in pitch, the stick's click; level-matched to the kick) plays the jig in place of the kit: the open stroke on the two big beats, tips and pressed strokes between, the pitch moving bar to bar, triplet rolls into the turn. A synthesised vibraslap (a slowing, dying rattle) ends some phrases in funk, funky soul, ska and reggaeton. The recorded set already had tambourine, shakers, maracas (the large shaker) and cabasa: maracas added to bossa nova, a tambourine shake to pub folk's choruses (tambourine and shakers already in Motown, disco, pub folk, amapiano, house, garage, bossa). Both new drums ride in the percussion part (`PercussionRouter`). The quarry: grit 0.65 → 0.28, closeness and darkness halved, an 8-bar slide in, never taken unasked (`WANDERS`, and not a "this feels off" contrast); the mixer's fuzz milder for every gritty place |
 | Loose ends (20 Nov, night) | Metal's tune 4 dB up (it sat 11 dB under the wall of guitars, more than the rider makes up: now −3.2 dB ridden); the recorded fiddle 4 dB up in the hip-hop mix (the jig: −2.1 dB ridden); MIDI files written in 3/4 and 6/8 with the bars and lengths in the style's own beats, the bodhrán on the congas; the jig and the waltz with silences and chords varied on repeats (soul ballad, chanson and jig given an appetite for silence); `check:soak` runs each listening mode for ten minutes in the real app (stalls, gaps of silence, the audio clock, pieces moving on, page errors): all clean; the album's audio clock fell 2.0 s behind once while other checks loaded the machine, and kept to 0.02 s when re-run alone (`?modes=album`) |
 | Keep that (step 41) | "Record what you just heard": the recorder listens from Play, keeping the last three minutes (audio as 16-bit, and the notes). ⟲ Keep that (J), with 30 s, 1 or 2 min beside it, saves what was just heard, mastered, with its MIDI. Record carries on from now as before |
-| The noise map under the lid (step 42) | A panel under More controls: how loosely each of eight players plays, bar by bar (cool tight, warm loose), and what the composer leans towards for eight kinds of choice (scat, phrasing, bass fills, strums, arranging, chord swaps, silences, swing), with a cursor and the sections. Drag to paint bars tighter (or looser, or Shift); Re-roll; Area size ×¼ to ×4. The map's areas now count for the sound: each player's drift 0.5× to 1.5× the Variation lever by its area (1× on average). The playing follows at once; the composer's leans from the next time round |
+| The noise map under the lid (step 42) | A panel (now under Advanced): how loosely each of eight players plays, bar by bar (cool tight, warm loose), and what the composer leans towards for eight kinds of choice (scat, phrasing, bass fills, strums, arranging, chord swaps, silences, swing), with a cursor and the sections. Drag to paint bars tighter (or looser, or Shift); Re-roll; Area size ×¼ to ×4. The map's areas now count for the sound: each player's drift 0.5× to 1.5× the Variation lever by its area (1× on average). The playing follows at once; the composer's leans from the next time round |
 | The road view (step 26, first version) | In the timeline's place (Road / Timeline, or V): driving into the music. Posts on the beat, a tall lit one at each bar; the next ten bars on the road ahead, so what's coming arrives from the horizon: each scene's verges and horizon (the town, hedged lanes and trees, rolling hills, a lake under mountains, a castle, cloud banks, cut stone, chimneys and furnace glow), signposts for sections, rounds, the next piece, an exit two bars before a change of scenery, and what you've asked for. Mood is the time of day (stars at night), warmth the light and the sun, air a wider sky with more cloud, earth dust and rough verges; a build climbs a crest and the drop flashes over it; streaks at the sides as the energy rises; the car drifts as the music moves on the map. `lab/road.html` shows each scene |
 | The drive centre (20 Nov, the author: "a good start… almost a drive centre, possibly with the styles/directions around the outside and then some dials to act as controls") | In the road view: the styles as turnings either side of the road (darker and earthier groups to the left: hip-hop, mellow, guitar bands, folk; brighter to the right: dance, soul and funk, pop and global, and Surprise me), the style list below hidden; a dashboard of six dials under the road (energy as a speedometer, its needle following the piece until you turn it; mood, richness, earth and air, variation, each time round), dragged, wheeled or keyed, working the same levers as the sliders. Signs stay in view on a bend |
 | Each style's own country (20 Nov: "different images for the styles") | The motorway, the piece's home ground, shows the style's country on the horizon and the verges (`src/ui/looks.ts`): house and disco a city at night, its windows lit in pink and cyan; drum & bass a darker, taller city; hip-hop tower blocks and water towers; bossa, reggaeton, amapiano and Afro house the coast with palms; Euro pop the sea; café jazz, the waltz, the crooner and furniture music mansard roofs and chimney pots; folk fields, dry-stone walls, sheep, a village spire; British beat and ska terraced streets; grunge and metal dark peaks and pines; soul and funk downtown neon. Windows light as the mood darkens. The detours keep their own scenes. Each frame 2–4 ms (`lab/road.html`) |
-| Listen and Advanced; tracks (20 Nov, the author: "'love it' to 'change it'… a 'stay here' above… a 'track list' sort of feel… limit tracks to about 180 to 200 seconds… a bit longer for House or Furniture music – but nothing more than 400 seconds… unless we have a 'stay here' turned on. Then Play, Keep, and Record and 'Listen as' sit together… everything else into an 'Advanced' tab") | Two tabs. **Listen**: the road with its turnings; the slider from love it to change it, Stay here above it and Change it ⏭ below; Play, Keep, Record, Keep that and Listen as together; the tracks; recordings and kept pieces. **Advanced**: the dials, the reactions, scenery, the full style list, the colour map and levers, More controls, the noise map, what Kumobeat has learned. **Tracks**: in every mode (the drive too, now) the next track comes by itself after 180–200 s (house 240–360, furniture music 240–400; `Family.track`), at the next phrase line; Stay here holds it. A DJ set's next track is sometimes another style you like, chosen when the track starts and shown as Up next (click it, or Change it, to go now); the list shows the last four tracks with how long they played, the one playing with its time, length and progress |
+| Listen and Advanced; tracks (20 Nov, the author: "'love it' to 'change it'… a 'stay here' above… a 'track list' sort of feel… limit tracks to about 180 to 200 seconds… a bit longer for House or Furniture music – but nothing more than 400 seconds… unless we have a 'stay here' turned on. Then Play, Keep, and Record and 'Listen as' sit together… everything else into an 'Advanced' tab") | Two tabs. **Listen**: the road with its turnings; the slider from love it to change it, Stay here above it and Change it ⏭ below; Play, Keep, Record, Keep that and Listen as together; the tracks; recordings and kept pieces. **Advanced**: the dials, the reactions, scenery, the full style list, the colour map and levers, More controls, the noise map, what Kumobeat has learned. **Tracks**: in every mode (the drive too, now) the next track comes by itself after its time, at the next phrase line; Stay here holds it. Lengths since "3 minutes might be on the longer side, 150 seconds might be OK": 140–160 s, house 210–300, furniture music 240–360 (`Family.track`), never past 400. A DJ set's next track is sometimes another style you like, chosen when the track starts and shown as Up next (click it, or Change it, to go now); the list shows the last four tracks with how long they played, the one playing with its time, length and progress |
+| Stacked tracks fixed; Surprise me as a setting (20 Nov, late) | Heard: "I am getting overlaps on the tracks"; "very yukky funky soul, or… two tracks playing on top of each other". A bug: while the next track was being composed, a change into another style (Surprise me, a DJ set) wasn't recognised as already coming, so the next track was asked for again every frame and several started on top of each other; now one change at a time, and Change it pressed again while one is on its way says so (browser check: pressed twice, never more than two pieces sounding). For a while the drive ended each track cleanly instead of blending; with the bug fixed, the author: "keep the 'drive' interpolated transition", so the blend is back (and the clean ending removed). **Surprise me** ("pick styles/track types for me… just be the setting… We can still click 'Change it' to move to the next 'Surprise track'"): a setting (lit amber), each next track's style picked from your taste and shown as Up next; the track playing carries on; choosing a style turns it off |
+| The tweakers and the rejection model (20 Nov, late) | The author: "four little 'tweakers'… a rejection of one of 'rhythm', 'bass', 'lead' or 'drums' so it gets moved to a new instrument or variation… where a track is rejected, that should reduce the likelihood of the style (or if a scene has recently switched – then that scene) recurring. A rejection model… is easier than a selection model where you have to interact more when actually you just want to sit back and enjoy." Built (`src/app/rejections.ts`): each rejection multiplies the chance of what was rejected by 0.45 (never below 0.05; fading to half in three weeks; an instrument rejected in another style counts half). Used where the lead is chosen (`hookFor`), where the next style is chosen (`proposeStyle`: Surprise me, DJ sets), where scenes are chosen (`setSceneWelcome`), and for each new track's bass, rhythm and kit. The tweakers: another instrument where the style has one that suits, and always a new take of that part's pattern (`tweaks`: the part's choices reseeded, the tune untouched; `tweaks.test.ts`). What Kumobeat has learned ends "Less often now: …"; Forget it clears it |
+| The browser check's "freeze" (20 Nov, late) | Not the app: `check:browser` gave the runner a 120-second limit, which it also applied to Firefox, so about two minutes in Firefox was told to shut down; usually it carried on, but with the check's frequent progress posts it lost its network and never reported. The limit is now 1500 s, and the runner's listener gives up at the limit with "No results arrived" instead of waiting for ever. The check saves its progress as it goes (`progress.txt`), so a stall shows where |
 | By-hand checks | Timing lab by ear; a background tab; opening a MIDI export in LMMS |
 | Other listeners | The groove, the boom-bap kit and the taste for simplicity want testing with the people in their early twenties |
 
@@ -202,15 +209,16 @@ for so far is in (20 Nov). What remains there is listening and refining; the nex
 
 1. **Listen** to the second session's work: Motown (does the tune now have its purpose?), the swing crooner, pub folk,
    the Irish jig and the musette waltz, the chorus words, the silences, Euro-disco pop's minor verses, the elements on
-   the map. And the first session's unheard parts (the arrangement's levels, metal's tune 5 dB under).
-2. **The drive centre, growing:** your reaction to the Listen tab, the tracks, the turnings and the styles' countries; then the driving controls (accelerate for energy and tempo, change lane for variation, the radio for style, horn and lights for one-off moments), autopilot shown, signposts you can take (click an exit).
+   the map. And the first session's unheard parts (the arrangement's levels; metal's tune, now 4 dB up).
+2. **The drive centre, growing:** your reaction to the Listen tab, the tracks (about 150 s, blending), Surprise me, the tweakers, the turnings and the styles' countries; then the driving controls (accelerate for energy and tempo, change lane for variation, the radio for style, horn and lights for one-off moments), autopilot shown, signposts you can take (click an exit).
 3. **The photo to a style** (step 34).
 4. Milestone C's other open items: the dial as a search (27), a slip road between pieces.
 
 ## Where things are
 
 ```
-src/core/       time, seeded randomness, noise, the order field, curves, the intent bus, the project model
+src/core/       time, seeded randomness, noise, the order field and its settings under the lid (noisemap.ts), curves, the
+                intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
 src/families/   the twenty-nine style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
 src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), chords varied
@@ -221,7 +229,9 @@ src/sound/      instruments (synths, classic synths, the voice and backing singe
                 (with air and earth), effects, mastering, the sound session
 src/app/        routing from styles to sound, the kept library and responses, the taste model, proposals
 src/export/     WAV and MIDI writers, the recorder
-src/ui/         the timeline (with reaction badges and the like line), reactions, round announcements
+src/ui/         the road (road.ts) and each style's country (looks.ts), the dashboard dials (dials.ts), the noise map
+                panel (noisemap.ts), the colour map, the timeline (with reaction badges and the like line), reactions,
+                round announcements
 lab/            the lab pages (voices.html, guitar.html, elements.html among them, each with ?auto=1 checks)
 tools/          sound fetching and conversion, audio and MIDI analysis
 docs/feasibility/  what Phase 0 found (README.md is the summary), listening results

@@ -24,7 +24,7 @@ export const FURNITURE: Family = {
   scat: 0,
   silence: 0.1,
   // Furniture music, made to be lived with, plays longest: up to the limit.
-  track: [240, 400],
+  track: [240, 360],
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.15, 0.2] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     hook: { bars: [8], intent: { energy: [0.22, 0.25], density: [0.2, 0.2] }, roles: ['bass', 'chords', 'hook'] },

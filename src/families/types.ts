@@ -184,7 +184,8 @@ export interface Family {
   /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */
   silence?: number;
   /**
-   * How long a track lasts, seconds (default 180–200; the author, 20 Nov: "limit tracks to about 180 to 200 seconds…
+   * How long a track lasts, seconds (default 140–160: the author, 20 Nov, "3 minutes might be on the longer side, 150
+   * seconds might be OK"; earlier: "limit tracks to about 180 to 200 seconds…
    * maybe a bit longer for House or Furniture music – but nothing more than 400 seconds"). It ends at the next phrase
    * line after this, so the bars and the song's shape decide the last few seconds.
    */

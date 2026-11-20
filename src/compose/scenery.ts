@@ -112,10 +112,27 @@ export function nextScene(seed: number, chapter: number, previous: Scene, wander
 }
 
 /** A detour unlike the scene you're in. */
+/**
+ * How welcome each scene is (1 by default). The app sets it from the listener's rejections (a scene skipped just
+ * after it arrived comes round less often); compositions and tests leave it alone.
+ */
+let sceneWelcome: (s: Scene) => number = () => 1;
+export function setSceneWelcome(f: (s: Scene) => number): void {
+  sceneWelcome = f;
+}
+
+/** One of the options, by a number 0–1, each weighted by how welcome it is. */
+function pickScene(options: Scene[], r: number): Scene {
+  const w = options.map((s) => sceneWelcome(s));
+  let x = r * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < options.length; i++) if ((x -= w[i]!) < 0) return options[i]!;
+  return options[options.length - 1]!;
+}
+
 export function detourFrom(rng: Rng | (() => number), current: Scene): Scene {
   const options = WANDERS.filter((s) => s !== current);
   const r = typeof rng === 'function' ? rng() : rng.next();
-  return options[Math.floor(r * options.length)]!;
+  return pickScene(options, r);
 }
 
 /** For "this feels off": a detour with a contrasting colour, away from the one you're in. */
@@ -131,8 +148,7 @@ export function contrastWith(current: Scene, r: number): Scene {
     quarry: ['clouds', 'lake', 'motorway'],
     forge: ['lake', 'clouds', 'motorway'],
   };
-  const options = contrast[current];
-  return options[Math.floor(r * options.length)]!;
+  return pickScene(contrast[current], r);
 }
 
 const STEP = PPQ / 4;

@@ -15,7 +15,7 @@ export interface Kept {
 
 /** 'again' and 'that-bit' are from the first toy and may still be in stored responses. */
 export type ResponseKind =
-  | 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'keep-last' | 'again' | 'that-bit' | 'build' | 'play'
+  | 'keep' | 'skip' | 'like' | 'stay' | 'record' | 'keep-last' | 'tweak' | 'again' | 'that-bit' | 'build' | 'play'
   // Reactions (18 Nov): 'like' is Love; the others say what kind of reaction it is.
   | 'groove' | 'calm' | 'samey' | 'wrong'
   // Off (19 Nov): this feels off, change the colour. A scenery change asked for by name.

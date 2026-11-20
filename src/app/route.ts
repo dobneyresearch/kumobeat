@@ -1,6 +1,7 @@
 // From a style's recipe to sound: which session style and sounds it uses, which recorded sets to load, and which
 // instrument plays each composed note.
 
+import { rejectionWeight } from './rejections.ts';
 import type { NoteEvent } from '../compose/types.ts';
 import { makeRng } from '../core/rng.ts';
 import type { Family } from '../families/types.ts';
@@ -90,7 +91,8 @@ export const HOOK_PREFERENCE: Partial<Record<SoundOptions['hook'], number>> = { 
  */
 export function hookFor(f: Family, seed: number): SoundOptions['hook'] {
   const choices = STYLE_HOOKS[f.id] ?? [f.palette.hook];
-  const weights = choices.map((h, i) => HOOK_PREFERENCE[h] ?? (i === 0 ? 3 : 1));
+  // Less often what the listener has rejected with the Lead tweaker (the rejection model, 20 Nov).
+  const weights = choices.map((h, i) => (HOOK_PREFERENCE[h] ?? (i === 0 ? 3 : 1)) * rejectionWeight('lead', h, f.id));
   let x = makeRng(seed, 'hook-sound').next() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < choices.length; i++) if ((x -= weights[i]!) < 0) return choices[i]!;
   return choices[choices.length - 1]!;

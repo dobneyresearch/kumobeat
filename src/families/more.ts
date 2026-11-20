@@ -50,8 +50,8 @@ export const AFRO_HOUSE: Family = {
     { degrees: [0, [5, 'aeolian'], 6, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'i–VI–VII–i' },
     { degrees: [0, 3, 6, 2], barsPerChord: 1, notes: 5, colour: 'rich', weight: 1, note: 'with ninths' },
   ],
-  // House plays longer: four to six minutes.
-  track: [240, 360],
+  // House plays longer: three and a half to five minutes.
+  track: [210, 300],
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.35, 0.45] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
     groove: { bars: [8, 16], intent: { energy: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook'] },
@@ -86,8 +86,8 @@ export const NU_DISCO: Family = {
     { degrees: [1, 4, 0, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'ii–V–I' },
     { degrees: [3, 2, 1, 0], barsPerChord: 1, notes: 5, colour: 'rich', weight: 1, note: 'IV–iii–ii–I with ninths' },
   ],
-  // House plays longer: four to six minutes.
-  track: [240, 360],
+  // House plays longer: three and a half to five minutes.
+  track: [210, 300],
   sections: {
     intro: { bars: [2, 4], intent: { energy: [0.4, 0.5] }, roles: ['chords', 'hook'], kind: 'intro' },
     groove: { bars: [8, 16], intent: { energy: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },

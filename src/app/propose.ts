@@ -2,6 +2,7 @@
 // hit-craft critic and the listener's taste; a share of proposals always explores, so taste never narrows into the
 // bland (design plan, section 7).
 
+import { rejectionWeight } from './rejections.ts';
 import { compose } from '../compose/compose.ts';
 import { critique } from '../compose/critic.ts';
 import { FAMILIES } from '../families/index.ts';
@@ -58,10 +59,17 @@ export function proposePiece(o: ProposeOptions): Proposal {
 /** A style to surprise with: leaning towards the styles the listener enjoys, but often somewhere new. */
 export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3): string {
   const ids = Object.keys(FAMILIES).filter((id) => id !== current);
-  if (random() < explore || taste.evidence < 3) return ids[Math.floor(random() * ids.length)]!;
+  // Styles skipped with Change it come round less often, whether exploring or not (the rejection model, 20 Nov).
+  const avoided = (id: string) => rejectionWeight('style', id);
+  if (random() < explore || taste.evidence < 3) {
+    const w = ids.map(avoided);
+    let x = random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < ids.length; i++) if ((x -= w[i]!) < 0) return ids[i]!;
+    return ids[ids.length - 1]!;
+  }
   // Softmax over the style leanings: liked styles come up most, unknown ones still do.
   // A style's own leaning, and its group's: liking bossa nova says something about café jazz.
-  const weights = ids.map((id) => Math.exp(3 * ((taste.leaning.get(`style:${id}`) ?? 0) + 1.2 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
+  const weights = ids.map((id) => avoided(id) * Math.exp(3 * ((taste.leaning.get(`style:${id}`) ?? 0) + 1.2 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
   let x = random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < ids.length; i++) if ((x -= weights[i]!) < 0) return ids[i]!;
   return ids[ids.length - 1]!;

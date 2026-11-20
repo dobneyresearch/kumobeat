@@ -924,3 +924,47 @@ kbd {
 .track-go:hover {
   text-decoration: underline;
 }
+
+/* Surprise me, on: the next tracks picked for you. */
+.turn.surprise[aria-pressed='true'],
+#styles .chip[aria-checked='true']:last-child {
+  background: #b07a12;
+  border-color: #b07a12;
+  color: #fff;
+}
+
+/* The tweakers (20 Nov): not keen on the rhythm, bass, lead or drums. */
+.tweakers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+.tweakers-name {
+  color: var(--muted);
+  margin-right: 2px;
+}
+.tweak {
+  font: inherit;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tweak:hover:not(:disabled) {
+  border-color: var(--hot);
+  color: var(--hot);
+}
+.tweak:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tweak.flash {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: #fff;
+}

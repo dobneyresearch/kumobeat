@@ -9,7 +9,7 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
-    "check:browser": "bash tests/browser/run-page.sh tests/browser/check.html 120",
+    "check:browser": "bash tests/browser/run-page.sh tests/browser/check.html 1500",
     "study:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=study\" 400 docs/feasibility/timing-study.json",
     "soak:timing": "bash tests/browser/run-page.sh \"lab/timing.html?auto=soak&seconds=600\" 700 docs/feasibility/timing-soak.json",
     "render:proof": "bash tests/browser/run-page.sh \"lab/sound.html?auto=render\" 300 docs/feasibility/sound-proof.json docs/feasibility/audio",

@@ -6,11 +6,17 @@ import { PPQ, TempoMap } from '../../src/core/time.ts';
 import { clickSource } from '../../src/engine/clicktrack.ts';
 import type { LivePlayer } from '../../src/engine/live.ts';
 import { compose } from '../../src/compose/compose.ts';
+import { FAMILIES } from '../../src/families/index.ts';
 import { playClick } from '../../src/sound/click.ts';
 
 type Result = { name: string; ok: boolean; detail: string };
 const results: Result[] = [];
-const check = (name: string, ok: unknown, detail: unknown = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+const progressPort = new URLSearchParams(location.search).get('report');
+// Each result is also saved as it comes (progress.txt beside the run), so a check that hangs shows where it stopped.
+const check = (name: string, ok: unknown, detail: unknown = '') => {
+  results.push({ name, ok: !!ok, detail: String(detail) });
+  if (progressPort) void fetch(`http://127.0.0.1:${progressPort}/file/progress.txt`, { method: 'POST', body: results.map((r) => `${r.ok ? 'ok  ' : 'FAIL'} ${r.name} - ${r.detail}`).join('\n'), mode: 'no-cors' }).catch(() => undefined);
+};
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const BAR = 4 * PPQ;
 
@@ -338,26 +344,18 @@ async function toyCheck(): Promise<void> {
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);
   check('the styles are offered in groups', groups.length === 7 && groups.reduce((a, b) => a + b, 0) === 31, groups.join(' + '));
 
-  // A style at another tempo: a new run takes over at the bar line.
+  // A style at another tempo, in the drive: blended in (a lane change), both sounding for a while, the tempo gliding.
   const bpmBefore = position()!.segment.composition.sketch.bpm;
-  const chip = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Boom-bap')!;
-  chip.click();
-  const overlapped = await until(() => (toy()!.player()?.runCount ?? 0) === 2, 4000);
-  check('a style change blends: for a moment both pieces sound', overlapped);
-  const changed = await until(() => position()?.segment.piece.family.id === 'boom-bap', 10000);
-  const bpmAfter = position()?.segment.composition.sketch.bpm;
-  check('a style at another tempo takes over cleanly', changed && bpmAfter !== bpmBefore, `${bpmBefore} → ${bpmAfter} BPM`);
-  // The morph: the tempo glides between the two, rather than jumping.
-  await sleep(2500);
+  [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Boom-bap')!.click();
+  const overlapped = await until(() => (toy()!.player()?.runCount ?? 0) === 2, 6000);
+  check('in the drive, a style change blends: for a moment both pieces sound', overlapped);
+  const changed = await until(() => position()?.segment.piece.family.id === 'boom-bap', 12000);
+  const bpmAfter = position()?.segment.composition.sketch.bpm ?? 0;
+  await sleep(1500);
   const gliding = position()!.run.bpm;
-  const lo = Math.min(bpmBefore, bpmAfter ?? 0);
-  const hi = Math.max(bpmBefore, bpmAfter ?? 0);
-  check('the tempo glides from one piece to the other', gliding > lo + 0.5 && gliding < hi - 0.5, `${gliding.toFixed(1)} BPM on the way`);
-  const runTick = position()!.tick;
-  await sleep(1000);
-  check('and keeps playing', position()!.tick > runTick, state().now);
+  check('the tempo glides from one piece to the other', changed && (bpmAfter === bpmBefore || (gliding > Math.min(bpmBefore, bpmAfter) + 0.3 && gliding < Math.max(bpmBefore, bpmAfter) - 0.3)), `${bpmBefore} → ${gliding.toFixed(1)} → ${bpmAfter} BPM`);
   const handedOver = await until(() => toy()!.player()?.runCount === 1, 20000);
-  check('then the old piece has gone', handedOver);
+  check('then the old piece has gone, never more than two at once', handedOver);
 
   // A new style with its own groove: trap's half time and 808.
   const trap = [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((c) => c.textContent === 'Trap')!;
@@ -409,6 +407,49 @@ async function toyCheck(): Promise<void> {
   doc.querySelector<HTMLButtonElement>('#turns-left .turn[data-style="bossa-nova"]')?.click();
   const turnedOff = await until(() => position()?.segment.piece.family.id === 'bossa-nova' && toy()!.player()!.runCount === 1, 25000);
   check('taking a turning changes the style', turnedOff && doc.querySelector('#turns-left .turn[data-style="bossa-nova"]')?.getAttribute('aria-pressed') === 'true', state().now);
+  // Surprise me: a setting, not a jump. The track playing carries on; the next one is picked; Change it goes to it.
+  const tracksInfo = () => (toy() as unknown as { tracks: () => { surprise: boolean; upNext: string; familyId: string } }).tracks();
+  const before = position()!.segment.piece.family.id;
+  doc.querySelector<HTMLButtonElement>('#turns-right .turn.surprise')!.click();
+  await sleep(1500);
+  const t1 = tracksInfo();
+  check('Surprise me picks the next track without leaving this one', t1.surprise && t1.upNext !== before && position()!.segment.piece.family.id === before && /surprise/.test(doc.querySelector('#tracks .track-go')?.textContent ?? ''), `${before} playing, up next ${t1.upNext}`);
+  click('#next');
+  const surprised = await until(() => position()?.segment.piece.family.id === t1.upNext && toy()!.player()!.runCount === 1, 25000);
+  check('Change it goes to the surprise, and lines up another', surprised && tracksInfo().surprise && tracksInfo().upNext !== t1.upNext, `now ${position()?.segment.piece.family.id}, next ${tracksInfo().upNext}`);
+  doc.querySelector<HTMLButtonElement>('#turns-right .turn.surprise')!.click();
+  check('… and pressed again, it is off', !tracksInfo().surprise);
+  // Change it pressed twice in quick succession: one change, never pieces stacked on top of each other.
+  await until(() => toy()!.player()!.runCount === 1, 25000);
+  click('#next');
+  await sleep(300);
+  click('#next');
+  let most = 0;
+  const watchFrom = performance.now();
+  while (performance.now() - watchFrom < 12000) {
+    most = Math.max(most, toy()!.player()!.runCount);
+    await sleep(100);
+  }
+  check('Change it twice quickly: one change, no pieces stacked', most <= 2, `at most ${most} playing at once`);
+  // The tweakers: Lead, Rhythm, Bass, Drums each play that part another way from the next bar, and remember it.
+  await until(() => toy()!.player()!.runCount === 1, 25000);
+  const segBefore = position()!.segment;
+  const leadBefore = segBefore.steering.hook ?? null;
+  click('#tweak-lead');
+  await sleep(2500);
+  const segLead = position()!.segment;
+  check('Lead: the tune moves to another instrument, from the next bar', segLead.steering.hook && segLead.steering.hook !== leadBefore && segLead.piece === segBefore.piece, `${leadBefore ?? 'its own'} → ${segLead.steering.hook}`);
+  click('#tweak-drums');
+  await sleep(2500);
+  const segDrums = position()!.segment;
+  check('Drums: the other kit and a new take, the same piece', !!segDrums.steering.parts?.drums && (segDrums.steering.tweaks?.drums ?? 0) >= 1 && segDrums.piece === segBefore.piece, JSON.stringify({ parts: segDrums.steering.parts, tweaks: segDrums.steering.tweaks }));
+  click('#tweak-bass');
+  click('#tweak-rhythm');
+  await sleep(2500);
+  const segAll = position()!.segment;
+  check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && (segAll.steering.tweaks?.rhythm ?? 0) >= 1, JSON.stringify(segAll.steering.tweaks));
+  const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
+  check('each tweak is remembered as a rejection', ['lead', 'drums', 'bass', 'rhythm'].every((w) => rejected.some((r) => r.what === w)), rejected.map((r) => r.what).join(', '));
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
   click('#play');

@@ -304,6 +304,37 @@ The newest and most important direction (19 Nov).
 
 ---
 
+### 12. The drive centre: tracks, the road and two tabs (20 Nov, evening)
+
+- **The road view became the centre.** On the first road view: "a good start. I think we'll start to find ways to use
+  and improve it over time. It starts to become almost a drive centre, possibly with the styles/directions around the
+  outside and then some dials to act as controls, and perhaps starting to bring in different images for the styles
+  too." Built: the styles as turnings either side of the road (darker and earthier to the left, brighter to the
+  right), a dashboard of dials, and each style's own country on the motorway (a night city for house, palms for
+  bossa, fields for folk…).
+- **Listening, not operating.** "The 'love it' slider can also become a 'love it' to 'change it' slider… a 'change
+  it' button… under the 'change it' label, and a stay here above the 'Love it' point… a 'track list' sort of feel so
+  you can set it going and it will drive through the tracks… Then Play, Keep, and Record and 'Listen as' sit
+  together. And I'd put everything else into an 'Advanced' tab for people who want to play with the settings and
+  drive the music themselves." Built as said: Listen and Advanced. The dials went to Advanced with the rest of the
+  driving; they can come back.
+- **Tracks, not an endless piece.** "Limit tracks to about 180 to 200 seconds… a bit longer for House or Furniture
+  music – but nothing more than 400 seconds… unless we have a 'stay here' turned on", then "3 minutes might be on the
+  longer side, 150 seconds might be OK". And they must not overlap: "the old track isn't finished, but the new one is
+  going which makes it very confusing". That was a bug (tracks stacked while the next was composed); fixed, the
+  drive keeps its blend: "if the overlap is sorted we should keep the 'drive' interpolated transition".
+- **Surprise me is a way of listening.** "The 'surprise me' would pick styles/track types for me – so it doesn't need
+  to switch into the track, just be the setting that the next track on the screen is being picked automatically. We
+  can still click 'Change it' to move to the next 'Surprise track' in the middle of a song." Built as said.
+- **Rejection, not selection.** "Four little 'tweakers'… a rejection of one of 'rhythm', 'bass', 'lead' or 'drums' so
+  it gets moved to a new instrument or variation… where a track is rejected, that should reduce the likelihood of the
+  style (or if a scene has recently switched – then that scene) recurring. A rejection model will then act to filter
+  out things that are disliked and is easier than a selection model where you have to interact more when actually you
+  just want to sit back and enjoy." Built: the tweakers under the road, Change it as a rejection, and the choices of
+  lead, style, scene and each new track's parts weighted away from what was rejected.
+- **Open:** the driving controls on the road (accelerate, lanes, the radio, horn and lights); more of each style's
+  look; the photo to a style feeding the same scenery; whether the DJ set should end tracks too.
+
 ## How the author works (for designing and testing)
 
 - Chooses between two easily and reliably; doesn't like describing or critiquing sound. Test by blind A/B, not by
@@ -343,10 +374,4 @@ The newest and most important direction (19 Nov).
 | 19 Nov 2026 | From reacting to steering: the motorway picture and "colour". Scenery (motorway, backroad, hills, lake, castle), a dial that steers and drifts back, three reactions that act. The tune given the beat's variation; fourteen tune instruments; the mellow styles slowed. Background versus foreground listening appears as a thread |
 | 19–20 Nov 2026 (night) | The four humours as the colour map's corners; air and earth as a palette; a photo to a style as the long aim. Consonants and scat; chords varied on repeats; the noise map for choices; swing part by part. Guitars and the guitar bands; the arrangement (backing singers, counter-melodies, accents); Motown, funky soul, funk, disco, Euro-disco pop, furniture music, the Celtic air; more creative bass lines; horns that tongue; the tune phrased with the beat |
 | 20 Nov 2026 | The elements on the map; crooning and call and response; Motown's purpose; structural silence; pub folk; words that don't matter; three-four and six-eight (jig, waltz); the minor verse and the major chorus. "Completing a stack on the music side." Next ideas: the noise map visible and editable; recording what you just heard |
-
-- **20 Nov, evening: the drive centre.** On the first road view: "a good start. I think we'll start to find ways to use
-  and improve it over time. It starts to become almost a drive centre, possibly with the styles/directions around the
-  outside and then some dials to act as controls, and perhaps starting to bring in different images for the styles
-  too." Built first: the styles as turnings either side of the road and a dashboard of dials. Open: images for the
-  styles (each its own landscape), the driving controls, the photo to a style feeding the same scenery.
-
+| 20 Nov 2026 (evening) | Keep that; the noise map under the lid; the road view, then a drive centre (styles as turnings, dials, each style's country); two tabs, Listen and Advanced; tracks of about 150 s; Surprise me as a setting; the tweakers and a rejection model |
