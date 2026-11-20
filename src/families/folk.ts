@@ -39,3 +39,65 @@ export const PUB_FOLK: Family = {
   palette: { accent: 'accordion', gang: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
   intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.15 },
 };
+
+export const IRISH_JIG: Family = {
+  id: 'irish-jig',
+  name: 'Irish jig',
+  group: 'Folk',
+  description:
+    'A session tune in six-eight: the fiddle or whistle running in eighths ("diddly-dee"), a guitar strumming down-up-down on each beat, a bodhrán-like drum on the two big beats, a bass on them, modal and lifting',
+  meter: '6/8',
+  tempo: [104, 124], // dotted quarters
+  swing: [0, 0],
+  modes: ['ionian', 'mixolydian', 'dorian'],
+  tonics: [2, 7, 9, 4], // D, G, A, E
+  progressions: [
+    { degrees: [0, 4], barsPerChord: 2, notes: 3, colour: 'simple', weight: 4, note: 'I–V, two bars each' },
+    { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–IV–I–V' },
+    { degrees: [0, 6], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'i–VII (in dorian): the modal jig' },
+  ],
+  scat: 0,
+  silence: 0,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.6, 0.65] }, roles: ['chords', 'hook'], kind: 'intro' },
+    a: { bars: [8], intent: { energy: [0.7, 0.75], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    b: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    outro: { bars: [4], intent: { energy: [0.85, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [['intro', 'a', 'b', 'a', 'b', 'b', 'outro']],
+  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'violin', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  intent: { mood: 0.65, order: 1 },
+};
+
+export const CHANSON: Family = {
+  id: 'chanson',
+  name: 'Musette waltz',
+  group: 'Folk',
+  description:
+    'A Paris café waltz in three-four: the accordion carrying the tune, a bass on one and a guitar on two and three (oom-pah-pah), brushes, a minor key that turns major and back',
+  meter: '3/4',
+  tempo: [138, 176], // quarters
+  swing: [0, 0],
+  modes: ['aeolian', 'ionian'],
+  tonics: [9, 2, 4, 7], // A, D, E, G
+  progressions: [
+    { degrees: [0, [4, 'harmonicMinor'], [4, 'harmonicMinor'], 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'i–V–V–i: the musette' },
+    { degrees: [0, 3, [4, 'harmonicMinor'], 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'i–iv–V–i' },
+    { degrees: [0, 5, 3, [4, 'harmonicMinor']], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'i–VI–iv–V' },
+  ],
+  scat: 0,
+  silence: 0,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.4, 0.45] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    refrain: { bars: [8], intent: { energy: [0.65, 0.7], density: [0.55, 0.55] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    outro: { bars: [4], intent: { energy: [0.5, 0.35] }, roles: ['bass', 'chords', 'hook'] },
+  },
+  forms: [['intro', 'verse', 'refrain', 'verse', 'refrain', 'refrain', 'outro']],
+  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'accordion', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  intent: { mood: 0.35, order: 1, warmth: 0.6 },
+};

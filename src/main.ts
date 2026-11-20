@@ -386,7 +386,7 @@ function describeNow(): string {
   const looping = pos.segment.hold ? ' (staying)' : '';
   const round = pos.chapter > 0 ? ` · ${ordinal(pos.chapter + 1)} time round` : '';
   const scene = sketch.scene ? ` · ${SCENES[sketch.scene].name.toLowerCase()}` : '';
-  return `${fam.name} · ${key} · ${sketch.bpm} BPM${round}${scene} · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
+  return `${fam.name} · ${key} · ${sketch.meter ? `${sketch.meter.beatBpm} BPM in ${sketch.meter.name}` : `${sketch.bpm} BPM`}${round}${scene} · ${section}${looping}${pos.building ? '' : ` · bar ${inSection} of ${pos.section.bars}`}`;
 }
 
 

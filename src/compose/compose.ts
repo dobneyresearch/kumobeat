@@ -4,6 +4,7 @@ import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { arrange } from './arrange.ts';
+import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
@@ -62,6 +63,8 @@ function clearArrangement(events: NoteEvent[]): NoteEvent[] {
 }
 
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
+  // Three-four and six-eight have their own players.
+  if (family.meter) return composeTriple(family, seed, options);
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
   const planned = planSketch(family, seed, options);
   const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;

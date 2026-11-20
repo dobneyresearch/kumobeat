@@ -23,8 +23,10 @@ describe.each(cases)('$label', ({ f, seed }) => {
   });
 
   it('follows the recipe: tempo, swing, mode and form', () => {
-    expect(c.sketch.bpm).toBeGreaterThanOrEqual(f.tempo[0]);
-    expect(c.sketch.bpm).toBeLessThanOrEqual(f.tempo[1]);
+    // In three-four and six-eight the recipe's tempo is in the style's own beats.
+    const bpm = c.sketch.meter?.beatBpm ?? c.sketch.bpm;
+    expect(bpm).toBeGreaterThanOrEqual(f.tempo[0]);
+    expect(bpm).toBeLessThanOrEqual(f.tempo[1]);
     expect(f.modes).toContain(c.sketch.scale.mode);
     // The style's form, varied by moves: it starts with the intro, and every section is the style's own or shared.
     const templates = c.sketch.sections.map((s) => s.template);
@@ -65,7 +67,9 @@ describe.each(cases)('$label', ({ f, seed }) => {
   });
 
   it('puts chord tones on every strong beat of the hook', () => {
-    const strong = events.filter((e) => e.role === 'hook' && (e.tick % BAR) % PPQ === 0);
+    // On the beats: quarters in 4/4 and 3/4, dotted quarters in 6/8.
+    const beat = c.sketch.meter ? BAR / (c.sketch.meter.name === '3/4' ? 3 : 2) : PPQ;
+    const strong = events.filter((e) => e.role === 'hook' && (e.tick % BAR) % beat === 0);
     if (strong.length === 0) return;
     const fit = strong.filter((e) => isChordTone(chordAt(c.sketch, Math.floor(e.tick / BAR)), e.pitch)).length;
     expect(fit / strong.length).toBe(1);
@@ -88,7 +92,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
     const { chords: cs, barsPerChord } = c.sketch.progression;
     const lastNote = c.motif.b[c.motif.b.length - 1]!;
     const answerOffset = c.motif.segments.length * 2 - 2;
-    const finalChord = cs[Math.floor((Math.floor(lastNote.step / 16) + answerOffset) / barsPerChord) % cs.length]!;
+    const stepsPerBar = c.sketch.meter ? 12 : 16;
+    const finalChord = cs[Math.floor((Math.floor(lastNote.step / stepsPerBar) + answerOffset) / barsPerChord) % cs.length]!;
     if (isChordTone(finalChord, c.sketch.scale.tonic)) expect(pc(lastNote.pitch)).toBe(pc(c.sketch.scale.tonic));
     else expect(isChordTone(finalChord, lastNote.pitch)).toBe(true);
   });

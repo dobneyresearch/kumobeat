@@ -408,6 +408,30 @@ exports[`'Grunge, seed 3' > matches its snapshot (so any change to the music is 
 }
 `;
 
+exports[`'Irish jig, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1791,
+  "hash": 250705222,
+  "plan": "220 BPM, mixolydian on 4, E A E Bm, intro:2 a:8 b:8 a:8 b:8 b:8 outro:4",
+}
+`;
+
+exports[`'Irish jig, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2109,
+  "hash": 2495570407,
+  "plan": "220 BPM, mixolydian on 2, D C, intro:2 a:8 b:8 a:8 b:8 b:8 b:8 outro:4",
+}
+`;
+
+exports[`'Irish jig, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1802,
+  "hash": 1675943336,
+  "plan": "236 BPM, mixolydian on 2, D Am, intro:2 a:8 b:8 a:8 b:8 b:8 outro:4",
+}
+`;
+
 exports[`'Lo-fi hip-hop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1859,
@@ -477,6 +501,30 @@ exports[`'Motown, seed 3' > matches its snapshot (so any change to the music is 
   "events": 2510,
   "hash": 2017108498,
   "plan": "112 BPM, ionian on 7, G C, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
+}
+`;
+
+exports[`'Musette waltz, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 728,
+  "hash": 391033617,
+  "plan": "197 BPM, aeolian on 7, Gm Cm D Gm, intro:2 verse:8 refrain:8 verse:8 refrain:8 refrain:8 outro:4",
+}
+`;
+
+exports[`'Musette waltz, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 876,
+  "hash": 2272556479,
+  "plan": "228 BPM, aeolian on 4, Em B B Em, intro:2 verse:8 refrain:8 drumbreak:4 verse:8 refrain:8 bridge:8 refrain:8 outro:4",
+}
+`;
+
+exports[`'Musette waltz, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 619,
+  "hash": 821518210,
+  "plan": "219 BPM, aeolian on 9, Am E E Am, intro:2 verse:8 refrain:8 refrain:8 refrain:8 outro:4",
 }
 `;
 

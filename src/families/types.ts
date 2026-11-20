@@ -149,6 +149,9 @@ export interface Family {
   melody?: 'plaintive';
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
   respond?: boolean;
+  /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
+   * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
+  meter?: '3/4' | '6/8';
   /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */
   silence?: number;
   /** How much arrangement (backing singers, accents) the style takes, relative to others (default 1). */

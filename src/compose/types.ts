@@ -58,6 +58,9 @@ export interface Sketch {
   theme?: number[];
   /** The key the theme was first heard in (its home note), so it moves to this chapter's key by the nearest step. */
   themeTonic?: number;
+  /** A piece in three-four or six-eight (triple.ts): its metre and its tempo in its own beats (`bpm` is the
+   * scheduler's, scaled so a bar lasts its beats). */
+  meter?: { name: '3/4' | '6/8'; beatBpm: number };
   /** Structural silences, by bar (see silence.ts). */
   silences?: Record<number, import('./silence.ts').Silence>;
   /** Chords varied on repeats, by bar (see harmony.ts): where present, they replace the progression's. */
