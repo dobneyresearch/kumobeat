@@ -62,6 +62,8 @@ export interface SoundOptions {
   bass: 'synth' | '808' | 'log' | 'acid' | 'electric' | 'upright';
   /** The bass's level against the style's mix, dB (a crooner's bass sits back under the voice). */
   bassTrim?: number;
+  /** Where the hook rider holds the tune against the band, dB from the usual (negative: the tune sits lower). */
+  hookTrim?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
   bassBody?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
@@ -524,7 +526,7 @@ export function buildSession(
       numberOfInputs: 2,
       numberOfOutputs: 1,
       outputChannelCount: [2],
-      processorOptions: { target: HOOK_ABOVE_BAND, fader: settings.hook.fader },
+      processorOptions: { target: HOOK_ABOVE_BAND + (sound.hookTrim ?? 0), fader: settings.hook.fader },
     });
   }
   for (const part of PARTS) {
