@@ -158,7 +158,7 @@ async function check(port: string): Promise<void> {
     const piano = await loadSampleSet('/sounds/piano');
     const plain = strum('D---D---D---D---', false).map((e) => ({ ...e, stroke: undefined, at: Math.floor(e.at / S16) * S16 }));
     const pianoLu = loudness(await render((c) => new Sampler(c, piano), plain), FS).integrated;
-    for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
+    for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive', 'banjo'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, amp, k), strum('D---D---D---D---', false)), FS).integrated - pianoLu;
       add(`Rhythm guitar (${amp}): as loud as the piano`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }

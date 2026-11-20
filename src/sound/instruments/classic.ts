@@ -5,7 +5,7 @@
 // softens the top. The leads bend as a singer would (see voice.ts).
 
 import { mouth, plunger, sing, swellNode, tongue } from './voice.ts';
-import { midiToHz, neutralColour, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
+import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** A low-pass made steeper by stacking two (24 dB per octave, like a ladder filter). */
 function ladder(ctx: BaseAudioContext, q: number): { input: BiquadFilterNode; output: BiquadFilterNode; frequency: AudioParam[] } {
@@ -375,6 +375,131 @@ export class Acid implements Instrument {
     for (const x of [o, sub]) {
       x.start(t);
       x.stop(off + 0.2);
+    }
+  }
+}
+
+const whistles = new WeakMap<BaseAudioContext, PeriodicWave>();
+
+/**
+ * A tin whistle (pub folk, 20 Nov): nearly a pure tone (a little second and third harmonic), breath in it, a chiff
+ * where the tongue starts the note; it bends and ornaments as the singer's phrasing asks (cuts, slides).
+ */
+export class Whistle implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.08 * vr.decay);
+    let wave = whistles.get(ctx);
+    if (!wave) {
+      const real = new Float32Array(5);
+      const imag = new Float32Array([0, 1, 0.22, 0.08, 0.03]);
+      whistles.set(ctx, (wave = ctx.createPeriodicWave(real, imag)));
+    }
+    const o = ctx.createOscillator();
+    o.setPeriodicWave(wave);
+    o.frequency.value = midiToHz(pitch);
+    o.detune.value = detune + 4 * vr.tone;
+    const amp = ctx.createGain();
+    // Matched to the soft pluck's loudness (voices lab, 20 Nov).
+    const level = 0.099 * v;
+    const slur = !!note.sing?.slideFrom;
+    amp.gain.setValueAtTime(slur ? level * 0.8 : 0, t);
+    amp.gain.linearRampToValueAtTime(level, t + (slur ? 0.015 : 0.02));
+    amp.gain.setTargetAtTime(0, off, 0.03);
+    // Breath through the bore.
+    const breath = noiseSource(ctx, t, off - t + 0.2);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = midiToHz(pitch) * 2;
+    bp.Q.value = 2;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.25 * (0.6 + 0.4 * this.colour.bright);
+    breath.connect(bp).connect(bg).connect(amp);
+    const tg = tongue(ctx, note, off, this.output, 'wind');
+    o.connect(amp);
+    if (tg) amp.connect(tg).connect(this.output);
+    else amp.connect(this.output);
+    sing(ctx, [o.detune], note, off, this.colour, 0.5);
+    o.start(t);
+    o.stop(off + 0.3);
+  }
+}
+
+const reeds = new WeakMap<BaseAudioContext, PeriodicWave>();
+
+/**
+ * An accordion (pub folk, chanson): three reeds to a note, one in tune and two a little either side (the "musette"
+ * shimmer that makes it sound like an accordion), a reedy, hollow tone, and the bellows: a quick swell in and a
+ * breath of tremolo as they push. Plays chords and answers as well as tunes.
+ */
+export class Accordion implements Instrument {
+  readonly output: GainNode;
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+  ) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const ctx = this.ctx;
+    const c = this.colour;
+    const { time: t, pitch, velocity, detune = 0 } = note;
+    const vr = variation(note);
+    const v = velocityGain(velocity);
+    const off = t + note.duration * (1 + 0.06 * vr.decay);
+    let wave = reeds.get(ctx);
+    if (!wave) {
+      // A reed: odd and even harmonics falling slowly, the third and fifth a little strong (hollow).
+      const n = 24;
+      const real = new Float32Array(n);
+      const imag = new Float32Array(n);
+      for (let k = 1; k < n; k++) imag[k] = (k % 2 ? 1 : 0.55) / k ** 0.9;
+      reeds.set(ctx, (wave = ctx.createPeriodicWave(real, imag)));
+    }
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = Math.min(12000, midiToHz(pitch) * (5 + 4 * c.bright));
+    lp.Q.value = 0.6;
+    const amp = ctx.createGain();
+    const level = 0.075 * v;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(level, t + 0.03);
+    amp.gain.setTargetAtTime(0, off, 0.04);
+    // The bellows' breath: a slow wobble in the level.
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.2 + 0.6 * vr.tone;
+    const depth = ctx.createGain();
+    depth.gain.value = level * 0.12;
+    lfo.connect(depth).connect(amp.gain);
+    lp.connect(amp);
+    const tg = tongue(ctx, note, off, this.output, 'reed');
+    if (tg) amp.connect(tg).connect(this.output);
+    else amp.connect(this.output);
+    const oscs: OscillatorNode[] = [];
+    for (const cents of [-14, 0, 13]) {
+      const o = ctx.createOscillator();
+      o.setPeriodicWave(wave);
+      o.frequency.value = midiToHz(pitch);
+      o.detune.value = cents * (0.8 + 0.4 * c.warmth) + detune + 2 * vr.tone;
+      o.connect(lp);
+      oscs.push(o);
+    }
+    sing(ctx, oscs.map((o) => o.detune), note, off, c, 0.3);
+    for (const o of [...oscs, lfo]) {
+      o.start(t);
+      o.stop(off + 0.3);
     }
   }
 }

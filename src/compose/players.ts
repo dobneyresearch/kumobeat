@@ -644,6 +644,13 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   }
   if (style === 'beat' || style === 'motown') return leadIn(ctx, melodicBass(ctx, root, style), 0.7);
   if (style === 'funk') return funkBass(ctx, root);
+  if (style === 'oompah') {
+    // The oom of the oom-pah: root and fifth on the beats (the fifth below where it fits), the guitars on the "pah".
+    const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
+    const low = root - 5 >= 28 ? root - 5 : root + 7;
+    for (let beat = 0; beat < 4; beat++) out.push({ tick: at(ctx, beat * 4), length: STEP * 1.6, pitch: beat % 2 && fifth ? low : root, velocity: beat % 2 ? 0.8 : 0.92, role: 'bass' });
+    return leadIn(ctx, out, 0.45);
+  }
   if (style === 'drone') {
     // A drone: the home note and its fifth held through every bar, whatever the chord, as pipes or a harmonium hold
     // them. A drone note a semitone from the chord gives way (the progressions are chosen so it rarely must).
@@ -752,7 +759,10 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch', { quiet: string[]; loud: string[] }> = {
+export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka', { quiet: string[]; loud: string[] }> = {
+  // The polka and the reel: the oom-pah's "pah" on every off-beat, hard (the same attack as ska's skank, in a folk
+  // band), with ups driving between when it's loud.
+  polka: { quiet: ['..D...D...D...D.', '..D...D...D.x.D.'], loud: ['..D.U.D...D.U.D.', 'x.D.U.D.x.D.U.DU'] },
   // Motown: short chops on two and four, with the snare and tambourine.
   chop: { quiet: ['....D-......D-..'], loud: ['....D-......D-..', '....D-.U....D-..'] },
   // The chicken scratch: 16ths of dead strokes, the chord cutting through on its accents (soul and funk), on the
@@ -767,10 +777,10 @@ export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch', { q
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch'): NoteEvent[] {
+function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka'): NoteEvent[] {
   // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
   const full = guitarVoicing(ctx.chord);
-  const voicing = style === 'strum' ? full : style === 'chop' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
+  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' ? full.slice(-4) : style === 'scratch' ? full.slice(-3) : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
   const own = ctx.family.strums;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
@@ -808,7 +818,7 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch') return strummed(ctx, playing);
+  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka') return strummed(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {
@@ -1215,6 +1225,12 @@ export function planMotif(sketch: Sketch): Motif {
     const above = inRange.find((x) => x > answerPitches[lastIndex]!) ?? answerPitches[lastIndex - 1]!;
     answerPitches[lastIndex - 1] = clear(above, chordFor(rhythm[lastIndex - 1]![0], answerOffset));
   }
+  // The ending never leaps an octave from the line before it: if it does, the last two notes move an octave nearer.
+  const third = answerPitches[lastIndex - 2];
+  if (third !== undefined && Math.abs(answerPitches[lastIndex - 1]! - third) >= 12) {
+    const by = answerPitches[lastIndex - 1]! > third ? -12 : 12;
+    if ([lastIndex - 1, lastIndex].every((k) => inRange.includes(answerPitches[k]! + by))) for (const k of [lastIndex - 1, lastIndex]) answerPitches[k]! += by;
+  }
   const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
   const a = segments[0]!;
   const b = segments[segments.length - 1]!;
@@ -1224,7 +1240,7 @@ export function planMotif(sketch: Sketch): Motif {
 /** Is the tune phrased with the beat (a sharp-beat style) rather than across it? */
 export function rhythmic(family: Family): boolean {
   if (family.phrasing) return family.phrasing === 'rhythmic';
-  return ['ska', 'funk', 'motown', 'disco', 'rock', 'metal'].includes(family.groove ?? '');
+  return ['ska', 'funk', 'motown', 'disco', 'rock', 'metal', 'folk'].includes(family.groove ?? '');
 }
 
 /** The first time the full hook comes in a piece (and the intro's taste of it): played plain, so it can be learned. */

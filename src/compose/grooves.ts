@@ -51,6 +51,7 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   funk: { voice: 'snare', pitch: 38 },
   metal: { voice: 'snare', pitch: 38 },
   disco: { voice: 'clap', pitch: 39 },
+  folk: { voice: 'snare', pitch: 38 },
 };
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
@@ -188,6 +189,11 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       if (dropped >= 0) out.splice(dropped, 1);
       break;
     }
+    case 'folk':
+      // A pub band's drummer: the off-beats on the hats with the strum, a tambourine where it lifts.
+      hits(out, ctx, hats.map((v, i) => (i % 4 === 2 ? Math.max(v, 0.7) : v * 0.6)), 'hat', 42, level);
+      if (family.palette.perc === 'recorded' && intent.energy > 0.65) for (let s = 2; s < 16; s += 4) perc(out, ctx, s, 54, 0.55);
+      break;
     case 'dembow':
       hits(out, ctx, hats, 'hat', 42, level);
       if (intent.energy > 0.6) for (const s of [3, 11]) perc(out, ctx, s, 76, 0.45);

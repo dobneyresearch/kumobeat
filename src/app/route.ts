@@ -41,6 +41,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'furniture': ['piano', 'harp', 'clarinet'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'vibes'],
+  'pub-folk': ['whistle', 'violin', 'voice', 'accordion'],
 };
 
 /**

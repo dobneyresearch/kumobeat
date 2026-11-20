@@ -12,7 +12,7 @@ import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
-export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass';
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo';
 
 const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
   // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
@@ -23,6 +23,8 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
   jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
   crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
+  // The banjo (pub folk, 20 Nov): bright, picked hard, short-lived, a drum head for a body (no amp).
+  banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 2.55, pluck: 1, lead: 0.3 },
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1600, q: 0.9, cab: 3200, level: 4.2, pluck: 0.3, lead: 1 },
   drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
@@ -37,11 +39,11 @@ const strings = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
  * A plucked string's sound, one note, mono: about `seconds` long. `pluck` 0–1 is how bright the attack is; low notes
  * ring longer than high ones, as on a guitar.
  */
-export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4): AudioBuffer {
+export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 1): AudioBuffer {
   let cache = strings.get(ctx);
   if (!cache) strings.set(ctx, (cache = new Map()));
   const bucket = Math.round(pluck * 4) / 4;
-  const key = `${pitch}/${bucket}`;
+  const key = `${pitch}/${bucket}/${ring}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size > 240) cache.clear();
@@ -58,7 +60,7 @@ export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number
   // A first-order all-pass tunes the fractional part of the period, so every note is in tune.
   const c = (1 - frac) / (1 + frac);
   // Losses: a low E rings about five seconds, the top strings well under two.
-  const t60 = Math.max(1.2, 5.5 * (82 / f) ** 0.5);
+  const t60 = Math.max(1.2, 5.5 * (82 / f) ** 0.5) * ring;
   const rho = 10 ** ((-3 * period) / (t60 * fs));
   const line = new Float32Array(n);
   // The pick: a burst of noise, softened for a dark pluck, with the pick position's comb (picked a seventh of the way
@@ -140,7 +142,17 @@ export class Guitar implements Instrument {
     const level = ctx.createGain();
     level.gain.value = a.level * (sings ? a.lead : 1);
     this.makeup = ctx.createGain();
-    if (amp === 'acoustic') {
+    if (amp === 'banjo') {
+      // A drum head: a bright, nasal ring and none of a guitar body's low end.
+      const head = ctx.createBiquadFilter();
+      head.type = 'peaking';
+      head.frequency.value = 2400;
+      head.Q.value = 1.4;
+      head.gain.value = 7;
+      tight.frequency.value = 220;
+      this.shaper = null;
+      this.input.connect(squeeze).connect(tight).connect(head).connect(cab).connect(level).connect(this.output);
+    } else if (amp === 'acoustic') {
       // A body: the wood's low resonance and a little air.
       const body = ctx.createBiquadFilter();
       body.type = 'peaking';
@@ -202,7 +214,7 @@ export class Guitar implements Instrument {
     // Harder picking is brighter; the colour's brightness opens it too.
     const pluck = Math.max(0, Math.min(1, a.pluck + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
     const src = ctx.createBufferSource();
-    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck);
+    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : 1);
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();

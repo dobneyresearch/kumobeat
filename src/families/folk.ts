@@ -1,0 +1,41 @@
+// Folk (20 Nov, the author: "something more raw on the folk side like the Pogues or Dubliners which bring some of the
+// rhythmic attack of ska but in a folk context"): a style in the spirit of that sound, not anyone's songs. The polka
+// and the reel are in two and four, so they need no new metre (jigs, in six-eight, come with it).
+
+import type { Family } from './types.ts';
+
+export const PUB_FOLK: Family = {
+  id: 'pub-folk',
+  name: 'Pub folk',
+  group: 'Folk',
+  description:
+    'A loud Irish pub band: banjo and guitar hammering the off-beat of an oom-pah, a tin whistle and fiddle on the tune, an accordion answering, everyone shouting the chorus together, fast and raw',
+  tempo: [132, 168],
+  swing: [0, 0.04],
+  modes: ['ionian', 'mixolydian', 'dorian'],
+  tonics: [2, 7, 9, 4], // D, G, A, E: the whistle's and fiddle's keys
+  progressions: [
+    { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–IV–I–V' },
+    { degrees: [0, 4], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'I–V, two bars each' },
+    { degrees: [0, 6, 3, 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–♭VII–IV–I (in mixolydian)' },
+    { degrees: [0, 6], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'i–VII (in dorian): the modal reel' },
+  ],
+  scat: 0.2,
+  silence: 0.55,
+  sections: {
+    intro: { bars: [2, 4], intent: { energy: [0.6, 0.7] }, roles: ['chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.7, 0.75], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.9, 0.9], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    tune: { bars: [8], intent: { energy: [0.8, 0.85] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    outro: { bars: [4], intent: { energy: [0.9, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'tune', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  groove: 'folk',
+  playing: { bass: 'oompah', chords: 'polka', perc: 'none' },
+  palette: { accent: 'accordion', gang: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'banjo', hook: 'whistle', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  intent: { mood: 0.65, order: 1, warmth: 0.5, grit: 0.15 },
+};

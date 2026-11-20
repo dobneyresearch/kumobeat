@@ -7,6 +7,7 @@ import { BRITISH_BEAT, GRUNGE, METAL } from './guitar.ts';
 import { FUNK, MOTOWN, SOUL, SWING_CROONER } from './soul.ts';
 import { DISCO, EURO_DISCO } from './disco.ts';
 import { CELTIC, FURNITURE } from './air.ts';
+import { PUB_FOLK } from './folk.ts';
 import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
 
 export const FAMILIES: Record<string, Family> = {
@@ -36,6 +37,7 @@ export const FAMILIES: Record<string, Family> = {
   [FURNITURE.id]: FURNITURE,
   [CELTIC.id]: CELTIC,
   [SWING_CROONER.id]: SWING_CROONER,
+  [PUB_FOLK.id]: PUB_FOLK,
 };
 
 export function family(id: string): Family {

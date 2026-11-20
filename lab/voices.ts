@@ -4,7 +4,7 @@
 // colour, and sits at the loudness of the sound it stands beside (the soft pluck for tunes, the saw pad for pads).
 
 import type { Inflection } from '../src/core/inflection.ts';
-import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from '../src/sound/instruments/classic.ts';
+import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
@@ -23,6 +23,8 @@ const VOICES: Record<string, { title: string; make: Make; kind: 'tune' | 'pad' |
   brass: { title: 'Synth brass', make: (c, k) => new SynthBrass(c, k), kind: 'tune' },
   talkbox: { title: 'Talk box', make: (c, k) => new TalkBox(c, k), kind: 'tune' },
   bells: { title: 'FM bells', make: (c, k) => new Bells(c, k), kind: 'tune' },
+  whistle: { title: 'Tin whistle', make: (c, k) => new Whistle(c, k), kind: 'tune' },
+  accordion: { title: 'Accordion', make: (c, k) => new Accordion(c, k), kind: 'tune' },
   strings: { title: 'String ensemble', make: (c, k) => new Strings(c, k), kind: 'pad' },
   choir: { title: 'Choir', make: (c, k) => new Choir(c, k), kind: 'pad' },
   acid: { title: 'Acid line', make: (c, k) => new Acid(c, k), kind: 'bass' },

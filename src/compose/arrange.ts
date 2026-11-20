@@ -248,7 +248,17 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const end = tune.length ? Math.max(...tune.map((n) => (n.tick + n.length - ctx.bar * BAR) / STEP)) : 0;
   const responding = !!ctx.family.respond && (!tune.length || end <= 9);
   const groupTurn = !accents || Math.floor(ctx.inSection / 2) % 2 === 0;
-  if (tune.length) {
+  // Gang vocals (pub folk): in the choruses everyone sings the tune, in unison and an octave down, roughly together.
+  if (tune.length && ctx.family.palette.gang && fullHook(ctx.section) && !firstStatement(ctx)) {
+    const rough = ctx.rng('arrange/gang');
+    for (const n of tune) {
+      for (const shift of [0, -12]) {
+        const pitch = n.pitch + shift;
+        if (pitch < 48) continue;
+        out.push({ tick: Math.max(ctx.bar * BAR, n.tick + Math.round((rough.next() - 0.5) * STEP * 0.3)), length: n.length, pitch, velocity: Math.min(1, n.velocity * 0.85), role: 'backing', voice: 'harmony', sing: { ...(n.sing ?? {}), vibrato: 0 } });
+      }
+    }
+  } else if (tune.length) {
     if (plan.harmony) out.push(...harmony(ctx, tune));
     if (plan.counter) out.push(...counter(ctx, tune, motif));
     if (plan.oohs) out.push(...oohs(ctx));

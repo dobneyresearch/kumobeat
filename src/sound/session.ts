@@ -5,7 +5,7 @@ import { makeOrderField } from '../core/order.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, Shaker, Snare } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
-import { Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox } from './instruments/classic.ts';
+import { Accordion, Acid, Bells, Lead, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
 import { Backing, Choir, Voice, type Tongue } from './instruments/voice.ts';
@@ -45,7 +45,7 @@ export interface SoundOptions {
   /** What plays the chords. */
   keys: 'epiano' | 'piano' | 'upright' | 'guitar';
   /** What plays the arrangement's accents (punches and answering fills); none if not set. */
-  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'none';
+  accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'accordion' | 'none';
   /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
   amp?: Amp;
   /** What plays the hook. */
@@ -78,8 +78,8 @@ export type WindOrString = 'clarinet' | 'violin' | 'harp' | 'glock' | 'harmonica
 export const MORE_HOOKS: WindOrString[] = ['clarinet', 'violin', 'harp', 'glock', 'harmonica', 'ocarina'];
 
 /** Synthesised tune voices (step 24): the classic synths and the wordless voice. */
-export type SynthHook = 'lead' | 'square' | 'brass' | 'voice' | 'talkbox' | 'bells' | 'guitar';
-export const SYNTH_HOOKS: SynthHook[] = ['lead', 'square', 'brass', 'voice', 'talkbox', 'bells', 'guitar'];
+export type SynthHook = 'lead' | 'square' | 'brass' | 'voice' | 'talkbox' | 'bells' | 'guitar' | 'whistle' | 'accordion';
+export const SYNTH_HOOKS: SynthHook[] = ['lead', 'square', 'brass', 'voice', 'talkbox', 'bells', 'guitar', 'whistle', 'accordion'];
 const isSynthHook = (h: string): h is SynthHook => (SYNTH_HOOKS as string[]).includes(h);
 
 /**
@@ -164,7 +164,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
   // as it is so bright.
   clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
   // The synth voices (step 24), measured against the band with the hook rider off (stems, 19 Nov).
-  lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4, guitar: 2.4,
+  lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4, guitar: 2.4, whistle: 2.4, accordion: 2.4,
 };
 
 /**
@@ -173,7 +173,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  */
 // Driven guitars fill everything: 4 dB further back, so the tune and the twin lead sit on top (metal's tune was 5 dB
 // under the band, ridden, 19 Nov).
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9 };
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
   const driven = amp === 'crunch' || amp === 'drive';
@@ -181,7 +181,7 @@ function guitarChannel(sound: SoundOptions): ChannelSettings {
 }
 
 /** The lead guitar's amp: a step hotter than the rhythm's (a clean rhythm, a crunchy lead; driven stays driven). */
-export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' ? 'acoustic' : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
+export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' || amp === 'banjo' ? amp : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
 
 function houseMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
   const warm = sound.warm;
@@ -292,7 +292,7 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   const voiceFader = style === 'boombap' ? -1 + HOUSE_HOOK_FADER.voice - HOUSE_HOOK_FADER.flute : HOUSE_HOOK_FADER.voice;
   mix.backing = { fader: voiceFader - 9, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
   const ACCENT_FADER: Record<NonNullable<SoundOptions['accent']>, number> = {
-    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, none: -40,
+    horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, accordion: -1.6, none: -40,
   };
   const accent = sound.accent ?? 'none';
   mix.accents = {
@@ -430,6 +430,10 @@ export function buildSession(
       case 'guitar':
         // The lead guitar bends and shakes wider than a voice.
         return new Guitar(ctx, leadAmp(sound.amp), colour, 1.3);
+      case 'whistle':
+        return new Whistle(ctx, colour);
+      case 'accordion':
+        return new Accordion(ctx, colour);
     }
   };
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
@@ -461,6 +465,8 @@ export function buildSession(
         return sampler('piano');
       case 'harp':
         return sampler('harp');
+      case 'accordion':
+        return new Accordion(ctx, colour);
       default:
         return { output: ctx.createGain(), play: () => {} };
     }
