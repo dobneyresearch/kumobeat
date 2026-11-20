@@ -48,6 +48,10 @@ async function soak(): Promise<void> {
     out.connect(analyser);
     const buf = new Float32Array(analyser.fftSize);
     const pieces = new Set<string>();
+    // How long each piece played: none past 400 s (the tracks, 20 Nov).
+    let pieceSince = performance.now();
+    let lastPiece = '';
+    let longest = 0;
     let silentFor = 0;
     let longestSilence = 0;
     let stalls = 0;
@@ -60,7 +64,13 @@ async function soak(): Promise<void> {
     while (performance.now() - start < span) {
       await sleep(500);
       const s = toy.state();
-      pieces.add(`${s.familyId}#${s.seed}`);
+      const id = `${s.familyId}#${s.seed}`;
+      if (id !== lastPiece) {
+        if (lastPiece) longest = Math.max(longest, (performance.now() - pieceSince) / 1000);
+        lastPiece = id;
+        pieceSince = performance.now();
+      }
+      pieces.add(id);
       analyser.getFloatTimeDomainData(buf);
       const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
       if (rms < 0.0005) silentFor += 0.5;
@@ -82,7 +92,10 @@ async function soak(): Promise<void> {
     // A pause or a false ending can be a couple of seconds of silence; more is a gap.
     check(`${mode}: no gap of silence`, longestSilence <= 3, `longest silence ${longestSilence.toFixed(1)} s`);
     check(`${mode}: the audio clock keeps up`, worstLag < 2, `worst lag ${worstLag.toFixed(2)} s`);
-    if (mode !== 'drive') check(`${mode}: moves on to other pieces`, pieces.size >= 2, `${pieces.size} pieces`);
+    longest = Math.max(longest, (performance.now() - pieceSince) / 1000);
+    // Every mode drives through the tracks now; none longer than 400 s (plus the bars to the next phrase line).
+    check(`${mode}: moves on to other tracks`, pieces.size >= 2, `${pieces.size} tracks`);
+    check(`${mode}: no track longer than about 400 s`, longest <= 420, `longest ${longest.toFixed(0)} s`);
   }
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 }

@@ -724,7 +724,7 @@ kbd {
     grid-column: 1;
     grid-row: 1;
   }
-  .stage-row.driving .dial {
+  .stage-row.driving .dial-box {
     grid-column: 2;
     grid-row: 1;
   }
@@ -802,4 +802,125 @@ kbd {
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Listen and Advanced (20 Nov): the tabs. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.tabs [role='tab'] {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs [role='tab'][aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+[role='tabpanel'] {
+  display: grid;
+  gap: 18px;
+}
+[role='tabpanel'][hidden] {
+  display: none;
+}
+.advanced-intro {
+  margin: 0;
+}
+
+/* The slider: love it to change it, Stay here above, Change it below. */
+.dial-box {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  width: 92px;
+}
+.dial-box .dial {
+  width: auto;
+}
+.dial-box .respond.small {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+/* Play, Keep, Record and Listen as, together. */
+.listen-as {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.listen-as .scenery {
+  display: flex;
+  gap: 6px;
+}
+
+/* The tracks. */
+.tracks-box h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  overflow: hidden;
+}
+.track-n {
+  font-variant-numeric: tabular-nums;
+}
+.track-time {
+  font-variant-numeric: tabular-nums;
+}
+.track.now {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+.track-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--done);
+  background: var(--accent);
+}
+.track.next {
+  display: block;
+  padding: 2px 0 0 calc(2.2em + 10px);
+}
+.track-go {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.track-go:hover {
+  text-decoration: underline;
 }

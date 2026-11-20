@@ -75,6 +75,14 @@ async function toyCheck(): Promise<void> {
   })();
   check('the road is drawn: sky, land, road, posts', road.width > 200 && roadColours > 40, `${road.width}×${road.height}, ${roadColours} colours`);
   // (Its signs are checked once Another one is asked for, below.)
+  // Two tabs: Listen (the road, the slider, Play, Keep, Record, Listen as, the tracks) and Advanced (the rest).
+  const listenPanel = doc.querySelector<HTMLElement>('#panel-listen')!;
+  const advancedPanel = doc.querySelector<HTMLElement>('#panel-advanced')!;
+  const inListen = ['#road', '#dial', '#stay', '#next', '#play', '#keep', '#record', '#keep-last', '#modes', '#tracks'].every((id) => listenPanel.querySelector(id));
+  const inAdvanced = ['#dash', '#reactions', '#scenery', '#colour-map', '#more', '#lid'].every((id) => advancedPanel.querySelector(id));
+  check('Listen has the road, the slider, Play, Keep, Record, Listen as and the tracks; Advanced the rest', inListen && inAdvanced && !listenPanel.hidden && advancedPanel.hidden);
+  const nowTrack = doc.querySelector('#tracks .track.now');
+  check('the track list shows the track playing, its time and length, and what is up next', !!nowTrack && /\d+:\d\d \/ \d+:\d\d/.test(nowTrack.textContent ?? '') && !!doc.querySelector('#tracks .track-go'), nowTrack?.textContent ?? 'none');
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
   await sleep(200);
 
@@ -120,7 +128,9 @@ async function toyCheck(): Promise<void> {
   const e = plan.composition.intent.at(plan.pieceBar * BAR, 'energy');
   check('the energy lever steers the music', e < 0.35, `energy ${e.toFixed(2)} two bars ahead`);
 
-  // The colour map: drawn, dragged to steer, and a place tapped to go there.
+  // The colour map: drawn, dragged to steer, and a place tapped to go there (under Advanced).
+  click('#tab-advanced');
+  await sleep(400);
   const mapCanvas = doc.querySelector<HTMLCanvasElement>('#colour-map')!;
   const mapPixels = mapCanvas.getContext('2d')!.getImageData(0, 0, mapCanvas.width, mapCanvas.height).data;
   let mapPainted = 0;
@@ -168,6 +178,9 @@ async function toyCheck(): Promise<void> {
   // Evolution: further on, the piece is in a later chapter rather than looping.
   const far = toy()!.player()!.planAt(position()!.tick + 120 * BAR)!;
   check('the piece evolves: it goes on into new chapters', far.chapter >= 1 && far.segment.piece === toy()!.player()!.planAt(position()!.tick + 2 * BAR)!.segment.piece, `chapter ${far.chapter + 1} in 120 bars`);
+
+  click('#tab-listen');
+  await sleep(200);
 
   // Keep.
   click('#keep');
@@ -297,7 +310,8 @@ async function toyCheck(): Promise<void> {
   );
   check('Keep remembers where you were', /·/.test(doc.querySelector('#library li')?.textContent ?? ''), doc.querySelector('#library li')?.textContent);
 
-  // The noise map under the lid: drawn while the music plays, painted by dragging.
+  // The noise map under the lid: drawn while the music plays, painted by dragging (under Advanced).
+  click('#tab-advanced');
   const lid = doc.querySelector<HTMLDetailsElement>('#lid')!;
   lid.open = true;
   await sleep(300);
@@ -318,6 +332,7 @@ async function toyCheck(): Promise<void> {
   check('dragging paints bars of the map', noisePainted >= 2, `${noisePainted} bars painted`);
   doc.querySelector<HTMLButtonElement>('#map-clear')!.click();
   lid.open = false;
+  click('#tab-listen');
 
   // Every style is offered, grouped.
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);

@@ -4,6 +4,7 @@
 import type { Scene } from '../src/compose/scenery.ts';
 import type { Phase } from '../src/engine/build-drop.ts';
 import { AHEAD, drawRoad, type RoadBar, type RoadSign, type RoadState } from '../src/ui/road.ts';
+import type { Look } from '../src/ui/looks.ts';
 
 interface Moment {
   name: string;
@@ -16,6 +17,7 @@ interface Moment {
   steer?: number;
   beats?: number;
   seed?: number;
+  look?: Look;
 }
 
 const MOMENTS: Moment[] = [
@@ -32,11 +34,22 @@ const MOMENTS: Moment[] = [
   { name: 'forge', caption: 'The forge at night', at: 9.8, scenes: () => 'forge', weather: { energy: 0.8, mood: 0.15, warmth: 0.8, space: 0.3, grit: 0.5 }, signs: [{ bar: 12, text: 'Chorus', kind: 'section' }] },
   { name: 'rest', caption: 'At rest, before Play', at: 0.001, scenes: () => 'motorway', weather: { energy: 0.3, mood: 0.45, warmth: 0.65, space: 0.6, grit: 0 }, signs: [{ bar: 3, text: 'Press Play', kind: 'section' }], seed: 7 },
   { name: 'jig', caption: 'A jig: two beats a bar, posts passing quicker', at: 6.4, beats: 2, scenes: () => 'backroad', weather: { energy: 0.75, mood: 0.7, warmth: 0.65, space: 0.4, grit: 0.3 } },
+  // Each style's own country on the motorway.
+  { name: 'look-neon', caption: 'House and disco: the city at night', look: 'neon', at: 3.2, scenes: () => 'motorway', weather: { energy: 0.75, mood: 0.3, warmth: 0.5, space: 0.5, grit: 0 } },
+  { name: 'look-nightcity', caption: 'Drum & bass: the city, darker', look: 'nightcity', at: 4.6, scenes: () => 'motorway', weather: { energy: 0.85, mood: 0.2, warmth: 0.3, space: 0.5, grit: 0 } },
+  { name: 'look-blocks', caption: 'Hip-hop: blocks and water towers', look: 'blocks', at: 7.1, scenes: () => 'motorway', weather: { energy: 0.55, mood: 0.45, warmth: 0.5, space: 0.4, grit: 0.2 } },
+  { name: 'look-palms', caption: 'Bossa, reggaeton, amapiano: the coast with palms', look: 'palms', at: 2.4, scenes: () => 'motorway', weather: { energy: 0.5, mood: 0.75, warmth: 0.75, space: 0.6, grit: 0 } },
+  { name: 'look-coast', caption: 'Euro pop: the sea', look: 'coast', at: 5.5, scenes: () => 'motorway', weather: { energy: 0.65, mood: 0.85, warmth: 0.6, space: 0.6, grit: 0 } },
+  { name: 'look-roofs', caption: 'Café jazz, the waltz, the crooner: roofs and chimney pots', look: 'roofs', at: 9.3, scenes: () => 'motorway', weather: { energy: 0.4, mood: 0.5, warmth: 0.7, space: 0.5, grit: 0 } },
+  { name: 'look-fields', caption: 'Folk: fields, stone walls, a village', look: 'fields', at: 1.7, scenes: () => 'motorway', weather: { energy: 0.6, mood: 0.7, warmth: 0.55, space: 0.55, grit: 0.2 } },
+  { name: 'look-terraces', caption: 'British beat and ska: terraced streets', look: 'terraces', at: 6.2, scenes: () => 'motorway', weather: { energy: 0.6, mood: 0.6, warmth: 0.45, space: 0.45, grit: 0.1 } },
+  { name: 'look-peaks', caption: 'Grunge and metal: dark peaks', look: 'peaks', at: 8.8, scenes: () => 'motorway', weather: { energy: 0.8, mood: 0.3, warmth: 0.35, space: 0.4, grit: 0.5 } },
+  { name: 'look-downtown', caption: 'Soul and funk: downtown neon', look: 'downtown', at: 3.9, scenes: () => 'motorway', weather: { energy: 0.65, mood: 0.35, warmth: 0.7, space: 0.45, grit: 0.1 } },
 ];
 
 function stateOf(m: Moment): RoadState {
   const bars: RoadBar[] = [];
-  for (let b = Math.floor(m.at) - 1; b <= Math.floor(m.at) + AHEAD + 1; b++) bars.push({ bar: b, scene: m.scenes(b), phase: m.phases?.(b) ?? 'groove', ...m.weather });
+  for (let b = Math.floor(m.at) - 1; b <= Math.floor(m.at) + AHEAD + 1; b++) bars.push({ bar: b, scene: m.scenes(b), phase: m.phases?.(b) ?? 'groove', ...m.weather, ...(m.look ? { look: m.look } : {}) });
   return { at: m.at, beats: m.beats ?? 4, bars, signs: m.signs ?? [], steer: m.steer ?? 0, seed: m.seed ?? 3 };
 }
 
@@ -56,8 +69,10 @@ async function run(): Promise<void> {
   const results: { name: string; ok: boolean; detail: string }[] = [];
   for (const [i, m] of MOMENTS.entries()) {
     const c = canvases[i]!;
-    const t0 = performance.now();
+    // Timed on a second draw: a frame's steady cost, not a first draw's one-off setting up.
     drawRoad(c, stateOf(m));
+    const t0 = performance.now();
+    drawRoad(c, stateOf({ ...m, at: m.at + 0.01 }));
     const ms = performance.now() - t0;
     results.push({ name: `${m.name}: drawn`, ok: c.width > 0 && ms < 40, detail: `${ms.toFixed(1)} ms` });
     if (port) {

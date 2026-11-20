@@ -29,6 +29,11 @@
         <p class="tagline">It plays. You steer, keep what you love, and skip what you don’t.</p>
       </header>
 
+      <nav class="tabs" role="tablist" aria-label="Kumobeat">
+        <button type="button" role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="true">Listen</button>
+        <button type="button" role="tab" id="tab-advanced" aria-controls="panel-advanced" aria-selected="false">Advanced</button>
+      </nav>
+      <div id="panel-listen" role="tabpanel" aria-labelledby="tab-listen">
       <section class="stage" aria-label="What’s playing">
         <div class="stage-row">
           <nav id="turns-left" class="turns turns-left" aria-label="Styles: turnings to the left"></nav>
@@ -41,22 +46,22 @@
             </div>
           </div>
           <nav id="turns-right" class="turns turns-right" aria-label="Styles: turnings to the right"></nav>
-          <label class="dial" title="Turn it up when you like what you hear, down when you don't (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest. The green line on the timeline follows it.">
-            <span class="dial-end">love it</span>
-            <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you like what you hear" />
-            <span class="dial-end">not for me</span>
-          </label>
+          <div class="dial-box">
+            <button id="stay" class="respond small dial-stay" type="button" aria-pressed="false" disabled title="Stay with this: loop the section you’re in, and the track won’t end, until you press again (S)">Stay here</button>
+            <label class="dial" title="Turn it up when you love what you hear, down when you want a change (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest.">
+              <span class="dial-end">love it</span>
+              <input id="dial" type="range" min="0" max="1" step="any" value="0.45" orient="vertical" aria-label="How much you love what you hear, or want a change" />
+              <span class="dial-end">change it</span>
+            </label>
+            <button id="next" class="respond small dial-next" type="button" disabled title="Change it: the next track, blended in (N)">Change it ⏭</button>
+          </div>
         </div>
-        <div id="dash" class="dash" role="group" aria-label="The dashboard: dials for the controls"></div>
         <p id="now" class="now">Press Play: Kumobeat composes a piece for you.</p>
         <p id="hint" class="hint"></p>
       </section>
-
-      <section class="transport" aria-label="Play and respond">
+      <section class="transport" aria-label="Play, keep, record">
         <button id="play" class="play" type="button" aria-pressed="false" title="Play or stop (Space)">Play</button>
         <div class="responses" role="group" aria-label="Respond">
-          <button id="next" class="respond" type="button" disabled title="A new piece in this style, blended in (N)">Another one</button>
-          <button id="stay" class="respond" type="button" aria-pressed="false" disabled title="Loop the section you’re in until you press again (S)">Stay here</button>
           <button id="keep" class="respond keep" type="button" disabled title="Save this piece, your settings and where you are (K)">＋ Keep</button>
           <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
           <span class="keep-last" role="group" aria-label="Keep what you just heard">
@@ -68,23 +73,43 @@
             </select>
           </span>
         </div>
+        <div class="listen-as" role="group" aria-label="Listen as">
+          <span class="style-group-name">Listen as</span>
+        <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
+        </div>
+      </section>
+      <section class="tracks-box" aria-label="Tracks">
+        <h2>Tracks</h2>
+        <ol id="tracks" class="tracks"></ol>
+        <p id="tracks-empty" class="hint">Press Play and Kumobeat drives through the tracks, each about three minutes (house and furniture music longer); Stay here keeps one going.</p>
+      </section>
+      <section class="library" aria-label="Recordings" id="recordings-box" hidden>
+        <h2>Recordings</h2>
+        <ul id="recordings" class="kept"></ul>
+        <p class="hint">Recordings last until you close the page: download the ones you want.</p>
+      </section>
+      <section class="library" aria-label="Kept pieces">
+        <h2>Kept</h2>
+        <ul id="library" class="kept"></ul>
+        <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
+      </section>
+      </div>
+      <div id="panel-advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+        <p class="hint advanced-intro">For driving the music yourself: the dials, reactions, scenery, the colour map, every setting, and the noise map under the lid.</p>
+      <section class="dash-box" aria-label="The dashboard">
+        <div id="dash" class="dash" role="group" aria-label="The dashboard: dials for the controls"></div>
+      </section>
+      <section class="reactions-row" aria-label="React to this moment">
+        <span class="style-group-name">React</span>
         <div id="reactions" class="reactions" role="group" aria-label="React to this moment"></div>
       </section>
-
       <section class="scenery-row" aria-label="Change of scenery">
         <span class="style-group-name">Scenery</span>
         <div id="scenery" class="scenery" role="group" aria-label="Change of scenery"></div>
       </section>
-
-      <section class="scenery-row" aria-label="How to listen">
-        <span class="style-group-name">Listen as</span>
-        <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
-      </section>
-
       <section id="styles-section" class="styles" aria-label="Style">
         <div id="styles" class="style-groups" role="radiogroup" aria-label="Style"></div>
       </section>
-
       <section class="steer" aria-label="Steer">
         <div class="map-row">
           <canvas id="colour-map" class="colour-map" tabindex="0" aria-label="Colour map: across is dark to bright, up is calm to intense. Drag to steer the music; tap a place to go there; arrow keys move it."></canvas>
@@ -190,25 +215,21 @@
           </div>
         </details>
       </section>
-
-      <section class="library" aria-label="Recordings" id="recordings-box" hidden>
-        <h2>Recordings</h2>
-        <ul id="recordings" class="kept"></ul>
-        <p class="hint">Recordings last until you close the page: download the ones you want.</p>
-      </section>
-
       <section class="library taste" aria-label="What Kumobeat has learned" id="taste-box" hidden>
         <h2>What Kumobeat has learned</h2>
         <p id="taste"></p>
         <button id="forget-taste" class="respond small" type="button">Forget it</button>
       </section>
+      </div>
 
-      <section class="library" aria-label="Kept pieces">
-        <h2>Kept</h2>
-        <ul id="library" class="kept"></ul>
-        <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
-      </section>
-      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> another · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
+
+
+
+
+
+
+
+      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> change it · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

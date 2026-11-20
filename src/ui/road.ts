@@ -7,11 +7,14 @@
 
 import type { Scene } from '../compose/scenery.ts';
 import type { Phase } from '../engine/build-drop.ts';
+import type { Look } from './looks.ts';
 
 export interface RoadBar {
   /** The bar of the run. */
   bar: number;
   scene: Scene;
+  /** The style's own country, shown on the motorway (its home ground). */
+  look?: Look;
   phase: Phase;
   energy: number;
   mood: number;
@@ -70,6 +73,26 @@ const LAND: Record<Scene, { grass: RGB; grass2: RGB; far: RGB; road: RGB; lanes:
   quarry: { grass: [150, 120, 92], grass2: [138, 110, 84], far: [160, 128, 100], road: [110, 100, 92], lanes: 2 },
   forge: { grass: [70, 62, 60], grass2: [62, 56, 54], far: [60, 52, 54], road: [56, 54, 56], lanes: 2 },
 };
+
+/** The style's country on the motorway: its verges. */
+const LOOK_LAND: Partial<Record<Look, { grass: RGB; grass2: RGB; lanes?: number }>> = {
+  neon: { grass: [58, 62, 74], grass2: [52, 56, 68], lanes: 3 },
+  nightcity: { grass: [40, 42, 56], grass2: [36, 38, 50], lanes: 3 },
+  blocks: { grass: [104, 110, 92], grass2: [96, 102, 86] },
+  coast: { grass: [204, 188, 140], grass2: [194, 178, 132] },
+  palms: { grass: [210, 190, 136], grass2: [200, 180, 128] },
+  roofs: { grass: [112, 128, 92], grass2: [104, 120, 86] },
+  fields: { grass: [78, 152, 68], grass2: [70, 140, 60] },
+  terraces: { grass: [92, 124, 82], grass2: [86, 116, 76] },
+  peaks: { grass: [66, 82, 70], grass2: [60, 76, 64] },
+  downtown: { grass: [72, 72, 80], grass2: [66, 66, 74], lanes: 3 },
+};
+
+function landOf(b: RoadBar): (typeof LAND)[Scene] {
+  const land = LAND[b.scene];
+  const look = b.scene === 'motorway' && b.look ? LOOK_LAND[b.look] : undefined;
+  return look ? { ...land, grass: look.grass, grass2: look.grass2, lanes: look.lanes ?? land.lanes } : land;
+}
 
 export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
   const dpr = window.devicePixelRatio || 1;
@@ -154,8 +177,12 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
   // ---- The far land: the scene at the end of the road, fading into the next as it nears.
   const farBar = barAt(s.at + AHEAD - 1);
   const nearBar = barAt(s.at + 2);
-  horizonLand(g, W, horizon, nearBar.scene, low, s.seed, 1);
-  if (farBar.scene !== nearBar.scene) horizonLand(g, W, horizon, farBar.scene, low, s.seed, 0.85);
+  const country = (b: RoadBar, alpha: number) => {
+    if (b.scene === 'motorway' && b.look && b.look !== 'town') lookLand(g, W, horizon, b.look, low, s.seed, alpha, mood);
+    else horizonLand(g, W, horizon, b.scene, low, s.seed, alpha);
+  };
+  country(nearBar, 1);
+  if (farBar.scene !== nearBar.scene || farBar.look !== nearBar.look) country(farBar, 0.85);
 
   // ---- The road, far to near.
   // Bends: a gentle curvature drifting bar to bar; the road's shape relative to where the car points.
@@ -195,7 +222,7 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
   };
   const proj = depths.map((_, i) => project(i));
   // The land between the horizon and the end of the road, lost in the haze.
-  g.fillStyle = css(mix(LAND[farBar.scene].grass, low, 0.5 + 0.4 * space));
+  g.fillStyle = css(mix(landOf(farBar).grass, low, 0.5 + 0.4 * space));
   g.fillRect(0, horizon, W, H - horizon);
   const props: (() => void)[] = [];
   for (let i = depths.length - 2; i >= 0; i--) {
@@ -204,7 +231,7 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
     if (near.y <= far.y + 0.01) continue;
     const p = s.at + depths[i]!;
     const b = barAt(p);
-    const land = LAND[b.scene];
+    const land = landOf(b);
     const beat = Math.floor(p * s.beats);
     const shade = beat % 2 === 0;
     // Earth roughens the verge.
@@ -247,7 +274,8 @@ export function drawRoad(canvas: HTMLCanvasElement, s: RoadState): void {
       props.push(() => {
         post(g, near.cx - near.w * 1.2, near.y, near.scale, H, atBar, energy, fogNow, low);
         post(g, near.cx + near.w * 1.2, near.y, near.scale, H, atBar, energy, fogNow, low);
-        scenery(g, b.scene, near.cx, near.y, near.w, near.scale, H, bp, s.seed, fogNow, low);
+        if (b.scene === 'motorway' && b.look && b.look !== 'town') lookProps(g, b.look, near.cx, near.y, near.w, near.scale, H, bp, s.seed, fogNow, low, s.beats);
+        else scenery(g, b.scene, near.cx, near.y, near.w, near.scale, H, bp, s.seed, fogNow, low);
         if (atBar) for (const sign of s.signs.filter((x) => x.bar === barNo)) board(g, sign, near.cx + near.w * 1.35, near.y, near.scale, H, fogNow, low, W);
       });
       // Drawn far to near with the ground: each beat's props right after its strip.
@@ -571,3 +599,290 @@ function car(g: CanvasRenderingContext2D, W: number, H: number, steer: number, p
   for (const sd of [-1, 1]) g.fillRect(sd * cw * 0.42 - cw * 0.06, -ch * 0.1, cw * 0.12, ch * 0.12);
   g.restore();
 }
+
+/** A style's country along the horizon (on the motorway). */
+function lookLand(g: CanvasRenderingContext2D, W: number, y: number, look: Look, low: RGB, seed: number, alpha: number, mood: number): void {
+  const r = (i: number, k: number) => hash(i, k, seed + 57);
+  const c = (rgb: RGB, a = alpha) => css(mix(rgb, low, 0.4), a);
+  const lit = clamp(1.2 - mood * 1.1); // windows lit as the light goes
+  g.save();
+  const skyline = (dark: RGB, tall: number, colours: RGB[], glow: RGB | null) => {
+    if (glow) {
+      const gl = g.createLinearGradient(0, y - tall * 1.6, 0, y);
+      gl.addColorStop(0, css(glow, 0));
+      gl.addColorStop(1, css(glow, (0.25 + 0.35 * lit) * alpha));
+      g.fillStyle = gl;
+      g.fillRect(0, y - tall * 1.6, W, tall * 1.6);
+    }
+    let x = -4;
+    for (let i = 0; x < W; i++) {
+      const bw = 12 + 22 * r(i, 1);
+      const bh = tall * (0.3 + 0.7 * r(i, 2) * (0.6 + 0.4 * Math.sin((x / W) * Math.PI)));
+      g.fillStyle = c(dark);
+      g.fillRect(x, y - bh, bw, bh + 1);
+      // Lit windows.
+      for (let wy = y - bh + 3; wy < y - 2; wy += 4) {
+        for (let wx = x + 2; wx < x + bw - 2; wx += 4) {
+          if (r(Math.floor(wx * 7 + wy), i) < 0.35 * lit) {
+            g.fillStyle = css(colours[Math.floor(r(Math.floor(wx), Math.floor(wy)) * colours.length)]!, 0.9 * alpha);
+            g.fillRect(wx, wy, 1.6, 1.6);
+          }
+        }
+      }
+      x += bw + 1 + 3 * r(i, 3);
+    }
+  };
+  switch (look) {
+    case 'neon':
+      skyline([40, 40, 58], 46, [[255, 220, 140], [255, 90, 200], [90, 220, 255]], [255, 80, 190]);
+      break;
+    case 'nightcity':
+      skyline([26, 28, 46], 64, [[120, 220, 255], [150, 160, 255]], [70, 110, 255]);
+      // Red lights on the tallest roofs.
+      g.fillStyle = css([255, 60, 60], 0.9 * alpha);
+      for (let i = 0; i < 5; i++) g.fillRect(W * (0.1 + 0.2 * i + 0.05 * r(i, 9)), y - 58 - 8 * r(i, 8), 2, 2);
+      break;
+    case 'downtown':
+      skyline([58, 46, 50], 40, [[255, 210, 140]], [255, 120, 60]);
+      // Neon signs on the fronts.
+      for (let i = 0; i < 6; i++) {
+        const sx = W * (0.08 + 0.16 * i + 0.04 * r(i, 4));
+        const col: RGB = [[255, 70, 110], [80, 230, 200], [255, 180, 60]][i % 3] as RGB;
+        g.fillStyle = css(col, (0.5 + 0.5 * lit) * alpha);
+        g.fillRect(sx, y - 14 - 12 * r(i, 5), 10, 3);
+      }
+      break;
+    case 'blocks': {
+      // Tower blocks with rows of windows, water towers on the roofs.
+      for (let i = 0; i < 9; i++) {
+        const bx = W * (i / 9) + 8 * r(i, 1);
+        const bw = W / 11;
+        const bh = 26 + 22 * r(i, 2);
+        g.fillStyle = c([112, 100, 96]);
+        g.fillRect(bx, y - bh, bw, bh + 1);
+        g.fillStyle = css([40, 40, 46], 0.5 * alpha);
+        for (let wy = y - bh + 4; wy < y - 3; wy += 5) for (let wx = bx + 3; wx < bx + bw - 3; wx += 5) g.fillRect(wx, wy, 2, 2);
+        if (r(i, 3) < 0.5) {
+          g.fillStyle = c([90, 70, 60]);
+          g.fillRect(bx + bw * 0.6, y - bh - 8, 7, 6);
+          g.fillRect(bx + bw * 0.6 + 1, y - bh - 2, 1, 2);
+          g.fillRect(bx + bw * 0.6 + 5, y - bh - 2, 1, 2);
+          quad(g, bx + bw * 0.6 - 1, y - bh - 8, bx + bw * 0.6 + 3.5, y - bh - 11, bx + bw * 0.6 + 8, y - bh - 8);
+        }
+      }
+      break;
+    }
+    case 'coast':
+    case 'palms': {
+      // The sea to the horizon, glittering under the sun; a headland, a sail.
+      g.fillStyle = c([60, 130, 180]);
+      g.fillRect(0, y - 6, W, 7);
+      g.fillStyle = css([255, 255, 255], 0.5 * alpha);
+      for (let i = 0; i < 30; i++) g.fillRect(W * (0.55 + 0.35 * r(i, 1)), y - 5 + 4 * r(i, 2), 4 + 6 * r(i, 3), 1);
+      g.fillStyle = c([90, 120, 90]);
+      g.beginPath();
+      g.moveTo(0, y - 5);
+      g.quadraticCurveTo(W * 0.12, y - 26, W * 0.26, y - 5);
+      g.fill();
+      g.fillStyle = css([250, 250, 250], 0.85 * alpha);
+      quad(g, W * 0.4, y - 7, W * 0.4 + 6, y - 7, W * 0.4 + 2, y - 18);
+      if (look === 'palms') for (const px of [0.06, 0.84, 0.93]) palm(g, W * px, y, 34 + 10 * r(Math.round(px * 100), 1), c([40, 60, 40]));
+      break;
+    }
+    case 'roofs': {
+      // Mansard roofs and chimney pots, a dome among them.
+      let x = 0;
+      for (let i = 0; x < W; i++) {
+        const bw = 26 + 14 * r(i, 1);
+        const bh = 14 + 8 * r(i, 2);
+        g.fillStyle = c([150, 136, 124]);
+        g.fillRect(x, y - bh, bw, bh + 1);
+        g.fillStyle = c([84, 92, 108]);
+        quad(g, x - 1, y - bh, x + bw + 1, y - bh, x + bw - 4, y - bh - 8, x + 4, y - bh - 8);
+        g.fillStyle = c([120, 80, 64]);
+        for (let k = 0; k < 2; k++) g.fillRect(x + 6 + k * (bw - 14), y - bh - 13, 3, 5);
+        x += bw + 1;
+      }
+      g.fillStyle = c([170, 160, 140]);
+      g.beginPath();
+      g.arc(W * 0.66, y - 26, 12, Math.PI, 0);
+      g.fill();
+      g.fillRect(W * 0.66 - 1, y - 44, 2, 7);
+      break;
+    }
+    case 'fields': {
+      // A patchwork of fields over gentle hills, a hedge between them, a village with its spire.
+      const greens: RGB[] = [[96, 160, 80], [120, 170, 90], [84, 140, 70], [150, 170, 90]];
+      for (let band = 0; band < 3; band++) {
+        g.fillStyle = c(greens[band % greens.length]!);
+        g.beginPath();
+        g.moveTo(0, y + 1);
+        for (let x = 0; x <= W; x += 8) g.lineTo(x, y - (6 + band * 6) - 6 * Math.sin((x / W) * 4 + band + seed));
+        g.lineTo(W, y + 1);
+        g.fill();
+      }
+      g.fillStyle = c([230, 224, 210]);
+      for (let k = 0; k < 4; k++) {
+        const hx = W * 0.62 + k * 9;
+        g.fillRect(hx, y - 22, 7, 5);
+        g.fillStyle = c([120, 70, 60]);
+        quad(g, hx - 1, y - 22, hx + 8, y - 22, hx + 3.5, y - 26);
+        g.fillStyle = c([230, 224, 210]);
+      }
+      g.fillStyle = c([200, 196, 186]);
+      g.fillRect(W * 0.6, y - 30, 4, 12);
+      quad(g, W * 0.6 - 1, y - 30, W * 0.6 + 5, y - 30, W * 0.6 + 2, y - 42);
+      break;
+    }
+    case 'terraces': {
+      // Rows of terraced houses stepping down a hill, a chimney on each.
+      const n = 16;
+      for (let row = 0; row < 2; row++) {
+        for (let i = 0; i < n; i++) {
+          const hx = (i / n) * W;
+          const hw = W / n + 0.5;
+          const step = row * 12 + 14 * Math.sin((i / n) * Math.PI + seed);
+          const base = y - step;
+          g.fillStyle = c(row ? [158, 100, 82] : [132, 86, 72]);
+          g.fillRect(hx, base - 16, hw, 16 + step);
+          g.fillStyle = c([226, 214, 190]);
+          g.fillRect(hx + hw * 0.2, base - 12, hw * 0.18, 4);
+          g.fillRect(hx + hw * 0.6, base - 12, hw * 0.18, 4);
+          g.fillStyle = c([70, 66, 72]);
+          quad(g, hx, base - 16, hx + hw, base - 16, hx + hw / 2, base - 24);
+          g.fillRect(hx + hw * 0.7, base - 27, 3, 7);
+        }
+      }
+      break;
+    }
+    case 'peaks': {
+      // Jagged dark mountains, snow on the tops, pines at their feet.
+      g.fillStyle = c([62, 66, 80]);
+      g.beginPath();
+      g.moveTo(0, y + 1);
+      let x = 0;
+      for (let i = 0; x < W; i++) {
+        const peak = 30 + 30 * r(i, 1);
+        g.lineTo(x + 14, y - peak);
+        g.lineTo(x + 26 + 10 * r(i, 2), y - 8 - 10 * r(i, 3));
+        x += 28 + 10 * r(i, 2);
+      }
+      g.lineTo(W, y + 1);
+      g.fill();
+      g.fillStyle = css([40, 60, 48], alpha);
+      for (let i = 0; i < 40; i++) {
+        const px = (i / 40) * W + 4 * r(i, 5);
+        quad(g, px - 3, y, px + 3, y, px, y - 8 - 4 * r(i, 6));
+      }
+      break;
+    }
+    case 'town':
+      break;
+  }
+  g.restore();
+}
+
+function palm(g: CanvasRenderingContext2D, x: number, y: number, h: number, colour: string): void {
+  g.strokeStyle = colour;
+  g.fillStyle = colour;
+  g.lineWidth = Math.max(1, h * 0.05);
+  g.beginPath();
+  g.moveTo(x, y);
+  g.quadraticCurveTo(x + h * 0.15, y - h * 0.6, x + h * 0.08, y - h);
+  g.stroke();
+  for (let k = 0; k < 6; k++) {
+    const a = -Math.PI / 2 + (k - 2.5) * 0.55;
+    g.beginPath();
+    g.moveTo(x + h * 0.08, y - h);
+    g.quadraticCurveTo(x + h * 0.08 + Math.cos(a) * h * 0.3, y - h + Math.sin(a) * h * 0.2 - h * 0.05, x + h * 0.08 + Math.cos(a) * h * 0.45, y - h + Math.sin(a) * h * 0.1 + h * 0.15);
+    g.lineWidth = Math.max(1, h * 0.04);
+    g.stroke();
+  }
+}
+
+/** A style's things by the road (on the motorway). */
+function lookProps(g: CanvasRenderingContext2D, look: Look, cx: number, y: number, w: number, scale: number, H: number, beat: number, seed: number, fog: number, low: RGB, beats: number): void {
+  const r = (k: number) => hash(beat, k, seed + 91);
+  const u = H * scale;
+  const side = r(1) < 0.5 ? -1 : 1;
+  const out = cx + side * w * (1.6 + 1.4 * r(2));
+  const c = (rgb: RGB, a = 1) => css(mix(rgb, low, fog), a);
+  switch (look) {
+    case 'neon':
+    case 'nightcity':
+    case 'downtown': {
+      // Street lamps in colour at the bar lines.
+      if (beat % beats !== 0) break;
+      const col: RGB = look === 'neon' ? (Math.floor(beat / beats) % 2 ? [255, 80, 200] : [80, 220, 255]) : look === 'nightcity' ? [110, 170, 255] : [255, 170, 80];
+      for (const sd of [-1, 1]) {
+        const lx = cx + sd * w * 1.45;
+        g.fillStyle = c([60, 60, 70]);
+        g.fillRect(lx - u * 0.005, y - u * 0.5, u * 0.01, u * 0.5);
+        const glow = g.createRadialGradient(lx, y - u * 0.5, 0, lx, y - u * 0.5, u * 0.12);
+        glow.addColorStop(0, css(col, 0.9 * (1 - fog)));
+        glow.addColorStop(1, css(col, 0));
+        g.fillStyle = glow;
+        g.fillRect(lx - u * 0.12, y - u * 0.62, u * 0.24, u * 0.24);
+      }
+      break;
+    }
+    case 'palms':
+      if (r(3) < 0.45) palm(g, out, y, u * (0.35 + 0.2 * r(4)), c([60, 80, 50]));
+      break;
+    case 'coast':
+      if (r(3) < 0.4) {
+        g.strokeStyle = c([150, 160, 90]);
+        g.lineWidth = Math.max(1, u * 0.004);
+        for (let k = 0; k < 5; k++) {
+          g.beginPath();
+          g.moveTo(out + k * u * 0.01, y);
+          g.lineTo(out + k * u * 0.01 + u * 0.02 * (r(10 + k) - 0.5), y - u * 0.06);
+          g.stroke();
+        }
+      }
+      break;
+    case 'roofs':
+      // Plane trees.
+      if (r(3) < 0.5) {
+        g.fillStyle = c([110, 96, 80]);
+        g.fillRect(out - u * 0.008, y - u * 0.22, u * 0.016, u * 0.22);
+        g.fillStyle = c([96, 130, 70]);
+        g.beginPath();
+        g.ellipse(out, y - u * 0.26, u * 0.1, u * 0.07, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      break;
+    case 'fields':
+      // A dry-stone wall along the road, sheep now and then.
+      g.fillStyle = c([150, 146, 136]);
+      for (const sd of [-1, 1]) g.fillRect(cx + sd * w * 1.5 - u * 0.05, y - u * 0.05, u * 0.1, u * 0.05);
+      if (r(3) < 0.2) {
+        g.fillStyle = c([240, 240, 232]);
+        g.beginPath();
+        g.ellipse(out, y - u * 0.03, u * 0.035, u * 0.022, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = c([40, 40, 40]);
+        g.fillRect(out + side * u * 0.03, y - u * 0.045, u * 0.012, u * 0.012);
+      }
+      break;
+    case 'terraces':
+    case 'blocks':
+      // Plain lamp posts at the bar lines.
+      if (beat % beats === 0) {
+        g.fillStyle = c([120, 120, 126]);
+        for (const sd of [-1, 1]) g.fillRect(cx + sd * w * 1.45 - u * 0.005, y - u * 0.45, u * 0.01, u * 0.45);
+      }
+      break;
+    case 'peaks':
+      // Pines.
+      if (r(3) < 0.55) {
+        g.fillStyle = c([36, 60, 44]);
+        const ph = u * (0.25 + 0.2 * r(4));
+        quad(g, out - ph * 0.22, y, out + ph * 0.22, y, out, y - ph);
+      }
+      break;
+    case 'town':
+      break;
+  }
+}
+

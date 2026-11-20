@@ -19,6 +19,7 @@ import type { SoundOptions } from './sound/session.ts';
 import { drawTimeline } from './ui/timeline.ts';
 import { AHEAD, drawRoad, type RoadBar, type RoadSign } from './ui/road.ts';
 import { Dial } from './ui/dials.ts';
+import { lookOf } from './ui/looks.ts';
 import { ColourMap, type MapPlace } from './ui/colourmap.ts';
 import { Recorder, type Recording } from './export/recorder.ts';
 import { NoiseMapView } from './ui/noisemap.ts';
@@ -175,6 +176,9 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     if (recorder?.recording) await toggleRecord();
     const summary = flushDial();
     player.stop();
+    const last = tracks[tracks.length - 1];
+    if (last && last.played === undefined) last.played = (performance.now() - last.since) / 1000;
+    renderTracks(true);
     pending = [];
     build = null;
     marks = [];
@@ -269,13 +273,13 @@ $<HTMLButtonElement>('#let-go').addEventListener('click', () => {
 // ---- Listening modes ------------------------------------------------------------------------------------------
 
 /**
- * How to listen (DESIGN_PLAN section 5a): one continuous drive (the piece goes on, its scenery changing; a new piece
- * comes only when asked for, by a lane change); a DJ set (a new piece every few minutes, blended in, a tunnel when the
+ * How to listen (DESIGN_PLAN section 5a): one continuous drive (the scenery changing, each track blending into the
+ * next by a lane change); a DJ set (a new piece every few minutes, blended in, a tunnel when the
  * style changes); an album (each piece a track, ending with a fade or a turn before the next one starts).
  */
 type Mode = 'drive' | 'set' | 'album';
 const MODES: Record<Mode, { name: string; title: string }> = {
-  drive: { name: 'Drive', title: 'One continuous piece that keeps changing scenery; new pieces blend in when you ask' },
+  drive: { name: 'Drive', title: 'One continuous drive: the scenery changing, each track blending into the next' },
   set: { name: 'DJ set', title: 'A new piece every few minutes, blended in as a DJ would' },
   album: { name: 'Album', title: 'Tracks: each piece ends (a fade or a turn) and the next starts afresh' },
 };
@@ -286,8 +290,37 @@ try {
 } catch {
   // No storage: start with the drive.
 }
-/** When the piece now playing began (performance.now), and how long it should last in a set or album. */
-let pieceClock = { since: 0, minutes: 4 };
+/**
+ * The tracks (20 Nov, the author: "a 'track list' sort of feel so you can set it going and it will drive through the
+ * tracks… about 180 to 200 seconds… a bit longer for House or Furniture music – but nothing more than 400 seconds…
+ * unless we have a 'stay here' turned on"). Each piece is a track; in every mode the next comes by itself when this
+ * one has had its time, at the next phrase line. Stay here holds it.
+ */
+interface Track {
+  n: number;
+  familyId: string;
+  seed: number;
+  /** When it began (performance.now). */
+  since: number;
+  /** How long it should play, seconds. */
+  seconds: number;
+  /** How long it did play, once over. */
+  played?: number;
+}
+const LONGEST_TRACK = 400;
+let tracks: Track[] = [];
+/** The style the next track will be in. */
+let upNext = '';
+
+function trackSeconds(id: string): number {
+  const [lo, hi] = getFamily(id).track ?? [180, 200];
+  return Math.min(LONGEST_TRACK, lo + Math.random() * (hi - lo));
+}
+
+/** What comes next: a DJ set sometimes moves to another style the listener likes; otherwise the same style. */
+function chooseNext(): void {
+  upNext = mode === 'set' && Math.random() < 0.35 ? proposeStyle(learn(tasteResponses()), familyId) : familyId;
+}
 
 function renderModes(): void {
   const box = $('#modes');
@@ -309,15 +342,22 @@ function renderModes(): void {
         // Not remembered.
       }
       renderModes();
-      newPieceClock();
+      chooseNext();
       say(`Listening as ${MODES[m].name.toLowerCase()}: ${MODES[m].title.toLowerCase()}.`, 5000);
     });
     box.append(b);
   }
 }
 
+/** A new track begins: the last one's time noted, this one's length chosen, what follows it chosen. */
 function newPieceClock(): void {
-  pieceClock = { since: performance.now(), minutes: mode === 'album' ? 2.5 + Math.random() : 3 + 1.5 * Math.random() };
+  const now = performance.now();
+  const last = tracks[tracks.length - 1];
+  if (last && last.played === undefined) last.played = (now - last.since) / 1000;
+  tracks.push({ n: (last?.n ?? 0) + 1, familyId, seed, since: now, seconds: trackSeconds(familyId) });
+  if (tracks.length > 40) tracks = tracks.slice(-40);
+  chooseNext();
+  renderTracks(true);
 }
 
 /** How a new piece arrives in this mode: a style change travels further than another piece in the same style. */
@@ -334,17 +374,23 @@ const MANOEUVRE_WORDS: Record<Manoeuvre, string> = {
   fade: 'this track fades out, then the next begins',
 };
 
-/** In a set or an album, the next piece comes by itself when this one has had its time. */
+/** The next track comes by itself when this one has had its time (in any mode), unless Stay here holds it. */
 function autoNext(): void {
-  if (mode === 'drive' || !player?.playing || pending.some((p) => p.text === 'NEXT PIECE' || p.text === 'NEXT TRACK')) return;
-  if (performance.now() - pieceClock.since < pieceClock.minutes * 60000) return;
-  // A set sometimes moves to another style the listener likes; an album keeps to its style.
-  if (mode === 'set' && Math.random() < 0.35) {
-    familyId = proposeStyle(learn(tasteResponses()), familyId);
+  if (!player?.playing || player.staying || pending.some((p) => p.text === 'NEXT PIECE' || p.text === 'NEXT TRACK')) return;
+  const now = tracks[tracks.length - 1];
+  if (!now || performance.now() - now.since < now.seconds * 1000) return;
+  void nextTrack(null, true);
+}
+
+/** On to the next track: in the style chosen for it, by the mode's manoeuvre (an album's track ends first). */
+async function nextTrack(kind: ResponseKind | null, ending = false): Promise<void> {
+  const styleChange = !!upNext && upNext !== familyId;
+  if (styleChange) {
+    familyId = upNext;
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
-    void switchPiece(null, 'NEXT PIECE', 'tunnel');
-  } else void switchPiece(null, mode === 'album' ? 'NEXT TRACK' : 'NEXT PIECE', manoeuvreFor(false, true));
+  }
+  await switchPiece(kind, mode === 'album' ? 'NEXT TRACK' : styleChange ? getFamily(familyId).name.toUpperCase() : 'NEXT PIECE', manoeuvreFor(styleChange, ending));
 }
 
 /** A new piece (a new seed, or a new style) from the next phrase line, by the mode's manoeuvre. */
@@ -907,7 +953,7 @@ $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
 });
 $<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
 $<HTMLButtonElement>('#keep-last').addEventListener('click', () => void keepLast());
-$<HTMLButtonElement>('#next').addEventListener('click', () => void switchPiece('skip', 'NEXT PIECE'));
+$<HTMLButtonElement>('#next').addEventListener('click', () => void nextTrack('skip'));
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
   const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
@@ -1130,7 +1176,7 @@ function drawRoadView(pos: NonNullable<ReturnType<LivePlayer['position']>>, plan
     const t = p.pieceBar * BAR;
     const scene = p.composition.sketch.scene ?? 'motorway';
     const phase: RoadBar['phase'] = p.building ? 'build' : p.section.kind === 'drop' || (fullHook(p.section) && p.section.kind !== 'break') ? 'drop' : p.section.kind === 'build' ? 'build' : 'groove';
-    bars.push({ bar, scene, phase, energy: intent.at(t, 'energy'), mood: intent.at(t, 'mood'), warmth: intent.at(t, 'warmth'), space: intent.at(t, 'space'), grit: intent.at(t, 'grit') });
+    bars.push({ bar, scene, look: lookOf(p.segment.piece.family.id), phase, energy: intent.at(t, 'energy'), mood: intent.at(t, 'mood'), warmth: intent.at(t, 'warmth'), space: intent.at(t, 'space'), grit: intent.at(t, 'grit') });
     if (prev && bar > first) {
       const prevScene = prev.composition.sketch.scene ?? 'motorway';
       if (p.segment.piece !== prev.segment.piece) signs.push({ bar, text: p.segment.piece.family.id !== prev.segment.piece.family.id ? `${p.segment.piece.family.name} ▸` : 'A new piece', kind: 'piece' });
@@ -1258,4 +1304,90 @@ for (const d of dials) $('#dash').append(d.element);
   requestAnimationFrame(dashLoop);
 })();
 renderTurns();
+
+// ---- The track list ---------------------------------------------------------------------------------------------
+
+let tracksDrawn = 0;
+/** The tracks: the earlier ones, the one playing (its time and length), and what's up next. */
+function renderTracks(force = false): void {
+  const t = performance.now();
+  if (!force && t - tracksDrawn < 500) return;
+  tracksDrawn = t;
+  const list = $('#tracks');
+  const playing = !!player?.playing;
+  $('#tracks-empty').hidden = tracks.length > 0;
+  const rows: HTMLElement[] = [];
+  const row = (cls: string, n: string, name: string, time: string) => {
+    const li = document.createElement('li');
+    li.className = `track ${cls}`;
+    li.innerHTML = `<span class="track-n"></span><span class="track-name"></span><span class="track-time"></span>`;
+    li.querySelector('.track-n')!.textContent = n;
+    li.querySelector('.track-name')!.textContent = name;
+    li.querySelector('.track-time')!.textContent = time;
+    rows.push(li);
+    return li;
+  };
+  const earlier = tracks.slice(0, -1).slice(-4);
+  for (const tr of earlier) row('done', String(tr.n), getFamily(tr.familyId).name, clock(tr.played ?? 0));
+  const now = tracks[tracks.length - 1];
+  if (now) {
+    const secs = playing ? (t - now.since) / 1000 : (now.played ?? 0);
+    const staying = !!player?.staying;
+    const li = row(playing ? 'now' : 'done', String(now.n), getFamily(now.familyId).name, playing ? `${clock(secs)} / ${staying ? 'staying' : clock(now.seconds)}` : clock(secs));
+    if (playing) {
+      li.setAttribute('aria-current', 'true');
+      const bar = document.createElement('span');
+      bar.className = 'track-progress';
+      bar.style.setProperty('--done', `${Math.min(100, (100 * secs) / now.seconds).toFixed(1)}%`);
+      li.append(bar);
+    }
+  }
+  if (playing && upNext) {
+    const li = document.createElement('li');
+    li.className = 'track next';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'track-go';
+    b.title = 'Go to it now (N)';
+    b.textContent = `Up next: ${getFamily(upNext).name} ⏭`;
+    b.addEventListener('click', () => $<HTMLButtonElement>('#next').click());
+    li.append(b);
+    rows.push(li);
+  }
+  list.replaceChildren(...rows);
+}
+
+(function tracksLoop() {
+  renderTracks();
+  autoNextWhenIdle();
+  setTimeout(tracksLoop, 250);
+})();
+
+/** (The draw loop checks for the next track while the page is shown; this keeps the tracks moving when it isn't.) */
+function autoNextWhenIdle(): void {
+  if (document.hidden) autoNext();
+}
+
+// ---- The tabs: Listen and Advanced ----------------------------------------------------------------------------------
+
+function setTab(tab: 'listen' | 'advanced'): void {
+  $('#panel-listen').hidden = tab !== 'listen';
+  $('#panel-advanced').hidden = tab !== 'advanced';
+  $('#tab-listen').setAttribute('aria-selected', String(tab === 'listen'));
+  $('#tab-advanced').setAttribute('aria-selected', String(tab === 'advanced'));
+  try {
+    localStorage.setItem('kumobeat.tab', tab);
+  } catch {
+    // Not remembered.
+  }
+  if (tab === 'advanced') drawMap(player?.playing ? player.position() : null);
+  if (tab === 'listen' && !player?.playing) drawIdle();
+}
+$('#tab-listen').addEventListener('click', () => setTab('listen'));
+$('#tab-advanced').addEventListener('click', () => setTab('advanced'));
+try {
+  setTab(localStorage.getItem('kumobeat.tab') === 'advanced' ? 'advanced' : 'listen');
+} catch {
+  setTab('listen');
+}
 

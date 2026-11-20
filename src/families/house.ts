@@ -26,6 +26,8 @@ export const EURO_HOUSE: Family = {
     { degrees: [0, 3, 5, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 2, note: 'i–iv–VI–v' },
     { degrees: [0, 3, 5, 4], barsPerChord: 1, notes: 5, colour: 'rich', weight: 1, note: 'the same with ninths' },
   ],
+  // House plays longer: four to six minutes.
+  track: [240, 360],
   sections: houseSections,
   forms: [
     ['intro', 'groove', 'build', 'drop', 'break', 'drop'],
@@ -52,6 +54,8 @@ export const DEEP_HOUSE: Family = {
     { degrees: [0, 3], barsPerChord: 2, notes: 5, colour: 'rich', weight: 2, note: 'the vamp with ninths' },
     { degrees: [3, 2, 1, 0], barsPerChord: 1, notes: 5, colour: 'rich', weight: 1, note: 'a falling Prinner-like line' },
   ],
+  // House plays longer: four to six minutes.
+  track: [240, 360],
   sections: houseSections,
   forms: [['intro', 'groove', 'build', 'drop', 'break', 'drop']],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
