@@ -8,6 +8,7 @@
 // "t"). The lead bends, slides and shakes as a singer does (voice.ts).
 
 import type { Stroke } from '../../core/inflection.ts';
+import { GUITAR_BODY, GUITAR_BODY_BANDS, GUITAR_STRINGS } from './guitar-learned.ts';
 import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
@@ -41,13 +42,14 @@ const HABITS: Record<GuitarLead, { bend: number; by: number[]; bendTime: number;
 
 const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
   // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
-  // level: matched to the piano playing the same chords (guitar lab, 19 Nov); lead: the lead guitar's further trim,
+  // level: matched to the piano playing the same chords (guitar lab, 19 Nov; the wooden ones again with the learned
+  // strings, 23 Nov); lead: the lead guitar's further trim,
   // matched to the soft pluck.
-  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 2.14, pluck: 0.7, lead: 0.43 },
-  clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 4.37, pluck: 0.55, lead: 0.3 },
+  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 1.72, pluck: 0.7, lead: 0.43 },
+  clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 3.9, pluck: 0.55, lead: 0.3 },
   // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
   jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
-  crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
+  crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.19, pluck: 0.6, lead: 0.37 },
   // The banjo (pub folk, 20 Nov): bright, picked hard, short-lived, a drum head for a body (no amp).
   banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 3.1, pluck: 1, lead: 0.3 },
   // The upright bass (the crooner, 20 Nov: the bass guitar was "much too heavy"): plucked with the side of the finger,
@@ -55,15 +57,15 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   upright: { drive: 0, pickup: 900, q: 0.8, cab: 2500, level: 1.17, pluck: 0.12, lead: 1 },
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1100, q: 0.8, cab: 2600, level: 1.24, pluck: 0.18, lead: 1 },
-  drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
+  drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.29 },
   // The guitar plan (22 Nov). A Telecaster's twang: bright bridge pickup, clean, picked hard (country, slide).
   twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 4.5, pluck: 0.8, lead: 0.385 },
   // A jazz box on the neck pickup: warm, round, the top rolled off, picked softly.
-  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.55, pluck: 0.3, lead: 0.33 },
+  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.05, pluck: 0.3, lead: 0.3 },
   // A nylon-string (classical, Spanish): soft-edged, warm, a wooden body, shorter-lived than steel.
-  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 2.1, pluck: 0.35, lead: 0.39 },
+  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 1.65, pluck: 0.35, lead: 0.293 },
   // A ukulele: nylon, bright and short, a small body.
-  ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 2.9, pluck: 0.6, lead: 0.3 },
+  ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.73, pluck: 0.6, lead: 0.3 },
 };
 
 /** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
@@ -162,6 +164,148 @@ export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number
   return buffer;
 }
 
+/** The amps whose strings are the learned real guitar's (guitar-learned.ts): the wooden-bodied, unamplified ones. */
+export const LEARNED_STRINGS: ReadonlySet<Amp> = new Set<Amp>(['acoustic', 'nylon', 'ukulele']);
+
+/** The learned string at a pitch: its harmonics' decay times and levels, between the measured pitches. */
+function learnedAt(pitch: number): { t60: number[]; level: number[] } {
+  const rows = GUITAR_STRINGS;
+  let i = 0;
+  while (i < rows.length - 2 && rows[i + 1]!.pitch <= pitch) i++;
+  const a = rows[i]!;
+  const b = rows[i + 1]!;
+  const w = Math.max(0, Math.min(1, (pitch - a.pitch) / (b.pitch - a.pitch)));
+  return { t60: a.t60.map((v, k) => v * (1 - w) + b.t60[k]! * w), level: a.level.map((v, k) => v * (1 - w) + b.level[k]! * w) };
+}
+
+/** A harmonic's level against the fundamental by frequency, from the body bands (above the 16th harmonic). */
+function bodyAt(hz: number): number {
+  const bands = GUITAR_BODY_BANDS;
+  const x = Math.log2(Math.max(bands[0]!, Math.min(bands[bands.length - 1]!, hz)) / bands[0]!) * 3;
+  const i = Math.min(bands.length - 2, Math.floor(x));
+  return GUITAR_BODY[i]! * (1 - (x - i)) + GUITAR_BODY[i + 1]! * (x - i);
+}
+
+/**
+ * A learned string (the guitar plan, step 4): the plucked string with a real guitar's decays and pluck. Its loop
+ * filter is fitted, note by note, so each harmonic loses what the real string's does in a period
+ * as a guitar's top rings shorter, but nowhere near as the plain string's average does); its
+ * first period is built from the harmonics' measured levels, taken back to the pluck by their decays, so the body and
+ * the pluck come with it (the string is linear: shaping what it starts with is the same as filtering what comes
+ * out). `pluck` tilts the top (0.35 is the measured nylon guitar's; a steel string's is brighter); `ring` scales the
+ * decays (0.75 is the measured guitar's).
+ */
+export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true): AudioBuffer {
+  let cache = strings.get(ctx);
+  if (!cache) strings.set(ctx, (cache = new Map()));
+  const bucket = Math.round(pluck * 8) / 8;
+  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  if (cache.size > 240) cache.clear();
+  const fs = ctx.sampleRate;
+  const f0 = midiToHz(pitch);
+  const period = fs / f0;
+  const learned = learnedAt(pitch);
+  const scale = ring / 0.75;
+  const count = Math.floor((0.47 * fs) / f0);
+  // Each harmonic's decay and level: measured up to the 16th; above, the loss (dB/s) growing with frequency as it
+  // does through the last two measured, and the level from the body bands.
+  const t60: number[] = [];
+  const level: number[] = [];
+  const l15 = 60 / learned.t60[14]!;
+  const l16 = 60 / learned.t60[15]!;
+  const slope = Math.max(0, l16 - l15) / f0;
+  for (let k = 1; k <= count; k++) {
+    const hz = k * f0;
+    t60.push(k <= 16 ? learned.t60[k - 1]! * scale : Math.max(0.04, 60 / (l16 + slope * (hz - 16 * f0))) * scale);
+    // Without the body (an electric): a picked string's own spectrum, falling 6 dB an octave, with the comb of where
+    // it is picked (a seventh of the way along), against its fundamental.
+    const comb = (j: number) => 20 * Math.log10(Math.max(0.05, Math.abs(Math.sin((Math.PI * j) / 7))) / j);
+    level.push(!body ? comb(k) - comb(1) : k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0));
+  }
+  // The loop filter: a loss for every harmonic alike (rho) and a one-pole low-pass (a) for the top, which loses more
+  // the higher it goes and levels off, as a real string's does (and never gains, so never rings on). Fitted per note
+  // to the first 16 harmonics' decays, in loss per period (dB) on a log scale, the low harmonics weighted most.
+  const fit = Math.min(16, count);
+  const target = Array.from({ length: fit }, (_, k) => 60 / (t60[k]! * f0));
+  const poleLoss = (pole: number, w: number) => 10 * Math.log10(1 + ((2 * pole) / (1 - pole) ** 2) * (1 - Math.cos(w)));
+  let best = { pole: 0, rhoDb: 0, err: Infinity };
+  for (let pole = 0; pole <= 0.9; pole += 0.005) {
+    const la = target.map((_, k) => poleLoss(pole, (2 * Math.PI * (k + 1) * f0) / fs));
+    let num = 0;
+    let den = 0;
+    target.forEach((t, k) => {
+      const wt = 1 / Math.sqrt(k + 1);
+      num += wt * (t - la[k]!);
+      den += wt;
+    });
+    const rhoDb = Math.max(0, num / den);
+    let err = 0;
+    target.forEach((t, k) => (err += (1 / Math.sqrt(k + 1)) * Math.log((rhoDb + la[k]! + 1e-6) / t) ** 2));
+    if (err < best.err) best = { pole, rhoDb, err };
+  }
+  const pole = best.pole;
+  const rho = 10 ** (-best.rhoDb / 20);
+  // The low-pass delays the loop a little (its phase delay at the fundamental): the line is shortened to match, the
+  // fraction by an all-pass, so the note is in tune.
+  const w0 = (2 * Math.PI * f0) / fs;
+  const lpDelay = w0 > 0 ? Math.atan2(pole * Math.sin(w0), 1 - pole * Math.cos(w0)) / w0 : 0;
+  const n = Math.max(2, Math.floor(period - lpDelay - 0.5));
+  const frac = period - lpDelay - n;
+  const ap = (1 - frac) / (1 + frac);
+  // The first period: the harmonics at their levels at the pluck (each 0.1 s level taken back by its decay), tilted
+  // by the pluck's brightness, each at a phase and a little level of its own (the takes differ there).
+  let seed = ((pitch + 131 * take) * 2654435761) >>> 0 || 1;
+  const rand = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 0xffffffff;
+  };
+  // (The tilt in dB an octave, up to 5 kHz: a steel string or a hard pick is brighter through the guitar's range, not
+  // above it, where it had come out as hiss.)
+  const tilt = 8 * (pluck - 0.35);
+  const line = new Float64Array(n);
+  for (let k = 1; k <= count; k++) {
+    const db = level[k - 1]! + Math.min(20, 6 / t60[k - 1]!) + tilt * Math.log2(Math.min(k * f0, 5000) / f0);
+    const amp = 10 ** (db / 20) * (0.8 + 0.4 * rand());
+    const phase = 2 * Math.PI * rand();
+    for (let i = 0; i < n; i++) line[i]! += amp * Math.cos((2 * Math.PI * k * i) / period + phase);
+  }
+  const length = Math.round(seconds * fs);
+  const buffer = ctx.createBuffer(1, length, fs);
+  const out = buffer.getChannelData(0);
+  let lp = 0;
+  let idx = 0;
+  let apIn = 0;
+  let apOut = 0;
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    const y = line[idx]!;
+    out[i] = y;
+    peak = Math.max(peak, Math.abs(y));
+    lp = (1 - pole) * y * rho + pole * lp;
+    const f = lp;
+    const a = ap * f + apIn - ap * apOut;
+    apIn = f;
+    apOut = a;
+    line[idx] = a;
+    idx = (idx + 1) % n;
+  }
+  // By its level over the first quarter second, not its peak (a learned pluck's peak depends on how its harmonics'
+  // phases happen to line up: a note, and so a chord, came out a few dB either way), never past full scale.
+  const n2 = Math.min(length, Math.round(0.25 * fs));
+  let e = 0;
+  for (let i = 0; i < n2; i++) e += out[i]! * out[i]!;
+  const rms = Math.sqrt(e / n2);
+  const norm = rms > 0 ? Math.min(0.2 / rms, 0.98 / peak) : 1;
+  for (let i = 0; i < length; i++) out[i]! *= norm;
+  cache.set(key, buffer);
+  return buffer;
+}
+
+
 /**
  * A guitar: each note a plucked string, through a pickup into an amp (shared by every note, so a chord distorts as one,
  * the way power chords growl). Strokes: a dead one is a short "chk"; a palm-muted one a dark, damped thud. The grit of
@@ -240,7 +384,9 @@ export class Guitar implements Instrument {
       body.type = 'peaking';
       body.frequency.value = amp === 'ukulele' ? 320 : amp === 'nylon' ? 100 : 110;
       body.Q.value = amp === 'nylon' ? 1 : 1.2;
-      body.gain.value = amp === 'ukulele' ? 5 : 4;
+      // (The learned strings carry the measured guitar's body: the nylon none added, a steel-string's bigger box a
+      // little, the ukulele its own small one.)
+      body.gain.value = amp === 'ukulele' ? 5 : amp === 'nylon' ? 0 : 2;
       if (amp === 'ukulele') tight.frequency.value = 160;
       this.shaper = null;
       this.input.connect(squeeze).connect(tight).connect(body).connect(cab).connect(level).connect(this.output);
@@ -310,7 +456,17 @@ export class Guitar implements Instrument {
     // Round-robin: each note takes the next of three picks of its string.
     const take = (this.takes.get(pitch) ?? 0) % 3;
     this.takes.set(pitch, take + 1);
-    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1, take);
+    const ring = this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1;
+    const struck = stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck;
+    // The wooden guitars play the learned real guitar's strings (its decays and pluck; a steel string rings a third
+    // longer than the measured nylon one, a ukulele's barely half as long).
+    // The electrics and the banjo the learned decays too (a steel string loses its top as the measured one does), with
+    // a picked string's own spectrum for a pluck; the basses keep the plain string.
+    src.buffer = LEARNED_STRINGS.has(this.amp)
+      ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take)
+      : this.amp === 'bass' || this.amp === 'upright'
+        ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
+        : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false);
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();

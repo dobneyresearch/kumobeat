@@ -239,7 +239,11 @@ order of work). Done:
   Real references (Iowa; harmonica from Commons) in `lab/learned.html`. **To hear**: Recorded against Real.
 - **Guitars** (LEADS.md section 10): picks vary; lead guitarists by style (blues, metal, country, slide, jazz, nylon,
   acoustic) with their bends, vibrato, double stops, hammer-ons; new tones twang, jazz, nylon, ukulele. **To hear**:
-  `lab/guitar.html`, the "Lead:" takes. Next: the rhythm types (strums, fingerpicking, ukulele, banjo rolls).
+  `lab/guitar.html`, the "Lead:" takes. **Night (23 Nov)**: rhythm guitarists by style (country boom-chick and
+  Travis picking, the reggae skank, banjo rolls, a ukulele, nylon and jangle arpeggios, metal's tight 8ths in Britpop
+  and grunge), and the strings learned from Iowa's real classical guitar (each harmonic's decay and level; the
+  electrics take its decays). **To hear**: `lab/guitar.html`, the "Rhythm:" takes and any acoustic or nylon take; the
+  country, reggae, pub folk, chanson, British beat and Britpop styles.
 - **The learned network** (LEADS.md section 9): six instruments learned from Iowa's real players by a small network
   (colour) and a table (the attack's loudness), with a held note's life. **To hear**: `lab/learned.html`, Learned
   (network). The build now serves from `/kumobeat/` (dobneyresearch.com/kumobeat), with `credits.html`. The learned instruments' second

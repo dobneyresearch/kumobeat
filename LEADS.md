@@ -224,13 +224,39 @@ string at pp, mf, ff), and Wikimedia Commons has real players to compare (privat
 Spanish and classical, flamenco ca. 1930, acoustic, blues, jazz, electric).
 
 1. **Picks** (done): each note takes the next of three picks of its string (a quarter of fresh noise in the burst).
-2. **Rhythm types** (next): steel-string strum, fingerpicked (Travis, arpeggios), nylon comping, funk chops, jangle,
-   crunch power chords, metal chugs (its tight rhythm to the other guitar bands), reggae skank, country boom-chick,
-   ukulele (re-entrant G C E A voicings) and banjo rolls and frailing.
+2. **Rhythm types** (done, 23 Nov): a style's guitar part can be played more than one way, as different bands in a
+   genre play it, chosen by the piece's seed so the composer and the sound agree (`RHYTHMS` in
+   `src/families/rhythm.ts`). Country: the strum, boom-chick (the bass note on one and three, the chord brushed on two
+   and four, "boom-chicka" when loud) or Travis picking (the thumb alternating two bass strings, the fingers pinching
+   the top strings between). Reggae: the skank (a short chop on two and four on the top strings, damped at once; the
+   "chk-a" when loud). Pub folk: the banjo's reel, its forward roll (thumb, index, middle round three strings and a
+   high drone, the thumb's notes falling 3 + 3 + 2), a ukulele (re-entrant G C E A, the open shapes: C 0003, G 0232,
+   F 2010, Am 2000, never a semitone rub; the island strum) or an acoustic reel. The jig: the banjo roll some of the
+   time. The chansons: a nylon-string arpeggio (up the strings and back, each left ringing). British beat: a jangled
+   arpeggio. Britpop and grunge: metal's tight palm-muted 8ths on a power chord. Each part levelled against the
+   style's own (`check:guitar`, within 3 LU); the banjo compressed as the ukulele is (its rolls clipped).
 3. **Lead types** (done, first version): `GuitarLead` in `guitar.ts`, chosen per style (`STYLE_GUITAR_LEAD`):
    blues-rock (bends up into long notes, wide vibrato, some double stops), metal (quick bends, fast vibrato), country
    (a Telecaster's twang; half and whole-step bends, double stops on the composer's chord tone below), slide (glides
    into each note, wide slow vibrato; country one piece in three), jazz (a jazz box: no bends, legato), nylon (the
    Spanish guitar: bossa, reggaeton, trap, chanson), acoustic. All hammer on and pull off small slurs. New tones:
    twang, jazz, nylon, ukulele. `check:guitar` 53 checks.
-4. **Tone** (later): a real acoustic body and plucks learned from Iowa's guitar; better amp and speaker models.
+4. **Tone** (done, 23 Nov): the strings learned from a real guitar. `tools/learn-guitar.py` splits Iowa's classical
+   guitar runs (every string, mf and ff: 233 notes) into notes and measures, for each, the 60 dB decay of its first 16
+   harmonics and their levels 0.1 s after the pluck (the body and where it was plucked together), and writes them per
+   pitch, every 3 semitones, to `src/sound/instruments/guitar-learned.ts`. The plain Karplus–Strong string lost every
+   harmonic at nearly the same rate (a low B♭'s fundamental and 8th harmonic both about 3.4 s; the real guitar's 9.6
+   and 2.9) and started with a flat spectrum (its 2nd harmonic 18 dB over the fundamental at E3, the real one's 10
+   under). The learned string (`learnedStringBuffer`): its loop filter is a loss for every harmonic alike and a one-pole
+   low-pass for the top (which loses more the higher it goes and levels off, and never gains, so never rings on),
+   fitted note by note to the measured decays on a log scale, the line shortened by the low-pass's delay so it stays in
+   tune (within 1.1 cents, low E to the 20th fret); its first period is the harmonics at their measured levels taken
+   back to the pluck by their decays. The string is linear, so shaping what it starts with is the same as filtering
+   what comes out: the body comes with it. The acoustic, nylon and ukulele play it with the measured body (a steel
+   string rings a third longer than the nylon, and is brighter by up to 3 dB an octave to 5 kHz); the electrics and
+   the banjo play its decays with a picked string's own spectrum (−6 dB an octave, the comb of a pick a seventh of the
+   way along); the basses keep the plain string. Notes are levelled by their first quarter second, not their peak.
+   `tools/bench-guitar.py` compares harmonic by harmonic (now within measurement noise: at E3 the fundamental 5.9 s
+   against the real 6.1, the 2nd harmonic −9.3 dB against −9.6); `tests/unit/guitar-strings.test.ts`.
+   Not done: real pluck attacks crossfaded in (as the winds have): a plucked string's attack and its ring share their
+   phase, so a crossfade between a recording and the model would comb; amp and speaker models unchanged.
