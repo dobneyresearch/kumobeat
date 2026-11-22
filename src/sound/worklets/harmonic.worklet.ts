@@ -27,6 +27,9 @@ interface Model {
 }
 
 const db = (x: number) => 10 ** (x / 20);
+/** How deeply the breath noise pulses with each cycle, and the scale that keeps its power the same. */
+const PULSE = 0.7;
+const PULSE_NORM = 1 / Math.sqrt(1 + (PULSE * PULSE) / 2);
 
 class Biquad {
   private x1 = 0;
@@ -84,6 +87,8 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   private onsetCount = 0;
   private lastPulse = 0;
   private seed = 22222;
+  /** The fundamental's phase, which the breath noise pulses with. */
+  private cycle = 0;
 
   constructor(options?: { processorOptions?: { model?: Model } }) {
     super();
@@ -234,9 +239,16 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     // The strongest harmonic of the steady note, after normalising: the noise is measured against it.
     const top = steadyPower > 0 ? 1 / Math.sqrt(steadyPower) : 0;
     for (let k = 0; k < K; k++) target[k] = target[k]! * norm;
-    // Noise bands: steady, or the onset's where louder (the chiff, the blat, the scrape).
+    // Noise bands: steady, or the onset's where louder (the chiff, the blat, the scrape). How much of the noise is the
+    // onset's (which runs free) rather than the steady breath (which pulses with each cycle: below).
+    let onsetShare = 0;
     const bandTarget = nz.map((v, i) => {
-      const lv = onN ? Math.max(v, onN[i]!) : v;
+      // (The onset's noise was learned against the steady note, not the onset's own rising level, which scales all
+      // of the sound below: taken back out, or the bow's bite and the trumpet's blat were turned down twice, 10-15 dB
+      // in a note's first milliseconds. 22 Nov: the violin "lacks a little 'kick' from the striking of the string".)
+      const on = onN ? Math.min(0, onN[i]! - onLevel) : -120;
+      const lv = Math.max(v, on);
+      if (onN) onsetShare = Math.max(onsetShare, Math.min(1, db(on - v)));
       const band = this.bands[i]!;
       // Unit-variance noise (ours is 1/6) through the band-pass carries enbw/(fs/2) of its power.
       return (top * db(lv)) / Math.sqrt(((1 / 6) * band.enbw) / (sampleRate / 2));
@@ -259,7 +271,11 @@ class HarmonicProcessor extends AudioWorkletProcessor {
         const g = this.bandGain[b]! + w * (bandTarget[b]! - this.bandGain[b]!);
         if (g > 1e-6) z += g * this.bands[b]!.step(this.noise());
       }
-      out[i] = a * (y + z);
+      // The breath pulses with the reed's (the lips', the bow's) cycle, as a real instrument's does: heard as part of
+      // the note, not a hiss behind it (22 Nov: the learned sax had "some hiss behind it"). Same power either way.
+      this.cycle = (this.cycle + step) % (2 * Math.PI);
+      const pulse = 1 + PULSE * (1 - onsetShare) * Math.cos(this.cycle);
+      out[i] = a * (y + z * pulse * PULSE_NORM);
     }
     for (let k = 0; k < K; k++) this.gains[k] = target[k]!;
     this.bandGain = bandTarget;

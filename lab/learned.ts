@@ -7,7 +7,7 @@
 // about as loud; a slur stays joined (no dip between the notes); a fresh note has an onset of its own.
 
 import type { Inflection } from '../src/core/inflection.ts';
-import { MODELLED, Modelled, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
+import { joinOf, MODELLED, Modelled, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
 import { loadSampleSet, Sampler, type SampleSet } from '../src/sound/instruments/sampler.ts';
 import { neutralColour, type Instrument } from '../src/sound/instruments/types.ts';
 import { PLAYINGS } from '../src/sound/instruments/voice.ts';
@@ -40,6 +40,10 @@ const PHRASES: Record<string, { title: string; notes: (mid: number) => Sung[] }>
   tongued: {
     title: 'Tongued: the same notes, each started afresh',
     notes: (m) => [0, 2, 4, 5, 7, 9, 7, 5, 4, 2, 0].map((d, i, a): Sung => [i * 0.18, m + d, i === a.length - 1 ? 0.8 : 0.15, { consonant: 't' }]),
+  },
+  detached: {
+    title: 'A line as the tunes play it: notes touching, no glide (slurred, tongued, bowed or breathed, by the player)',
+    notes: (m) => [0, 2, 4, 2, 0, 4, 7, 4].map((d, i): Sung => [i * 0.2, m + d, 0.2]),
   },
   long: {
     title: 'Long notes, soft to loud',
@@ -204,6 +208,33 @@ async function check(port: string): Promise<void> {
       const body = rms(leg, 0.1 + 0.05, 0.1);
       add(`${name}: a slur stays joined`, dip > 0.5 * body, `lowest level across the join ×${(dip / body).toFixed(2)} of the note's`);
       await save(`learned-${name}-legato`, leg);
+      // Touching notes with nothing gliding between them: a clarinet or a flute slurs them; a sax or brass tongues
+      // each, a fiddle changes bow, a harmonica breathes, and the sound stops for an instant between them (22 Nov: the
+      // violin "smooths together instead of separating"; the harmonica slurred "everything together").
+      const det = await render(name, true, PHRASES.detached!.notes(mid), 3);
+      let gap = Infinity;
+      for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) gap = Math.min(gap, rms(det, t, 0.005));
+      const dbody = rms(det, 0.1 + 0.06, 0.1);
+      const joins = joinOf(name);
+      add(
+        joins === 'slur' ? `${name}: touching notes slur (it is a slurring player)` : `${name}: touching notes separate (${joins === 'bow' ? 'a bow change' : joins === 'breath' ? 'a breath' : 'tongued'})`,
+        joins === 'slur' ? gap > 0.5 * dbody : gap < 0.45 * dbody,
+        `lowest level between the first two notes ×${(gap / dbody).toFixed(2)} of the note's`,
+      );
+      await save(`learned-${name}-detached`, det);
+      // A long note holds to its end as the recording does (22 Nov: the flute "loses a little on the end sustain on
+      // the long notes"): the second long note's last third against its middle, learned against recorded.
+      const longs = PHRASES.long!.notes(mid);
+      const [rl, ln] = [await render(name, false, longs, 3.6), await render(name, true, longs, 3.6)];
+      const fade = (x: Float32Array) => 20 * Math.log10(rms(x, 0.1 + 1.4 + 1.1, 0.4) / rms(x, 0.1 + 1.4 + 0.5, 0.4));
+      const [fr, fl] = [fade(rl), fade(ln)];
+      add(`${name}: a long note holds to its end as recorded`, fl > fr - 2, `last third against the middle: learned ${fl.toFixed(1)} dB, recorded ${fr.toFixed(1)} dB`);
+      // And dies away as the recording does: 300 ms after the note's written end, against its last moments.
+      const tail = (x: Float32Array) => 20 * Math.log10(rms(x, 0.1 + 3.0 + 0.3, 0.02) / rms(x, 0.1 + 2.8, 0.02));
+      const [tr, tl] = [tail(rl), tail(ln)];
+      add(`${name}: a long note dies away as recorded`, Math.abs(tl - tr) < 7, `300 ms after its end: learned ${tl.toFixed(0)} dB, recorded ${tr.toFixed(0)} dB`);
+      await save(`learned-${name}-long`, ln);
+      await save(`recorded-${name}-long`, rl);
       // A fresh note has an onset of its own: its first 40 ms differ in brightness from its middle.
       const [on, mid0] = [harmonics(lrn, 0.1, fAt, 6), harmonics(lrn, 0.8, fAt, 6)];
       const moved = on.reduce((s, v, k) => s + Math.abs(v - mid0[k]!), 0) / 6;

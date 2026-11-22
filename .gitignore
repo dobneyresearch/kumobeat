@@ -5,3 +5,4 @@ dist/
 docs/feasibility/audio/
 docs/feasibility/listening/listen-auto-check-*
 private/
+__pycache__/

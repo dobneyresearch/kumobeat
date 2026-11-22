@@ -157,5 +157,27 @@ solos borrow from the singer."
 - **In the app**: Advanced, *Lead sound*: Recorded (default) or Learned (experimental), for clarinet, sax, flute,
   violin and harmonica tunes (the horns keep their recordings: the learned voice plays one note at a time).
 - **Found on the way**: the clarinet's top three recordings were a semitone below their label (relabelled 89).
-- **Not yet**: release learned (the sets are faded); learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
+- **The author's first listen (22 Nov, afternoon)**: clarinet "very good"; sax "lacks brass/depth" with "some hiss
+  behind it"; flute "loses a little on the end sustain"; violin "lacks a little 'kick' from the striking of the string
+  so it smoothes together instead of separating"; trumpet OK, "the consonant punch is slightly missing"; trombone
+  (recorded too) artificial; harmonica "way too electric… slurring everything together". "Generally what feels like it
+  is missing is consonant sound of the 'pop' of the string or the breath."
+- **Second version (same day), each fix measured** (`tools/bench-learned.py` renders the worklet in Node and compares
+  it with the recordings note by note; `check:learned` now 56 checks):
+  - *The onset's loudness*: measured in 5 ms blocks (at least two cycles of the note) against where the note settles
+    just after it, not the whole sustain's median (the sets fade, so every onset had been several dB loud: the sax a
+    swell of 5-10 dB for 150 ms, then a sag). Attack shapes now within 0.3-1.6 dB of the recordings' (sax 6.4, trombone
+    8.9 before).
+  - *The onset's noise* (the bite, the blat, the breath): no longer turned down by the onset's own rising level (it was
+    applied twice, 10-15 dB); learned for low notes too (below 180 Hz it had been left out: the trombone, the low sax).
+    The violin's bite -7 dB against the recording's -4 (was -12); the harmonica's breath -21 against -18 (was -28).
+  - *Brightness*: each harmonic's energy across its band, its power averaged over the sustain (the peak and the median
+    had read a vibrato's upper harmonics several dB low: the low sax 8-10 dB short from 1.2 to 9.6 kHz, now about 2).
+  - *The hiss*: noise measured by the median bin (vibrato's smear between harmonics had counted as breath), and the
+    breath pulses with each cycle of the note, as a reed's does, heard in the note rather than behind it.
+  - *Joining notes*: each player its own way when nothing glides (JOINS in `modelled.ts`): clarinet and flute slur; sax,
+    trumpet and trombone tongue (the sound stops for ~22 ms); the violin changes bow; the harmonica breathes each note.
+    A slur as written stays a slur on a trumpet (which can't glide).
+  - *Release*: from the recordings' tails (about 0.11 s; the first version died twice as fast: the flute's "end").
+- **Not yet**: release learned per note (the sets are faded); learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
   instruments (the voice from VocalSet); a DDSP model trial alongside for comparison.

@@ -227,6 +227,19 @@ order of work). Done:
   `lab/learned.html`; in the music with Advanced, *Lead sound: Learned* (clarinet, sax, flute, violin, harmonica
   tunes). **Not yet heard by the author.**
 
+- **Afternoon (22 Nov)**: the author recorded 16 syllables (all clean) and heard the learned instruments. Measured from
+  the recordings: the mouth shuts for 110-130 ms before p, t, k and an s (ours ~45 ms), the s sits at 4-5 kHz and
+  lasts ~190 ms (ours 7.2 kHz, 90 ms): the consonant changes are proposed, not yet made. The learned instruments' second
+  version (LEADS.md section 8) answers the first listen: the onsets' pop and breath, brightness, the hiss, each player's
+  way of joining notes, the release. **To hear again.**
+
+**To do after the lead work** (the author, 22 Nov: "I want to get this lead session to a good conclusion point before
+coming back to styles and scenes"):
+- **French chanson** needs work: ours is "grimey and loud". The classics are *La Mer* (Trenet) and *Non, je ne regrette
+  rien* (Piaf): orchestral strings, a warm crooning or declaiming voice, rubato and drama, accordion and piano, not grit.
+- **Reggae** needs work: it "relies on the bass a lot" (the bass carries the tune: big, round, melodic, the one drop
+  and the skank around it).
+
 Next: the author listens (learned against recorded; the rebalanced leads), records syllables; then the learned voice
 (VocalSet, ask before the large download), the electric guitar, the Queen lessons, the rhythm section's variation.
 The list below is the third session's and still stands.

@@ -28,7 +28,7 @@ FS = 48000
 HARMONICS = 48
 ONSET_HARMONICS = 12
 ONSET_FRAMES = 30  # 5 ms apart: the first 150 ms
-NOISE_BANDS = [250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 15000]
+NOISE_BANDS = [100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 15000]
 
 
 def decode(path: Path) -> np.ndarray:
@@ -64,16 +64,23 @@ def track_f0(mag: np.ndarray, n_fft: int, f_guess: float) -> float:
     return best_f
 
 
-def harmonic_levels(mag: np.ndarray, n_fft: int, f0: float, count: int) -> np.ndarray:
-    """Each harmonic's amplitude: the peak within ±3% of k·f0 (0 above the Nyquist)."""
+def harmonic_levels(mag: np.ndarray, n_fft: int, f0: float, count: int, energy: bool = False) -> np.ndarray:
+    """Each harmonic's amplitude: the peak within ±3% of k·f0 (0 above the Nyquist). With `energy`, the energy
+    summed across the harmonic's band instead (within ±3%, and never past 0.4·f0, short of the next): a recording's
+    vibrato spreads an upper harmonic across many bins within a long window and lowers its peak, so the peaks had
+    learned a sax or a violin darker than it is (22 Nov: "lacks brass/depth"). A steady sine's band holds
+    6·pad·A² (a Hann window normalised as `spectrum` does)."""
     out = np.zeros(count)
+    pad = n_fft / (2 * (len(mag) - 1)) if energy else 0
     for k in range(1, count + 1):
         f = k * f0
         if f > FS / 2 * 0.95:
             break
-        lo = int(np.floor(f * 0.97 * n_fft / FS))
-        hi = int(np.ceil(f * 1.03 * n_fft / FS)) + 1
-        out[k - 1] = mag[lo:hi].max()
+        # (At least the window's main lobe, ±2.5 of its bins.)
+        half = min(max(0.03 * f, 2.5 * FS * pad / n_fft), 0.45 * f0) if energy else 0.03 * f
+        lo = int(np.floor((f - half) * n_fft / FS))
+        hi = int(np.ceil((f + half) * n_fft / FS)) + 1
+        out[k - 1] = np.sqrt(np.sum(mag[lo:hi] ** 2) / (6 * pad)) if energy else mag[lo:hi].max()
     return out
 
 
@@ -88,12 +95,17 @@ def noise_bands(mag: np.ndarray, n_fft: int, f0: float, window: int) -> np.ndarr
     keep = np.ones(len(mag), bool)
     k = np.round(freqs / f0)
     keep &= np.abs(freqs - k * f0) > 0.22 * f0
-    keep &= freqs > 0.5 * f0
+    # Below the fundamental too (the breath and the body under a high note: 22 Nov, the sax's and the violin's high
+    # notes had lost 13-30 dB there, their "depth"), clear of its main lobe.
+    keep &= (freqs > 60) & ((freqs < 0.75 * f0) | (freqs > 1.25 * f0) | (k >= 2))
     edges = BAND_EDGES
     out = []
     for i in range(len(NOISE_BANDS)):
         sel = keep & (freqs >= edges[i]) & (freqs < edges[i + 1])
-        per_bin = np.sqrt(np.mean(mag[sel] ** 2)) if sel.any() else 0.0
+        # The median bin, not the mean: a recording's vibrato smears its upper harmonics' energy into the gaps between
+        # them, a few bins far louder than the breath, which the mean had counted as noise (22 Nov: the learned sax
+        # had "some hiss behind it"). Noise's per-bin power is exponentially distributed: its median is ln 2 of its mean.
+        per_bin = np.sqrt(np.median(mag[sel] ** 2) / np.log(2)) if sel.any() else 0.0
         width = min(edges[i + 1], FS / 2) - edges[i]
         out.append(per_bin * np.sqrt(window / 6 * max(width, 0) / (FS / 2)))
     return np.array(out)
@@ -114,35 +126,56 @@ def learn_note(x: np.ndarray, pitch: int) -> dict:
     end = (loud[-1] if len(loud) else len(env) - 1) * hop
     a, b = onset + int(0.35 * FS), max(onset + int(0.5 * FS), end - int(0.35 * FS))
     f_guess = midi_hz(pitch)
-    frames, noises, f0s, levels = [], [], [], []
+    frames, peaks, noises, f0s, levels = [], [], [], [], []
     for at in range(a, min(b, len(x) - n_long), hop):
         mag = spectrum(x, at, n_long)
         f0 = track_f0(mag, n_long * 4, f_guess)
         f0s.append(f0)
-        frames.append(harmonic_levels(mag, n_long * 4, f0, HARMONICS))
+        frames.append(harmonic_levels(mag, n_long * 4, f0, HARMONICS, energy=True))
+        peaks.append(harmonic_levels(mag, n_long * 4, f0, ONSET_HARMONICS))
         noises.append(noise_bands(mag, n_long * 4, f0, n_long))
         levels.append(np.sqrt(np.mean(x[at:at + n_long] ** 2)))
     if not frames:
         raise ValueError('no sustained frames')
     f0 = float(np.median(f0s))
-    steady = np.median(np.array(frames), axis=0)
+    # Each harmonic's power averaged over the frames (not the median: vibrato swells and fades the upper harmonics
+    # as they pass the instrument's resonances, and the median had sat several dB under their power: the low sax 8-10
+    # dB short from 1.2 to 9.6 kHz, its brass).
+    steady = np.sqrt(np.mean(np.array(frames) ** 2, axis=0))
+    # The first harmonics' peaks, as the onset's (short-window) peaks are measured: its lifts compare like with like.
+    steady_peaks = np.median(np.array(peaks), axis=0)
     noise = np.median(np.array(noises), axis=0)
     level = float(np.median(levels))
     top = steady.max()
     # Noise against the harmonics: each band's RMS over the strongest harmonic's amplitude, dB.
     noise_db = db(noise) - db(top)
-    # The onset: 5 ms apart, 1024-sample windows, the first harmonics against their sustained levels.
+    # The onset: 5 ms apart. Its loudness in 5 ms blocks (a 1024-sample window smeared the first milliseconds: a note
+    # started at full level with a click, not the recording's rise), against where the note settles straight after it
+    # (150-300 ms), not the whole sustain's median: a recording that fades later had made every onset several dB loud,
+    # a swell then a sag (22 Nov: the sax's start 5-10 dB over its note for 150 ms). Its colour: 1024-sample windows,
+    # the first harmonics against their sustained levels.
+    block = int(0.005 * FS)
+    settle = np.sqrt(np.mean(x[onset + int(0.15 * FS):onset + int(0.3 * FS)] ** 2))
     onset_frames = []
     for i in range(ONSET_FRAMES):
         at = onset + int(i * 0.005 * FS) - 512
         at = max(0, at)
         mag = spectrum(x, at, 1024, pad=8)
         h = harmonic_levels(mag, 1024 * 8, f0, ONSET_HARMONICS)
-        nz = noise_bands(mag, 1024 * 8, f0, 1024) if f0 > 180 else np.zeros(len(NOISE_BANDS))
-        rms = np.sqrt(np.mean(x[at:at + 1024] ** 2))
+        # Low notes' harmonics are too close for a 1024-sample window to see between: a 2048 one (their onset noise had
+        # been left out, and a trombone's or a low sax's start had no breath in it).
+        if f0 > 180:
+            nz = noise_bands(mag, 1024 * 8, f0, 1024)
+        else:
+            nz = noise_bands(spectrum(x, max(0, onset + int(i * 0.005 * FS) - 1024), 2048, pad=8), 2048 * 8, f0, 2048)
+        # (At least two cycles of the note, centred on the block: a low trombone's cycle is longer than 5 ms, and
+        # shorter blocks measured its waveform, not its loudness.)
+        span = max(block, int(2 * FS / f0))
+        start = max(0, onset + i * block + block // 2 - span // 2)
+        rms = np.sqrt(np.mean(x[start:start + span] ** 2))
         onset_frames.append({
-            'level': round(float(db(rms) - db(level)), 1),
-            'harmonics': [round(float(v), 1) for v in np.clip(db(h) - db(steady[:ONSET_HARMONICS]), -60, 24)],
+            'level': round(float(np.clip(db(rms) - db(settle), -40, 18)), 1),
+            'harmonics': [round(float(v), 1) for v in np.clip(db(h) - db(steady_peaks), -60, 24)],
             'noise': [round(float(v), 1) for v in np.clip(db(nz) - db(top), -90, 0)],
         })
     return {
