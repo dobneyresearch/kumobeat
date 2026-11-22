@@ -2,6 +2,7 @@
 // Pitched sets retune the nearest recorded note; kits play only exact matches (a drum is never retuned to fill a
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
+import { noiseSource } from './types.ts';
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
 import type { Colour } from './types.ts';
 import { bite, brassy, JOINS, played as playedAs, plunger, rasp, sing, swellNode, tongue, type Join, type Playing, type Tongue } from './voice.ts';
@@ -108,6 +109,13 @@ export interface SamplerOptions {
    * (22 Nov, the author on headphones: the lines smoothed together, no "pop" of the string or the breath).
    */
   join?: Join;
+  /**
+   * Played as a harmonica (the author, 22 Nov: neither harmonica "really sound[s] like a harmonica"): what makes one is
+   * as much the playing as the reed. Neighbouring holes sound together (a double stop on the chord tone below, most
+   * longer notes); cupped hands open and close on a held note (a tremolo, ~5 a second); each note starts on a breath,
+   * a little "huh", its pitch dipping and recovering as the reed speaks.
+   */
+  harmonica?: boolean;
 }
 
 export class Sampler implements Instrument {
@@ -160,7 +168,20 @@ export class Sampler implements Instrument {
     return takes[n % takes.length];
   }
 
+  /** The harmonica's second notes (played by the double stop, so not doubled again). */
+  private readonly seconds = new WeakSet<Note>();
+
   play(played: Note): void {
+    if (this.options.harmonica && this.set.kind === 'pitched' && !this.seconds.has(played)) {
+      const below = played.sing?.below;
+      // Most longer notes, by a steady hash of the note (no two tunes alike, each the same each time it plays).
+      const often = (Math.round(played.pitch * 7 + played.time * 8) % 10 + 10) % 10 < 6;
+      if (below && played.duration >= 0.18 && often) {
+        const second: Note = { ...played, pitch: played.pitch - below, velocity: played.velocity * 0.62, sing: { ...played.sing, scoop: undefined, slideFrom: undefined, below: undefined } };
+        this.seconds.add(second);
+        this.play(second);
+      }
+    }
     // Horns tongue every note and stop the short ones (see brassy).
     // Only what the instrument does of the singer's phrasing; horns tongue every note and stop the short ones.
     const own = this.options.playing && played.sing ? playedAs(played, this.options.playing) : played;
@@ -258,6 +279,38 @@ export class Sampler implements Instrument {
         const edge = bite(ctx, note);
         edge.connect(into);
         into = edge;
+      }
+    }
+    if (this.options.harmonica && this.set.kind === 'pitched') {
+      // The breath at the start: a soft "huh", and the pitch dipping as the reed speaks.
+      const huh = noiseSource(ctx, t, 0.08);
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 1500;
+      band.Q.value = 0.9;
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.0001, t);
+      hg.gain.linearRampToValueAtTime(0.05 * level, t + 0.01);
+      hg.gain.setTargetAtTime(0, t + 0.02, 0.02);
+      huh.connect(band).connect(hg).connect(this.output);
+      src.detune.setValueAtTime(src.detune.value - 30, t);
+      src.detune.setTargetAtTime(src.detune.value, t + 0.005, 0.02);
+      // Cupped hands on a held note: a tremolo, growing after the note has sounded a moment.
+      const off = t + duration * (1 + 0.12 * vr.decay);
+      if (off - t > 0.4) {
+        const hand = ctx.createGain();
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 4.6 + 0.8 * (0.5 + 0.5 * vr.tone);
+        const depth = ctx.createGain();
+        depth.gain.setValueAtTime(0, t);
+        depth.gain.setValueAtTime(0, t + 0.25);
+        depth.gain.linearRampToValueAtTime(0.32, Math.min(off, t + 0.7));
+        lfo.connect(depth).connect(hand.gain);
+        hand.gain.value = 0.84;
+        lfo.start(t);
+        lfo.stop(off + 0.3);
+        hand.connect(into);
+        into = hand;
       }
     }
     if (this.options.colour && note.vary) {

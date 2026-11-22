@@ -24,6 +24,11 @@ export function stopsDead(s: Stop | undefined): boolean {
 export type Manner = 'held' | 'syllables' | 'scat';
 
 export interface Inflection {
+  /**
+   * A chord tone below the note, semitones down (a third or a sixth where the chord has one): what a harmonica's
+   * neighbouring hole sounds, a guitarist's double stop, a second voice's harmony. Instruments may use it or not.
+   */
+  below?: number;
   /** Reach up into the note from this many cents below. */
   scoop?: number;
   /** Slide in from the previous note (semitones from this one), joined without a new attack. */

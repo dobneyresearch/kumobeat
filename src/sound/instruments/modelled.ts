@@ -238,5 +238,22 @@ export class Modelled implements Instrument {
     bends.stop(off + 1);
     this.lastBend = gate;
     sing(this.ctx, [bends.offset], note, off, this.colour, 0.8, { param: this.amp, value: level }, 0.7);
+    if (this.name === 'harmonica' && !slur) {
+      // Played as a harmonica (as the sampler's, which see): the pitch dips as the reed speaks, and cupped hands open
+      // and close on a held note.
+      bends.offset.setValueAtTime(-30, t);
+      bends.offset.setTargetAtTime(0, t + 0.005, 0.02);
+      if (off - t > 0.4) {
+        const lfo = this.ctx.createOscillator();
+        lfo.frequency.value = 4.6 + 0.4 * (1 + vr.tone);
+        const depth = this.ctx.createGain();
+        depth.gain.setValueAtTime(0, t + 0.25);
+        depth.gain.linearRampToValueAtTime(0.16 * level, Math.min(off, t + 0.7));
+        depth.gain.setValueAtTime(0, off);
+        lfo.connect(depth).connect(this.amp);
+        lfo.start(t);
+        lfo.stop(off + 0.2);
+      }
+    }
   }
 }

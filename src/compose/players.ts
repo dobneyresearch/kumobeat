@@ -1482,6 +1482,13 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     }
   }
   closures(out);
+  // Each note's chord tone below (a third or a sixth first, then a fourth or a fifth): for the instruments that play
+  // two notes at once where a real player would (a harmonica's neighbouring hole, a guitar's double stop).
+  const tones = ctx.chord.tones.map((t) => pc(t));
+  for (const e of out) {
+    const d = [3, 4, 8, 9, 5, 7].find((k) => tones.includes(pc(e.pitch - k)));
+    if (d && e.sing) e.sing = { ...e.sing, below: d };
+  }
   return manner === 'scat' ? [...out, ...ghosts(ctx, out)].sort((a, b) => a.tick - b.tick) : out;
 }
 

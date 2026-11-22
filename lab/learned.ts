@@ -24,12 +24,13 @@ const PHRASES: Record<string, { title: string; notes: (mid: number) => Sung[] }>
   line: {
     title: 'A sung line (slides, a scoop, a held note that shakes, a fall)',
     notes: (m) => [
-      [0, m, 0.28, { consonant: 't' }],
-      [0.3, m + 2, 0.28, { slideFrom: -2 }],
-      [0.6, m + 5, 0.9, { scoop: 100, vibrato: 0.8 }],
-      [1.5, m + 4, 0.3, { consonant: 'd' }],
-      [1.8, m + 2, 0.3, { slideFrom: 2 }],
-      [2.1, m, 1.2, { vibrato: 1, swell: 0.5 }],
+      // (With a chord tone below each, as the composer marks them: a harmonica plays some as double stops.)
+      [0, m, 0.28, { consonant: 't', below: 4 }],
+      [0.3, m + 2, 0.28, { slideFrom: -2, below: 3 }],
+      [0.6, m + 5, 0.9, { scoop: 100, vibrato: 0.8, below: 4 }],
+      [1.5, m + 4, 0.3, { consonant: 'd', below: 3 }],
+      [1.8, m + 2, 0.3, { slideFrom: 2, below: 3 }],
+      [2.1, m, 1.2, { vibrato: 1, swell: 0.5, below: 4 }],
       [3.4, m - 3, 0.6, { fall: 220 }],
     ],
   },
@@ -65,7 +66,7 @@ type Way = boolean | 'net';
 
 async function make(ctx: BaseAudioContext, name: ModelledName, learned: Way, raw = false): Promise<Instrument> {
   if (learned) return new Modelled(ctx, name, await prepareModelled(ctx, name, '/', learned === 'net'), neutralColour());
-  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name) }) });
+  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name), ...(name === 'harmonica' ? { harmonica: true } : {}) }) });
 }
 
 async function render(name: ModelledName, learned: Way, notes: Sung[], seconds = 5, velocity = 0.75, raw = false): Promise<Float32Array> {
@@ -317,6 +318,12 @@ async function check(port: string): Promise<void> {
         for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) ngap = Math.min(ngap, rms(ndet, t, 0.005));
         const nbody = rms(ndet, 0.1 + 0.06, 0.1);
         add(`${name} (network): touching notes ${joins === 'slur' ? 'slur' : 'separate'}`, joins === 'slur' ? ngap > 0.5 * nbody : ngap < 0.45 * nbody, `×${(ngap / nbody).toFixed(2)} of the note's`);
+      }
+      // The harmonica's cupped hands: a held note swells and fades ~5 times a second once it has sounded a moment.
+      if (name === 'harmonica') {
+        const blocks = Array.from({ length: 24 }, (_, i) => 20 * Math.log10(rms(rl, 0.1 + 1.4 + 0.5 + i * 0.025, 0.025) + 1e-9));
+        const swing = Math.max(...blocks) - Math.min(...blocks);
+        add('harmonica, recorded: hand tremolo on a held note', swing > 2 && swing < 12, `level swings ${swing.toFixed(1)} dB over 0.6 s`);
       }
       // A fresh note has an onset of its own: its first 40 ms differ in brightness from its middle.
       const [on, mid0] = [harmonics(lrn, 0.1, fAt, 6), harmonics(lrn, 0.8, fAt, 6)];

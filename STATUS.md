@@ -257,6 +257,8 @@ coming back to styles and scenes"):
 - **Lead choice still feels strange at times**, especially outside electronic music: metal's lead should be guitar.
   Metal's rhythm section is good and could feed back into the other guitar bands.
 - **Build and drop**: occasionally off sounds close to the drop point.
+- **Flaky browser checks**: "Drums: the other kit and a new take", "Tempo ▲ then back" and "Bass and Rhythm: new
+  takes" fail now and then and pass on a re-run (timing in headless Firefox): make them robust.
 - **Reggaeton** (at least Spain's) should be faster.
 - **Tempo resets with the style**: a tempo change made for one style goes back to normal when the next style starts.
 - **Sharing**: the build (`npm run build`, then `dist/`) is static files; it needs HTTPS hosting (audio worklets need a
