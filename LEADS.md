@@ -215,3 +215,22 @@ second and third order effects to shape the sound".
   Real.
 - **Next, if it earns it**: the real attack crossfaded in; a body and room response; the residual (the recording's own
   breath) in place of band noise; the harmonica (no Iowa set).
+
+## 10. Guitars (22 Nov, late): the plan and its first steps
+
+The author: "Can we extend these ideas to guitars… several types of rhythm guitar and lead guitar"; then ukulele, banjo
+and slide for folk and country. No free set has guitars (VCSL, VSCO); Iowa has a classical guitar (chromatic runs per
+string at pp, mf, ff), and Wikimedia Commons has real players to compare (private/references/instruments/guitar/:
+Spanish and classical, flamenco ca. 1930, acoustic, blues, jazz, electric).
+
+1. **Picks** (done): each note takes the next of three picks of its string (a quarter of fresh noise in the burst).
+2. **Rhythm types** (next): steel-string strum, fingerpicked (Travis, arpeggios), nylon comping, funk chops, jangle,
+   crunch power chords, metal chugs (its tight rhythm to the other guitar bands), reggae skank, country boom-chick,
+   ukulele (re-entrant G C E A voicings) and banjo rolls and frailing.
+3. **Lead types** (done, first version): `GuitarLead` in `guitar.ts`, chosen per style (`STYLE_GUITAR_LEAD`):
+   blues-rock (bends up into long notes, wide vibrato, some double stops), metal (quick bends, fast vibrato), country
+   (a Telecaster's twang; half and whole-step bends, double stops on the composer's chord tone below), slide (glides
+   into each note, wide slow vibrato; country one piece in three), jazz (a jazz box: no bends, legato), nylon (the
+   Spanish guitar: bossa, reggaeton, trap, chanson), acoustic. All hammer on and pull off small slurs. New tones:
+   twang, jazz, nylon, ukulele. `check:guitar` 53 checks.
+4. **Tone** (later): a real acoustic body and plucks learned from Iowa's guitar; better amp and speaker models.

@@ -237,6 +237,9 @@ order of work). Done:
   tongue, a bow change or a breath (sax, trumpet, trombone, violin, harmonica), so the real recorded attack is the
   pop; a slur (and clarinet and flute lines) is one breath, the new recording entering past its attack, crossfaded.
   Real references (Iowa; harmonica from Commons) in `lab/learned.html`. **To hear**: Recorded against Real.
+- **Guitars** (LEADS.md section 10): picks vary; lead guitarists by style (blues, metal, country, slide, jazz, nylon,
+  acoustic) with their bends, vibrato, double stops, hammer-ons; new tones twang, jazz, nylon, ukulele. **To hear**:
+  `lab/guitar.html`, the "Lead:" takes. Next: the rhythm types (strums, fingerpicking, ukulele, banjo rolls).
 - **The learned network** (LEADS.md section 9): six instruments learned from Iowa's real players by a small network
   (colour) and a table (the attack's loudness), with a held note's life. **To hear**: `lab/learned.html`, Learned
   (network). The build now serves from `/kumobeat/` (dobneyresearch.com/kumobeat), with `credits.html`. The learned instruments' second

@@ -5,7 +5,7 @@
 import type { Inflection, Stroke } from '../src/core/inflection.ts';
 import { STRUMS } from '../src/compose/players.ts';
 import { encodeWav } from '../src/export/wav.ts';
-import { Guitar, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
+import { Guitar, LEAD_TONE, type GuitarLead, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
@@ -53,6 +53,19 @@ const LEAD: Ev[] = [
   { at: 2.6, pitch: 72, length: 0.6, velocity: 0.8, sing: { fall: 250 } },
 ];
 
+/**
+ * A tune as the composer marks it (no bends written): small slurs (hammer-ons and pull-offs), long notes (to bend up
+ * into), a chord tone below each (for double stops). Each lead guitarist plays it with their own habits.
+ */
+const TUNE: Ev[] = [
+  { at: 0, pitch: 67, length: 0.3, velocity: 0.8, sing: { below: 4 } },
+  { at: 0.32, pitch: 69, length: 0.28, velocity: 0.8, sing: { slideFrom: -2, below: 3 } },
+  { at: 0.62, pitch: 71, length: 0.8, velocity: 0.85, sing: { below: 4 } },
+  { at: 1.5, pitch: 74, length: 0.3, velocity: 0.8, sing: { below: 3 } },
+  { at: 1.82, pitch: 72, length: 0.3, velocity: 0.8, sing: { slideFrom: 2, below: 4 } },
+  { at: 2.14, pitch: 71, length: 1.1, velocity: 0.85, sing: { below: 4 } },
+];
+
 async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs: Ev[], colour: Colour = neutralColour(), seconds = 4.5): Promise<Float32Array[]> {
   const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
   const inst = make(off, colour);
@@ -62,7 +75,7 @@ async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs:
   return [b.getChannelData(0), b.getChannelData(1)];
 }
 
-const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean }[] = [
+const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean; style?: GuitarLead }[] = [
   { title: 'Jangle strum (British beat)', amp: 'jangle', evs: () => strum(STRUMS.strum.loud[0]!, false) },
   { title: 'Clean strum, quiet', amp: 'clean', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
   { title: 'Acoustic strum', amp: 'acoustic', evs: () => strum(STRUMS.strum.loud[1]!, false) },
@@ -71,6 +84,12 @@ const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean }[] = [
   { title: 'Metal chugs', amp: 'drive', evs: () => strum(STRUMS.chug.loud[1]!, true) },
   { title: 'Lead guitar (crunch)', amp: 'crunch', evs: () => LEAD, lead: true },
   { title: 'Lead guitar (drive)', amp: 'drive', evs: () => LEAD, lead: true },
+  // The guitar plan (22 Nov): more rhythm tones, and each lead guitarist on the same tune.
+  { title: 'Nylon strum (Spanish guitar)', amp: 'nylon', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
+  { title: 'Ukulele strum', amp: 'ukulele', evs: () => strum(STRUMS.strum.loud[0]!, false) },
+  { title: 'Twang strum (Telecaster)', amp: 'twang', evs: () => strum(STRUMS.strum.loud[0]!, false) },
+  { title: 'Jazz box comping', amp: 'jazz', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
+  ...(['blues', 'metal', 'country', 'slide', 'jazz', 'nylon', 'acoustic'] as GuitarLead[]).map((style) => ({ title: `Lead: ${style}`, amp: LEAD_TONE[style], evs: () => TUNE, lead: true, style })),
 ];
 
 const colourNow = (): Colour => ({ ...neutralColour(), bright: Number($<HTMLInputElement>('#bright').value), grit: Number($<HTMLInputElement>('#grit').value) });
@@ -78,7 +97,7 @@ const colourNow = (): Colour => ({ ...neutralColour(), bright: Number($<HTMLInpu
 async function play(i: number): Promise<void> {
   const t = TAKES[i]!;
   const ctx = new AudioContext();
-  const g = new Guitar(ctx, t.amp, colourNow(), t.lead ? 1.3 : 0);
+  const g = new Guitar(ctx, t.amp, colourNow(), t.lead ? 1.3 : 0, 1, t.style);
   g.output.connect(ctx.destination);
   const t0 = ctx.currentTime + 0.05;
   for (const e of t.evs()) g.play({ time: t0 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}) });
@@ -148,7 +167,7 @@ async function check(port: string): Promise<void> {
 
     // Every take renders, without clipping; saved to listen to.
     for (const [i, t] of TAKES.entries()) {
-      const ch = await render((c, k) => new Guitar(c, t.amp, k, t.lead ? 1.3 : 0), t.evs());
+      const ch = await render((c, k) => new Guitar(c, t.amp, k, t.lead ? 1.3 : 0, 1, t.style), t.evs());
       await save(`${i}-${t.amp}${t.lead ? '-lead' : ''}`, ch);
       const peak = Math.max(...ch[0]!.map(Math.abs));
       add(`${t.title}: sounds without clipping`, peak > 0.02 && peak < 1 && ch[0]!.every(Number.isFinite), `peak ${peak.toFixed(2)}`);
@@ -158,11 +177,51 @@ async function check(port: string): Promise<void> {
     const piano = await loadSampleSet('/sounds/piano');
     const plain = strum('D---D---D---D---', false).map((e) => ({ ...e, stroke: undefined, at: Math.floor(e.at / S16) * S16 }));
     const pianoLu = loudness(await render((c) => new Sampler(c, piano), plain), FS).integrated;
-    for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive', 'banjo'] as Amp[]) {
+    for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive', 'banjo', 'nylon', 'ukulele', 'twang', 'jazz'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, amp, k), strum('D---D---D---D---', false)), FS).integrated - pianoLu;
       add(`Rhythm guitar (${amp}): as loud as the piano`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }
     const pluckLu = loudness(await render((c) => new Pluck(c), LEAD), FS).integrated;
+    // Each lead guitarist, on the composer's tune, through their own tone.
+    const tunePluck = loudness(await render((c) => new Pluck(c), TUNE), FS).integrated;
+    for (const style of ['blues', 'metal', 'country', 'slide', 'jazz', 'nylon', 'acoustic'] as GuitarLead[]) {
+      const lu = loudness(await render((c, k) => new Guitar(c, LEAD_TONE[style], k, 1.3, 1, style), TUNE), FS).integrated - tunePluck;
+      add(`Lead guitar, ${style}: as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+    // Their habits: country plays double stops (two notes at once on a held note); slide glides into notes; a
+    // hammer-on is not picked again (no new burst at its start).
+    const pitchesAt = (x: Float32Array, at: number) => {
+      const n = 8192;
+      const a = Math.round(at * FS);
+      const mags: number[] = [];
+      for (const p of [64, 67, 68, 71]) {
+        const f = 440 * 2 ** ((p - 69) / 12);
+        let re = 0;
+        let im = 0;
+        for (let i = 0; i < n; i++) {
+          const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+          re += (x[a + i] ?? 0) * w * Math.cos((2 * Math.PI * f * i) / FS);
+          im += (x[a + i] ?? 0) * w * Math.sin((2 * Math.PI * f * i) / FS);
+        }
+        mags.push(Math.hypot(re, im));
+      }
+      return mags;
+    };
+    // Country: eight held Bs, each with the G below marked; some (about four in ten) played as double stops.
+    const eight: Ev[] = Array.from({ length: 8 }, (_, i) => ({ at: i * 0.6, pitch: 71, length: 0.5, velocity: 0.8, sing: { below: 4 } }));
+    const country = (await render((c, k) => new Guitar(c, 'twang', k, 1.3, 1, 'country'), eight, neutralColour(), 5.4))[0]!;
+    let doubled = 0;
+    const ratios: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const m = pitchesAt(country, 0.1 + i * 0.6 + 0.05);
+      ratios.push((m[1]! / m[3]!).toFixed(2));
+      if (m[1]! > 0.1 * m[3]!) doubled++;
+    }
+    add('Lead, country: double stops (a held note with the chord tone below), some of the time', doubled >= 2 && doubled <= 6, `${doubled} of 8 held notes doubled (G against B: ${ratios.join(' ')})`);
+    // Slide: from an E into a B, the pitch on its way up just after the B starts, there 0.3 s later.
+    const slide = (await render((c, k) => new Guitar(c, 'twang', k, 1.3, 1, 'slide'), [{ at: 0, pitch: 64, length: 0.4, velocity: 0.8, sing: {} }, { at: 0.4, pitch: 71, length: 0.8, velocity: 0.8, sing: {} }], neutralColour(), 1.6))[0]!;
+    const [sEarly, sLate] = [cents(pitchAt(slide, 0.1 + 0.4 + 0.015, 0.025), 71), cents(pitchAt(slide, 0.1 + 0.4 + 0.3, 0.06), 71)];
+    add('Lead, slide: glides up into the next note (not there at once)', sEarly < -150 && Math.abs(sLate) < 25, `${sEarly.toFixed(0)} cents just after it starts, ${sLate.toFixed(0)} later`);
     for (const amp of ['clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, leadAmp(amp), k, 1.3), LEAD), FS).integrated - pluckLu;
       add(`Lead guitar (with a ${amp} rhythm): as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);

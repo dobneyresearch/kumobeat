@@ -12,13 +12,38 @@ import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
-export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo' | 'upright';
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo' | 'upright' | 'twang' | 'jazz' | 'nylon' | 'ukulele';
+
+/**
+ * How a lead guitarist plays (the guitar plan, 22 Nov: "several types of rhythm guitar and lead guitar"): the blues-
+ * rock player bends up into long notes and shakes them wide; metal's bends are quick and its vibrato fast; country
+ * bends by a half or a whole step, often against a held note above (a double stop) and keeps its vibrato light; slide
+ * glides into every note from the last, with a wide, slow vibrato; jazz neither bends nor picks every note (legato, a
+ * slow, small vibrato); nylon (the Spanish guitar) and acoustic play the tune cleanly. All of them hammer on and pull
+ * off: a small slur is fretted, not picked again.
+ */
+export type GuitarLead = 'blues' | 'metal' | 'country' | 'slide' | 'jazz' | 'nylon' | 'acoustic';
+
+/** The tone each lead plays through. */
+export const LEAD_TONE: Record<GuitarLead, Amp> = { blues: 'crunch', metal: 'drive', country: 'twang', slide: 'twang', jazz: 'jazz', nylon: 'nylon', acoustic: 'acoustic' };
+
+/** Each lead's habits: how often it bends up into a long note, by how much (semitones) and how fast; its vibrato
+ * (cents, rate); how often a held note is a double stop. */
+const HABITS: Record<GuitarLead, { bend: number; by: number[]; bendTime: number; vib: number; rate: number; doubles: number }> = {
+  blues: { bend: 0.45, by: [2, 1], bendTime: 0.12, vib: 38, rate: 5.6, doubles: 0.2 },
+  metal: { bend: 0.3, by: [2], bendTime: 0.06, vib: 30, rate: 7, doubles: 0 },
+  country: { bend: 0.35, by: [2, 1], bendTime: 0.09, vib: 10, rate: 5.5, doubles: 0.45 },
+  slide: { bend: 0, by: [], bendTime: 0, vib: 32, rate: 4.6, doubles: 0 },
+  jazz: { bend: 0, by: [], bendTime: 0, vib: 8, rate: 5, doubles: 0 },
+  nylon: { bend: 0, by: [], bendTime: 0, vib: 12, rate: 5.5, doubles: 0.1 },
+  acoustic: { bend: 0.1, by: [1], bendTime: 0.1, vib: 8, rate: 5.5, doubles: 0.15 },
+};
 
 const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number; level: number; pluck: number; lead: number }> = {
   // pluck: how bright the pick is (0 dark, thumb; 1 bright, a hard pick near the bridge).
   // level: matched to the piano playing the same chords (guitar lab, 19 Nov); lead: the lead guitar's further trim,
   // matched to the soft pluck.
-  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 2.14, pluck: 0.7, lead: 0.3 },
+  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 2.14, pluck: 0.7, lead: 0.43 },
   clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 4.37, pluck: 0.55, lead: 0.3 },
   // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
   jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
@@ -31,6 +56,14 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1100, q: 0.8, cab: 2600, level: 1.24, pluck: 0.18, lead: 1 },
   drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.31 },
+  // The guitar plan (22 Nov). A Telecaster's twang: bright bridge pickup, clean, picked hard (country, slide).
+  twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 4.5, pluck: 0.8, lead: 0.385 },
+  // A jazz box on the neck pickup: warm, round, the top rolled off, picked softly.
+  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.55, pluck: 0.3, lead: 0.33 },
+  // A nylon-string (classical, Spanish): soft-edged, warm, a wooden body, shorter-lived than steel.
+  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 2.1, pluck: 0.35, lead: 0.39 },
+  // A ukulele: nylon, bright and short, a small body.
+  ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 2.9, pluck: 0.6, lead: 0.3 },
 };
 
 /** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
@@ -148,6 +181,8 @@ export class Guitar implements Instrument {
     private readonly sings = 0,
     /** For the basses: how much of the fundamental's body (1, round and thick; less, picked and punchy, as disco's). */
     private readonly body = 1,
+    /** For the lead: how its player plays (bends, vibrato, double stops, slides). */
+    private readonly lead?: GuitarLead,
   ) {
     const a = AMPS[amp];
     this.output = ctx.createGain();
@@ -159,6 +194,12 @@ export class Guitar implements Instrument {
     squeeze.knee.value = 6;
     squeeze.attack.value = 0.004;
     squeeze.release.value = 0.15;
+    // A ukulele's strum is all attack for its loudness: held in harder, as one is recorded.
+    if (amp === 'ukulele') {
+      squeeze.threshold.value = -30;
+      squeeze.ratio.value = 8;
+      squeeze.attack.value = 0.001;
+    }
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';
     cab.frequency.value = a.cab;
@@ -191,13 +232,15 @@ export class Guitar implements Instrument {
       tight.frequency.value = 220;
       this.shaper = null;
       this.input.connect(squeeze).connect(tight).connect(head).connect(cab).connect(level).connect(this.output);
-    } else if (amp === 'acoustic') {
-      // A body: the wood's low resonance and a little air.
+    } else if (amp === 'acoustic' || amp === 'nylon' || amp === 'ukulele') {
+      // A body: the wood's low resonance and a little air (a ukulele's small body sings higher, a nylon guitar's a
+      // little lower and rounder).
       const body = ctx.createBiquadFilter();
       body.type = 'peaking';
-      body.frequency.value = 110;
-      body.Q.value = 1.2;
-      body.gain.value = 4;
+      body.frequency.value = amp === 'ukulele' ? 320 : amp === 'nylon' ? 100 : 110;
+      body.Q.value = amp === 'nylon' ? 1 : 1.2;
+      body.gain.value = amp === 'ukulele' ? 5 : 4;
+      if (amp === 'ukulele') tight.frequency.value = 160;
       this.shaper = null;
       this.input.connect(squeeze).connect(tight).connect(body).connect(cab).connect(level).connect(this.output);
     } else {
@@ -266,12 +309,59 @@ export class Guitar implements Instrument {
     // Round-robin: each note takes the next of three picks of its string.
     const take = (this.takes.get(pitch) ?? 0) % 3;
     this.takes.set(pitch, take + 1);
-    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : 1, take);
+    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1, take);
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();
     // An up stroke catches the strings more lightly.
-    const level = 0.5 * v * (stroke?.dir === 'up' ? 0.75 : 1);
+    let level = 0.5 * v * (stroke?.dir === 'up' ? 0.75 : 1);
+    // The lead guitarist's habits (HABITS): a small slur hammered on or pulled off (no new pick: the note before
+    // stops, this one comes in softer, past its pick); the slide player glides from the note before; long notes bent
+    // up into; held ones shaken; some held notes double stops against the chord tone below.
+    let skip = 0;
+    const habits = this.lead && this.sings && note.sing && !stroke ? HABITS[this.lead] : null;
+    const before = this.lastLead;
+    if (habits) {
+      const s = note.sing!;
+      const held = note.duration;
+      const hash = (k: number) => ((Math.round(pitch * 13 + t * 16 + k * 7) % 100) + 100) % 100 / 100;
+      const near = before && t <= before.off + 0.03 && t > before.start;
+      const legato = near && s.slideFrom !== undefined && Math.abs(s.slideFrom) <= 2;
+      const slides = this.lead === 'slide' && near && before!.pitch !== pitch && Math.abs(before!.pitch - pitch) <= 7;
+      if (legato || slides) {
+        before!.g.gain.cancelScheduledValues(t);
+        before!.g.gain.setTargetAtTime(0, t, 0.006);
+        skip = 0.012;
+        level *= legato ? 0.75 : 0.9;
+        if (slides) {
+          src.playbackRate.setValueAtTime(2 ** ((before!.pitch - pitch) / 12), t);
+          src.playbackRate.exponentialRampToValueAtTime(1, t + 0.06 + 0.015 * Math.abs(before!.pitch - pitch));
+        }
+      } else if (habits.bend && held >= 0.35 && hash(1) < habits.bend && s.slideFrom === undefined) {
+        // Bent up into from a half or whole step below, held a moment, then pushed up to pitch.
+        const by = habits.by[Math.floor(hash(2) * habits.by.length)] ?? 2;
+        src.playbackRate.setValueAtTime(2 ** (-by / 12), t);
+        src.playbackRate.setValueAtTime(2 ** (-by / 12), t + 0.03);
+        src.playbackRate.exponentialRampToValueAtTime(1, t + 0.03 + habits.bendTime * by);
+      }
+      if (held >= 0.4 && !s.vibrato && habits.vib > 0) {
+        // The fretting hand's vibrato, growing once the note has rung a moment.
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = habits.rate * (1 + 0.05 * vr.tone);
+        const depth = ctx.createGain();
+        depth.gain.setValueAtTime(0, t);
+        depth.gain.setValueAtTime(0, t + 0.22);
+        depth.gain.linearRampToValueAtTime(habits.vib, t + Math.min(held, 0.6));
+        lfo.connect(depth).connect(src.detune);
+        lfo.start(t);
+        lfo.stop(t + held + 0.4);
+      }
+      if (habits.doubles && s.below && held >= 0.2 && hash(3) < habits.doubles) {
+        // (Both strings ring about equally on a real double stop: the lower at 0.7 of the velocity had come out an
+        // eighth of the top's strength.)
+        this.play({ ...note, pitch: pitch - s.below, velocity: velocity * 0.95, sing: undefined });
+      }
+    }
     g.gain.setValueAtTime(level, t);
     let end = Math.min(off + 0.4, t + (src.buffer.duration ?? 2));
     if (stroke?.mute === 'dead') {
@@ -328,7 +418,11 @@ export class Guitar implements Instrument {
       }
     }
     g.connect(this.input);
-    src.start(t);
+    src.start(t, skip);
     src.stop(end);
+    if (habits) this.lastLead = { g, pitch, start: t, off };
   }
+
+  /** The lead's note before (its level, pitch, when it started and stops): to hammer on, pull off or slide from it. */
+  private lastLead: { g: GainNode; pitch: number; start: number; off: number } | null = null;
 }

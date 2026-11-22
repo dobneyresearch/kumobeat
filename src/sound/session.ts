@@ -10,7 +10,7 @@ import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, T
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
 import { Backing, Choir, JOIN_OF, PLAYINGS, Voice, type Tongue } from './instruments/voice.ts';
-import { Guitar, type Amp } from './instruments/guitar.ts';
+import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
 
@@ -64,6 +64,8 @@ export interface SoundOptions {
   accent?: 'horns' | 'strings' | 'brass' | 'guitar' | 'vibes' | 'piano' | 'harp' | 'accordion' | 'whistle' | 'none';
   /** The guitar's amp, for guitar chords and the lead guitar (clean if not set). */
   amp?: Amp;
+  /** How the lead guitar plays, and so its tone (the style's; from the rhythm's amp if not set). */
+  guitarLead?: GuitarLead;
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
@@ -204,7 +206,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  */
 // Driven guitars fill everything: 4 dB further back, so the tune and the twin lead sit on top (metal's tune was 5 dB
 // under the band, ridden, 19 Nov).
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9, upright: -9 };
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9, upright: -9, twang: -9, jazz: -9, nylon: -9, ukulele: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
   const driven = amp === 'crunch' || amp === 'drive';
@@ -213,6 +215,9 @@ function guitarChannel(sound: SoundOptions): ChannelSettings {
 
 /** The lead guitar's amp: a step hotter than the rhythm's (a clean rhythm, a crunchy lead; driven stays driven). */
 export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' || amp === 'banjo' ? amp : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
+/** The lead guitarist: the style's, or one to suit the rhythm guitar's amp. */
+export const guitarLeadFor = (sound: Pick<SoundOptions, 'amp' | 'guitarLead'>): GuitarLead =>
+  sound.guitarLead ?? (sound.amp === 'acoustic' || sound.amp === 'banjo' ? 'acoustic' : sound.amp === 'nylon' ? 'nylon' : sound.amp === 'drive' ? 'metal' : 'blues');
 
 function houseMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
   const warm = sound.warm;
@@ -474,8 +479,8 @@ export function buildSession(
       case 'bells':
         return new Bells(ctx, colour);
       case 'guitar':
-        // The lead guitar bends and shakes wider than a voice.
-        return new Guitar(ctx, leadAmp(sound.amp), colour, 1.3);
+        // The lead guitar bends and shakes wider than a voice; its player's habits and tone are the style's.
+        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound));
       case 'whistle':
         return new Whistle(ctx, colour);
       case 'accordion':
@@ -504,7 +509,7 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'guitar':
-        return new Guitar(ctx, leadAmp(sound.amp), colour, 1.3);
+        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound));
       case 'vibes':
         return sampler('vibes');
       case 'piano':

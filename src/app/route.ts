@@ -1,6 +1,7 @@
 // From a style's recipe to sound: which session style and sounds it uses, which recorded sets to load, and which
 // instrument plays each composed note.
 
+import type { GuitarLead } from '../sound/instruments/guitar.ts';
 import { rejectionWeight } from './rejections.ts';
 import type { NoteEvent } from '../compose/types.ts';
 import { makeRng } from '../core/rng.ts';
@@ -26,7 +27,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'boom-bap': ['vibes', 'piano', 'sax', 'horns', 'flute', 'square', 'harp'],
   'trap': ['piano', 'flute', 'lead', 'guitar', 'violin', 'voice', 'bells', 'glock'],
   'lo-fi': ['kalimba', 'piano', 'guitar', 'sax', 'vibes', 'voice', 'clarinet', 'square', 'harp'],
-  'bossa-nova': ['flute', 'voice', 'sax', 'piano', 'clarinet', 'vibes', 'harmonica'],
+  'bossa-nova': ['flute', 'voice', 'sax', 'guitar', 'piano', 'clarinet', 'vibes', 'harmonica'],
   'cafe-jazz': ['sax', 'clarinet', 'piano', 'violin', 'voice', 'vibes'],
   'euro-pop': ['pluck', 'voice', 'lead', 'piano', 'guitar', 'violin', 'sax', 'brass', 'clarinet', 'marimba', 'vibes', 'harmonica', 'ocarina'],
   'amapiano': ['vibes', 'piano', 'sax', 'voice', 'flute', 'marimba', 'kalimba'],
@@ -123,6 +124,18 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'britpop': ['strings'],
 };
 
+/**
+ * The lead guitarist each style has (the guitar plan, 22 Nov): blues-rock bends for the beat groups and Britpop, metal
+ * for metal, a Telecaster's twang (or a slide, one piece in three) for country, a jazz box for soul, funk, nu-disco,
+ * lo-fi and the musette's gypsy-jazz turn, the Spanish guitar for bossa nova, reggaeton, trap and the chanson, a steel-
+ * string acoustic for pub folk. Not listed: from the rhythm guitar's amp.
+ */
+export const STYLE_GUITAR_LEAD: Record<string, GuitarLead> = {
+  'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', 'euro-pop': 'blues', country: 'country',
+  soul: 'jazz', funk: 'jazz', 'nu-disco': 'jazz', 'lo-fi': 'jazz', chanson: 'jazz', motown: 'jazz',
+  'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', 'pub-folk': 'acoustic', reggae: 'blues',
+};
+
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */
 export const ACID_STYLES = ['euro-house', 'deep-house'];
 
@@ -173,6 +186,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.hookTrim ? { hookTrim: p.hookTrim } : {}),
       ...(p.looseness ? { looseness: p.looseness } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
+      ...(STYLE_GUITAR_LEAD[f.id] ? { guitarLead: f.id === 'country' && seed !== undefined && makeRng(seed, 'slide').chance(0.33) ? ('slide' as const) : STYLE_GUITAR_LEAD[f.id] } : {}),
       pad: seed === undefined ? 'saw' : padFor(f, seed),
       warm: p.warm,
       bass: seed !== undefined && ACID_STYLES.includes(f.id) && (p.bass ?? 'synth') === 'synth' && makeRng(seed, 'acid').chance(0.2) ? 'acid' : p.bass,
