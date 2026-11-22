@@ -68,6 +68,23 @@ const SCAT: Sung[] = [
   [3.0, 67, 0.8, { vowel: 'oo', consonant: 'd', stop: 'm', vibrato: 0.7 }],
 ];
 
+/**
+ * Latin sung as words (22 Nov): "STEL-la, LUX ae-TER-na, la-la-da, ooh". An s hissed into the t, a closing k, the
+ * silence before each stop, a slurred word that still says its n, a la-la run, and an open "ooh" to end.
+ */
+const LATIN: Sung[] = [
+  [0, 67, 0.4, { vowel: 'eh', consonant: 't', lead: 's', text: 'stel' }],
+  [0.45, 69, 0.25, { vowel: 'ah', consonant: 'l', text: 'la' }],
+  [0.75, 72, 0.25, { vowel: 'oo', consonant: 'l', stop: 'k', text: 'lux' }],
+  [1.2, 71, 0.2, { vowel: 'eh', text: 'ae' }],
+  [1.5, 72, 0.45, { vowel: 'eh', consonant: 't', vibrato: 0.5, text: 'ter' }],
+  [2.0, 69, 0.3, { vowel: 'ah', consonant: 'n', slideFrom: 3, text: 'na' }],
+  [2.4, 67, 0.13, { vowel: 'ah', consonant: 'l', text: 'la' }],
+  [2.55, 65, 0.1, { vowel: 'ah', consonant: 'l', text: 'la' }],
+  [2.7, 64, 0.2, { vowel: 'ah', consonant: 'd', text: 'da' }],
+  [3.0, 67, 0.9, { vowel: 'oo', vibrato: 0.8, text: 'ooh' }],
+];
+
 async function render(make: Make, notes: Sung[], colour: Colour = neutralColour(), seconds = 5, velocity = 0.8): Promise<Float32Array[]> {
   const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
   const inst = make(off, colour);
@@ -175,7 +192,7 @@ async function play(name: string): Promise<void> {
   verb.gain.value = 0.8;
   inst.output.connect(verb).connect(audio.destination);
   const t0 = audio.currentTime + 0.05;
-  const phrase = v.kind === 'tune' && $<HTMLInputElement>('#scat').checked ? SCAT : PHRASES[v.kind];
+  const phrase = v.kind !== 'tune' ? PHRASES[v.kind] : $<HTMLInputElement>('#latin').checked ? LATIN : $<HTMLInputElement>('#scat').checked ? SCAT : PHRASES[v.kind];
   for (const [at, pitch, length, sing] of phrase) inst.play({ time: t0 + at, pitch, velocity: sing?.ghost ? 0.4 : 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? sing : undefined });
 }
 
@@ -274,7 +291,16 @@ async function check(port: string): Promise<void> {
     const stopped = await render(voice, [[0, 67, 0.4, { vowel: 'ah', stop: 't' }]], neutralColour(), 1);
     const tail = (x: Float32Array[]) => highEnergy(x[0]!, 0.1 + 0.4 + 0.06, 0.08, 0);
     add('Voice: a closing "t" stops the note', tail(stopped) < 0.3 * tail(bare), `sound 60–140 ms after the end ×${(tail(stopped) / Math.max(1e-12, tail(bare))).toFixed(2)}`);
+    // The words' consonants (22 Nov): an "s" hisses ahead of the note (the vowel lands on the beat); an "m" hums with
+    // the lips shut before it opens (darker over its first 40 ms than the open vowel later).
+    const ess = await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: 's' }]], neutralColour(), 1);
+    const ahead = (x: Float32Array[]) => highEnergy(x[0]!, 0.03, 0.06, 5000);
+    add('Voice: an "s" hisses ahead of the note', ahead(ess) > 5 * ahead(bare), `energy above 5 kHz before it ×${(ahead(ess) / Math.max(1e-12, ahead(bare))).toFixed(1)}`);
+    const em = (await render(voice, [[0, 67, 0.5, { vowel: 'ah', consonant: 'm' }]], neutralColour(), 1))[0]!;
+    const [lipsShut, lipsOpen] = [centroid(em, 0.11, 0.04), centroid(em, 0.35, 0.1)];
+    add('Voice: an "m" hums before it opens', lipsShut < 0.8 * lipsOpen, `centroid ${lipsShut.toFixed(0)} Hz lips shut, ${lipsOpen.toFixed(0)} Hz open`);
     await save('scat', await render(voice, SCAT));
+    await save('latin', await render(voice, LATIN));
     await save('scat-sax-like-lead', await render(VOICES.lead!.make, SCAT));
     for (const name of ['voice', 'lead', 'talkbox'] as const) {
       const lu = loudness(await render(VOICES[name]!.make, SCAT), FS).integrated - loudness(await render(VOICES[name]!.make, PHRASES.tune), FS).integrated;

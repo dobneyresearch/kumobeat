@@ -211,6 +211,12 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**Fourth session (22 Nov): the lead sound is now the focus**, as a side project planned in [LEADS.md](LEADS.md)
+(survey, sources, DDSP-lite harmonic-plus-noise models learned from recordings, the audition bench, Queen's echo, and
+the order of work). Done so far: the Latin sung as words, not wah-wah (step 46; hear it in `lab/voices.html` with
+Latin words ticked, or with words on in Advanced). Next: the audition bench, the expression layer on the sampled
+leads, then the analysis tool and worklet. The list below is the third session's and still stands.
+
 Where the third session (20 Nov, evening and night) left off. The music stack is complete and was given a producer's
 story; the interface became a drive centre with a dashboard. Nothing from this session has been heard by the author
 except the early drive centre, the tracks and the mixer.

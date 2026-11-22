@@ -356,6 +356,21 @@ The newest and most important direction (19 Nov).
 - **Open:** the driving controls on the road (accelerate, lanes, the radio, horn and lights); more of each style's
   look; the photo to a style feeding the same scenery; whether the DJ set should end tracks too.
 
+### 14. The lead sound, and words that sound like words (22 Nov)
+
+- **The aim.** "The main thing I want to concentrate on… is the lead sound." A survey of what really carries leads,
+  better sources, round-robin and other variation, archetypal phrases to hone each sound against; harmonic-plus-noise
+  models learned from recordings ("learn the voice, rather than just reproduce it"); and the rhythm section's
+  organic variation after it. The plan is LEADS.md.
+- **The words.** "The Latin voices… constantly run into Wah-Wah which actually sounds awful. Real words and singing
+  needs consonants (t, d, k) and cadence and spacing — YesTerDay… borrow from Scat, La-laing, Oohs and picking out the
+  rhythm points in the word, not just slurring the syllables." Built: consonants said through slurs, word endings
+  kept (hums and hisses always, stops before a rest), s, f, v, m, r and the n and s endings, the closure before a
+  stop, "st" clusters, Latin stress fitted to the beats, little words as pickups, endings carried onto a next vowel,
+  la-la, doo-bee and an open ooh mixed in. Scat no longer says "wah".
+- **Queen.** "Freddy Mercury sings and then Brian May makes his guitar echo the sung pattern (and vice versa)": the
+  guitar's answer, its borrowed inflections and the solo from the tune (LEADS.md, section 6).
+
 ## How the author works (for designing and testing)
 
 - Chooses between two easily and reliably; doesn't like describing or critiquing sound. Test by blind A/B, not by
@@ -397,3 +412,4 @@ The newest and most important direction (19 Nov).
 | 20 Nov 2026 | The elements on the map; crooning and call and response; Motown's purpose; structural silence; pub folk; words that don't matter; three-four and six-eight (jig, waltz); the minor verse and the major chorus. "Completing a stack on the music side." Next ideas: the noise map visible and editable; recording what you just heard |
 | 20 Nov 2026 (night) | The producer's angles: a story in every song, surprises, complex into simple, four new styles, voice personas, no cheap key change; the dashboard |
 | 20 Nov 2026 (evening) | Keep that; the noise map under the lid; the road view, then a drive centre (styles as turnings, dials, each style's country); two tabs, Listen and Advanced; tracks of about 150 s; Surprise me as a setting; the tweakers and a rejection model |
+| 22 Nov 2026 | The lead sound as a side project (survey, DDSP-lite, the bench, Queen's echo); the Latin sung as words, not wah-wah |

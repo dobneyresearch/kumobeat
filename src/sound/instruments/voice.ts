@@ -6,7 +6,7 @@
 // is held and then grows, falling away at the end of a phrase. Those moves are the order map in music (DIRECTIONS
 // 6b), so they live here as `sing()`, which any instrument with a pitch it can bend calls.
 
-import { hardness, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
+import { hardness, stopsDead, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
@@ -223,16 +223,24 @@ const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: numbe
   g: { shape: 'g', hold: 0, glide: 0.03 },
   k: { shape: 'g', hold: 0, glide: 0.025 },
   h: { shape: null, hold: 0, glide: 0.03 },
+  // The words' consonants (22 Nov): an "s" behind the teeth, "f" and "v" at the lips, an "m" hummed with the lips
+  // shut before they open (longer than an "n"), and a tapped "r", the tongue flicking once.
+  s: { shape: 'd', hold: 0, glide: 0.03 },
+  f: { shape: 'b', hold: 0, glide: 0.03 },
+  v: { shape: 'b', hold: 0.012, glide: 0.03 },
+  m: { shape: 'mm', hold: 0.055, glide: 0.035 },
+  r: { shape: 'd', hold: 0, glide: 0.016 },
 };
 
 /** Where the mouth closes for a final consonant. */
-const CLOSE: Record<Stop, Shape> = { t: 'd', p: 'b', k: 'g', m: 'mm' };
+const CLOSE: Record<Stop, Shape> = { t: 'd', p: 'b', k: 'g', m: 'mm', n: 'n', s: 'd' };
 
 /** The vowel a note settles on, and the shape it starts from (a consonant), if any. */
 function syllable(sung: Inflection | undefined, colour: Colour): { onset: Shape | null; vowel: Shape; hold: number; glide: number } {
   // Unsung: the colour chooses. Dark or warm sings "ooh"; bright opens to "aah".
   const vowel: Shape = sung?.vowel ?? (colour.bright < 0.38 ? 'oo' : colour.bright > 0.62 ? 'ah' : 'oh');
-  const locus = sung?.consonant && !sung.slideFrom ? LOCUS[sung.consonant] : null;
+  // A word's consonant is said even where the pitch glides ("lo-rem" slurred still has its r).
+  const locus = sung?.consonant && (!sung.slideFrom || sung.text) ? LOCUS[sung.consonant] : null;
   return { onset: locus?.shape ?? null, vowel, hold: locus?.hold ?? 0, glide: locus?.glide ?? 0.03 };
 }
 
@@ -252,13 +260,21 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   g: [[-0.009, 0.01, 'bandpass', 2300, 3, 0.5]],
   sh: [[-0.075, 0.08, 'bandpass', 3600, 1.4, 0.5]],
   h: [[-0.045, 0.05, 'highpass', 900, 0.7, 0.3]],
+  // A sung "s" leads in well ahead of the beat (the vowel lands on it); "f" is fainter and wider, "v" fainter again.
+  s: [[-0.085, 0.085, 'bandpass', 6800, 1.6, 0.6]],
+  f: [[-0.06, 0.06, 'highpass', 2400, 0.7, 0.25]],
+  v: [[-0.035, 0.035, 'highpass', 2400, 0.7, 0.1]],
+  r: [[-0.004, 0.004, 'bandpass', 2600, 1.5, 0.12]],
   l: [],
   n: [],
+  m: [],
   w: [],
   '-t': [[0.025, 0.01, 'bandpass', 4500, 1.2, 0.45]],
   '-p': [[0.02, 0.006, 'lowpass', 1200, 0.7, 0.4]],
   '-k': [[0.025, 0.012, 'bandpass', 2300, 3, 0.45]],
   '-m': [],
+  '-n': [],
+  '-s': [[0.0, 0.09, 'bandpass', 6800, 1.6, 0.5]],
 };
 
 /**
@@ -275,7 +291,7 @@ export function consonantNoise(ctx: BaseAudioContext, out: AudioNode, kind: Cons
     f.Q.value = q;
     const g = ctx.createGain();
     const peak = level * gain;
-    const hiss = kind === 'sh' || kind === 'h';
+    const hiss = kind === 'sh' || kind === 'h' || kind === 's' || kind === 'f' || kind === 'v' || kind === '-s';
     g.gain.setValueAtTime(hiss ? 0 : peak, start);
     if (hiss) {
       // A hiss swells in and stops as the vowel starts.
@@ -328,8 +344,8 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
     g.gain.linearRampToValueAtTime(1, t + 0.035);
   }
   // Grit (the earth) roughens the attack: more scratch, more breath.
-  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3) * (1 + 3 * grit), TONGUES[kind].pitch);
-  if (s?.stop && s.stop !== 'm') {
+  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' || c === 's' || c === 'f' || c === 'v' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3) * (1 + 3 * grit), TONGUES[kind].pitch);
+  if (stopsDead(s?.stop)) {
     // Stopped by the tongue: the note ends crisply instead of fading.
     g.gain.setTargetAtTime(0, off - 0.004, 0.008);
   }
@@ -601,18 +617,22 @@ export class Voice implements Instrument {
     const sung = note.sing;
     const { onset, vowel, hold, glide } = syllable(sung, this.colour);
     const slide = !!sung?.slideFrom;
-    const consonant = slide ? undefined : sung?.consonant;
+    // A word's consonant is said even on a slur: the pitch glides while the mouth says it.
+    const said = !slide || !!sung?.text;
+    const consonant = said ? sung?.consonant : undefined;
     const how = hardness(consonant);
     const stop = sung?.stop;
-    // A stopped note ends where the tongue or lips close; the voice is cut there.
-    const shut = stop && stop !== 'm' ? off - 0.01 : null;
+    // A stopped note ends where the tongue or lips close; the voice is cut there. A hum ("m", "n") closes the mouth
+    // and sings on a moment; an "s" lets the vowel go into a hiss.
+    const shut = stopsDead(stop) ? off - 0.01 : null;
+    const hum = stop === 'm' || stop === 'n';
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const mouthIn = mouth(ctx, t, f0, vowel, slide ? null : onset, mouthOut, this.colour.bright, {
+    const mouthIn = mouth(ctx, t, f0, vowel, said ? onset : null, mouthOut, this.colour.bright, {
       hold,
       glide,
-      ...(stop ? { close: { at: stop === 'm' ? off - 0.09 : off - 0.025, to: CLOSE[stop] } } : {}),
+      ...(stop ? { close: { at: hum ? off - 0.09 : off - 0.025, to: CLOSE[stop] } } : {}),
     });
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
@@ -658,7 +678,7 @@ export class Voice implements Instrument {
     const air = ctx.createGain();
     // More breath in the air (a wide, ethereal space), as singers sing airier there.
     const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5);
-    air.gain.setValueAtTime(slide ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
+    air.gain.setValueAtTime(!said ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
     air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
     breath.connect(hp).connect(air).connect(into);
     // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
@@ -666,16 +686,18 @@ export class Voice implements Instrument {
     // Crisper after the author's listen (19 Nov: "a bit more crispness").
     const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
     if (consonant) consonantNoise(ctx, this.output, consonant, t, crisp);
+    // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
+    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 0.9);
     if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp);
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
-    const attack = slide ? 0.03 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
+    const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + attack);
     amp.gain.setTargetAtTime(level * 0.88, t + attack, 0.4);
     if (shut) amp.gain.setTargetAtTime(0, shut, 0.008);
-    else amp.gain.setTargetAtTime(0, off, (stop === 'm' ? 0.12 : 0.07) * (1 + 0.3 * vr.decay));
+    else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.12 : stop === 's' ? 0.03 : 0.07) * (1 + 0.3 * vr.decay));
     const sw = swellNode(ctx, note, off);
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);

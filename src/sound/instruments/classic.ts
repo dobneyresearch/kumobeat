@@ -662,7 +662,7 @@ export class TalkBox implements Instrument {
     const off = note.time + note.duration;
     const into = mouth(ctx, note.time, midiToHz(note.pitch), vowel, onset, sink, this.colour.bright, {
       glide: onset === 'oo' ? 0.03 : 0.022,
-      ...(stop ? { close: { at: off - 0.04, to: stop === 'm' ? 'mm' : stop === 'p' ? 'b' : stop === 'k' ? 'g' : 'd' } } : {}),
+      ...(stop ? { close: { at: off - 0.04, to: stop === 'm' ? 'mm' : stop === 'n' ? 'n' : stop === 'p' ? 'b' : stop === 'k' ? 'g' : 'd' } } : {}),
     });
     // A lead per note, so each note's mouth shapes only that note.
     const voice = new Lead(ctx, this.colour);

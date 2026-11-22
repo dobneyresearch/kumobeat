@@ -10,10 +10,15 @@
 export type Vowel = 'oo' | 'oh' | 'ah' | 'eh' | 'ee' | 'mm';
 
 /** The consonant a syllable starts with. */
-export type Consonant = 'd' | 't' | 'k' | 'g' | 'b' | 'p' | 'l' | 'n' | 'w' | 'sh' | 'h';
+export type Consonant = 'd' | 't' | 'k' | 'g' | 'b' | 'p' | 'l' | 'n' | 'w' | 'sh' | 'h' | 's' | 'f' | 'v' | 'm' | 'r';
 
-/** The consonant a syllable ends with: a stop ("dat", "bop", "dook") or a hum ("doom"). */
-export type Stop = 't' | 'p' | 'k' | 'm';
+/** The consonant a syllable ends with: a stop ("dat", "bop", "dook"), a hum ("doom", "dun") or a hiss ("dees"). */
+export type Stop = 't' | 'p' | 'k' | 'm' | 'n' | 's';
+
+/** Whether a closing consonant stops the sound dead (t, p, k) rather than humming or hissing it away. */
+export function stopsDead(s: Stop | undefined): boolean {
+  return s === 't' || s === 'p' || s === 'k';
+}
 
 /** How a section sings its tune: held vowels, a syllable on every note, or scat. */
 export type Manner = 'held' | 'syllables' | 'scat';
@@ -35,6 +40,8 @@ export interface Inflection {
   consonant?: Consonant;
   /** The consonant the note ends with. */
   stop?: Stop;
+  /** An "s" hissed in front of the consonant, as in "stel-la", "spi-ri-tus" (words only). */
+  lead?: 's';
   /** A ghost note: a quick, half-said syllable between the tune's notes, for the rhythm more than the pitch. */
   ghost?: boolean;
   /** The written syllable, where the chorus has words (see compose/words.ts). */
@@ -60,6 +67,6 @@ export interface Stroke {
 export function hardness(c: Consonant | undefined): 'hard' | 'medium' | 'soft' | null {
   if (!c) return null;
   if (c === 't' || c === 'k' || c === 'p') return 'hard';
-  if (c === 'b' || c === 'g' || c === 'sh') return 'medium';
+  if (c === 'b' || c === 'g' || c === 'sh' || c === 's' || c === 'f') return 'medium';
   return 'soft';
 }

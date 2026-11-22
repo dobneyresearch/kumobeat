@@ -2,7 +2,7 @@
 // They listen to each other where it matters: the bass reads the kick.
 
 import { buildKeeps, buildStep } from '../engine/build-drop.ts';
-import type { Consonant, Inflection, Manner, Vowel } from '../core/inflection.ts';
+import { stopsDead, type Consonant, type Inflection, type Manner, type Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
@@ -1378,7 +1378,8 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (ctx.section.harmony === 'verse') notes = refit(ctx, notes);
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
-  const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.length) : null;
+  // Fitted to the phrase's rhythm, so the words' stresses fall on its beats.
+  const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length }))) : null;
   return phrased(ctx, notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), velocity, phrase, words);
 }
 
@@ -1472,7 +1473,25 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       if (rubs) e.length = Math.max(STEP / 2, barEnd - e.tick - STEP / 8);
     }
   }
+  closures(out);
   return manner === 'scat' ? [...out, ...ghosts(ctx, out)].sort((a, b) => a.tick - b.tick) : out;
+}
+
+/**
+ * The silence before a stop (the author, 22 Nov: "Yes-Ter-Day"): to say a "t", "k" or "p" the mouth shuts and the
+ * sound stops for a moment, then bursts open on the beat; a "d", "b" or "g" shuts for less, and an "s" in front
+ * ("stel-la") needs time to hiss. So the note before ends a little early, and the words get their spacing and
+ * rhythm instead of melting one vowel into the next. Winds and horns tongue the same way.
+ */
+function closures(out: NoteEvent[]): void {
+  for (let i = 1; i < out.length; i++) {
+    const e = out[i]!;
+    const prev = out[i - 1]!;
+    const c = e.sing?.consonant;
+    if (!c || prev.tick >= e.tick) continue;
+    const gap = e.sing?.lead ? STEP / 2 : c === 't' || c === 'k' || c === 'p' ? STEP * 0.35 : c === 'd' || c === 'b' || c === 'g' ? STEP * 0.2 : 0;
+    if (gap && prev.tick + prev.length > e.tick - gap) prev.length = Math.max(STEP / 2, Math.round(e.tick - gap - prev.tick));
+  }
 }
 
 /**
@@ -1621,7 +1640,8 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
           sung.vowel = 'ah';
         } else if (sixteenths >= 4) {
           // Long notes open on a soft or voiced consonant: "doo", "bah", "wah".
-          sung.consonant = say.pick<Consonant>(['d', 'd', 'b', 'w', energy > 0.6 ? 'sh' : 'l']);
+          // (No "wah": it turned the voice into a wah-wah pedal, 22 Nov.)
+          sung.consonant = say.pick<Consonant>(['d', 'd', 'b', 'n', energy > 0.6 ? 'sh' : 'l']);
         } else if (n.step % 4 === 0) {
           // On the beat: a firmer consonant, harder the more intense the music.
           sung.consonant = say.chance(0.25 + 0.5 * energy) ? say.pick<Consonant>(['t', 'k', 'p']) : say.pick<Consonant>(['b', 'd']);
@@ -1640,15 +1660,19 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
     if (w) {
       sung.vowel = w.vowel;
       sung.text = w.text;
-      if (sung.slideFrom === undefined && !again[i]) {
-        // A word starting on its vowel is sung with a light breath in front where the beat is sharp, so it still
-        // lands (the same every time, so the words stay the words).
+      if (!again[i] && (sung.slideFrom === undefined || w.consonant)) {
+        // A word's consonant is said even where the pitch slides into it: "lo-rem" slurred still says its r (the
+        // Latin had turned to wah-wah with the consonants slurred away, 22 Nov). A word starting on its vowel is
+        // sung with a light breath in front where the beat is sharp, so it still lands.
         if (w.consonant) sung.consonant = w.consonant;
-        else if (beat) sung.consonant = 'h';
+        else if (beat && sung.slideFrom === undefined) sung.consonant = 'h';
         else delete sung.consonant;
-        // A word's closing consonant stops the note only with a sharp beat; elsewhere the note sings on (the words
-        // were clipping the tune in the smoother styles, 20 Nov).
-        if (beat && w.stop && (next ? next.step - (n.step + n.length) >= 1 : true)) sung.stop = w.stop;
+        if (w.lead) sung.lead = w.lead;
+        // A word's closing consonant: a hum or a hiss ("rem", "dunt", "tas") always, sung into the note's end; a
+        // dead stop ("sit", "et") where a rest follows, or anywhere with a sharp beat (joined to the next word, the
+        // next consonant's own closure does it; stopping every note clipped the smoother styles' tune, 20 Nov).
+        const gapAfter = next ? next.step - (n.step + n.length) >= 1 : true;
+        if (w.stop && (!stopsDead(w.stop) || gapAfter)) sung.stop = w.stop;
         else delete sung.stop;
       } else {
         delete sung.consonant;
