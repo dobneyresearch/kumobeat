@@ -45,9 +45,24 @@ the least convincing.
 | VSCO 2 CE, VCSL (what we have) | CC0 | Keep; the analysis source for harmonic-plus-noise models |
 | University of Iowa MIS | Free for creative and commercial work; reportedly not to be redistributed as-is | Analysis only: learn models from them, don't ship the recordings |
 | **VocalSet** (Northwestern; 20 professional singers, all five vowels, 10 h, many techniques) | CC BY 4.0 | Learn the singing voice: its spectrum by vowel, pitch and loudness; vibrato; breath |
+| **Mozilla Common Voice** | CC0 | Spoken consonants to learn the voice's bursts, hisses and transitions from |
 | DDSP (Magenta) pretrained models | To check | A trial against ours: same inputs (pitch and loudness curves) |
 | Neutone | — | Runs only inside desktop music software; not usable in the browser |
 | Library of Congress | — | Whole historic performances: reference listening, not samples |
+
+## 3a. Consonants: what the voice lab taught (22 Nov)
+
+- The wah came from the mouth's sharp resonances moving slowly: the first resonance must jump when a consonant
+  opens; the second and third move over about 40 ms (that move is what tells "ba" from "da").
+- Each consonant is said by its class (stops burst, nasals hum then click, the l's tongue-tip flick, hisses ahead of
+  the beat, only the w glides), at a singer's loudness (an "s" 4–14 dB under its vowel; a "t" cracks).
+- The author, at first: "I can't hear the differences on the alphabet board at all… a bit of annoying background
+  hiss": the consonants were 20 dB too quiet and the hisses a slow wash. Fixed and measured in the voices lab.
+- **The ceiling.** A buzz through three filters can only go so far with consonants. The next step is learned
+  consonants: their bursts, hisses and transitions measured from real recordings. VocalSet has vowels only;
+  **Mozilla Common Voice** is CC0 speech (consonant onsets are much the same spoken and sung), and the same harmonic-
+  plus-noise analysis can learn them (or short consonant onsets can be kept as tiny noise samples, as concatenative
+  singing synthesisers do with their diphones).
 
 ## 4. The approach: DDSP-lite (harmonic plus noise, learned from recordings)
 

@@ -285,12 +285,14 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   d: [[-0.007, 0.006, 'bandpass', 3500, 1.5, 0.45]],
   b: [[-0.007, 0.006, 'lowpass', 900, 0.7, 0.55]],
   g: [[-0.009, 0.01, 'bandpass', 2300, 3, 0.5]],
-  sh: [[-0.075, 0.08, 'bandpass', 3600, 1.4, 0.5]],
+  // "Sh" lower and fuller than "s", with the lips rounded: a peak near 3 kHz and a softer one above.
+  sh: [[-0.08, 0.08, 'bandpass', 3000, 1.8, 0.55], [-0.08, 0.08, 'bandpass', 5200, 2, 0.25]],
   h: [[-0.045, 0.05, 'highpass', 900, 0.7, 0.3]],
-  // A sung "s" leads in well ahead of the beat (the vowel lands on it); "f" is fainter and wider, "v" fainter again.
-  s: [[-0.085, 0.085, 'bandpass', 6800, 1.6, 0.6]],
-  f: [[-0.06, 0.06, 'highpass', 2400, 0.7, 0.25]],
-  v: [[-0.035, 0.035, 'highpass', 2400, 0.7, 0.1]],
+  // A sung "s" leads in well ahead of the beat (the vowel lands on it): high and narrow, the shimmer of a voice's
+  // hiss, not a wash of noise. "F" is faint and broad (the lips, not the teeth), "v" fainter again.
+  s: [[-0.09, 0.09, 'bandpass', 7200, 2.6, 0.45]],
+  f: [[-0.06, 0.06, 'bandpass', 4000, 0.5, 0.22]],
+  v: [[-0.035, 0.035, 'bandpass', 4000, 0.5, 0.1]],
   r: [[-0.004, 0.004, 'bandpass', 2600, 1.5, 0.12]],
   l: [],
   n: [],
@@ -301,8 +303,10 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   '-k': [[0.025, 0.012, 'bandpass', 2300, 3, 0.45]],
   '-m': [],
   '-n': [],
-  '-s': [[0.0, 0.09, 'bandpass', 6800, 1.6, 0.5]],
+  '-s': [[0.0, 0.1, 'bandpass', 7200, 2.6, 0.4]],
 };
+
+const HISSES = new Set<Consonant>(['s', 'sh', 'f', 'v', 'h']);
 
 /**
  * Sound a consonant's noise into `out`, around `time` (the note's start for a consonant, its end for a stop). `pitch`
@@ -320,9 +324,15 @@ export function consonantNoise(ctx: BaseAudioContext, out: AudioNode, kind: Cons
     const peak = level * gain;
     const hiss = kind === 'sh' || kind === 'h' || kind === 's' || kind === 'f' || kind === 'v' || kind === '-s';
     g.gain.setValueAtTime(hiss ? 0 : peak, start);
-    if (hiss) {
-      // A hiss swells in and stops as the vowel starts.
-      g.gain.linearRampToValueAtTime(peak, start + dur * 0.75);
+    if (hiss && kind === '-s') {
+      // A closing hiss: in at once after the vowel, held, then let go.
+      g.gain.linearRampToValueAtTime(peak, start + 0.012);
+      g.gain.setValueAtTime(peak, start + dur * 0.5);
+      g.gain.linearRampToValueAtTime(0, start + dur);
+    } else if (hiss) {
+      // A hiss comes in quickly, holds, and stops dead as the vowel starts (a slow swell was a background wash).
+      g.gain.linearRampToValueAtTime(peak, start + Math.min(0.02, dur * 0.3));
+      g.gain.setValueAtTime(peak, start + dur - 0.006);
       g.gain.linearRampToValueAtTime(0, start + dur);
     } else {
       g.gain.setTargetAtTime(0, start + dur * 0.3, dur * 0.4);
@@ -519,7 +529,7 @@ export function mouth(
   onset: Shape | null,
   out: AudioNode,
   brightness = 0.5,
-  move: { hold?: number; glide?: number; close?: { at: number; to: Shape }; straight?: boolean } = {},
+  move: { hold?: number; glide?: number; close?: { at: number; to: Shape }; straight?: boolean; place?: number } = {},
 ): AudioNode {
   const target = formantsFor(VOWELS[vowel], f0, brightness);
   const from = onset ? formantsFor(VOWELS[onset], f0, brightness) : target;
@@ -531,9 +541,11 @@ export function mouth(
     r.type = 'lowpass';
     r.frequency.setValueAtTime(from[i]![0], t);
     if (onset && move.straight) {
-      // Held at the consonant, then opened in a straight, quick move (a sudden release, not a sweep).
+      // Held at the consonant, then opened in a straight move: the first resonance at once (the mouth opening; a slow
+      // one is the wah), the second and third over `place` (their move is what tells "ba" from "da" from "ga").
+      const over = i === 0 ? (move.glide ?? 0.006) : Math.max(move.glide ?? 0.006, move.place ?? 0);
       r.frequency.setValueAtTime(from[i]![0], t + (move.hold ?? 0));
-      r.frequency.linearRampToValueAtTime(f, t + (move.hold ?? 0) + Math.max(0.002, move.glide ?? 0.006));
+      r.frequency.linearRampToValueAtTime(f, t + (move.hold ?? 0) + Math.max(0.002, over));
     } else if (onset) r.frequency.setTargetAtTime(f, t + 0.004 + (move.hold ?? 0), move.glide ?? 0.012);
     if (closed && move.close) r.frequency.setTargetAtTime(closed[i]![0], move.close.at, 0.012);
     r.Q.value = vowel === 'mm' && i > 0 ? q * 0.5 : q;
@@ -670,6 +682,7 @@ export class Voice implements Instrument {
       hold: t - t0,
       glide: sayIt?.release ?? 0.01,
       straight: true,
+      place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
     });
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
@@ -723,7 +736,10 @@ export class Voice implements Instrument {
     const v0 = 0.5 * v;
     // Crisper after the author's listen (19 Nov: "a bit more crispness").
     const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
-    if (consonant) consonantNoise(ctx, this.output, consonant, t, crisp);
+    // As loud as a singer's (22 Nov: they were buried 20 dB under the vowel; an "s" sits 6–10 dB under it, a "t"
+    // cracks): the voice's consonants well above the instruments' tonguing, which shares the bursts.
+    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 3.5 : 2.5) : 0;
+    if (consonant) consonantNoise(ctx, this.output, consonant, t, said_);
     // The release's transient: the tongue leaving the ridge ("l", "n"), the lips parting ("m").
     if (sayIt?.tick) {
       const [hz, q, lv] = sayIt.tick;
@@ -738,8 +754,8 @@ export class Voice implements Instrument {
       src.connect(band).connect(g).connect(this.output);
     }
     // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
-    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 0.9);
-    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp);
+    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 3);
+    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 3 : 2));
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;

@@ -156,6 +156,29 @@ function centroid(x: Float32Array, from: number, seconds = 0.2): number {
   return den ? num / den : 0;
 }
 
+/** The share of a stretch's energy between two frequencies (a Hann-windowed DFT of 1024 samples), in dB. */
+function bandShare(x: Float32Array, from: number, lo: number, hi: number): number {
+  const n = 1024;
+  const a = Math.round(from * FS);
+  let band = 0;
+  let all = 0;
+  for (let k = 1; k < n / 2; k++) {
+    let re = 0;
+    let im = 0;
+    const w = (2 * Math.PI * k) / n;
+    for (let i = 0; i < n; i++) {
+      const v = (x[a + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+      re += v * Math.cos(w * i);
+      im -= v * Math.sin(w * i);
+    }
+    const e = re * re + im * im;
+    const hz = (k * FS) / n;
+    all += e;
+    if (hz >= lo && hz < hi) band += e;
+  }
+  return 10 * Math.log10(band / Math.max(1e-20, all));
+}
+
 /** Energy of a stretch above a frequency (one-pole high-pass; 0 for the whole band). */
 function highEnergy(x: Float32Array, from: number, seconds: number, hz: number): number {
   const a = hz > 0 ? 1 / (1 + (2 * Math.PI * hz) / FS) : 0;
@@ -372,6 +395,31 @@ async function check(port: string): Promise<void> {
       const tick = (y: Float32Array[]) => highEnergy(y[0]!, 0.098, 0.012, 2500);
       add(`Voice: "${c}a" ticks as the tongue leaves the ridge`, tick(x) > 4 * tick(bare), `energy above 2.5 kHz at the release ×${(tick(x) / Math.max(1e-12, tick(bare))).toFixed(1)}`);
     }
+    // Consonants you can hear (22 Nov, the author: "I can't hear the differences on the alphabet board at all"): each
+    // against its own vowel, in dB. A sung "s" or "sh" 4–14 dB under the vowel; a "t" or "k" burst cracking within 10
+    // dB of it (peak against the vowel's peak).
+    const db = (a: number, b: number) => 10 * Math.log10(a / Math.max(1e-12, b));
+    for (const c of ['s', 'sh'] as const) {
+      const x = (await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1))[0]!;
+      const hissE = highEnergy(x, 0.04, 0.04, 0) / 0.04;
+      const vowelE = highEnergy(x, 0.25, 0.1, 0) / 0.1;
+      const d = db(hissE, vowelE);
+      add(`Voice: "${c}" heard, 4–14 dB under its vowel`, d > -14 && d < -4, `${d.toFixed(1)} dB`);
+    }
+    for (const c of ['t', 'k'] as const) {
+      const x = (await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1))[0]!;
+      const peak = (a: number, b: number) => { let m = 0; for (let i = Math.round(a * FS); i < Math.round(b * FS); i++) m = Math.max(m, Math.abs(x[i]!)); return m; };
+      const d = 20 * Math.log10(peak(0.075, 0.1) / Math.max(1e-9, peak(0.25, 0.35)));
+      add(`Voice: a "${c}" cracks, within 10 dB of its vowel`, d > -10, `burst ${d.toFixed(1)} dB against the vowel`);
+    }
+    // "Ba", "da", "ga": told apart by where the second resonance comes from (low for the lips, high for the tongue),
+    // so over their first 25 ms "ba" has the least energy around 1.5–2.5 kHz, against the settled vowel.
+    const f2: number[] = [];
+    for (const c of ['b', 'd', 'g'] as const) {
+      const x = (await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1))[0]!;
+      f2.push(bandShare(x, 0.1, 1500, 2500) - bandShare(x, 0.3, 1500, 2500));
+    }
+    add('Voice: "ba", "da" and "ga" differ at their start', f2[1]! - f2[0]! > 3 && f2[2]! - f2[0]! > 3, `share of energy at 1.5–2.5 kHz over the first 21 ms, against the vowel: ba ${f2[0]!.toFixed(1)}, da ${f2[1]!.toFixed(1)}, ga ${f2[2]!.toFixed(1)} dB`);
     await save('scat', await render(voice, SCAT));
     await save('latin', await render(voice, LATIN));
     await save('scat-sax-like-lead', await render(VOICES.lead!.make, SCAT));
