@@ -4,7 +4,7 @@
 
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
 import type { Colour } from './types.ts';
-import { bite, brassy, played as playedAs, plunger, rasp, sing, swellNode, tongue, type Playing, type Tongue } from './voice.ts';
+import { bite, brassy, JOINS, played as playedAs, plunger, rasp, sing, swellNode, tongue, type Join, type Playing, type Tongue } from './voice.ts';
 
 export interface Sample {
   pitch: number;
@@ -102,6 +102,12 @@ export interface SamplerOptions {
   playing?: Playing;
   /** How the instrument borrows the tune's consonants: tonguing for winds and brass, the bite of a bow. */
   tongue?: Tongue;
+  /**
+   * How a tune player joins touching notes (JOINS): a slur is one breath, the new recording started past its attack
+   * and crossfaded; a tongued, bowed or breathed note stops the one before for an instant, so its real attack is heard
+   * (22 Nov, the author on headphones: the lines smoothed together, no "pop" of the string or the breath).
+   */
+  join?: Join;
 }
 
 export class Sampler implements Instrument {
@@ -112,6 +118,8 @@ export class Sampler implements Instrument {
   private readonly turn = new Map<string, number>();
   /** Gains of sounding notes per pitch, for choking. */
   private readonly sounding = new Map<number, GainNode[]>();
+  /** The tune note before (its level node, when it started, when it ends): to join the next one to it. */
+  private last: { amp: GainNode; start: number; off: number } | null = null;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -180,7 +188,36 @@ export class Sampler implements Instrument {
       // With variation, some notes are a little softer (never louder than the recording); without it, none are.
       (note.vary ? 1 - 0.22 * (0.5 + 0.5 * vr.level) : 1);
     const amp = ctx.createGain();
-    amp.gain.setValueAtTime(level, t);
+    // Joined to the note before (a tune player's line): a slur as written (or a slurring player's untongued note), or
+    // the player's own way of re-articulating.
+    const join = this.options.join && this.set.kind === 'pitched' ? this.options.join : null;
+    const before = this.last;
+    const joined = !!join && !!before && t <= before.off + 0.02 && t > before.start;
+    const slur = joined && (played.sing?.slideFrom !== undefined || (join === 'slur' && !played.sing?.consonant));
+    let skip = 0;
+    if (slur) {
+      // One breath: this recording comes in past its attack (a flute's speaks over ~70 ms) over 25 ms, as the one
+      // before fades more slowly, so the line never dips.
+      skip = 0.08;
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(level, t + 0.025);
+      before!.amp.gain.cancelScheduledValues(t);
+      before!.amp.gain.setTargetAtTime(0, t + 0.01, 0.03);
+    } else {
+      amp.gain.setValueAtTime(level, t);
+      const j = joined ? JOINS[join!] : null;
+      if (j) {
+        // The tongue, the bow change, the breath: the note before stops just before this one (never more than a third
+        // of it), and this one's own recorded attack is the pop.
+        const gap = Math.min(j.gap, (t - before!.start) / 3);
+        before!.amp.gain.cancelScheduledValues(t - gap);
+        before!.amp.gain.setTargetAtTime(0, t - gap, gap / 4);
+      } else if (joined) {
+        // A slurring player's tongued note: the one before is cut on the beat.
+        before!.amp.gain.cancelScheduledValues(t);
+        before!.amp.gain.setTargetAtTime(0, t, 0.01);
+      }
+    }
     const rate = 2 ** ((pitch - sample.pitch + detune / 100) / 12);
     const natural = t + sample.buffer.duration / rate;
     let end = natural;
@@ -234,7 +271,8 @@ export class Sampler implements Instrument {
     }
     amp.connect(this.output);
     // Starting a fraction of a millisecond later changes the attack slightly, like a different strike.
-    src.start(t, Math.max(0, 0.0006 * vr.tone));
+    src.start(t, skip + Math.max(0, 0.0006 * vr.tone));
+    if (join) this.last = { amp, start: t, off: t + duration * (1 + 0.12 * vr.decay) };
     src.stop(end);
 
     if (Object.values(this.set.chokes).some((list) => list.includes(pitch))) {

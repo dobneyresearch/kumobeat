@@ -8,7 +8,7 @@
 import { hardness } from '../../core/inflection.ts';
 import harmonicUrl from '../worklets/harmonic.worklet.ts?worker&url';
 import { midiToHz, neutralColour, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
-import { PLAYINGS, played, sing } from './voice.ts';
+import { JOIN_OF, JOINS, PLAYINGS, played, sing, type Join } from './voice.ts';
 
 /** The instruments with learned models (a sample set's name: its model is public/models/<name>.json). */
 export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica'] as const;
@@ -18,38 +18,20 @@ export type ModelledName = (typeof MODELLED)[number];
  * How each plays: its release (seconds: the time constant of its dying away, set to the recordings' tails, 22 Nov:
  * the first ones had died twice as fast, and the flute "loses a little on the end sustain"), how wide its natural vibrato on a held note with no phrasing of its own
  * (cents; the clarinet plays straight), its level, set so it is as loud as the recorded instrument as the app plays it
- * (measured in lab/learned.html, 22 Nov: the sample sets' own levels differ widely), and how it joins one note to the
- * next in a line (JOINS).
+ * (measured in lab/learned.html, 22 Nov: the sample sets' own levels differ widely).
  */
-const PROFILES: Record<ModelledName, { release: number; vibrato: number; level: number; join: Join }> = {
-  clarinet: { release: 0.11, vibrato: 0, level: 0.174, join: 'slur' },
-  sax: { release: 0.1, vibrato: 14, level: 0.19, join: 'tongue' },
-  flute: { release: 0.11, vibrato: 12, level: 0.092, join: 'slur' },
-  violin: { release: 0.12, vibrato: 16, level: 0.162, join: 'bow' },
-  trumpet: { release: 0.11, vibrato: 8, level: 0.226, join: 'tongue' },
-  trombone: { release: 0.11, vibrato: 6, level: 0.073, join: 'tongue' },
-  harmonica: { release: 0.11, vibrato: 10, level: 0.155, join: 'breath' },
+const PROFILES: Record<ModelledName, { release: number; vibrato: number; level: number }> = {
+  clarinet: { release: 0.11, vibrato: 0, level: 0.174 },
+  sax: { release: 0.1, vibrato: 14, level: 0.19 },
+  flute: { release: 0.11, vibrato: 12, level: 0.092 },
+  violin: { release: 0.12, vibrato: 16, level: 0.162 },
+  trumpet: { release: 0.11, vibrato: 8, level: 0.226 },
+  trombone: { release: 0.11, vibrato: 6, level: 0.073 },
+  harmonica: { release: 0.11, vibrato: 10, level: 0.155 },
 };
 
-/**
- * How a player joins two notes that touch, when the phrasing does not glide between them. A clarinettist or a
- * flautist slurs a line unless it is tongued; a sax or a brass player tongues each note, stopping the air for an
- * instant; a fiddler changes bow, a bite of the string; a harmonica player breathes each note. The author, 22 Nov, of
- * the first learned instruments: the violin "smooths together instead of separating", the harmonica slurs "everything
- * together", the trumpet's "consonant punch is slightly missing". For each: the gap before the note (seconds, at most;
- * never more than a third of the note before), how far the sound falls in it (of the level), and the learned onset's
- * strength after it.
- */
-export type Join = 'slur' | 'tongue' | 'bow' | 'breath';
-const JOINS: Record<Join, { gap: number; dip: number; onset: number } | null> = {
-  slur: null,
-  tongue: { gap: 0.022, dip: 0.12, onset: 0.8 },
-  bow: { gap: 0.016, dip: 0.3, onset: 0.95 },
-  breath: { gap: 0.03, dip: 0.08, onset: 0.85 },
-};
-
-/** How an instrument joins touching notes when nothing glides between them (JOINS). */
-export const joinOf = (name: ModelledName): Join => PROFILES[name].join;
+/** How an instrument joins touching notes when nothing glides between them (JOINS, in voice.ts). */
+export const joinOf = (name: ModelledName): Join => JOIN_OF[name] ?? 'slur';
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
 const models = new Map<ModelledName, Promise<unknown>>();
@@ -110,7 +92,7 @@ export class Modelled implements Instrument {
     // Joined to the note before (still sounding as this one starts): a slur if the phrasing glides, or the player
     // slurs and nothing re-tongues it; else the player's own way of joining (JOINS).
     const joined = t <= this.sounding + 0.02;
-    const join = JOINS[prof.join];
+    const join = JOINS[joinOf(this.name)];
     // (Slurred as the phrasing wrote it: a player who can't glide, a trumpet, still slurs, straight to the pitch.)
     const slur = joined && (raw.sing?.slideFrom !== undefined || (!join && !s?.consonant));
     this.freq.cancelScheduledValues(t);

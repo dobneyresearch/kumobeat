@@ -232,7 +232,11 @@ order of work). Done:
   lasts ~190 ms (ours 7.2 kHz, 90 ms). **Made (evening)**: closures as long as the author's (0.9 of a 16th before
   p, t, k and a hiss, 0.7 before b, g, 0.3 before d; across bar lines the voice itself shuts the note before, ~115
   ms), the "s" at 4.8 kHz and 140 ms, "sh" with its 1-4 kHz, quieter b/d/g hum, less breath on p, k's burst at 3 kHz.
-  **To hear**: Latin sung in `lab/voices.html`, the syllable bench. The learned instruments' second
+  **To hear**: Latin sung in `lab/voices.html`, the syllable bench.
+- **Recorded instruments join their notes as players do** (step 3, evening): the sampler cuts the note before for a
+  tongue, a bow change or a breath (sax, trumpet, trombone, violin, harmonica), so the real recorded attack is the
+  pop; a slur (and clarinet and flute lines) is one breath, the new recording entering past its attack, crossfaded.
+  Real references (Iowa; harmonica from Commons) in `lab/learned.html`. **To hear**: Recorded against Real. The learned instruments' second
   version (LEADS.md section 8) answers the first listen: the onsets' pop and breath, brightness, the hiss, each player's
   way of joining notes, the release. **To hear again.**
 
@@ -242,6 +246,11 @@ coming back to styles and scenes"):
   rien* (Piaf): orchestral strings, a warm crooning or declaiming voice, rubato and drama, accordion and piano, not grit.
 - **Reggae** needs work: it "relies on the bass a lot" (the bass carries the tune: big, round, melodic, the one drop
   and the skank around it).
+- **Interface: "Change it" greys the style out**: when someone clicks Change it, that song's style shows grey on the
+  road, and Surprise me doesn't pick it again (in passing, 22 Nov).
+- **New styles: Anthem**, and **Skiffle** in the guitar bands group.
+- **Remind me (later)**: work with **classical** music; then **producer styles** (a style in the spirit of a
+  producer's sound and craft, not a genre).
 
 Next: the author listens (learned against recorded; the rebalanced leads), records syllables; then the learned voice
 (VocalSet, ask before the large download), the electric guitar, the Queen lessons, the rhythm section's variation.

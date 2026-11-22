@@ -62,7 +62,7 @@ const setOf = (name: ModelledName) => {
 /** The instrument: learned, or recorded as the app plays it (or `raw`: the recording itself, no darkening by touch). */
 async function make(ctx: BaseAudioContext, name: ModelledName, learned: boolean, raw = false): Promise<Instrument> {
   if (learned) return new Modelled(ctx, name, await prepareModelled(ctx, name), neutralColour());
-  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}) });
+  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name) }) });
 }
 
 async function render(name: ModelledName, learned: boolean, notes: Sung[], seconds = 5, velocity = 0.75, raw = false): Promise<Float32Array> {
@@ -268,6 +268,17 @@ async function check(port: string): Promise<void> {
         `lowest level between the first two notes ×${(gap / dbody).toFixed(2)} of the note's`,
       );
       await save(`learned-${name}-detached`, det);
+      // The recorded instrument joins its notes the same way (its own recorded attack is the pop).
+      const rdet = await render(name, false, PHRASES.detached!.notes(mid), 3);
+      let rgap = Infinity;
+      for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) rgap = Math.min(rgap, rms(rdet, t, 0.005));
+      const rbody = rms(rdet, 0.1 + 0.06, 0.1);
+      add(
+        joins === 'slur' ? `${name}, recorded: touching notes slur` : `${name}, recorded: touching notes separate`,
+        joins === 'slur' ? rgap > 0.5 * rbody : rgap < 0.45 * rbody,
+        `lowest level between the first two notes ×${(rgap / rbody).toFixed(2)} of the note's`,
+      );
+      await save(`recorded-${name}-detached`, rdet);
       // A long note holds to its end as the recording does (22 Nov: the flute "loses a little on the end sustain on
       // the long notes"): the second long note's last third against its middle, learned against recorded.
       const longs = PHRASES.long!.notes(mid);

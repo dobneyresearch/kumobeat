@@ -431,6 +431,28 @@ export const PLAYINGS: Record<string, Playing> = {
   accordion: { glide: false, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.15, effort: 0.4 },
 };
 
+/**
+ * How a player joins two notes that touch, when the phrasing does not glide between them. A clarinettist or a
+ * flautist slurs a line unless it is tongued; a sax or a brass player tongues each note, stopping the air for an
+ * instant; a fiddler changes bow, a bite of the string; a harmonica player breathes each note. The author, 22 Nov, of
+ * the first learned instruments: the violin "smooths together instead of separating", the harmonica slurs "everything
+ * together", the trumpet's "consonant punch is slightly missing". For each: the gap before the note (seconds, at most;
+ * never more than a third of the note before), how far the sound falls in it (of the level), and the learned onset's
+ * strength after it.
+ */
+export type Join = 'slur' | 'tongue' | 'bow' | 'breath';
+export const JOINS: Record<Join, { gap: number; dip: number; onset: number } | null> = {
+  slur: null,
+  tongue: { gap: 0.022, dip: 0.12, onset: 0.8 },
+  bow: { gap: 0.016, dip: 0.3, onset: 0.95 },
+  breath: { gap: 0.03, dip: 0.08, onset: 0.85 },
+};
+
+/** Each tune instrument's way of joining notes (recorded or learned). */
+export const JOIN_OF: Partial<Record<string, Join>> = {
+  clarinet: 'slur', flute: 'slur', ocarina: 'slur', sax: 'tongue', trumpet: 'tongue', trombone: 'tongue', violin: 'bow', harmonica: 'breath',
+};
+
 /** A note with only the parts of the singer's phrasing an instrument has (see Playing). */
 export function played(note: Note, playing: Playing): Note {
   const s = note.sing;
