@@ -42,11 +42,11 @@ const strings = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
  * A plucked string's sound, one note, mono: about `seconds` long. `pluck` 0–1 is how bright the attack is; low notes
  * ring longer than high ones, as on a guitar.
  */
-export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 1): AudioBuffer {
+export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 1, take = 0): AudioBuffer {
   let cache = strings.get(ctx);
   if (!cache) strings.set(ctx, (cache = new Map()));
   const bucket = Math.round(pluck * 4) / 4;
-  const key = `${pitch}/${bucket}/${ring}`;
+  const key = `${pitch}/${bucket}/${ring}/${take}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size > 240) cache.clear();
@@ -68,14 +68,22 @@ export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number
   const line = new Float32Array(n);
   // The pick: a burst of noise, softened for a dark pluck, with the pick position's comb (picked a seventh of the way
   // along the string).
+  // (Each take a little of its own: the same pick and hand, never quite the same stroke, 22 Nov; every pluck of a note
+  // had been identical. The first take is the string's own burst; the others mix a quarter of fresh noise into it.)
   let seed = (pitch * 2654435761) >>> 0 || 1;
+  let seed2 = ((pitch + 131 * take) * 2246822519) >>> 0 || 1;
+  const fresh = take > 0 ? 0.5 : 0;
+  const keep = Math.sqrt(1 - fresh * fresh);
   let lp = 0;
   const raw = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     seed ^= seed << 13;
     seed ^= seed >>> 17;
     seed ^= seed << 5;
-    const white = ((seed >>> 0) / 0xffffffff) * 2 - 1;
+    seed2 ^= seed2 << 13;
+    seed2 ^= seed2 >>> 17;
+    seed2 ^= seed2 << 5;
+    const white = keep * (((seed >>> 0) / 0xffffffff) * 2 - 1) + fresh * (((seed2 >>> 0) / 0xffffffff) * 2 - 1);
     lp += (0.25 + 0.7 * bucket) * (white - lp);
     raw[i] = lp;
   }
@@ -101,7 +109,21 @@ export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number
     line[idx] = ap;
     idx = (idx + 1) % n;
   }
-  const norm = peak > 0 ? 0.9 / peak : 1;
+  let norm = peak > 0 ? 0.9 / peak : 1;
+  // The other picks as loud as the first over its first 0.2 s (a peak varies a lot from one burst to the next: up to 4
+  // dB between takes), so a note keeps its level whichever pick sounds.
+  if (take > 0) {
+    const ref = stringBuffer(ctx, pitch, bucket, seconds, ring, 0).getChannelData(0);
+    const n2 = Math.min(length, Math.round(0.2 * fs));
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < n2; i++) {
+      a += ref[i]! * ref[i]!;
+      b += out[i]! * out[i]!;
+    }
+    // (Never past the first's peak headroom: matched by level, a pick could otherwise clip a chord.)
+    if (b > 0) norm = Math.min(Math.sqrt(a / b), 0.9 / peak);
+  }
   for (let i = 0; i < length; i++) out[i]! *= norm;
   cache.set(key, buffer);
   return buffer;
@@ -215,6 +237,9 @@ export class Guitar implements Instrument {
     this.makeup.gain.value = out(base) / out(d);
   }
 
+  /** How many times each pitch has been plucked (its next take). */
+  private readonly takes = new Map<number, number>();
+
   /** The twelve-string's paired strings, played by the jangle (so they aren't paired again). */
   private readonly pairs = new WeakSet<Note>();
 
@@ -238,7 +263,10 @@ export class Guitar implements Instrument {
     const picked = this.amp === 'bass' ? 0.25 * (1 - this.body) : 0;
     const pluck = Math.max(0, Math.min(1, a.pluck + picked + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
     const src = ctx.createBufferSource();
-    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : 1);
+    // Round-robin: each note takes the next of three picks of its string.
+    const take = (this.takes.get(pitch) ?? 0) % 3;
+    this.takes.set(pitch, take + 1);
+    src.buffer = stringBuffer(ctx, pitch, stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck, 2.4, this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : 1, take);
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();
