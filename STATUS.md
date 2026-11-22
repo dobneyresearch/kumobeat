@@ -229,7 +229,10 @@ order of work). Done:
 
 - **Afternoon (22 Nov)**: the author recorded 16 syllables (all clean) and heard the learned instruments. Measured from
   the recordings: the mouth shuts for 110-130 ms before p, t, k and an s (ours ~45 ms), the s sits at 4-5 kHz and
-  lasts ~190 ms (ours 7.2 kHz, 90 ms): the consonant changes are proposed, not yet made. The learned instruments' second
+  lasts ~190 ms (ours 7.2 kHz, 90 ms). **Made (evening)**: closures as long as the author's (0.9 of a 16th before
+  p, t, k and a hiss, 0.7 before b, g, 0.3 before d; across bar lines the voice itself shuts the note before, ~115
+  ms), the "s" at 4.8 kHz and 140 ms, "sh" with its 1-4 kHz, quieter b/d/g hum, less breath on p, k's burst at 3 kHz.
+  **To hear**: Latin sung in `lab/voices.html`, the syllable bench. The learned instruments' second
   version (LEADS.md section 8) answers the first listen: the onsets' pop and breath, brightness, the hiss, each player's
   way of joining notes, the release. **To hear again.**
 

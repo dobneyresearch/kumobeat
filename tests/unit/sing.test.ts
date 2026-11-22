@@ -54,8 +54,9 @@ describe('the tune, sung', () => {
     for (const c of pieces) {
       const hook = c.all().filter((x) => x.role === 'hook');
       for (const e of hook) {
-        // Held: at least three 16ths as written (phrasing may shorten it a little).
-        if (e.sing?.vibrato) expect(e.length, 'vibrato on a short note').toBeGreaterThanOrEqual(2 * STEP);
+        // Held: at least three 16ths as written (phrasing may shorten it, and the next consonant's closure by up to
+        // 0.9 of a 16th: the author's own stops shut for 110-130 ms).
+        if (e.sing?.vibrato) expect(e.length, 'vibrato on a short note').toBeGreaterThanOrEqual(1.75 * STEP);
         if (e.sing?.slideFrom) {
           expect(Math.abs(e.sing.slideFrom)).toBeLessThanOrEqual(5);
           expect(e.sing.slideFrom).not.toBe(0);

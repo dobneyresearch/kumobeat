@@ -416,6 +416,18 @@ async function check(port: string): Promise<void> {
       const d = db(before, vowelE);
       add(`Voice: a "${c}" breathes before the voice`, d > -30 && d < -6 && before > 10 * quiet, `${d.toFixed(1)} dB under the vowel; ×${(before / Math.max(1e-12, quiet)).toFixed(0)} a bare vowel's start`);
     }
+    // A held note running into a "t" (as one held over a bar line does): the voice shuts it ~115 ms before, as the
+    // author's own did (22 Nov: 110-130 ms: ~65 ms of silence, then the t's breath), not just the 10 ms of its end.
+    {
+      const x = (await render(voice, [[0, 67, 0.6, { vowel: 'ah' }], [0.6, 67, 0.4, { vowel: 'ah', consonant: 't' }]], neutralColour(), 1.2))[0]!;
+      const pow = (from: number, secs: number) => {
+        let e = 0;
+        for (let i = Math.round(from * FS); i < Math.round((from + secs) * FS); i++) e += x[i]! * x[i]!;
+        return e / (secs * FS);
+      };
+      const d = db(pow(0.1 + 0.6 - 0.1, 0.03), pow(0.1 + 0.25, 0.2));
+      add('Voice: a held note shuts before the next note\'s "t"', d < -20, `${d.toFixed(1)} dB, 70-100 ms before the "t" (the silence before its breath, ~55 ms), against the held note`);
+    }
     // "Ba", "da", "ga": told apart by where the second resonance comes from (low for the lips, high for the tongue),
     // so over their first 25 ms "ba" has the least energy around 1.5–2.5 kHz, against the settled vowel.
     const f2: number[] = [];

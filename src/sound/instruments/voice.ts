@@ -241,12 +241,12 @@ interface Articulation {
   breath?: number;
 }
 const ARTICULATION: Record<Consonant, Articulation> = {
-  p: { shape: 'b', ahead: 0.035, murmur: 0, release: 0.01, breath: 0.035 },
+  p: { shape: 'b', ahead: 0.02, murmur: 0, release: 0.01, breath: 0.015 },
   t: { shape: 'd', ahead: 0.04, murmur: 0, release: 0.006, breath: 0.04 },
   k: { shape: 'g', ahead: 0.045, murmur: 0, release: 0.01, breath: 0.045 },
-  b: { shape: 'b', ahead: 0.03, murmur: 0.1, release: 0.01 },
-  d: { shape: 'd', ahead: 0.025, murmur: 0.1, release: 0.006 },
-  g: { shape: 'g', ahead: 0.025, murmur: 0.1, release: 0.01 },
+  b: { shape: 'b', ahead: 0.03, murmur: 0.04, release: 0.01 },
+  d: { shape: 'd', ahead: 0.025, murmur: 0.04, release: 0.006 },
+  g: { shape: 'g', ahead: 0.025, murmur: 0.04, release: 0.01 },
   m: { shape: 'mm', ahead: 0.06, murmur: 0.45, release: 0.004, tick: [900, 1, 0.25] },
   n: { shape: 'n', ahead: 0.05, murmur: 0.4, release: 0.003, tick: [2400, 1.4, 0.35] },
   l: { shape: 'l', ahead: 0.03, murmur: 0.5, release: 0.004, tick: [3200, 1.2, 0.4] },
@@ -286,17 +286,18 @@ function syllable(sung: Inflection | undefined, colour: Colour): { vowel: Shape;
 type Burst = [number, number, BiquadFilterType, number, number, number];
 const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   t: [[-0.014, 0.012, 'bandpass', 4500, 1.2, 1], [-0.002, 0.03, 'highpass', 1800, 0.7, 0.3]],
-  k: [[-0.02, 0.016, 'bandpass', 2300, 3, 1], [-0.004, 0.035, 'highpass', 1500, 0.7, 0.3]],
-  p: [[-0.012, 0.008, 'lowpass', 1200, 0.7, 0.9], [-0.004, 0.03, 'highpass', 1200, 0.7, 0.22]],
+  k: [[-0.02, 0.016, 'bandpass', 3000, 3, 1], [-0.004, 0.035, 'highpass', 1500, 0.7, 0.3]],
+  p: [[-0.012, 0.008, 'lowpass', 1200, 0.7, 0.9], [-0.004, 0.012, 'highpass', 1200, 0.7, 0.18]],
   d: [[-0.007, 0.006, 'bandpass', 3500, 1.5, 0.45]],
   b: [[-0.007, 0.006, 'lowpass', 900, 0.7, 0.55]],
-  g: [[-0.009, 0.01, 'bandpass', 2300, 3, 0.5]],
-  // "Sh" lower and fuller than "s", with the lips rounded: a peak near 3 kHz and a softer one above.
-  sh: [[-0.08, 0.08, 'bandpass', 3000, 1.8, 0.55], [-0.08, 0.08, 'bandpass', 5200, 2, 0.25]],
+  g: [[-0.009, 0.01, 'bandpass', 3000, 3, 0.5]],
+  // "Sh": the author's has as much at 1-4 kHz as at 4-5 (an "s" has almost none there).
+  sh: [[-0.13, 0.13, 'bandpass', 2200, 1.2, 0.28], [-0.13, 0.13, 'bandpass', 4600, 1.4, 0.28]],
   h: [[-0.045, 0.05, 'highpass', 900, 0.7, 0.3]],
-  // A sung "s" leads in well ahead of the beat (the vowel lands on it): high and narrow, the shimmer of a voice's
-  // hiss, not a wash of noise. "F" is faint and broad (the lips, not the teeth), "v" fainter again.
-  s: [[-0.09, 0.09, 'bandpass', 7200, 2.6, 0.45]],
+  // A sung "s" leads in well ahead of the beat (the vowel lands on it). Measured from the author's own (22 Nov): it
+  // peaks at 4-5 kHz, most of it 3-8 kHz, and lasts ~190 ms; the first one, narrow at 7.2 kHz for 90 ms, was a
+  // shimmer behind the voice. "Sh" peaks there too but carries much more at 1-4 kHz. "F" is faint and broad (the lips, not the teeth), "v" fainter again.
+  s: [[-0.14, 0.14, 'bandpass', 4800, 1.3, 0.5]],
   f: [[-0.06, 0.06, 'bandpass', 4000, 0.5, 0.22]],
   v: [[-0.035, 0.035, 'bandpass', 4000, 0.5, 0.1]],
   r: [[-0.004, 0.004, 'bandpass', 2600, 1.5, 0.12]],
@@ -306,10 +307,10 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   w: [],
   '-t': [[0.025, 0.01, 'bandpass', 4500, 1.2, 0.45]],
   '-p': [[0.02, 0.006, 'lowpass', 1200, 0.7, 0.4]],
-  '-k': [[0.025, 0.012, 'bandpass', 2300, 3, 0.45]],
+  '-k': [[0.025, 0.012, 'bandpass', 3000, 3, 0.45]],
   '-m': [],
   '-n': [],
-  '-s': [[0.0, 0.1, 'bandpass', 7200, 2.6, 0.4]],
+  '-s': [[0.0, 0.12, 'bandpass', 4800, 1.3, 0.4]],
 };
 
 const HISSES = new Set<Consonant>(['s', 'sh', 'f', 'v', 'h']);
@@ -646,6 +647,9 @@ function throat(ctx: BaseAudioContext): { soft: PeriodicWave; full: PeriodicWave
 export class Voice implements Instrument {
   readonly output: GainNode;
 
+  /** The note before (its level, when it started and ends): a stop or a hiss after it shuts it early. */
+  private last: { amp: GainNode; start: number; off: number } | null = null;
+
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly colour: Colour = neutralColour(),
@@ -812,6 +816,18 @@ export class Voice implements Instrument {
     else voiced.connect(amp);
     amp.connect(this.output);
     sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, 1, { param: amp.gain, value: level });
+    // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
+    // held over the bar line ran on into the next bar's "t"): the note before is cut where the mouth shuts. Measured
+    // from the author's own syllables (22 Nov): 110-130 ms before p, t, k and a hiss, 80-100 before b and g, 35 before
+    // a flicked d. Never more than half the note before; nasals, l and r hum or glide straight through.
+    const closing = consonant === 'p' || consonant === 't' || consonant === 'k' || HISSES.has(consonant!) || sung?.lead ? 0.115 : consonant === 'b' || consonant === 'g' ? 0.09 : consonant === 'd' ? 0.035 : 0;
+    const before = this.last;
+    if (closing && before && before.off > t - closing && before.start < t) {
+      const cut = Math.max(before.start + (t - before.start) / 2, t - closing);
+      before.amp.gain.cancelScheduledValues(cut);
+      before.amp.gain.setTargetAtTime(0, cut, 0.01);
+    }
+    this.last = { amp, start: t, off };
     for (const o of oscs) {
       o.start(t0);
       o.stop(end);

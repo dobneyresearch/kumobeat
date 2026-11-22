@@ -97,6 +97,26 @@ describe('sung like words, not wah-wah (22 Nov)', () => {
     expect(gaps).toBeGreaterThan(10);
     expect(slurredSaid).toBeGreaterThan(0);
   });
+
+  it("a stop's silence is as long as a singer's (the author's own: 110-130 ms), unless the note before is short", () => {
+    const STEP = PPQ / 4;
+    let checked = 0;
+    for (const id of ['euro-pop', 'bossa-nova', 'motown']) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const hook = compose(FAMILIES[id]!, seed, { words: true }).all().filter((e) => e.role === 'hook').sort((a, b) => a.tick - b.tick);
+        for (let i = 1; i < hook.length; i++) {
+          const [a, b] = [hook[i - 1]!, hook[i]!];
+          // (Within a bar: the composer phrases a bar at a time; across the bar line the voice shuts the note.)
+          if (!b.sing?.text || !['t', 'k', 'p'].includes(b.sing.consonant ?? '') || a.tick >= b.tick || Math.floor(a.tick / (4 * PPQ)) !== Math.floor(b.tick / (4 * PPQ))) continue;
+          // Shut for 0.9 of a 16th, or the note before keeps half its span (or its shortest), whichever bites first.
+          const want = Math.min(0.9 * STEP, (b.tick - a.tick) / 2, b.tick - a.tick - STEP / 2);
+          expect(b.tick - (a.tick + a.length), `${id} ${seed} at ${b.tick}`).toBeGreaterThanOrEqual(Math.floor(want) - 1);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
 });
 
 describe('Latin plain: the words without the singer\'s bends (22 Nov)', () => {

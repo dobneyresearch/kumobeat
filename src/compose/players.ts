@@ -1497,8 +1497,13 @@ function closures(out: NoteEvent[]): void {
     const prev = out[i - 1]!;
     const c = e.sing?.consonant;
     if (!c || prev.tick >= e.tick) continue;
-    const gap = e.sing?.lead ? STEP / 2 : c === 't' || c === 'k' || c === 'p' ? STEP * 0.35 : c === 'd' || c === 'b' || c === 'g' ? STEP * 0.2 : 0;
-    if (gap && prev.tick + prev.length > e.tick - gap) prev.length = Math.max(STEP / 2, Math.round(e.tick - gap - prev.tick));
+    // How long the mouth is shut (or hissing) before the consonant, measured from the author's own syllables (22 Nov:
+    // 110-130 ms before p, t, k and a hiss, 80-100 before b and g, 35 before a flicked d; nasals and l, r hum or glide
+    // straight through). Ours had shut for a third of that, and the vowel ran on: a click over a "wah". Never more
+    // than half the note before.
+    const hiss = e.sing?.lead || c === 's' || c === 'sh' || c === 'f';
+    const gap = hiss ? STEP * 0.9 : c === 't' || c === 'k' || c === 'p' ? STEP * 0.9 : c === 'b' || c === 'g' ? STEP * 0.7 : c === 'd' ? STEP * 0.3 : 0;
+    if (gap && prev.tick + prev.length > e.tick - gap) prev.length = Math.max(STEP / 2, Math.round(Math.max(e.tick - gap - prev.tick, (e.tick - prev.tick) / 2)));
   }
 }
 
