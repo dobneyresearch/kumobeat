@@ -5,7 +5,7 @@
  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
  "source": "https://github.com/sgossner/VSCO-2-CE",
  "kind": "pitched",
- "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus.",
+ "changes": "Subset; trimmed to the attack; cut and faded; resampled to 48 kHz; levels set per set; Opus. The three labelled 90 are 89 (measured 22 Nov: 1396 Hz).",
  "samples": [
   {
    "file": "50-v40-rr1.ogg",
@@ -219,21 +219,21 @@
   },
   {
    "file": "90-v40-rr1.ogg",
-   "pitch": 90,
+   "pitch": 89,
    "velocity": 0.4,
    "rr": 1,
    "source": "DCClar_susLong_F#5_v1_rr1_sum.wav"
   },
   {
    "file": "90-v70-rr1.ogg",
-   "pitch": 90,
+   "pitch": 89,
    "velocity": 0.7,
    "rr": 1,
    "source": "DCClar_susLong_F#5_v2_rr1_sum.wav"
   },
   {
    "file": "90-v95-rr1.ogg",
-   "pitch": 90,
+   "pitch": 89,
    "velocity": 0.95,
    "rr": 1,
    "source": "DCClar_susLong_F#5_v3_rr1_sum.wav"

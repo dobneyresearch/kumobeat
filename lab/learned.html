@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Learned Instruments</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .inst {
+        margin: 18px 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      .inst h2 {
+        margin: 0 0 6px;
+        font-size: 1.1rem;
+      }
+      .inst button {
+        margin-left: 6px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Learned instruments</h1>
+        <p class="tagline">Kumobeat · harmonic plus noise, learned from the recordings (DDSP-lite)</p>
+      </header>
+      <p class="lever-help">
+        Each instrument two ways on the same phrases: <b>Recorded</b> (the sampler, as the app plays it now) and
+        <b>Learned</b> (one continuous voice playing a model learned from those recordings: each harmonic's level by
+        pitch and loudness, the breath or bow noise, and how its notes start). Listen to the slurs and bends, where the
+        learned voice should join the notes into a line, and to the timbre, where it must not lose.
+      </p>
+      <div id="rows"></div>
+    </main>
+    <script type="module" src="./learned.ts"></script>
+  </body>
+</html>
