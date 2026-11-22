@@ -212,10 +212,24 @@ where; a run that never reports ends at the limit with "No results arrived".
 ## Suggested next steps
 
 **Fourth session (22 Nov): the lead sound is now the focus**, as a side project planned in [LEADS.md](LEADS.md)
-(survey, sources, DDSP-lite harmonic-plus-noise models learned from recordings, the audition bench, Queen's echo, and
-the order of work). Done so far: the Latin sung as words, not wah-wah (step 46; hear it in `lab/voices.html` with
-Latin words ticked, or with words on in Advanced). Next: the audition bench, the expression layer on the sampled
-leads, then the analysis tool and worklet. The list below is the third session's and still stands.
+(survey, sources, DDSP-lite harmonic-plus-noise models learned from recordings, the benches, Queen's echo, and the
+order of work). Done:
+- **The voice's words and consonants** (step 46): Latin sung as words; words Off, Latin plain or Latin sung in
+  Advanced; consonants by class, at a singer's loudness, the breath of p, t, k. `lab/voices.html` (Latin words, the
+  alphabet board); the author still hears the stops alike and the "s" not there yet.
+- **The syllable bench**, `lab/syllables.html`: ours, the IPA chart's recording, and the author's own (record on the
+  page, saved only in `private/voice/`). **Waiting for the author's recordings** (papa, baba, tata, dada, sasa,
+  lala first), then measure and set the consonants from them.
+- **Leads biased towards real use**: piano, sax, guitar, synth lead and horns offered where records use them; the
+  mallets and plucks lead less (except where they are the style's own).
+- **Learned instruments (DDSP-lite)**: clarinet, sax, flute, violin, trumpet, trombone, harmonica learned from the
+  CC0 recordings; one continuous voice each (slurs are the pitch moving; learned, varied onsets). A/B them in
+  `lab/learned.html`; in the music with Advanced, *Lead sound: Learned* (clarinet, sax, flute, violin, harmonica
+  tunes). **Not yet heard by the author.**
+
+Next: the author listens (learned against recorded; the rebalanced leads), records syllables; then the learned voice
+(VocalSet, ask before the large download), the electric guitar, the Queen lessons, the rhythm section's variation.
+The list below is the third session's and still stands.
 
 Where the third session (20 Nov, evening and night) left off. The music stack is complete and was given a producer's
 story; the interface became a drive centre with a dashboard. Nothing from this session has been heard by the author

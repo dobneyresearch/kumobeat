@@ -36,7 +36,7 @@ function run(model: unknown, pitch: number, dyn: number, blocks = 200, onset = t
 }
 
 describe('the harmonic-plus-noise voice', () => {
-  for (const name of ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone']) {
+  for (const name of ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica']) {
     it(`${name}: finite sound across its range and dynamics, at a steady level`, () => {
       const model = JSON.parse(readFileSync(`public/models/${name}.json`, 'utf8')) as { layers: { pitch: number }[] };
       const pitches = model.layers.map((l) => l.pitch);

@@ -47,7 +47,7 @@ const PHRASES: Record<string, { title: string; notes: (mid: number) => Sung[] }>
   },
 };
 /** Each instrument's middle note for the phrases (where its tunes sit). */
-const MIDDLE: Record<ModelledName, number> = { clarinet: 67, sax: 62, flute: 76, violin: 74, trumpet: 67, trombone: 53 };
+const MIDDLE: Record<ModelledName, number> = { clarinet: 67, sax: 62, flute: 76, violin: 74, trumpet: 67, trombone: 53, harmonica: 72 };
 
 const sets = new Map<string, Promise<SampleSet>>();
 const setOf = (name: ModelledName) => {

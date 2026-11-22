@@ -11,7 +11,7 @@ import { midiToHz, neutralColour, variation, velocityGain, type Colour, type Ins
 import { PLAYINGS, played, sing } from './voice.ts';
 
 /** The instruments with learned models (a sample set's name: its model is public/models/<name>.json). */
-export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone'] as const;
+export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica'] as const;
 export type ModelledName = (typeof MODELLED)[number];
 
 /**
@@ -26,6 +26,7 @@ const PROFILES: Record<ModelledName, { release: number; vibrato: number; level: 
   violin: { release: 0.12, vibrato: 16, level: 0.162 },
   trumpet: { release: 0.05, vibrato: 8, level: 0.226 },
   trombone: { release: 0.07, vibrato: 6, level: 0.073 },
+  harmonica: { release: 0.05, vibrato: 10, level: 0.155 },
 };
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();

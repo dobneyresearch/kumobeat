@@ -31,7 +31,7 @@ const ridable = new WeakSet<BaseAudioContext>();
 export const HOOK_ABOVE_BAND = -2;
 
 /** The tunes that can be played by their learned models (a single voice each; the horns keep their recordings). */
-export const LEARNED_HOOKS: ModelledName[] = ['clarinet', 'sax', 'flute', 'violin'];
+export const LEARNED_HOOKS: ModelledName[] = ['clarinet', 'sax', 'flute', 'violin', 'harmonica'];
 
 /** The instruments a session has, one mixer channel each. */
 export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents';

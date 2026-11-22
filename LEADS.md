@@ -140,21 +140,22 @@ solos borrow from the singer."
   each of 48 harmonics' level (the median over the sustained middle, so the recording's vibrato averages out); the
   noise between the harmonics in ten bands (as each band's RMS against the strongest harmonic); and the onset, its
   first 150 ms in 5 ms steps (level, the first 12 harmonics, the noise). Learned from the CC0 sets: clarinet, sax,
-  flute, violin, trumpet, trombone (`public/models/`, 744 KB together, against about 15 MB of recordings).
+  flute, violin, trumpet, trombone, harmonica (`public/models/`, about 800 KB together, against about 16 MB of
+  recordings).
 - **Playing** (`src/sound/worklets/harmonic.worklet.ts`, `src/sound/instruments/modelled.ts`): one continuous voice,
   additive harmonics plus band-filtered noise, its pitch (`frequency`, `detune`) and loudness (`amp`, `dynamic`)
   smooth curves; between recorded pitches the levels blend by harmonic number (a clarinet's odd harmonics stay odd),
   between loudness layers by dynamic (one layer: harder is brighter). A fresh note starts with the learned onset (a
   sample-accurate pulse, never a message); a slur moves the pitch with no new start; a tongued note in a line has a
-  lighter onset. The singer's phrasing drives it through the instrument's own playing (PLAYINGS); each note's bends
+  lighter onset; each onset is one of the three nearest recorded notes' in turn (round-robin), its departures fading to
+  nothing over its last 40%, changing the colour only (its loudness is the learned level curve). The singer's phrasing drives it through the instrument's own playing (PLAYINGS); each note's bends
   on their own channel, cut where the next note starts.
 - **Measured** (`lab/learned.html`, `npm run check:learned`, 30 checks): against the recordings at a recorded pitch,
   the first ten harmonics within 1.3–4.1 dB on average (trombone 1.5, trumpet 1.5, violin 1.5, flute 2.2, sax 3.2,
-  clarinet 4.1); in tune within a cent; as loud as the recorded instrument; a slur stays joined (no dip); each fresh
+  clarinet 4.1, harmonica 0.5); in tune within a cent; as loud as the recorded instrument; a slur stays joined (no dip); each fresh
   note has its learned onset. `harmonic.test.ts` runs the worklet in Node across every range and dynamic.
-- **In the app**: Advanced, *Lead sound*: Recorded (default) or Learned (experimental), for clarinet, sax, flute and
-  violin tunes (the horns keep their recordings: the learned voice plays one note at a time).
+- **In the app**: Advanced, *Lead sound*: Recorded (default) or Learned (experimental), for clarinet, sax, flute,
+  violin and harmonica tunes (the horns keep their recordings: the learned voice plays one note at a time).
 - **Found on the way**: the clarinet's top three recordings were a semitone below their label (relabelled 89).
-- **Not yet**: release learned (the sets are faded); the onset varied (round-robin of onsets from neighbouring notes);
-  learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
-  instruments (harmonica, accordion; the voice from VocalSet); a DDSP model trial alongside for comparison.
+- **Not yet**: release learned (the sets are faded); learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
+  instruments (the voice from VocalSet); a DDSP model trial alongside for comparison.

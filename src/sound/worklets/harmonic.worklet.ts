@@ -79,7 +79,9 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   private gains = new Float64Array(64);
   private bands: Biquad[] = [];
   private bandGain: number[] = [];
-  private onset: { start: number; strength: number } | null = null;
+  private onset: { start: number; strength: number; layer: Layer | null } | null = null;
+  /** How many onsets so far: each takes the next of the nearest notes' onsets in turn (no two starts alike). */
+  private onsetCount = 0;
   private lastPulse = 0;
   private seed = 22222;
 
@@ -176,7 +178,7 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     const pulse = params.onset!;
     for (let i = 0; i < (pulse.length > 1 ? n : 1); i++) {
       const v = pulse[i]!;
-      if (v > 0 && this.lastPulse === 0) this.onset = { start: time + i / sampleRate, strength: v };
+      if (v > 0 && this.lastPulse === 0) this.onset = { start: time + i / sampleRate, strength: v, layer: null };
       this.lastPulse = v;
     }
     const f0 = freq[0]! * 2 ** (det[0]! / 1200);
@@ -188,7 +190,12 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     let onN: number[] | null = null;
     if (this.onset) {
       const t = time - this.onset.start;
-      const frames = near.onset;
+      // Round-robin: this onset is one of the three nearest recorded notes' (of this loudness), in turn.
+      if (!this.onset.layer) {
+        const pool = (this.groups.find((g) => g.layers.includes(near))?.layers ?? [near]).slice().sort((a, b) => Math.abs(a.pitch - pitch) - Math.abs(b.pitch - pitch)).slice(0, 3);
+        this.onset.layer = pool[this.onsetCount++ % pool.length] ?? near;
+      }
+      const frames = this.onset.layer.onset;
       const pos = t / model.onsetStep;
       if (pos >= frames.length - 1) this.onset = null;
       else if (pos >= 0) {
@@ -196,28 +203,37 @@ class HarmonicProcessor extends AudioWorkletProcessor {
         const w = pos - i;
         const a = frames[i]!;
         const b = frames[i + 1]!;
-        const s = this.onset.strength;
+        // Its departures from the steady note fade to nothing over its last 40% (a recording is still settling at
+        // 150 ms; a step there would be heard).
+        const s = this.onset.strength * Math.min(1, (frames.length - 1 - pos) / (0.4 * (frames.length - 1)));
         onLevel = s * (a.level + w * (b.level - a.level));
         onH = a.harmonics.map((v, k) => s * (v + w * (b.harmonics[k]! - v)));
         onN = a.noise.map((v, k) => v + w * (b.noise[k]! - v));
       }
     }
-    // The harmonics' target gains, normalised so the steady note's RMS is 1 (before `amp`).
+    // The harmonics' target gains, normalised so the note's RMS is 1 (before `amp`). The onset changes the colour
+    // only: its loudness is its learned level curve (normalised after its harmonics are applied; a short window had
+    // measured a breathy note's faint upper harmonics high, and the flute's onset came out 9 dB loud, 22 Nov). A
+    // harmonic nearly silent in the steady note rises no more than 6 dB in the onset.
     const K = Math.min(model.harmonics, 64);
     let power = 0;
+    let steadyPower = 0;
     const target = new Float64Array(K);
     for (let k = 0; k < K; k++) {
       const fk = (k + 1) * f0;
       if (fk > sampleRate * 0.45) break;
-      const g = db(h[k]!);
-      power += (g * g) / 2;
+      const steady = db(h[k]!);
+      const lift = onH && k < onH.length ? db(h[k]! < -40 ? Math.min(6, onH[k]!) : onH[k]!) : 1;
       // Near the top, faded out (no aliasing as a bend goes up).
       const edge = fk > sampleRate * 0.38 ? Math.max(0, (sampleRate * 0.45 - fk) / (sampleRate * 0.07)) : 1;
-      target[k] = g * edge;
+      target[k] = steady * lift * edge;
+      power += (target[k]! * target[k]!) / 2;
+      steadyPower += (steady * steady) / 2;
     }
     const norm = power > 0 ? 1 / Math.sqrt(power) : 0;
-    const top = norm; // the strongest harmonic, at 0 dB, after normalising
-    for (let k = 0; k < K; k++) target[k] = target[k]! * norm * (onH && k < onH.length ? db(onH[k]!) : 1);
+    // The strongest harmonic of the steady note, after normalising: the noise is measured against it.
+    const top = steadyPower > 0 ? 1 / Math.sqrt(steadyPower) : 0;
+    for (let k = 0; k < K; k++) target[k] = target[k]! * norm;
     // Noise bands: steady, or the onset's where louder (the chiff, the blat, the scrape).
     const bandTarget = nz.map((v, i) => {
       const lv = onN ? Math.max(v, onN[i]!) : v;
