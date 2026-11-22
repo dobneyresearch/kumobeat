@@ -107,6 +107,7 @@ function steering(): Steering {
     richness: Number($<HTMLInputElement>('#richness').value),
     element: Number($<HTMLInputElement>('#element').value),
     words: wordsSetting(),
+    learned: $<HTMLSelectElement>('#learned').value === 'learned',
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };
@@ -1173,6 +1174,7 @@ $<HTMLInputElement>('#energy').addEventListener('input', () => steerSoon('ENERGY
 $<HTMLInputElement>('#mood').addEventListener('input', () => steerSoon('MOOD'));
 $<HTMLInputElement>('#richness').addEventListener('input', () => steerSoon('RICHNESS'));
 $<HTMLSelectElement>('#words').addEventListener('change', () => steerSoon('WORDS'));
+$<HTMLSelectElement>('#learned').addEventListener('change', () => steerSoon('LEAD SOUND'));
 $<HTMLInputElement>('#element').addEventListener('input', () => steerSoon(Number($<HTMLInputElement>('#element').value) < 0.5 ? 'EARTH' : 'AIR'));
 $<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));

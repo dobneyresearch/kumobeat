@@ -481,6 +481,26 @@ async function toyCheck(): Promise<void> {
   check('Tempo ▲ then back: 3% quicker, gliding, and back again', Math.abs(up / back - 1.03) < 0.006 && shown === '+3%' && doc.querySelector('#tempo-change')!.textContent === '0%', `${up.toFixed(1)} → ${back.toFixed(1)} BPM (${(100 * (up / back - 1)).toFixed(1)}%)`);
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
 
+  // Lead sound, learned (22 Nov, DDSP-lite): the sax played by its learned model, from the next bar, and heard.
+  const pick = (id: string, value: string) => {
+    const el = doc.querySelector<HTMLSelectElement>(id)!;
+    el.value = value;
+    el.dispatchEvent(new Event('change'));
+  };
+  pick('#hook', 'sax');
+  pick('#learned', 'learned');
+  await sleep(6000);
+  const segLearned = toy()!.player()!.planAt(position()!.tick)!.segment;
+  let leadLit = 0;
+  for (let i = 0; i < 40 && leadLit < 3; i++) {
+    await sleep(100);
+    if (parseFloat(leadStrip.querySelector<HTMLElement>('.strip-meter > span')!.style.height || '0') > 5) leadLit++;
+  }
+  check('Lead sound, Learned: the sax plays by its learned model, and is heard', !!segLearned.steering.learned && segLearned.steering.hook === 'sax' && leadLit >= 3, `learned ${!!segLearned.steering.learned}, hook ${segLearned.steering.hook}, lead meter lit ${leadLit} times`);
+  pick('#learned', 'recorded');
+  pick('#hook', '');
+  await sleep(1500);
+
   click('#play');
   await sleep(300);
   check('Stop stops', !state().playing);

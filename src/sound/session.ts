@@ -1,6 +1,7 @@
 // The sound session: instruments and mix for a style, built on an audio context (live or offline), playing notes
 // by part. Everything Kumobeat plays goes through here: the toy, the composed sketches and the lab's proof loops.
 
+import { Modelled, type ModelledName } from './instruments/modelled.ts';
 import { looseness, touchField } from '../core/noisemap.ts';
 import { PPQ } from '../core/time.ts';
 import { Clap, Conga, HiHat, Kick, PercussionRouter, Shaker, Snare } from './instruments/drums.ts';
@@ -28,6 +29,9 @@ const ridable = new WeakSet<BaseAudioContext>();
 
 /** The tune's level above the rest of the band that the rider keeps, dB (measured above 150 Hz). */
 export const HOOK_ABOVE_BAND = -2;
+
+/** The tunes that can be played by their learned models (a single voice each; the horns keep their recordings). */
+export const LEARNED_HOOKS: ModelledName[] = ['clarinet', 'sax', 'flute', 'violin'];
 
 /** The instruments a session has, one mixer channel each. */
 export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents';
@@ -78,6 +82,11 @@ export interface SoundOptions {
   looseness?: number;
   /** Where the hook rider holds the tune against the band, dB from the usual (negative: the tune sits lower). */
   hookTrim?: number;
+  /**
+   * The tune played by its learned instrument (a harmonic-plus-noise model, DDSP-lite: LEADS.md section 4) where it
+   * has one (clarinet, sax, flute, violin), instead of its recordings. Needs the model passed in `models`.
+   */
+  learned?: boolean;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
   bassBody?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
@@ -422,6 +431,8 @@ export function buildSession(
     solo?: Part | null;
     sound?: Partial<SoundOptions>;
     sets?: Partial<Record<SetName, SampleSet>>;
+    /** Learned models for the tune, by instrument (see SoundOptions.learned and prepareModelled). */
+    models?: Partial<Record<ModelledName, unknown>>;
     /** Tempo: sets delay times, ducking length and the speed of the variation field. Default 120. */
     bpm?: number;
     /** How much each hit and note varies in tone, length and level, 0–1. Default 0 (proof loops stay as tested). */
@@ -443,6 +454,11 @@ export function buildSession(
   const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], shade: colour, ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}) });
   // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
   const colour: Colour = neutralColour();
+  // The tune by its learned model, where asked for and there is one (a single voice: only for the tune, not horns).
+  const tuneOrLearned = (name: SetName): Instrument => {
+    const model = sound.learned && LEARNED_HOOKS.includes(name as ModelledName) ? options.models?.[name as ModelledName] : undefined;
+    return model ? new Modelled(ctx, name as ModelledName, model, colour) : tune(name);
+  };
   const synthHook = (h: SynthHook): Instrument => {
     switch (h) {
       case 'lead':
@@ -537,8 +553,8 @@ export function buildSession(
         : sound.hook === 'horns'
           ? new Horns(tune('trumpet'), tune('trombone'), ctx)
           : HOOK_RANGE[sound.hook]
-            ? new Ranged(tune(sound.hook as SetName), HOOK_RANGE[sound.hook]!)
-            : tune(sound.hook as SetName),
+            ? new Ranged(tuneOrLearned(sound.hook as SetName), HOOK_RANGE[sound.hook]!)
+            : tuneOrLearned(sound.hook as SetName),
   };
   const settings = mixSettings(sound, style);
   // The hook rider sits between the tune instrument and its channel, listening to the rest of the band.

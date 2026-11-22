@@ -118,13 +118,43 @@ solos borrow from the singer."
 ## 7. The order
 
 1. **The voice's words** (done 22 Nov): consonants kept through slurs and at word ends, new consonants (s, f, v, m, r)
-   and endings (n, s), the closure before a stop, Latin stress on the beats, la-la/doo-bee/ooh mixed in.
+   and endings (n, s), the closure before a stop, Latin stress on the beats, la-la/doo-bee/ooh mixed in; then the
+   consonants by class, at a singer's loudness, the breath of p, t, k; the syllable bench (`lab/syllables.html`),
+   waiting for the author's recordings.
 2. The bench, and a diagnosis of each current lead on it.
 3. The expression layer on the existing sampled leads (legato joins, scoops, bends, breath).
 4. Idiomatic writing: an ornament pass by instrument.
-5. DDSP-lite: the analysis tool and the worklet; sax, flute, clarinet, violin, trumpet first; a DDSP trial alongside.
-6. The voice learned from VocalSet on the same engine.
+5. **DDSP-lite** (first version done 22 Nov, while the author was out; see section 8).
+6. The voice learned from VocalSet on the same engine (VocalSet is large, several GB: ask before downloading).
 7. The electric guitar properly (string model, amp and cabinet, bends, feedback), then the Queen lessons.
-8. Rebalance the hook lists by the survey (mallets to counter-melody and ear candy).
+8. **Rebalance the hook lists by the survey** (done 22 Nov): each style offers the leads its records use, and the
+   mallets, plucked toys and chimes lead less except where they are the style's own (`USAGE` in `src/app/route.ts`;
+   `usage.test.ts`). Across all styles: piano 5.6% → 10.6% of tunes, guitar 4.7% → 7.3%, sax 4.4% → 6.9%, synth lead
+   2.4% → 3.5%, horns 1.7% → 2.9%; vibes, marimba, kalimba and harp together 20% → 11%; the voice about a third.
 9. The rhythm section's organic variation (the author, 22 Nov: a rhythm guitarist "changing sounding or volume,
    doubling the rhythm occasionally or adding a more percussive element, or adding fills or runs").
+
+## 8. DDSP-lite, first version (22 Nov)
+
+- **Learning** (`tools/learn-timbre.py <set> <out.json>`): for each recorded note, the pitch tracked frame by frame;
+  each of 48 harmonics' level (the median over the sustained middle, so the recording's vibrato averages out); the
+  noise between the harmonics in ten bands (as each band's RMS against the strongest harmonic); and the onset, its
+  first 150 ms in 5 ms steps (level, the first 12 harmonics, the noise). Learned from the CC0 sets: clarinet, sax,
+  flute, violin, trumpet, trombone (`public/models/`, 744 KB together, against about 15 MB of recordings).
+- **Playing** (`src/sound/worklets/harmonic.worklet.ts`, `src/sound/instruments/modelled.ts`): one continuous voice,
+  additive harmonics plus band-filtered noise, its pitch (`frequency`, `detune`) and loudness (`amp`, `dynamic`)
+  smooth curves; between recorded pitches the levels blend by harmonic number (a clarinet's odd harmonics stay odd),
+  between loudness layers by dynamic (one layer: harder is brighter). A fresh note starts with the learned onset (a
+  sample-accurate pulse, never a message); a slur moves the pitch with no new start; a tongued note in a line has a
+  lighter onset. The singer's phrasing drives it through the instrument's own playing (PLAYINGS); each note's bends
+  on their own channel, cut where the next note starts.
+- **Measured** (`lab/learned.html`, `npm run check:learned`, 30 checks): against the recordings at a recorded pitch,
+  the first ten harmonics within 1.3–4.1 dB on average (trombone 1.5, trumpet 1.5, violin 1.5, flute 2.2, sax 3.2,
+  clarinet 4.1); in tune within a cent; as loud as the recorded instrument; a slur stays joined (no dip); each fresh
+  note has its learned onset. `harmonic.test.ts` runs the worklet in Node across every range and dynamic.
+- **In the app**: Advanced, *Lead sound*: Recorded (default) or Learned (experimental), for clarinet, sax, flute and
+  violin tunes (the horns keep their recordings: the learned voice plays one note at a time).
+- **Found on the way**: the clarinet's top three recordings were a semitone below their label (relabelled 89).
+- **Not yet**: release learned (the sets are faded); the onset varied (round-robin of onsets from neighbouring notes);
+  learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
+  instruments (harmonica, accordion; the voice from VocalSet); a DDSP model trial alongside for comparison.
