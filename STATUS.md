@@ -254,6 +254,10 @@ coming back to styles and scenes"):
 - **Lead choice still feels strange at times**, especially outside electronic music: metal's lead should be guitar.
   Metal's rhythm section is good and could feed back into the other guitar bands.
 - **Build and drop**: occasionally off sounds close to the drop point.
+- **Reggaeton** (at least Spain's) should be faster.
+- **Tempo resets with the style**: a tempo change made for one style goes back to normal when the next style starts.
+- **Sharing**: the build (`npm run build`, then `dist/`) is static files; it needs HTTPS hosting (audio worklets need a
+  secure page) and, under a sub-path, Vite's `base` set. Before sharing: rebuild, check the sounds' credits page.
 - **Remind me (later)**: work with **classical** music; then **producer styles** (a style in the spirit of a
   producer's sound and craft, not a genre).
 
