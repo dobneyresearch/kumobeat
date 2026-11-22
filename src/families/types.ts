@@ -11,6 +11,13 @@ import type { Mode } from '../theory/scales.ts';
  */
 export type ProgressionStep = number | [degree: number, mode: Mode];
 
+/** How the chords are played (a guitar's strums and picking among them). */
+export type ChordPlaying =
+  | 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka' | 'reel' | 'motown' | 'pompe'
+  // The rhythm guitarists (the guitar plan, step 2): the reggae skank, metal's tight palm-muted 8ths in other bands, a
+  // ukulele's strum, country's boom-chick, Travis fingerpicking, a picked arpeggio, the banjo's rolls.
+  | 'skank' | 'tight' | 'uke' | 'boomchick' | 'travis' | 'arpeggio' | 'roll';
+
 export interface Progression {
   degrees: ProgressionStep[];
   barsPerChord: number;
@@ -57,7 +64,7 @@ export interface PlayingStyle {
   bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah' | 'jamerson';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
-  chords: 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka' | 'reel' | 'motown' | 'pompe';
+  chords: ChordPlaying;
   /** house: shaker and congas as energy rises. afro: a percussion section all the way through. none. */
   perc: 'house' | 'afro' | 'none';
 }

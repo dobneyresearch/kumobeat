@@ -1,6 +1,7 @@
 // From a style's recipe to sound: which session style and sounds it uses, which recorded sets to load, and which
 // instrument plays each composed note.
 
+import { rhythmFor } from '../families/rhythm.ts';
 import type { GuitarLead } from '../sound/instruments/guitar.ts';
 import { rejectionWeight } from './rejections.ts';
 import type { NoteEvent } from '../compose/types.ts';
@@ -178,7 +179,8 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       drums: p.drums,
       perc: p.perc === 'recorded' ? 'recorded' : 'synth',
       keys: p.chords === 'pad' ? 'piano' : p.chords,
-      ...(p.amp ? { amp: p.amp } : {}),
+      // (The piece's rhythm guitarist's instrument: a banjo, a ukulele, a nylon-string, where its style has more than one.)
+      ...(rhythmFor(f, seed).amp ? { amp: rhythmFor(f, seed).amp } : {}),
       ...(p.accent ? { accent: p.accent } : {}),
       ...(p.bassTrim ? { bassTrim: p.bassTrim } : {}),
       ...(p.levels ? { levels: p.levels } : {}),

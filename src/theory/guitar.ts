@@ -69,3 +69,42 @@ export function powerChord(chord: Chord): number[] {
   const r = onE - STRINGS[0] <= 7 ? onE : onA;
   return [r, r + 7, r + 12];
 }
+
+/** A ukulele's strings in their re-entrant tuning, as strummed (from the top of the neck): G4 C4 E4 A4. */
+export const UKE_STRINGS = [67, 60, 64, 69] as const;
+
+/**
+ * A ukulele chord: one note on each of its four strings, in string order (so not low to high: the G string is
+ * re-entrant, above the C), within the first five frets, the shape that has the root, third and fifth (or seventh)
+ * and sits lowest on the neck, as the familiar open shapes do (C is 0003, G 0232, Am 2000, F 2010).
+ */
+export function ukeVoicing(chord: Chord): number[] {
+  const tones = chord.tones.slice(0, 4).map((t) => pc(t));
+  const root = pc(chord.root);
+  const third = tones[1];
+  let best: number[] = [];
+  let bestScore = -Infinity;
+  const pick = (s: number, from: number) => [0, ...[0, 1, 2, 3].map((d) => from + d).filter((f) => f >= 1)].map((f) => UKE_STRINGS[s]! + f).filter((p) => tones.includes(pc(p)));
+  for (let pos = 1; pos <= 5; pos++) {
+    const options = [0, 1, 2, 3].map((s) => pick(s, pos));
+    if (options.some((o) => !o.length)) continue;
+    const walk = (s: number, chosen: number[]): void => {
+      if (s === 4) {
+        const pcs = new Set(chosen.map(pc));
+        const frets = chosen.map((p, i) => p - UKE_STRINGS[i]!);
+        const span = Math.max(...frets) - Math.min(...frets.filter((f) => f > 0).concat([Math.max(...frets)]));
+        // (A seventh a semitone under the root, as G's F♯ against the open G string, rubs: such shapes lose.)
+        const rubs = chosen.some((x) => chosen.some((y) => y > x && (y - x) % 12 === 1));
+        const score = (rubs ? -30 : 0) + pcs.size * 3 + (pcs.has(root) ? 4 : 0) + (third === undefined || pcs.has(third) ? 6 : -20) - frets.reduce((a, b) => a + b, 0) * 0.4 - (span > 3 ? 10 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = chosen;
+        }
+        return;
+      }
+      for (const p of options[s]!) walk(s + 1, [...chosen, p]);
+    };
+    walk(0, []);
+  }
+  return best.length ? best : guitarVoicing(chord).slice(-4);
+}

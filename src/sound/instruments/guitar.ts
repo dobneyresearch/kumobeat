@@ -49,7 +49,7 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
   crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.33, pluck: 0.6, lead: 0.37 },
   // The banjo (pub folk, 20 Nov): bright, picked hard, short-lived, a drum head for a body (no amp).
-  banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 2.55, pluck: 1, lead: 0.3 },
+  banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 3.1, pluck: 1, lead: 0.3 },
   // The upright bass (the crooner, 20 Nov: the bass guitar was "much too heavy"): plucked with the side of the finger,
   // dark, a short woody note, no amp.
   upright: { drive: 0, pickup: 900, q: 0.8, cab: 2500, level: 1.17, pluck: 0.12, lead: 1 },
@@ -194,8 +194,9 @@ export class Guitar implements Instrument {
     squeeze.knee.value = 6;
     squeeze.attack.value = 0.004;
     squeeze.release.value = 0.15;
-    // A ukulele's strum is all attack for its loudness: held in harder, as one is recorded.
-    if (amp === 'ukulele') {
+    // A ukulele's strum is all attack for its loudness: held in harder, as one is recorded. The banjo too (its rolls
+    // peaked past full scale at the level its strums sit at, 23 Nov).
+    if (amp === 'ukulele' || amp === 'banjo') {
       squeeze.threshold.value = -30;
       squeeze.ratio.value = 8;
       squeeze.attack.value = 0.001;

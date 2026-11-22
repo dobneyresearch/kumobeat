@@ -7,12 +7,13 @@ import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
-import type { Family } from '../families/types.ts';
+import type { ChordPlaying, Family } from '../families/types.ts';
 import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
 import { brightness } from '../theory/scales.ts';
-import { guitarVoicing, powerChord } from '../theory/guitar.ts';
+import { guitarVoicing, powerChord, ukeVoicing } from '../theory/guitar.ts';
+import { rhythmFor } from '../families/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
@@ -832,7 +833,17 @@ export function voicingAt(ctx: BarContext): number[] {
  * stroke catching the top strings, x a dead stroke (the fretting hand muting: a "chk", the guitar's t and k, which is
  * where rhythm guitar gets its drive), p palm-muted (damped at the bridge: a thud), - let ring, . damp.
  */
-export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown' | 'pompe', { quiet: string[]; loud: string[] }> = {
+type Strummed = 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown' | 'pompe' | 'skank' | 'tight' | 'uke';
+const STRUMMED: ChordPlaying[] = ['strum', 'power', 'chug', 'chop', 'scratch', 'polka', 'reel', 'motown', 'pompe', 'skank', 'tight', 'uke'];
+
+export const STRUMS: Record<Strummed, { quiet: string[]; loud: string[] }> = {
+  // The reggae skank: a short, hard chop on two and four, on the top strings, damped at once; when it's loud, a
+  // second chop an 8th after (the "bubble"'s "chk-a").
+  skank: { quiet: ['....D.......D...'], loud: ['....D.U.....D.U.', '....D.......D.U.', '....D.x.....D.x.'] },
+  // Metal's tight rhythm in the other bands: palm-muted 8ths on a power chord, an accent ringing on the push.
+  tight: { quiet: ['p.p.p.p.p.p.p.p.', 'p.p.p.p.p.p.D-p.'], loud: ['p.p.D-p.p.p.D-p.', 'D-p.p.p.D-p.p.D-', 'p.ppD-p.p.ppD---'] },
+  // The ukulele: the island strum, down, down-up, up-down-up, the chk on the backbeat when it drives.
+  uke: { quiet: ['D---D-U---U-D-U-', 'D---D-U-D---D-U-'], loud: ['D-D-xUDUD-D-xUDU', 'D---DUxUD-DUxUDU'] },
   // La pompe (French chanson, 20 Nov): a short chop on every beat, the backbeat snapped hardest, an up-stroke ghost
   // into it when it's loud: the swing guitar's engine.
   pompe: { quiet: ['D-..D-..D-..D-..'], loud: ['D-..D-.UD-..D-.U', 'D-..D-.UD-.UD-..'] },
@@ -858,12 +869,18 @@ export const STRUMS: Record<'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'p
 };
 
 /** A bar strummed on the guitar: each stroke a sweep of the strings (the live player spreads them in time). */
-function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'polka' | 'reel' | 'motown' | 'pompe'): NoteEvent[] {
+function strummed(ctx: BarContext, style: Strummed): NoteEvent[] {
   // Chops and scratches on the top strings (three or four), as soul guitarists play them; power chords low.
   const full = guitarVoicing(ctx.chord);
-  const voicing = style === 'strum' ? full : style === 'chop' || style === 'polka' || style === 'reel' || style === 'pompe' ? full.slice(-4) : style === 'scratch' || style === 'motown' ? full.slice(-3) : powerChord(ctx.chord);
+  const voicing =
+    style === 'uke' ? ukeVoicing(ctx.chord)
+    : style === 'strum' ? full
+    : style === 'chop' || style === 'polka' || style === 'reel' || style === 'pompe' ? full.slice(-4)
+    : style === 'scratch' || style === 'motown' || style === 'skank' ? full.slice(-3)
+    : powerChord(ctx.chord);
   const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
-  const own = ctx.family.strums;
+  // (The style's own patterns belong to its own playing, not to another rhythm guitarist's.)
+  const own = style === ctx.family.playing.chords ? ctx.family.strums : undefined;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
   const main = makeRng(ctx.sketch.seed, `chords/strum/${loud}`).int(0, set.length - 1);
   // The fourth bar of a phrase: another pattern, so it turns round.
@@ -877,13 +894,15 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
   else if (richness > 0.65) pattern = [...pattern].map((c, i) => (c === '.' && i % 4 === 2 ? 'U' : c)).join('');
   const rng = ctx.rng('chords/strum');
   const out: NoteEvent[] = [];
-  const level = 0.55 + 0.3 * ctx.intent.energy;
+  // (The tight 8ths are three damped strings where a strum is six: dug in harder, to sit at the strum's level.)
+  const level = 0.55 + 0.3 * ctx.intent.energy + (style === 'tight' ? 0.12 : 0);
   for (let step = 0; step < 16; step++) {
     const c = pattern[step]!;
     if (c === '-' || c === '.') continue;
     let next = step + 1;
     while (next < 16 && pattern[next] === '-') next++;
-    const length = (next - step) * STEP - STEP / 8;
+    // (The skank is damped as soon as it's struck: its chop is all there is.)
+    const length = style === 'skank' ? STEP * 0.6 : (next - step) * STEP - STEP / 8;
     const accent = step % 4 === 0 ? 0.08 : step % 2 === 0 ? 0.02 : -0.05;
     const v = Math.max(0.25, Math.min(1, level + accent + 0.06 * (rng.next() - 0.5)));
     if (c === 'D' || c === 'x') {
@@ -892,20 +911,90 @@ function strummed(ctx: BarContext, style: 'strum' | 'power' | 'chug' | 'chop' | 
       );
     } else if (c === 'U') {
       // An up stroke catches the top three or four strings, high first.
-      const top = voicing.slice(-Math.min(voicing.length, style === 'strum' ? 4 : 2)).reverse();
+      const top = style === 'uke' ? [...voicing].reverse() : voicing.slice(-Math.min(voicing.length, style === 'strum' ? 4 : 2)).reverse();
       top.forEach((pitch, order) => out.push({ tick: at(ctx, step), length, pitch, velocity: v * 0.85, role: 'chords', voice: 'guitar', stroke: { dir: 'up', order } }));
     } else if (c === 'p') {
       // Palm muted: the low strings only, damped.
-      voicing.slice(0, 2).forEach((pitch, order) => out.push({ tick: at(ctx, step), length: Math.min(length, 2 * STEP), pitch, velocity: v * 0.9, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, mute: 'palm' } }));
+      voicing.slice(0, style === 'tight' ? 3 : 2).forEach((pitch, order) => out.push({ tick: at(ctx, step), length: Math.min(length, 2 * STEP), pitch, velocity: v * 0.9, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, mute: 'palm' } }));
     }
   }
   return out;
 }
 
+/**
+ * A bar picked, not strummed (the guitar plan, step 2): each string a note of its own, as the hand plays them.
+ *  - boomchick: country's bass note on one and three (the root, then another bass string), the chord brushed on two
+ *    and four, with an up-stroke after it when it's loud ("boom-chicka").
+ *  - travis: the thumb alternating two bass strings on every beat, the fingers pinching the top strings on the
+ *    off-beats between (Merle Travis, and every folk fingerpicker since).
+ *  - arpeggio: the chord picked out in 8ths, up and back down, each string left ringing (the chanson's guitar, the
+ *    beat groups' quieter verses).
+ *  - roll: the banjo's forward roll, thumb, index, middle round three strings and the high drone, a 16th each, the
+ *    thumb's notes falling 3 + 3 + 2.
+ * Stripped back (low richness), the fingers' off-beat notes thin out; the bass and the beats stay.
+ */
+function picked(ctx: BarContext, style: 'boomchick' | 'travis' | 'arpeggio' | 'roll'): NoteEvent[] {
+  if (ctx.section.kind === 'break') return strummed(ctx, 'strum');
+  const v = guitarVoicing(ctx.chord);
+  const loud = ctx.intent.energy >= 0.62 || ctx.section.kind === 'drop';
+  // (One string at a time against a strum's six: picked harder, so the part sits at the strum's level; the banjo's
+  // roll, every 16th ringing on, less so.)
+  const level = (style === 'roll' ? 0.5 : 0.72) + 0.3 * ctx.intent.energy;
+  const sparse = (ctx.intent.richness ?? 0.5) < 0.35;
+  const rng = ctx.rng('chords/picked');
+  const out: NoteEvent[] = [];
+  const note = (step: number, pitch: number, steps: number, vel: number, stroke?: NoteEvent['stroke']) =>
+    out.push({ tick: at(ctx, step), length: Math.min(steps, 16 - step) * STEP - STEP / 8, pitch, velocity: Math.max(0.25, Math.min(1, vel + 0.05 * (rng.next() - 0.5))), role: 'chords', voice: 'guitar', ...(stroke ? { stroke } : {}) });
+  const top = v.slice(-4);
+  const bass2 = v[Math.min(v.length - 1, 2)]!;
+  if (style === 'boomchick') {
+    // The other bass note: the fifth below the root where the low string has it, else the next string up.
+    const fifth = v[0]! - 5 >= 40 && ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7) ? v[0]! - 5 : v[1]!;
+    note(0, v[0]!, 4, level + 0.05);
+    note(8, fifth, 4, level);
+    for (const step of [4, 12]) top.forEach((p, order) => note(step, p, 1.5, level - 0.05, { dir: 'down', order }));
+    if (loud) for (const step of [6, 14]) [...top].slice(-3).reverse().forEach((p, order) => note(step, p, 1.5, level - 0.15, { dir: 'up', order }));
+  } else if (style === 'travis') {
+    // Thumb: root, the third string down, the second, the third again; each rings until it is next played.
+    [v[0]!, bass2, v[1]!, bass2].forEach((p, i) => note(i * 4, p, 4, level + (i % 2 ? -0.05 : 0.03)));
+    // Fingers: the top note pinched with the root on one, then the top two strings between the beats.
+    const hi = v[v.length - 1]!;
+    const mid = v[v.length - 2]!;
+    note(0, hi, 6, level);
+    const fingers: [number, number][] = loud ? [[2, mid], [6, hi], [10, mid], [14, hi]] : [[6, mid], [10, hi], [14, mid]];
+    for (const [step, p] of fingers) if (!sparse || step === 10) note(step, p, 4, level - 0.08);
+  } else if (style === 'arpeggio') {
+    // Up the strings and back: bass, then the next ones up, a peak, and down again (never the bass twice).
+    const order = [0, 2, 3, 4, 5, 4, 3, 2].map((i) => Math.min(i, v.length - 1));
+    order.forEach((i, k) => {
+      if (sparse && k % 2 === 1) return;
+      // (Loud, a 16th pick-up into the top: the hand quickens.)
+      note(k * 2, v[i]!, k === 0 ? 16 : 6, level + (k === 0 ? 0.05 : k === 4 ? 0.02 : -0.06));
+    });
+    if (loud && v.length > 4) note(7, v[v.length - 2]!, 2, level - 0.12);
+  } else {
+    // The banjo: its three top strings and the high drone (the chord's root up in the drone's place).
+    const [a, b, c] = v.slice(-3) as [number, number, number];
+    const root = pc(ctx.chord.root);
+    const drone = 62 + ((root - 62 + 120) % 12);
+    const roll = [a, b, c, drone, b, c, a, c];
+    for (let step = 0; step < 16; step++) {
+      const k = step % 8;
+      const thumb = k === 0 || k === 3 || k === 6;
+      if (!loud && !thumb && step % 2 === 1) continue;
+      if (sparse && !thumb) continue;
+      note(step, roll[k]!, 2, level + (thumb ? 0.04 : -0.08));
+    }
+  }
+  return out.sort((x, y) => x.tick - y.tick);
+}
+
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
-  const playing = ctx.family.playing.chords;
-  if (playing === 'strum' || playing === 'power' || playing === 'chug' || playing === 'chop' || playing === 'scratch' || playing === 'polka' || playing === 'reel' || playing === 'motown' || playing === 'pompe') return strummed(ctx, playing);
+  // The piece's rhythm guitarist, where its style has more than one (families/rhythm.ts).
+  const playing = rhythmFor(ctx.family, ctx.sketch.seed).playing;
+  if (STRUMMED.includes(playing)) return strummed(ctx, playing as Strummed);
+  if (playing === 'boomchick' || playing === 'travis' || playing === 'arpeggio' || playing === 'roll') return picked(ctx, playing);
   const voicing = voicingAt(ctx);
   const out: NoteEvent[] = [];
   const add = (step: number, length: number, velocity: number, notes = voicing) => {

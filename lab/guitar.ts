@@ -14,6 +14,10 @@ import { leadAmp } from '../src/sound/session.ts';
 import { chordOn } from '../src/theory/chords.ts';
 import { guitarVoicing, powerChord } from '../src/theory/guitar.ts';
 import { Scale } from '../src/theory/scales.ts';
+import { compose } from '../src/compose/compose.ts';
+import { PPQ } from '../src/core/time.ts';
+import { FAMILIES } from '../src/families/index.ts';
+import { RHYTHMS, rhythmFor } from '../src/families/rhythm.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const FS = 48000;
@@ -75,6 +79,27 @@ async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs:
   return [b.getChannelData(0), b.getChannelData(1)];
 }
 
+/**
+ * Four bars of a style's guitar part as the composer writes it for a rhythm guitarist (families/rhythm.ts): the first
+ * seed whose piece has that guitarist, from its first verse, at 120 bpm (`own`: the style's own playing).
+ */
+function rhythmPart(style: string, playing: string | null, amp?: Amp): { evs: Ev[]; amp: Amp } {
+  const f = FAMILIES[style]!;
+  let seed = 1;
+  const wanted = (r: ReturnType<typeof rhythmFor>) => r.playing === (playing ?? f.playing.chords) && (r.amp ?? 'clean') === (amp ?? f.palette.amp ?? 'clean');
+  while (seed < 400 && !wanted(rhythmFor(f, seed))) seed++;
+  const c = compose(f, seed);
+  const s = c.sketch.sections.find((x) => x.roles.includes('chords') && x.kind !== 'break' && x.kind !== 'build')!;
+  const evs: Ev[] = [];
+  const tick = 60 / 120 / PPQ;
+  for (let bar = s.startBar; bar < s.startBar + 4; bar++)
+    for (const e of c.bar(bar)) if (e.role === 'chords') evs.push({ at: (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: e.pitch, length: e.length * tick, velocity: e.velocity, ...(e.stroke ? { stroke: e.stroke } : {}) });
+  return { evs, amp: rhythmFor(f, seed).amp ?? 'clean' };
+}
+
+/** Each style's other rhythm guitarists. */
+const RHYTHM_TAKES = Object.entries(RHYTHMS).flatMap(([style, list]) => list.map((r) => ({ style, playing: r.playing, amp: r.amp })));
+
 const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean; style?: GuitarLead }[] = [
   { title: 'Jangle strum (British beat)', amp: 'jangle', evs: () => strum(STRUMS.strum.loud[0]!, false) },
   { title: 'Clean strum, quiet', amp: 'clean', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
@@ -90,6 +115,8 @@ const TAKES: { title: string; amp: Amp; evs: () => Ev[]; lead?: boolean; style?:
   { title: 'Twang strum (Telecaster)', amp: 'twang', evs: () => strum(STRUMS.strum.loud[0]!, false) },
   { title: 'Jazz box comping', amp: 'jazz', evs: () => strum(STRUMS.strum.quiet[0]!, false) },
   ...(['blues', 'metal', 'country', 'slide', 'jazz', 'nylon', 'acoustic'] as GuitarLead[]).map((style) => ({ title: `Lead: ${style}`, amp: LEAD_TONE[style], evs: () => TUNE, lead: true, style })),
+  // The rhythm guitarists (step 2): four bars of each as the composer writes them.
+  ...RHYTHM_TAKES.map(({ style, playing, amp }) => ({ title: `Rhythm: ${style}, ${playing} (${amp})`, amp, evs: () => rhythmPart(style, playing, amp).evs })),
 ];
 
 const colourNow = (): Colour => ({ ...neutralColour(), bright: Number($<HTMLInputElement>('#bright').value), grit: Number($<HTMLInputElement>('#grit').value) });
@@ -180,6 +207,14 @@ async function check(port: string): Promise<void> {
     for (const amp of ['acoustic', 'clean', 'jangle', 'crunch', 'drive', 'banjo', 'nylon', 'ukulele', 'twang', 'jazz'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, amp, k), strum('D---D---D---D---', false)), FS).integrated - pianoLu;
       add(`Rhythm guitar (${amp}): as loud as the piano`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+    // Each rhythm guitarist about as loud as the style's own guitar part (a picked part has fewer strings sounding
+    // at once than a strum, so is played harder): within 3 LU.
+    for (const { style, playing, amp } of RHYTHM_TAKES) {
+      const a = rhythmPart(style, playing, amp);
+      const b = rhythmPart(style, null);
+      const lu = loudness(await render((c, k) => new Guitar(c, a.amp, k), a.evs, neutralColour(), 8.5), FS).integrated - loudness(await render((c, k) => new Guitar(c, b.amp, k), b.evs, neutralColour(), 8.5), FS).integrated;
+      add(`Rhythm, ${style}: ${playing} (${amp}) about as loud as its own ${FAMILIES[style]!.playing.chords}`, Math.abs(lu) <= 3, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
     }
     const pluckLu = loudness(await render((c) => new Pluck(c), LEAD), FS).integrated;
     // Each lead guitarist, on the composer's tune, through their own tone.
