@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Syllable Bench</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .syllable {
+        margin: 20px 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .syllable h2 {
+        margin: 0 0 8px;
+        font-size: 1.1rem;
+      }
+      .three {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+      .three canvas {
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        display: block;
+      }
+      .who {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .tools button {
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      .tools button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Syllable bench</h1>
+        <p class="tagline">Kumobeat · each syllable three ways: ours, a real one, and yours</p>
+      </header>
+      <p class="lever-help">
+        The pictures show time across (the first 1.3 s) and pitch up to 8 kHz, louder darker. A "t" is a thin line (the
+        burst) and a haze (the breath) before the vowel's bands; an "s" a dark block high up; a wah shows as the bands
+        sweeping. Record yourself saying each one twice, as you would sing it ("pa-pa"): it is saved only on this
+        computer (in <code>private/voice/</code>, which is never committed).
+      </p>
+      <p class="lever-help">
+        References: the IPA consonant chart's recordings, Wikimedia Commons, CC BY-SA 3.0 (see
+        <code>private/references/SOURCES.tsv</code>), used here for comparison only.
+      </p>
+      <p id="status">Loading…</p>
+      <div id="rows"></div>
+    </main>
+    <script type="module" src="./syllables.ts"></script>
+  </body>
+</html>

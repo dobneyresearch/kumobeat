@@ -24,6 +24,7 @@
     "check:voices": "bash tests/browser/run-page.sh \"lab/voices.html?auto=1\" 240 \"\" docs/feasibility/audio",
     "check:guitar": "bash tests/browser/run-page.sh \"lab/guitar.html?auto=1\" 240 \"\" docs/feasibility/audio",
     "check:hook": "bash tests/browser/run-page.sh \"lab/hook.html?auto=1\" 300",
+    "check:syllables": "bash tests/browser/run-page.sh \"lab/syllables.html?auto=1\" 120",
     "check:soak": "bash tests/browser/run-page.sh tests/browser/soak.html 2000",
     "check:elements": "bash tests/browser/run-page.sh \"lab/elements.html?auto=1\" 120 \"\" docs/feasibility/audio",
     "check:vary": "bash tests/browser/run-page.sh \"lab/sound.html?auto=vary\" 150"

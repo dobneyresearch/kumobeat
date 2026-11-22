@@ -37,8 +37,42 @@ function labSave(): Plugin {
   };
 }
 
+/**
+ * Development only: the syllable bench's recordings of the author's own voice, saved into private/voice/ (ignored by
+ * git: they stay on this computer and are never committed).
+ */
+function voiceSave(): Plugin {
+  return {
+    name: 'kumobeat-voice-save',
+    configureServer(server) {
+      server.middlewares.use('/__lab/voice/', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end();
+          return;
+        }
+        const name = decodeURIComponent((req.url ?? '').replace(/^\//, '')).replace(/[^\w.-]/g, '_');
+        if (!/^[\w-]+\.(ogg|webm|wav)$/.test(name)) {
+          res.statusCode = 400;
+          res.end('bad name');
+          return;
+        }
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          const dir = join(process.cwd(), 'private/voice');
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, name), Buffer.concat(chunks));
+          res.statusCode = 200;
+          res.end('saved');
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [labSave()],
+  plugins: [labSave(), voiceSave()],
   server: { port: 5180, strictPort: true },
   build: { target: 'es2022' },
   test: {

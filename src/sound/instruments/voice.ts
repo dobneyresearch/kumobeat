@@ -233,11 +233,17 @@ interface Articulation {
   murmur: number;
   release: number;
   tick?: [number, number, number];
+  /**
+   * For p, t, k: the breath after the burst before the voice comes in (seconds; the voice onset time). It is what
+   * tells "pa" from "ba" (22 Nov, the author: "I can't get a difference between the stops"): the burst, then air
+   * through the mouth in the consonant's shape, then the voice on the beat. Singers keep it shorter than speech.
+   */
+  breath?: number;
 }
 const ARTICULATION: Record<Consonant, Articulation> = {
-  p: { shape: 'b', ahead: 0, murmur: 0, release: 0.01 },
-  t: { shape: 'd', ahead: 0, murmur: 0, release: 0.006 },
-  k: { shape: 'g', ahead: 0, murmur: 0, release: 0.01 },
+  p: { shape: 'b', ahead: 0.035, murmur: 0, release: 0.01, breath: 0.035 },
+  t: { shape: 'd', ahead: 0.04, murmur: 0, release: 0.006, breath: 0.04 },
+  k: { shape: 'g', ahead: 0.045, murmur: 0, release: 0.01, breath: 0.045 },
   b: { shape: 'b', ahead: 0.03, murmur: 0.1, release: 0.01 },
   d: { shape: 'd', ahead: 0.025, murmur: 0.1, release: 0.006 },
   g: { shape: 'g', ahead: 0.025, murmur: 0.1, release: 0.01 },
@@ -715,7 +721,12 @@ export class Voice implements Instrument {
       // No voice holds a pitch exactly: a few cents off, drifting with the order map.
       osc.detune.value = detune + 7 * vr.tone;
       const g = ctx.createGain();
-      g.gain.value = level;
+      if (sayIt?.breath) {
+        // After a p, t or k the buzz waits for the beat; the breath sounds first.
+        g.gain.setValueAtTime(0, t0);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(level, t + 0.004);
+      } else g.gain.value = level;
       osc.connect(g).connect(into);
       oscs.push(osc);
     }
@@ -738,8 +749,24 @@ export class Voice implements Instrument {
     const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
     // As loud as a singer's (22 Nov: they were buried 20 dB under the vowel; an "s" sits 6–10 dB under it, a "t"
     // cracks): the voice's consonants well above the instruments' tonguing, which shares the bursts.
-    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 3.5 : 2.5) : 0;
-    if (consonant) consonantNoise(ctx, this.output, consonant, t, said_);
+    // The stops' bursts are small (they were a typewriter's click, 22 Nov); a "t" is mostly its breath, below.
+    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 3.5 : sayIt?.breath ? 1.2 : 1.6) : 0;
+    const burstAt = sayIt?.breath ? t - sayIt.breath : t;
+    if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
+    if (sayIt?.breath) {
+      // The breath after the burst, through the mouth in the consonant's shape (in the sound, not beside it): loud at
+      // the burst, falling away as the voice comes in.
+      const air = noiseSource(ctx, burstAt, sayIt.breath + 0.02);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 700;
+      const g = ctx.createGain();
+      const peak = 2.2 * v0 * (0.8 + 0.4 * this.colour.bright);
+      g.gain.setValueAtTime(peak, burstAt);
+      g.gain.linearRampToValueAtTime(peak * 0.35, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.015);
+      air.connect(hp).connect(g).connect(into);
+    }
     // The release's transient: the tongue leaving the ridge ("l", "n"), the lips parting ("m").
     if (sayIt?.tick) {
       const [hz, q, lv] = sayIt.tick;
@@ -760,7 +787,11 @@ export class Voice implements Instrument {
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
-    if (t > t0 && sayIt) {
+    if (t > t0 && sayIt?.breath) {
+      // The mouth open for the breath; the voice itself comes in on the beat (above).
+      amp.gain.setValueAtTime(level, t0);
+      amp.gain.setTargetAtTime(level * 0.88, t + 0.01, 0.4);
+    } else if (t > t0 && sayIt) {
       // The consonant murmured (or the voice bar hummed) before the beat, then the vowel opened at once on it.
       const rel = Math.max(0.003, sayIt.release);
       amp.gain.setValueAtTime(0, t0);

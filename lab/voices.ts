@@ -406,11 +406,15 @@ async function check(port: string): Promise<void> {
       const d = db(hissE, vowelE);
       add(`Voice: "${c}" heard, 4–14 dB under its vowel`, d > -14 && d < -4, `${d.toFixed(1)} dB`);
     }
-    for (const c of ['t', 'k'] as const) {
-      const x = (await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1))[0]!;
-      const peak = (a: number, b: number) => { let m = 0; for (let i = Math.round(a * FS); i < Math.round(b * FS); i++) m = Math.max(m, Math.abs(x[i]!)); return m; };
-      const d = 20 * Math.log10(peak(0.075, 0.1) / Math.max(1e-9, peak(0.25, 0.35)));
-      add(`Voice: a "${c}" cracks, within 10 dB of its vowel`, d > -10, `burst ${d.toFixed(1)} dB against the vowel`);
+    // A "t" or "k" is its breath (22 Nov: the clicks were a typewriter's): over the 25 ms before the beat, air you can
+    // hear (6–30 dB under the vowel, where a bare vowel is silent), with no voice in it yet (the voice onset time).
+    for (const c of ['t', 'k', 'p'] as const) {
+      const x = await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1);
+      const before = highEnergy(x[0]!, 0.075, 0.025, 0) / 0.025;
+      const vowelE = highEnergy(x[0]!, 0.25, 0.1, 0) / 0.1;
+      const quiet = highEnergy(bare[0]!, 0.075, 0.025, 0) / 0.025;
+      const d = db(before, vowelE);
+      add(`Voice: a "${c}" breathes before the voice`, d > -30 && d < -6 && before > 10 * quiet, `${d.toFixed(1)} dB under the vowel; ×${(before / Math.max(1e-12, quiet)).toFixed(0)} a bare vowel's start`);
     }
     // "Ba", "da", "ga": told apart by where the second resonance comes from (low for the lips, high for the tongue),
     // so over their first 25 ms "ba" has the least energy around 1.5–2.5 kHz, against the settled vowel.

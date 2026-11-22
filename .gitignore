@@ -4,3 +4,4 @@ dist/
 *.log
 docs/feasibility/audio/
 docs/feasibility/listening/listen-auto-check-*
+private/

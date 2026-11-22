@@ -64,6 +64,24 @@ the least convincing.
   plus-noise analysis can learn them (or short consonant onsets can be kept as tiny noise samples, as concatenative
   singing synthesisers do with their diphones).
 
+### The syllable bench (22 Nov)
+
+The author: "it sounds like wah+click or wha+shimmer… I wonder if it needs to be compared to real syllable
+pronunciations… 'Papa', 'Tata', 'La-la', 'Baba', 'Mama', 'Dada', 'Gaga' all have very clear articulations and
+differences in sound and punch." `lab/syllables.html` shows each syllable three ways, to hear and see as
+spectrograms: ours, the IPA chart's recording (Wikimedia Commons, CC BY-SA 3.0, fetched into `private/references/`,
+never shipped or committed), and the author's own (recorded on the page into `private/voice/`, never committed).
+
+- **The consonants were beside the voice, not in it**: a click or hiss played alongside a vowel. A "t" is mostly its
+  breath through the mouth before the voice comes in (the voice onset time, about 40 ms in sung English; the one
+  thing that tells "pa" from "ba"). Now: a small burst, the breath through the mouth in the consonant's shape, the
+  buzz on the beat.
+- **What the references show** (first look): the IPA chart's "t" is the unaspirated kind (French, Italian: right for
+  Latin), so its "t" and "d" differ only a little; the author's English "t" will be aspirated. In both, the voice goes
+  from silence to nearly full in about 5 ms, then brightens over the next 50 ms as the mouth opens: no swell.
+- **Next:** measure each reference and the author's recordings (burst colour, hiss colour, the breath's length, how
+  the mouth opens) and set the voice's consonants from them.
+
 ## 4. The approach: DDSP-lite (harmonic plus noise, learned from recordings)
 
 - **Analysis (offline, Node):** for each recorded note, track the pitch, then measure each harmonic's level and the
