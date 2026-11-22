@@ -1473,6 +1473,14 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       if (rubs) e.length = Math.max(STEP / 2, barEnd - e.tick - STEP / 8);
     }
   }
+  // Plain words: no bends at all on the worded notes, the grace notes' and runs' slides included.
+  if (ctx.sketch.words === 'plain') {
+    for (const e of out) {
+      if (!e.sing?.text) continue;
+      const { slideFrom: _a, scoop: _b, fall: _c, swell: _d, vibrato: _e, ...rest } = e.sing;
+      e.sing = rest;
+    }
+  }
   closures(out);
   return manner === 'scat' ? [...out, ...ghosts(ctx, out)].sort((a, b) => a.tick - b.tick) : out;
 }

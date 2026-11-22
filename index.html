@@ -215,8 +215,12 @@
             </label>
             <label class="lever">
               <span class="lever-name">Chorus words</span>
-              <span class="check"><input id="words" type="checkbox" /> Sing the choruses on Latin-like words</span>
-              <span class="lever-help">Off: the choruses are sung on syllables, as before 20 Nov. On: each piece's chorus has its own words, the same every time round.</span>
+              <select id="words">
+                <option value="off" selected>Off: syllables</option>
+                <option value="plain">Latin, plain</option>
+                <option value="sung">Latin, sung</option>
+              </select>
+              <span class="lever-help">Off: the choruses are sung on syllables. Latin: each piece's chorus has its own words, the same every time round; plain sings them straight, sung with the singer's slides, scoops and vibrato.</span>
             </label>
             <label class="lever">
               <span class="lever-name">Variation</span>

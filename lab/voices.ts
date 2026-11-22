@@ -193,7 +193,14 @@ async function play(name: string): Promise<void> {
   inst.output.connect(verb).connect(audio.destination);
   const t0 = audio.currentTime + 0.05;
   const phrase = v.kind !== 'tune' ? PHRASES[v.kind] : $<HTMLInputElement>('#latin').checked ? LATIN : $<HTMLInputElement>('#scat').checked ? SCAT : PHRASES[v.kind];
-  for (const [at, pitch, length, sing] of phrase) inst.play({ time: t0 + at, pitch, velocity: sing?.ghost ? 0.4 : 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? sing : undefined });
+  // Plain: the consonants and vowels kept, the singer's bends left out (as the app's "Latin, plain").
+  const plain = $<HTMLInputElement>('#plain').checked;
+  const straight = (s?: Inflection): Inflection | undefined => {
+    if (!s || !plain) return s;
+    const { slideFrom: _a, scoop: _b, fall: _c, swell: _d, vibrato: _e, ...rest } = s;
+    return rest;
+  };
+  for (const [at, pitch, length, sing] of phrase) inst.play({ time: t0 + at, pitch, velocity: sing?.ghost ? 0.4 : 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? straight(sing) : undefined });
 }
 
 function main(): void {
@@ -307,6 +314,16 @@ async function check(port: string): Promise<void> {
       const [early, settled] = [centroid(x, 0.13, 0.02), centroid(x, 0.3, 0.06)];
       const off = Math.abs(1 - early / settled);
       add(`Voice: "${c}ah" opens to its vowel quickly (no wah)`, off < 0.15, `centroid at 30–50 ms ${early.toFixed(0)} Hz, settled ${settled.toFixed(0)} Hz (${(100 * off).toFixed(0)}% off)`);
+    }
+    // No warble on a held note (22 Nov, "a wabbidy-wah at the end of the phrase"): the vibrato moves the note's
+    // harmonics across the mouth's resonances, and where one sits on a resonance the level pulses with the vibrato.
+    // The loudness over a held, shaking note, in 25 ms frames: its swing in dB, for each vowel low and high.
+    for (const [vowel, pitch] of [['oo', 67], ['oh', 67], ['ah', 67], ['ee', 72], ['oo', 60]] as const) {
+      const x = (await render(voice, [[0, pitch, 1.4, { vowel, vibrato: 0.8 }]], neutralColour(), 1.8))[0]!;
+      const frames: number[] = [];
+      for (let a = 0.7; a < 1.4; a += 0.025) frames.push(10 * Math.log10(highEnergy(x, a, 0.025, 0) + 1e-12));
+      const swing = Math.max(...frames) - Math.min(...frames);
+      add(`Voice: a held "${vowel}" (${pitch}) shakes in pitch, not in level`, swing < 3, `level swings ${swing.toFixed(1)} dB`);
     }
     await save('scat', await render(voice, SCAT));
     await save('latin', await render(voice, LATIN));

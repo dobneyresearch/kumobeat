@@ -199,7 +199,8 @@ const VOWELS = {
   // Where the tongue and lips are for a consonant, which the vowel moves away from (its "locus"): the tongue's tip
   // for d, t, l and n; the lips for b, p and w; the back of the tongue for g and k (the second and third formants
   // pinched together).
-  l: [[360, 0], [1300, -12], [2700, -26]],
+  // An "l" is the tongue's tip up, the sound round its sides: brighter than a closed mouth (it was a "w", 22 Nov).
+  l: [[420, 0], [1350, -8], [2800, -16]],
   d: [[300, 0], [1700, -14], [2600, -26]],
   b: [[250, 0], [800, -14], [2200, -28]],
   g: [[280, 0], [1900, -12], [2300, -20]],
@@ -217,7 +218,7 @@ const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: numbe
   // a "v") is sung ahead of the beat, so the vowel still lands on it.
   d: { shape: 'd', hold: 0, glide: 0.01 },
   t: { shape: 'd', hold: 0, glide: 0.008 },
-  l: { shape: 'l', hold: 0.03, glide: 0.012 },
+  l: { shape: 'l', hold: 0.016, glide: 0.01 },
   n: { shape: 'n', hold: 0.045, glide: 0.012 },
   sh: { shape: 'd', hold: 0, glide: 0.012 },
   b: { shape: 'b', hold: 0, glide: 0.01 },

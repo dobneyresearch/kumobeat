@@ -106,10 +106,16 @@ function steering(): Steering {
     evolve: Number($<HTMLInputElement>('#evolve').value),
     richness: Number($<HTMLInputElement>('#richness').value),
     element: Number($<HTMLInputElement>('#element').value),
-    words: $<HTMLInputElement>('#words').checked,
+    words: wordsSetting(),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };
+}
+
+/** The chorus words: off, Latin plain (without the singer's bends), or Latin sung (22 Nov). */
+function wordsSetting(): boolean | 'plain' {
+  const v = $<HTMLSelectElement>('#words').value;
+  return v === 'plain' ? 'plain' : v === 'sung';
 }
 
 // ---- The tweakers and the rejection model (20 Nov) -------------------------------------------------------------------
@@ -796,7 +802,7 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
   $<HTMLInputElement>('#richness').value = String(k.steering.richness ?? 0.5);
   $<HTMLInputElement>('#element').value = String(k.steering.element ?? 0.5);
-  $<HTMLInputElement>('#words').checked = !!k.steering.words;
+  $<HTMLSelectElement>('#words').value = k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off';
   pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
   renderStyles();
   const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
@@ -1166,7 +1172,7 @@ $<HTMLInputElement>('#follow').addEventListener('change', (e) => {
 $<HTMLInputElement>('#energy').addEventListener('input', () => steerSoon('ENERGY'));
 $<HTMLInputElement>('#mood').addEventListener('input', () => steerSoon('MOOD'));
 $<HTMLInputElement>('#richness').addEventListener('input', () => steerSoon('RICHNESS'));
-$<HTMLInputElement>('#words').addEventListener('change', () => steerSoon('WORDS'));
+$<HTMLSelectElement>('#words').addEventListener('change', () => steerSoon('WORDS'));
 $<HTMLInputElement>('#element').addEventListener('input', () => steerSoon(Number($<HTMLInputElement>('#element').value) < 0.5 ? 'EARTH' : 'AIR'));
 $<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));

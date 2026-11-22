@@ -29,9 +29,11 @@ export interface PlanOptions {
   chapter?: number;
   /**
    * The chorus sings its Latin-like words (words.ts). Off by default (the author, 20 Nov: the hooks were "clearer and
-   * cleaner without the added phrasing"), so it can be heard with and without.
+   * cleaner without the added phrasing"), so it can be heard with and without. 'plain': the words without the
+   * singer's bends (no slides, scoops, falls, swells or vibrato on the worded notes; the author, 22 Nov: "'latin sung'
+   * versus 'latin unsung' and 'latin off' might be useful as settings anyway").
    */
-  words?: boolean;
+  words?: boolean | 'plain';
   /** New variations of the drums', bass's or rhythm's patterns (the tweakers): the tune is untouched. */
   tweaks?: Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
@@ -140,7 +142,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(verseProg ? { verse: { chords: verseProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, verseProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], verseProg.notes), d, scale, tonic)), barsPerChord: verseProg.barsPerChord } } : {}),
     chapter,
-    ...(options.words ? { words: true } : {}),
+    ...(options.words ? { words: options.words } : {}),
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
     // A chapter may develop the theme (a backroad always does). Back on the motorway after a detour, the theme comes

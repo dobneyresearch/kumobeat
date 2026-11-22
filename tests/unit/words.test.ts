@@ -98,3 +98,19 @@ describe('sung like words, not wah-wah (22 Nov)', () => {
     expect(slurredSaid).toBeGreaterThan(0);
   });
 });
+
+describe('Latin plain: the words without the singer\'s bends (22 Nov)', () => {
+  it('plain words carry no slides, scoops, falls, swells or vibrato; sung ones do', () => {
+    let sungBends = 0;
+    for (const id of ['euro-pop', 'bossa-nova', 'motown']) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const bends = (words: true | 'plain') =>
+          compose(FAMILIES[id]!, seed, { words }).all().filter((e) => e.role === 'hook' && e.sing?.text && (e.sing.slideFrom !== undefined || e.sing.scoop || e.sing.fall || e.sing.swell || e.sing.vibrato)).length;
+        expect(bends('plain'), `${id} ${seed}`).toBe(0);
+        sungBends += bends(true);
+      }
+    }
+    expect(sungBends).toBeGreaterThan(0);
+  });
+});
+

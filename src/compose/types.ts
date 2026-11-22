@@ -64,7 +64,7 @@ export interface Sketch {
    * scheduler's, scaled so a bar lasts its beats). */
   meter?: { name: '3/4' | '6/8'; beatBpm: number };
   /** The chorus sings its Latin-like words (see words.ts); off unless asked for. */
-  words?: boolean;
+  words?: boolean | 'plain';
   /** Structural silences, by bar (see silence.ts). */
   silences?: Record<number, import('./silence.ts').Silence>;
   /** Chords varied on repeats, by bar (see harmony.ts): where present, they replace the progression's. */
