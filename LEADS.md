@@ -43,7 +43,10 @@ the least convincing.
 | Source | Licence | Use |
 |---|---|---|
 | VSCO 2 CE, VCSL (what we have) | CC0 | Keep; the analysis source for harmonic-plus-noise models |
-| University of Iowa MIS | Free for creative and commercial work; reportedly not to be redistributed as-is | Analysis only: learn models from them, don't ship the recordings |
+| University of Iowa MIS | The page (read 22 Nov): "may be downloaded and used for any projects, without restrictions". Anechoic, real players, ff (vib and no vib; violin arco and pizz) | Real references in `lab/learned.html` (private/references/instruments/); a candidate source to learn from or ship, for trumpet, trombone, sax, clarinet, flute, violin |
+| Philharmonia Orchestra samples | Free to use in music, but not to be sold or made available "as is" (as samples or a sampler instrument) | Reference only |
+| Wikimedia Commons harmonica | Public domain clips; a live performance CC BY-SA 4.0 | The real harmonica reference (Iowa has none) |
+| Public domain recordings | US government works (the US Marine Band on Commons); Musopen's PD recordings; 78s before 1926 (US) or about 1956 (UK) | Phrasing and style in context (78s too poor in fidelity to learn a timbre from) |
 | **VocalSet** (Northwestern; 20 professional singers, all five vowels, 10 h, many techniques) | CC BY 4.0 | Learn the singing voice: its spectrum by vowel, pitch and loudness; vibrato; breath |
 | **Mozilla Common Voice** | CC0 | Spoken consonants to learn the voice's bursts, hisses and transitions from |
 | DDSP (Magenta) pretrained models | To check | A trial against ours: same inputs (pitch and loudness curves) |

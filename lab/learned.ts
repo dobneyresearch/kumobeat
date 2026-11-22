@@ -147,6 +147,51 @@ async function play(name: ModelledName, learned: boolean, phrase: string): Promi
   for (const [at, pitch, length, sing] of PHRASES[phrase]!.notes(MIDDLE[name])) inst.play({ time: t0 + at, pitch, velocity: 0.75, duration: length, ...(sing ? { sing } : {}) });
 }
 
+// ---- Real references ---------------------------------------------------------------------------------------------
+// Real players' recordings to compare against, never shipped: the University of Iowa's anechoic notes (trumpet,
+// trombone, alto sax, clarinet, flute, violin) and harmonica from Wikimedia Commons, fetched into the ignored
+// private/references/instruments/<name>/ with an index.json listing them. Absent on a machine without them.
+
+/** The real instrument's references (Iowa names its sax set "sax", our sample set too). */
+async function realFiles(name: ModelledName): Promise<string[]> {
+  try {
+    const r = await fetch(`/private/references/instruments/${name}/index.json`);
+    return r.ok ? ((await r.json()) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+let realPlaying: AudioBufferSourceNode | null = null;
+
+async function playReal(name: ModelledName, file: string): Promise<void> {
+  audio ??= new AudioContext();
+  await audio.resume();
+  realPlaying?.stop();
+  const buf = await audio.decodeAudioData(await (await fetch(`/private/references/instruments/${name}/${encodeURIComponent(file)}`)).arrayBuffer());
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  src.connect(audio.destination);
+  src.start();
+  realPlaying = src;
+}
+
+/** A line of buttons: each real recording, named by its note and how it was played (vib, no vib, arco, pizz). */
+async function realLine(name: ModelledName): Promise<HTMLElement | null> {
+  const files = await realFiles(name);
+  if (!files.length) return null;
+  const line = document.createElement('p');
+  line.textContent = 'Real (reference, a real player, not shipped): ';
+  for (const f of files) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `▶ ${f.replace(/\.(ogg|flac)$/, '').replace(/^(Trumpet|TenorTrombone|AltoSax|BbClar|Flute|Violin)\./i, '').replace(/\.stereo$/, '').replace(/_/g, ' ')}`;
+    b.addEventListener('click', () => void playReal(name, f));
+    line.append(b);
+  }
+  return line;
+}
+
 function main(): void {
   for (const name of MODELLED) {
     const row = document.createElement('section');
@@ -166,6 +211,7 @@ function main(): void {
       }
       row.append(line);
     }
+    void realLine(name).then((line) => line && row.append(line));
     $('#rows').append(row);
   }
 }
