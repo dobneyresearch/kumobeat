@@ -292,13 +292,22 @@ async function check(port: string): Promise<void> {
     const tail = (x: Float32Array[]) => highEnergy(x[0]!, 0.1 + 0.4 + 0.06, 0.08, 0);
     add('Voice: a closing "t" stops the note', tail(stopped) < 0.3 * tail(bare), `sound 60–140 ms after the end ×${(tail(stopped) / Math.max(1e-12, tail(bare))).toFixed(2)}`);
     // The words' consonants (22 Nov): an "s" hisses ahead of the note (the vowel lands on the beat); an "m" hums with
-    // the lips shut before it opens (darker over its first 40 ms than the open vowel later).
+    // the lips shut before it opens, ahead of the beat (darker in the 40 ms before the note than the open vowel later).
     const ess = await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: 's' }]], neutralColour(), 1);
     const ahead = (x: Float32Array[]) => highEnergy(x[0]!, 0.03, 0.06, 5000);
     add('Voice: an "s" hisses ahead of the note', ahead(ess) > 5 * ahead(bare), `energy above 5 kHz before it ×${(ahead(ess) / Math.max(1e-12, ahead(bare))).toFixed(1)}`);
     const em = (await render(voice, [[0, 67, 0.5, { vowel: 'ah', consonant: 'm' }]], neutralColour(), 1))[0]!;
-    const [lipsShut, lipsOpen] = [centroid(em, 0.11, 0.04), centroid(em, 0.35, 0.1)];
+    const [lipsShut, lipsOpen] = [centroid(em, 0.058, 0.03), centroid(em, 0.35, 0.1)];
     add('Voice: an "m" hums before it opens', lipsShut < 0.8 * lipsOpen, `centroid ${lipsShut.toFixed(0)} Hz lips shut, ${lipsOpen.toFixed(0)} Hz open`);
+    // No wah (the author, 22 Nov: "still getting a bit of wah-wah with the latin words"): from a consonant the mouth
+    // reaches its vowel within about 40 ms, as a real mouth does; a slow sweep of its resonances is a wah pedal. The
+    // centroid 30–50 ms in, against the settled vowel 200–260 ms in, for "la", "na", "da" and "ma" on "ah".
+    for (const c of ['l', 'n', 'd', 'm'] as const) {
+      const x = (await render(voice, [[0, 67, 0.5, { vowel: 'ah', consonant: c }]], neutralColour(), 1))[0]!;
+      const [early, settled] = [centroid(x, 0.13, 0.02), centroid(x, 0.3, 0.06)];
+      const off = Math.abs(1 - early / settled);
+      add(`Voice: "${c}ah" opens to its vowel quickly (no wah)`, off < 0.15, `centroid at 30–50 ms ${early.toFixed(0)} Hz, settled ${settled.toFixed(0)} Hz (${(100 * off).toFixed(0)}% off)`);
+    }
     await save('scat', await render(voice, SCAT));
     await save('latin', await render(voice, LATIN));
     await save('scat-sax-like-lead', await render(VOICES.lead!.make, SCAT));

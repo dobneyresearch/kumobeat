@@ -212,24 +212,28 @@ type Shape = keyof typeof VOWELS;
 
 /** Where the mouth is for each consonant, and how long it stays there before opening to the vowel (seconds). */
 const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: number }> = {
-  d: { shape: 'd', hold: 0, glide: 0.025 },
-  t: { shape: 'd', hold: 0, glide: 0.02 },
-  l: { shape: 'l', hold: 0.025, glide: 0.035 },
-  n: { shape: 'n', hold: 0.045, glide: 0.03 },
-  sh: { shape: 'd', hold: 0, glide: 0.03 },
-  b: { shape: 'b', hold: 0, glide: 0.025 },
-  p: { shape: 'b', hold: 0, glide: 0.02 },
+  // Quick (22 Nov): a real mouth is at its vowel within 20–40 ms of a consonant. A slow sweep of these resonances is a
+  // wah pedal (the author: "still getting a bit of wah-wah"). A held consonant (the hum of an "n" or "m", an "l",
+  // a "v") is sung ahead of the beat, so the vowel still lands on it.
+  d: { shape: 'd', hold: 0, glide: 0.01 },
+  t: { shape: 'd', hold: 0, glide: 0.008 },
+  l: { shape: 'l', hold: 0.03, glide: 0.012 },
+  n: { shape: 'n', hold: 0.045, glide: 0.012 },
+  sh: { shape: 'd', hold: 0, glide: 0.012 },
+  b: { shape: 'b', hold: 0, glide: 0.01 },
+  p: { shape: 'b', hold: 0, glide: 0.008 },
+  // The "w" alone stays slow: it is the wah, kept for the horns' plunger and whoever asks for it.
   w: { shape: 'w', hold: 0.02, glide: 0.06 },
-  g: { shape: 'g', hold: 0, glide: 0.03 },
-  k: { shape: 'g', hold: 0, glide: 0.025 },
-  h: { shape: null, hold: 0, glide: 0.03 },
+  g: { shape: 'g', hold: 0, glide: 0.012 },
+  k: { shape: 'g', hold: 0, glide: 0.01 },
+  h: { shape: null, hold: 0, glide: 0.012 },
   // The words' consonants (22 Nov): an "s" behind the teeth, "f" and "v" at the lips, an "m" hummed with the lips
   // shut before they open (longer than an "n"), and a tapped "r", the tongue flicking once.
-  s: { shape: 'd', hold: 0, glide: 0.03 },
-  f: { shape: 'b', hold: 0, glide: 0.03 },
-  v: { shape: 'b', hold: 0.012, glide: 0.03 },
-  m: { shape: 'mm', hold: 0.055, glide: 0.035 },
-  r: { shape: 'd', hold: 0, glide: 0.016 },
+  s: { shape: 'd', hold: 0, glide: 0.012 },
+  f: { shape: 'b', hold: 0, glide: 0.012 },
+  v: { shape: 'b', hold: 0.02, glide: 0.012 },
+  m: { shape: 'mm', hold: 0.055, glide: 0.014 },
+  r: { shape: 'd', hold: 0, glide: 0.008 },
 };
 
 /** Where the mouth closes for a final consonant. */
@@ -503,8 +507,8 @@ export function mouth(
     const r = ctx.createBiquadFilter();
     r.type = 'lowpass';
     r.frequency.setValueAtTime(from[i]![0], t);
-    if (onset) r.frequency.setTargetAtTime(f, t + 0.015 + (move.hold ?? 0), move.glide ?? 0.03);
-    if (closed && move.close) r.frequency.setTargetAtTime(closed[i]![0], move.close.at, 0.025);
+    if (onset) r.frequency.setTargetAtTime(f, t + 0.004 + (move.hold ?? 0), move.glide ?? 0.012);
+    if (closed && move.close) r.frequency.setTargetAtTime(closed[i]![0], move.close.at, 0.012);
     r.Q.value = vowel === 'mm' && i > 0 ? q * 0.5 : q;
     node.connect(r);
     node = r;
@@ -626,13 +630,16 @@ export class Voice implements Instrument {
     // and sings on a moment; an "s" lets the vowel go into a hiss.
     const shut = stopsDead(stop) ? off - 0.01 : null;
     const hum = stop === 'm' || stop === 'n';
+    // A held consonant (the hum of "n", "m", an "l", a "v") is sung ahead of the beat, so the vowel lands on it.
+    const ahead = said && onset && hold > 0 ? hold : 0;
+    const t0 = Math.max(0, t - ahead);
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const mouthIn = mouth(ctx, t, f0, vowel, said ? onset : null, mouthOut, this.colour.bright, {
+    const mouthIn = mouth(ctx, t0, f0, vowel, said ? onset : null, mouthOut, this.colour.bright, {
       hold,
       glide,
-      ...(stop ? { close: { at: hum ? off - 0.09 : off - 0.025, to: CLOSE[stop] } } : {}),
+      ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
     });
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
@@ -670,7 +677,7 @@ export class Voice implements Instrument {
     }
     // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins (a big
     // one on an "h").
-    const breath = noiseSource(ctx, t, end - t);
+    const breath = noiseSource(ctx, t0, end - t0);
     breath.loop = true;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
@@ -693,18 +700,27 @@ export class Voice implements Instrument {
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
-    amp.gain.setValueAtTime(0, t);
-    amp.gain.linearRampToValueAtTime(level, t + attack);
-    amp.gain.setTargetAtTime(level * 0.88, t + attack, 0.4);
+    if (t > t0) {
+      // The held consonant murmured softly before the beat, the vowel opening full on it.
+      amp.gain.setValueAtTime(0, t0);
+      amp.gain.linearRampToValueAtTime(level * 0.45, t0 + Math.min(0.015, t - t0));
+      amp.gain.linearRampToValueAtTime(level, t + 0.012);
+      amp.gain.setTargetAtTime(level * 0.88, t + 0.012, 0.4);
+    } else {
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(level, t + attack);
+      amp.gain.setTargetAtTime(level * 0.88, t + attack, 0.4);
+    }
+    // A shorter tail than before (22 Nov): a long one ran into the next note's vowel, a glide between them.
     if (shut) amp.gain.setTargetAtTime(0, shut, 0.008);
-    else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.12 : stop === 's' ? 0.03 : 0.07) * (1 + 0.3 * vr.decay));
+    else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.08 : stop === 's' ? 0.03 : 0.05) * (1 + 0.3 * vr.decay));
     const sw = swellNode(ctx, note, off);
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);
     amp.connect(this.output);
     sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, 1, { param: amp.gain, value: level });
     for (const o of oscs) {
-      o.start(t);
+      o.start(t0);
       o.stop(end);
     }
   }
