@@ -13,7 +13,8 @@
         flex-wrap: wrap;
         gap: 8px;
       }
-      #voices button {
+      #voices button,
+      #alphabet button {
         padding: 8px 12px;
         border: 1px solid var(--line);
         border-radius: 8px;
@@ -40,6 +41,9 @@
         <label><input id="plain" type="checkbox" /> Plain (the words straight: no slides, scoops or vibrato)</label>
       </section>
       <div id="voices"></div>
+      <h2>The alphabet</h2>
+      <p class="lever-help">Each consonant on "ah": once, then four quick (la-la-la-la), then between vowels (a-la).</p>
+      <div id="alphabet"></div>
     </main>
     <script type="module" src="./voices.ts"></script>
   </body>

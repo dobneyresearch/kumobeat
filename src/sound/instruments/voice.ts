@@ -211,42 +211,64 @@ const WIDTHS = [80, 100, 140];
 
 type Shape = keyof typeof VOWELS;
 
-/** Where the mouth is for each consonant, and how long it stays there before opening to the vowel (seconds). */
-const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: number }> = {
-  // Quick (22 Nov): a real mouth is at its vowel within 20–40 ms of a consonant. A slow sweep of these resonances is a
-  // wah pedal (the author: "still getting a bit of wah-wah"). A held consonant (the hum of an "n" or "m", an "l",
-  // a "v") is sung ahead of the beat, so the vowel still lands on it.
-  d: { shape: 'd', hold: 0, glide: 0.01 },
-  t: { shape: 'd', hold: 0, glide: 0.008 },
-  l: { shape: 'l', hold: 0.016, glide: 0.01 },
-  n: { shape: 'n', hold: 0.045, glide: 0.012 },
-  sh: { shape: 'd', hold: 0, glide: 0.012 },
-  b: { shape: 'b', hold: 0, glide: 0.01 },
-  p: { shape: 'b', hold: 0, glide: 0.008 },
+/**
+ * How each consonant is said (the author, 22 Nov: "La-la-la is tongued when I say it to have a 'front' sound, not a
+ * flat sound… work through all the letter sounds and use their sounds — eg b as explosive, n as clicky, s with
+ * hiss"). By its class, as phonetics has them:
+ * - stops (p, t, k; voiced b, d, g): the mouth shut, then opened at once with a burst; the voiced ones hum low while
+ *   shut (the voice bar), the voiceless are silent and then puff;
+ * - nasals (m, n): a hum through the nose, then a sudden release, a click as the mouth opens;
+ * - the lateral (l): the tongue's tip up behind the teeth, the sound bright round its sides, then flicked down;
+ * - the tap (r): one quick flick;
+ * - hisses (s, sh, f, h): noise ahead of the beat (see BURSTS), the voice starting on it; "v" buzzes through its hiss;
+ * - the glide (w): the one slow move, the lips opening ("wah").
+ * `shape`: where the mouth is; `ahead`: how long before the beat the consonant starts sounding, so the vowel lands
+ * on it; `murmur`: how loud the voice is while the mouth is shut (0 silent); `release`: how quickly the mouth opens
+ * (a straight move, seconds: a sudden one is the "front", a slow one a wah); `tick`: the release's transient,
+ * [Hz, Q, level] (the tongue leaving the ridge, the lips parting).
+ */
+interface Articulation {
+  shape: Shape | null;
+  ahead: number;
+  murmur: number;
+  release: number;
+  tick?: [number, number, number];
+}
+const ARTICULATION: Record<Consonant, Articulation> = {
+  p: { shape: 'b', ahead: 0, murmur: 0, release: 0.01 },
+  t: { shape: 'd', ahead: 0, murmur: 0, release: 0.006 },
+  k: { shape: 'g', ahead: 0, murmur: 0, release: 0.01 },
+  b: { shape: 'b', ahead: 0.03, murmur: 0.1, release: 0.01 },
+  d: { shape: 'd', ahead: 0.025, murmur: 0.1, release: 0.006 },
+  g: { shape: 'g', ahead: 0.025, murmur: 0.1, release: 0.01 },
+  m: { shape: 'mm', ahead: 0.06, murmur: 0.45, release: 0.004, tick: [900, 1, 0.25] },
+  n: { shape: 'n', ahead: 0.05, murmur: 0.4, release: 0.003, tick: [2400, 1.4, 0.35] },
+  l: { shape: 'l', ahead: 0.03, murmur: 0.5, release: 0.004, tick: [3200, 1.2, 0.4] },
+  r: { shape: 'd', ahead: 0.018, murmur: 0.3, release: 0.003, tick: [2600, 1.5, 0.2] },
+  s: { shape: 'd', ahead: 0, murmur: 0, release: 0.008 },
+  sh: { shape: 'd', ahead: 0, murmur: 0, release: 0.008 },
+  f: { shape: 'b', ahead: 0, murmur: 0, release: 0.008 },
+  h: { shape: null, ahead: 0, murmur: 0, release: 0.008 },
+  v: { shape: 'b', ahead: 0.035, murmur: 0.2, release: 0.008 },
   // The "w" alone stays slow: it is the wah, kept for the horns' plunger and whoever asks for it.
-  w: { shape: 'w', hold: 0.02, glide: 0.06 },
-  g: { shape: 'g', hold: 0, glide: 0.012 },
-  k: { shape: 'g', hold: 0, glide: 0.01 },
-  h: { shape: null, hold: 0, glide: 0.012 },
-  // The words' consonants (22 Nov): an "s" behind the teeth, "f" and "v" at the lips, an "m" hummed with the lips
-  // shut before they open (longer than an "n"), and a tapped "r", the tongue flicking once.
-  s: { shape: 'd', hold: 0, glide: 0.012 },
-  f: { shape: 'b', hold: 0, glide: 0.012 },
-  v: { shape: 'b', hold: 0.02, glide: 0.012 },
-  m: { shape: 'mm', hold: 0.055, glide: 0.014 },
-  r: { shape: 'd', hold: 0, glide: 0.008 },
+  w: { shape: 'w', ahead: 0.03, murmur: 0.4, release: 0.06 },
 };
+
+/** Where the mouth is for each consonant, and how long it holds there before opening (the talk box's, glided). */
+const LOCUS: Record<Consonant, { shape: Shape | null; hold: number; glide: number }> = Object.fromEntries(
+  Object.entries(ARTICULATION).map(([c, a]) => [c, { shape: a.shape, hold: 0, glide: Math.max(0.01, a.release) }]),
+) as Record<Consonant, { shape: Shape | null; hold: number; glide: number }>;
 
 /** Where the mouth closes for a final consonant. */
 const CLOSE: Record<Stop, Shape> = { t: 'd', p: 'b', k: 'g', m: 'mm', n: 'n', s: 'd' };
 
 /** The vowel a note settles on, and the shape it starts from (a consonant), if any. */
-function syllable(sung: Inflection | undefined, colour: Colour): { onset: Shape | null; vowel: Shape; hold: number; glide: number } {
+function syllable(sung: Inflection | undefined, colour: Colour): { vowel: Shape; art: Articulation | null } {
   // Unsung: the colour chooses. Dark or warm sings "ooh"; bright opens to "aah".
   const vowel: Shape = sung?.vowel ?? (colour.bright < 0.38 ? 'oo' : colour.bright > 0.62 ? 'ah' : 'oh');
   // A word's consonant is said even where the pitch glides ("lo-rem" slurred still has its r).
-  const locus = sung?.consonant && (!sung.slideFrom || sung.text) ? LOCUS[sung.consonant] : null;
-  return { onset: locus?.shape ?? null, vowel, hold: locus?.hold ?? 0, glide: locus?.glide ?? 0.03 };
+  const art = sung?.consonant && (!sung.slideFrom || sung.text) ? ARTICULATION[sung.consonant] : null;
+  return { vowel, art };
 }
 
 /**
@@ -497,7 +519,7 @@ export function mouth(
   onset: Shape | null,
   out: AudioNode,
   brightness = 0.5,
-  move: { hold?: number; glide?: number; close?: { at: number; to: Shape } } = {},
+  move: { hold?: number; glide?: number; close?: { at: number; to: Shape }; straight?: boolean } = {},
 ): AudioNode {
   const target = formantsFor(VOWELS[vowel], f0, brightness);
   const from = onset ? formantsFor(VOWELS[onset], f0, brightness) : target;
@@ -508,7 +530,11 @@ export function mouth(
     const r = ctx.createBiquadFilter();
     r.type = 'lowpass';
     r.frequency.setValueAtTime(from[i]![0], t);
-    if (onset) r.frequency.setTargetAtTime(f, t + 0.004 + (move.hold ?? 0), move.glide ?? 0.012);
+    if (onset && move.straight) {
+      // Held at the consonant, then opened in a straight, quick move (a sudden release, not a sweep).
+      r.frequency.setValueAtTime(from[i]![0], t + (move.hold ?? 0));
+      r.frequency.linearRampToValueAtTime(f, t + (move.hold ?? 0) + Math.max(0.002, move.glide ?? 0.006));
+    } else if (onset) r.frequency.setTargetAtTime(f, t + 0.004 + (move.hold ?? 0), move.glide ?? 0.012);
     if (closed && move.close) r.frequency.setTargetAtTime(closed[i]![0], move.close.at, 0.012);
     r.Q.value = vowel === 'mm' && i > 0 ? q * 0.5 : q;
     node.connect(r);
@@ -620,7 +646,7 @@ export class Voice implements Instrument {
     const end = off + 0.5;
     const v = velocityGain(velocity);
     const sung = note.sing;
-    const { onset, vowel, hold, glide } = syllable(sung, this.colour);
+    const { vowel, art } = syllable(sung, this.colour);
     const slide = !!sung?.slideFrom;
     // A word's consonant is said even on a slur: the pitch glides while the mouth says it.
     const said = !slide || !!sung?.text;
@@ -631,15 +657,19 @@ export class Voice implements Instrument {
     // and sings on a moment; an "s" lets the vowel go into a hiss.
     const shut = stopsDead(stop) ? off - 0.01 : null;
     const hum = stop === 'm' || stop === 'n';
-    // A held consonant (the hum of "n", "m", an "l", a "v") is sung ahead of the beat, so the vowel lands on it.
-    const ahead = said && onset && hold > 0 ? hold : 0;
+    // A sounding consonant (the hum of "n", "m", an "l", a "v", a voiced stop's low hum) is sung ahead of the beat,
+    // so the vowel lands on it.
+    const sayIt = said && art ? art : null;
+    const onset = sayIt?.shape ?? null;
+    const ahead = sayIt?.ahead ?? 0;
     const t0 = Math.max(0, t - ahead);
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const mouthIn = mouth(ctx, t0, f0, vowel, said ? onset : null, mouthOut, this.colour.bright, {
-      hold,
-      glide,
+    const mouthIn = mouth(ctx, t0, f0, vowel, onset, mouthOut, this.colour.bright, {
+      hold: t - t0,
+      glide: sayIt?.release ?? 0.01,
+      straight: true,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
     });
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
@@ -694,6 +724,19 @@ export class Voice implements Instrument {
     // Crisper after the author's listen (19 Nov: "a bit more crispness").
     const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
     if (consonant) consonantNoise(ctx, this.output, consonant, t, crisp);
+    // The release's transient: the tongue leaving the ridge ("l", "n"), the lips parting ("m").
+    if (sayIt?.tick) {
+      const [hz, q, lv] = sayIt.tick;
+      const src = noiseSource(ctx, t, 0.02);
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = hz * (0.9 + 0.2 * this.colour.bright);
+      band.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(crisp * lv, t);
+      g.gain.setTargetAtTime(0, t + 0.002, 0.004);
+      src.connect(band).connect(g).connect(this.output);
+    }
     // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
     if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 0.9);
     if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp);
@@ -701,12 +744,14 @@ export class Voice implements Instrument {
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
-    if (t > t0) {
-      // The held consonant murmured softly before the beat, the vowel opening full on it.
+    if (t > t0 && sayIt) {
+      // The consonant murmured (or the voice bar hummed) before the beat, then the vowel opened at once on it.
+      const rel = Math.max(0.003, sayIt.release);
       amp.gain.setValueAtTime(0, t0);
-      amp.gain.linearRampToValueAtTime(level * 0.45, t0 + Math.min(0.015, t - t0));
-      amp.gain.linearRampToValueAtTime(level, t + 0.012);
-      amp.gain.setTargetAtTime(level * 0.88, t + 0.012, 0.4);
+      amp.gain.linearRampToValueAtTime(level * sayIt.murmur, t0 + Math.min(0.012, t - t0));
+      amp.gain.setValueAtTime(level * sayIt.murmur, t);
+      amp.gain.linearRampToValueAtTime(level, t + rel);
+      amp.gain.setTargetAtTime(level * 0.88, t + rel, 0.4);
     } else {
       amp.gain.setValueAtTime(0, t);
       amp.gain.linearRampToValueAtTime(level, t + attack);

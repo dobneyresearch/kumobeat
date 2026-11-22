@@ -3,7 +3,7 @@
 // ?auto=1 renders every voice and checks it sounds, is in tune, sings its vowels, bends as asked, follows the
 // colour, and sits at the loudness of the sound it stands beside (the soft pluck for tunes, the saw pad for pads).
 
-import type { Inflection } from '../src/core/inflection.ts';
+import type { Consonant, Inflection } from '../src/core/inflection.ts';
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
@@ -203,7 +203,48 @@ async function play(name: string): Promise<void> {
   for (const [at, pitch, length, sing] of phrase) inst.play({ time: t0 + at, pitch, velocity: sing?.ghost ? 0.4 : 0.8, duration: length, sing: $<HTMLInputElement>('#sung').checked ? straight(sing) : undefined });
 }
 
+/**
+ * The alphabet (22 Nov, the author: "work through all the letter sounds"): each consonant on "ah", once and then
+ * four quick ("la-la-la-la"), and "ah-Ca-ah" between vowels, by class. Played by the wordless voice.
+ */
+const ALPHABET: [string, Consonant[]][] = [
+  ['Stops, voiceless (silence, burst, puff)', ['p', 't', 'k']],
+  ['Stops, voiced (a low hum while shut, a softer burst)', ['b', 'd', 'g']],
+  ['Nasals (a hum through the nose, a click as it opens)', ['m', 'n']],
+  ['Tongue (l bright round the tongue, then flicked; r one tap)', ['l', 'r']],
+  ['Hisses (noise ahead of the beat)', ['s', 'sh', 'f', 'h', 'v']],
+  ['The glide (the wah)', ['w']],
+];
+
+function sayLetter(c: Consonant): void {
+  audio ??= new AudioContext();
+  void audio.resume();
+  const inst = new Voice(audio, colourNow());
+  inst.output.connect(audio.destination);
+  const t0 = audio.currentTime + 0.1;
+  const syl: Inflection = { vowel: 'ah', consonant: c };
+  const notes: Sung[] = [
+    [0, 67, 0.4, syl],
+    [0.7, 67, 0.12, syl], [0.85, 69, 0.12, syl], [1.0, 67, 0.12, syl], [1.15, 65, 0.3, syl],
+    [1.8, 64, 0.25, { vowel: 'ah' }], [2.1, 67, 0.4, syl],
+  ];
+  for (const [at, pitch, length, sing] of notes) inst.play({ time: t0 + at, pitch, velocity: 0.8, duration: length, sing });
+}
+
 function main(): void {
+  for (const [title, letters] of ALPHABET) {
+    const row = document.createElement('p');
+    row.textContent = `${title}: `;
+    for (const c of letters) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${c}a`;
+      b.title = `${c}a · ${c}a-${c}a-${c}a-${c}a · a-${c}a`;
+      b.addEventListener('click', () => sayLetter(c));
+      row.append(b);
+    }
+    $('#alphabet').append(row);
+  }
   for (const [name, v] of Object.entries(VOICES)) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -324,6 +365,12 @@ async function check(port: string): Promise<void> {
       for (let a = 0.7; a < 1.4; a += 0.025) frames.push(10 * Math.log10(highEnergy(x, a, 0.025, 0) + 1e-12));
       const swing = Math.max(...frames) - Math.min(...frames);
       add(`Voice: a held "${vowel}" (${pitch}) shakes in pitch, not in level`, swing < 3, `level swings ${swing.toFixed(1)} dB`);
+    }
+    // The front of an "l" and the click of an "n" (22 Nov): the tongue leaving the ridge is a bright tick on the beat.
+    for (const c of ['l', 'n'] as const) {
+      const x = await render(voice, [[0, 67, 0.4, { vowel: 'ah', consonant: c }]], neutralColour(), 1);
+      const tick = (y: Float32Array[]) => highEnergy(y[0]!, 0.098, 0.012, 2500);
+      add(`Voice: "${c}a" ticks as the tongue leaves the ridge`, tick(x) > 4 * tick(bare), `energy above 2.5 kHz at the release ×${(tick(x) / Math.max(1e-12, tick(bare))).toFixed(1)}`);
     }
     await save('scat', await render(voice, SCAT));
     await save('latin', await render(voice, LATIN));
