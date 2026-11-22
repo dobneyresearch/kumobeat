@@ -388,7 +388,9 @@ export function tongue(ctx: BaseAudioContext, note: Note, off: number, out: Audi
     g.gain.linearRampToValueAtTime(1, t + 0.035);
   }
   // Grit (the earth) roughens the attack: more scratch, more breath.
-  if (c) consonantNoise(ctx, out, c === 'sh' || c === 'h' || c === 's' || c === 'f' || c === 'v' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3) * (1 + 3 * grit), TONGUES[kind].pitch);
+  // (Not for a bow: a bow's bite is the string catching, pitched, and a recording carries its own; noise there was a
+  // hiss leading into each note, 22 Nov, the author on headphones: the violin "still has hiss".)
+  if (c && kind !== 'bow') consonantNoise(ctx, out, c === 'sh' || c === 'h' || c === 's' || c === 'f' || c === 'v' ? 'h' : c, t, TONGUES[kind].noise * v * (how === 'hard' ? 1 : how === 'medium' ? 0.6 : 0.3) * (1 + 3 * grit), TONGUES[kind].pitch);
   if (stopsDead(s?.stop)) {
     // Stopped by the tongue: the note ends crisply instead of fading.
     g.gain.setTargetAtTime(0, off - 0.004, 0.008);
