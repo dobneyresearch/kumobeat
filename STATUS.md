@@ -259,8 +259,8 @@ coming back to styles and scenes"):
 - **Build and drop**: occasionally off sounds close to the drop point.
 - **Flaky browser checks**: "Drums: the other kit and a new take", "Tempo ▲ then back" and "Bass and Rhythm: new
   takes" fail now and then and pass on a re-run (timing in headless Firefox): make them robust.
-- **Reggaeton** (at least Spain's) should be faster.
-- **Tempo resets with the style**: a tempo change made for one style goes back to normal when the next style starts.
+- ~~Reggaeton faster~~ (done: 96-104 BPM). ~~Tempo resets with the style~~ (done: a tempo change belongs to the style
+  playing; the next style starts at its own, and a visit starts at the style's own).
 - **Sharing**: the build (`npm run build`, then `dist/`) is static files; it needs HTTPS hosting (audio worklets need a
   secure page) and, under a sub-path, Vite's `base` set. Before sharing: rebuild, check the sounds' credits page.
 - **Remind me (later)**: work with **classical** music; then **producer styles** (a style in the spirit of a

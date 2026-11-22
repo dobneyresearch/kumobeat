@@ -676,7 +676,7 @@ exports[`'Reggaeton, seed 1' > matches its snapshot (so any change to the music 
 {
   "events": 2666,
   "hash": 4214604249,
-  "plan": "88 BPM, aeolian on 2, Dm Bb F C, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
+  "plan": "96 BPM, aeolian on 2, Dm Bb F C, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
 }
 `;
 
@@ -684,7 +684,7 @@ exports[`'Reggaeton, seed 2' > matches its snapshot (so any change to the music 
 {
   "events": 1859,
   "hash": 3880258968,
-  "plan": "94 BPM, aeolian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 pre:4 bridge:8 chorus:8 outro:4",
+  "plan": "101 BPM, aeolian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 pre:4 bridge:8 chorus:8 outro:4",
 }
 `;
 
@@ -692,7 +692,7 @@ exports[`'Reggaeton, seed 3' > matches its snapshot (so any change to the music 
 {
   "events": 2673,
   "hash": 3645458695,
-  "plan": "93 BPM, aeolian on 9, Am F C G, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
+  "plan": "100 BPM, aeolian on 9, Am F C G, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 break:4 chorus:8 outro:4",
 }
 `;
 

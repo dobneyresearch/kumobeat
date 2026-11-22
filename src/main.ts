@@ -1664,14 +1664,18 @@ document.addEventListener('keydown', (e) => {
 
 /** "Add a tempo one too, so the user can adjust the BPM": ▲ ▼ in steps of 3%, gliding; the number goes back to 0. */
 const TEMPO_STEP = 0.03;
+// (Not restored from last time: that tempo was for a style no longer playing; each visit starts at the style's own.)
 let tempoScale = 1;
-try {
-  tempoScale = Math.max(0.8, Math.min(1.25, Number(localStorage.getItem('kumobeat.tempo') ?? '1') || 1));
-} catch {
-  tempoScale = 1;
-}
+
+/**
+ * The style a tempo change was made for: when a different style starts playing, the tempo goes back to its own (the
+ * author, 22 Nov: "if I change the Tempo for one style it should reset to normal when the next style starts").
+ */
+let tempoFor: string | null = null;
 
 function setTempoScale(f: number): void {
+  const p = player as LivePlayer | null;
+  tempoFor = (p?.playing ? p.position()?.segment.piece.family.id : null) ?? familyId;
   // In steps of 3% from the style's own tempo (rounding from zero landed the first step on 2%).
   tempoScale = Math.max(0.8, Math.min(1.25, 1 + Math.round((f - 1) / TEMPO_STEP) * TEMPO_STEP));
   if (Math.abs(tempoScale - 1) < 0.001) tempoScale = 1;
@@ -1701,6 +1705,8 @@ showTempo();
   const pos = p?.playing ? p.position() : null;
   if (pos) {
     const sk = pos.composition.sketch;
+    const playing = pos.segment.piece.family.id;
+    if (tempoScale !== 1 && tempoFor !== null && playing !== tempoFor) setTempoScale(1);
     const raw = pos.run.bpm;
     // In 3/4 and 6/8 the run's tempo counts ticks; the style's own beat is shown.
     const bpm = sk.meter ? sk.meter.beatBpm * (raw / sk.bpm) : raw;
