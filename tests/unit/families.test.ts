@@ -48,7 +48,8 @@ describe.each(families)('$name', (f) => {
   });
 
   it('gives the hook a different colour from the chords (listening test 2)', () => {
-    expect(f.palette.hook).not.toBe(f.palette.chords);
+    // (But metal: its lead guitar over its rhythm guitar, a lead tone over the chords' drive, is the real thing, 22 Nov.)
+    if (f.id !== 'metal') expect(f.palette.hook).not.toBe(f.palette.chords);
   });
 
   it('names rhythm grammars that exist', () => {

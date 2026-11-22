@@ -35,9 +35,10 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'ska': ['voice', 'horns', 'horns', 'sax', 'harmonica', 'clarinet'],
   // The guitar bands: the lead guitar, or a voice ("ba ba ba", or the dark ooh of grunge), or a harmonica.
   // The style's own first; the lead guitar listed more than once comes up as often.
-  'british-beat': ['voice', 'guitar', 'guitar', 'harmonica'],
-  'grunge': ['voice', 'guitar'],
-  'metal': ['voice', 'guitar', 'guitar', 'guitar'],
+  'british-beat': ['voice', 'guitar', 'guitar', 'voice', 'guitar', 'harmonica'],
+  'grunge': ['voice', 'guitar', 'guitar'],
+  // Metal's lead is the guitar (the author, 22 Nov).
+  'metal': ['guitar', 'guitar', 'guitar', 'voice'],
   'motown': ['voice', 'sax', 'violin', 'piano', 'vibes'],
   'soul': ['voice', 'horns', 'sax', 'guitar', 'piano'],
   'funk': ['voice', 'talkbox', 'guitar', 'horns', 'lead', 'brass', 'sax'],
@@ -46,18 +47,29 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'furniture': ['piano', 'harp', 'clarinet'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'piano', 'horns', 'vibes'],
-  'pub-folk': ['voice', 'whistle', 'violin', 'accordion'],
+  'pub-folk': ['voice', 'voice', 'guitar', 'whistle'],
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
-  'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
-  'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
+  'irish-jig': ['whistle', 'flute', 'violin'],
+  'chanson': ['accordion', 'voice', 'guitar'],
   // (20 Nov) The new four: chanson's voice with grit, the clarinet or the accordion; country's fiddle, harmonica and
   // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
   'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin'],
-  'country': ['voice', 'violin', 'guitar', 'harmonica'],
+  'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
   'reggae': ['voice', 'voice', 'harmonica', 'horns', 'guitar'],
-  'britpop': ['voice', 'voice', 'guitar'],
+  'britpop': ['voice', 'voice', 'guitar', 'guitar'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice'],
 };
+
+/**
+ * The leads a real player could bring along: no synth leads, plucks or chimes. Folk and the guitar bands take only
+ * these, and mostly the voice or the guitar (Irish tunes the whistle, flute or fiddle; the musette its accordion);
+ * Mellow too, but for lo-fi hip-hop, whose leads are electronic (the author, 22 Nov: "nothing electronic should be
+ * playing lead in this category").
+ */
+export const ORGANIC_LEADS: SoundOptions['hook'][] = [
+  'voice', 'guitar', 'piano', 'sax', 'clarinet', 'flute', 'violin', 'whistle', 'accordion', 'harmonica', 'horns', 'vibes', 'harp', 'marimba', 'kalimba',
+];
+export const ORGANIC_ONLY = (group: string, id: string) => group === 'Folk' || group === 'Guitar bands' || (group === 'Mellow' && id !== 'lo-fi');
 
 /**
  * How often each instrument really carries a lead (LEADS.md, section 1), as a weight on its chance: the mallets,
@@ -127,7 +139,10 @@ export const HOOK_PREFERENCE: Partial<Record<SoundOptions['hook'], number>> = { 
  * for little wherever they are).
  */
 export function hookFor(f: Family, seed: number): SoundOptions['hook'] {
-  const choices = STYLE_HOOKS[f.id] ?? [f.palette.hook];
+  const listed = STYLE_HOOKS[f.id] ?? [f.palette.hook];
+  // (Folk, the guitar bands and Mellow but lo-fi: a real player's lead only, whatever the lists say.)
+  const organic = ORGANIC_ONLY(f.group, f.id) ? listed.filter((h) => ORGANIC_LEADS.includes(h)) : listed;
+  const choices = organic.length ? organic : ['voice' as SoundOptions['hook']];
   // Less often what the listener has rejected with the Lead tweaker (the rejection model, 20 Nov).
   const weights = choices.map((h, i) => (HOOK_PREFERENCE[h] ?? (i === 0 ? 3 : 1)) * usageWeight(h, f.id) * rejectionWeight('lead', h, f.id));
   let x = makeRng(seed, 'hook-sound').next() * weights.reduce((a, b) => a + b, 0);
