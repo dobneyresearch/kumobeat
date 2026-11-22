@@ -6,7 +6,7 @@
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
 // on a bar line.
 
-import { prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
+import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { LEARNED_HOOKS } from '../sound/session.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
@@ -812,7 +812,7 @@ export class LivePlayer {
           sound: s,
           sets: await loadSetsFor(style, s),
           ...(s.learned && s.hook && (LEARNED_HOOKS as string[]).includes(s.hook)
-            ? { models: { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL) } }
+            ? { models: { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) } }
             : {}),
           bpm: composition.sketch.bpm,
           variation: steering.variation,

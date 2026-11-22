@@ -1,0 +1,122 @@
+{
+ "name": "trumpet",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 52,
+   "file": "52.ogg",
+   "gain": 3.2813,
+   "lead": 0.005
+  },
+  {
+   "pitch": 54,
+   "file": "54.ogg",
+   "gain": 3.8231,
+   "lead": 0.005
+  },
+  {
+   "pitch": 56,
+   "file": "56.ogg",
+   "gain": 2.7284,
+   "lead": 0.005
+  },
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 4.1537,
+   "lead": 0.005
+  },
+  {
+   "pitch": 60,
+   "file": "60.ogg",
+   "gain": 2.9735,
+   "lead": 0.005
+  },
+  {
+   "pitch": 62,
+   "file": "62.ogg",
+   "gain": 2.7271,
+   "lead": 0.005
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 3.2263,
+   "lead": 0.005
+  },
+  {
+   "pitch": 66,
+   "file": "66.ogg",
+   "gain": 2.1239,
+   "lead": 0.005
+  },
+  {
+   "pitch": 68,
+   "file": "68.ogg",
+   "gain": 2.9203,
+   "lead": 0.005
+  },
+  {
+   "pitch": 70,
+   "file": "70.ogg",
+   "gain": 3.183,
+   "lead": 0.005
+  },
+  {
+   "pitch": 72,
+   "file": "72.ogg",
+   "gain": 1.9694,
+   "lead": 0.005
+  },
+  {
+   "pitch": 74,
+   "file": "74.ogg",
+   "gain": 2.3802,
+   "lead": 0.005
+  },
+  {
+   "pitch": 76,
+   "file": "76.ogg",
+   "gain": 2.5873,
+   "lead": 0.005
+  },
+  {
+   "pitch": 78,
+   "file": "78.ogg",
+   "gain": 1.9643,
+   "lead": 0.005
+  },
+  {
+   "pitch": 80,
+   "file": "80.ogg",
+   "gain": 2.0782,
+   "lead": 0.005
+  },
+  {
+   "pitch": 82,
+   "file": "82.ogg",
+   "gain": 2.3167,
+   "lead": 0.005
+  },
+  {
+   "pitch": 84,
+   "file": "84.ogg",
+   "gain": 2.0902,
+   "lead": 0.005
+  },
+  {
+   "pitch": 86,
+   "file": "86.ogg",
+   "gain": 1.8065,
+   "lead": 0.005
+  },
+  {
+   "pitch": 87,
+   "file": "87.ogg",
+   "gain": 1.056,
+   "lead": 0.005
+  }
+ ]
+}

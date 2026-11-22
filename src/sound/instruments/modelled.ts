@@ -13,6 +13,12 @@ import { JOIN_OF, JOINS, PLAYINGS, played, sing, type Join } from './voice.ts';
 /** The instruments with learned models (a sample set's name: its model is public/models/<name>.json). */
 export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica'] as const;
 export type ModelledName = (typeof MODELLED)[number];
+/**
+ * The instruments with a learned network (tools/train-timbre-net.py, from Iowa's real players): the learned sound
+ * plays these (the author, 22 Nov: "I definitely prefer the network to the table… closer and richer"); the others
+ * their table.
+ */
+export const NETWORKS: readonly ModelledName[] = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone'];
 
 /**
  * How each plays: its release (seconds: the time constant of its dying away, set to the recordings' tails, 22 Nov:
@@ -44,8 +50,41 @@ export async function prepareModelled(ctx: BaseAudioContext, name: ModelledName,
   if (!loaded.has(ctx)) loaded.set(ctx, ctx.audioWorklet.addModule(harmonicUrl));
   const file = `${name}${net ? '-net' : ''}`;
   if (!models.has(file)) models.set(file, fetch(`${base}models/${file}.json`).then((r) => r.json()));
+  if (net && !attackLoads.has(name)) attackLoads.set(name, loadAttacks(ctx, name, base));
   await loaded.get(ctx);
+  if (net) await attackLoads.get(name);
   return models.get(file)!;
+}
+
+/**
+ * Real players' attacks (tools/make-attacks.py, from Iowa's recordings): the first 90 ms of a note every two or three
+ * semitones, its `gain` bringing its settled level to 1. The network plays one at each fresh or re-tongued note and
+ * crossfades into its own sound (the author, 22 Nov: the learned violin "lacks a little of the sound of the contact
+ * with the string"; the catch of a bow, the split of a tongue, are what a learned average smooths away).
+ */
+interface Attack {
+  pitch: number;
+  gain: number;
+  lead: number;
+  buffer: AudioBuffer;
+}
+const attackLoads = new Map<string, Promise<void>>();
+const attackSets = new Map<string, Attack[]>();
+/** How many real attacks an instrument has loaded (for the lab's checks). */
+export const attacksLoaded = (name: ModelledName): number => attackSets.get(name)?.length ?? 0;
+
+async function loadAttacks(ctx: BaseAudioContext, name: string, base: string): Promise<void> {
+  try {
+    const r = await fetch(`${base}models/attacks/${name}/manifest.json`);
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return;
+    const m = (await r.json()) as { attacks: { pitch: number; file: string; gain: number; lead: number }[] };
+    const list = await Promise.all(
+      m.attacks.map(async (a) => ({ ...a, buffer: await ctx.decodeAudioData(await (await fetch(`${base}models/attacks/${name}/${a.file}`)).arrayBuffer()) })),
+    );
+    attackSets.set(name, list);
+  } catch {
+    // Without them the network plays its own learned attack.
+  }
 }
 
 export class Modelled implements Instrument {
@@ -71,7 +110,8 @@ export class Modelled implements Instrument {
     model: unknown,
     private readonly colour: Colour = neutralColour(),
   ) {
-    this.node = new AudioWorkletNode(ctx, 'harmonic-voice', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { model } });
+    // (A bow's noise bursts sharply with each catch of the string; a reed's or a lip's pulses softly.)
+    this.node = new AudioWorkletNode(ctx, 'harmonic-voice', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { model, pulse: JOIN_OF[name] === 'bow' ? 4 : 1 } });
     const p = this.node.parameters;
     this.onset = p.get('onset')!;
     this.freq = p.get('frequency')!;
@@ -80,7 +120,46 @@ export class Modelled implements Instrument {
     this.dynamic = p.get('dynamic')!;
     this.output = ctx.createGain();
     this.output.gain.value = PROFILES[name].level;
-    this.node.connect(this.output);
+    // (The crossfade from a real attack has a gain of its own: the phrasing moves `amp`, and Firefox refuses any
+    // change scheduled inside a curve.)
+    this.fade = ctx.createGain();
+    this.node.connect(this.fade).connect(this.output);
+    this.attacks = (model as { kind?: string }).kind === 'net' ? (attackSets.get(name) ?? []) : [];
+  }
+
+  /** Real attacks to start notes with (the network's); the voice's crossfade from them, and when the last one ends. */
+  private readonly attacks: Attack[];
+  private readonly fade: GainNode;
+  private fadeEnd = -1;
+
+  /**
+   * A real player's attack at a note's start: the nearest recorded one, moved to this pitch, alone for 25 ms, then
+   * crossfading (equal power) into the voice by 65 ms. `strength` is the tongue's: a lighter one, quieter.
+   */
+  private attackAt(t: number, pitch: number, cents: number, level: number, strength: number, from: number): boolean {
+    // (Not while the last crossfade still runs: a note that soon after plays the voice's own attack.)
+    if (!this.attacks.length || t < this.fadeEnd + 0.005 || level <= 0) return false;
+    const a = this.attacks.reduce((b, x) => (Math.abs(x.pitch - pitch) < Math.abs(b.pitch - pitch) ? x : b));
+    const src = this.ctx.createBufferSource();
+    src.buffer = a.buffer;
+    src.playbackRate.value = 2 ** ((pitch - a.pitch + cents / 100) / 12);
+    const g = this.ctx.createGain();
+    const peak = level * a.gain * Math.min(1, strength);
+    const n = 16;
+    const fadeOut = new Float32Array(n).map((_, i) => peak * Math.cos(((i / (n - 1)) * Math.PI) / 2));
+    const f0 = Math.min(1, from / level);
+    const fadeIn = new Float32Array(n).map((_, i) => f0 + (1 - f0) * Math.sin(((i / (n - 1)) * Math.PI) / 2));
+    g.gain.setValueAtTime(peak, t);
+    g.gain.setValueCurveAtTime(fadeOut, t + 0.025, 0.04);
+    src.connect(g).connect(this.output);
+    src.start(Math.max(0, t - a.lead));
+    src.stop(t + 0.1);
+    // The voice (at this note's level) waits under the real attack, then comes in as it goes.
+    this.amp.setValueAtTime(level, t);
+    this.fade.gain.setValueAtTime(f0, t);
+    this.fade.gain.setValueCurveAtTime(fadeIn, t + 0.025, 0.04);
+    this.fadeEnd = t + 0.065;
+    return true;
   }
 
   play(input: Note): void {
@@ -118,18 +197,26 @@ export class Modelled implements Instrument {
       const from = Math.max(0, t - gap);
       this.amp.cancelScheduledValues(from);
       this.amp.setTargetAtTime(this.lastLevel * dip, from, gap / 4);
-      this.amp.setValueAtTime(this.lastLevel * dip, t);
-      this.amp.linearRampToValueAtTime(level, t + 0.006);
-      this.onset.setValueAtTime(Math.min(1, j.onset * (how === 'hard' ? 1.15 : how === 'soft' ? 0.8 : 1)), t);
-      this.onset.setValueAtTime(0, t + 0.004);
-    } else {
-      // A fresh note: the learned onset shapes its start.
-      this.amp.cancelScheduledValues(t);
-      const strength = hardness(s?.consonant) === 'soft' ? 0.7 : 1;
+      const strength = Math.min(1, j.onset * (how === 'hard' ? 1.15 : how === 'soft' ? 0.8 : 1));
+      if (!this.attackAt(t, pitch, (note.detune ?? 0) + 4 * vr.tone, level, strength, this.lastLevel * dip)) {
+        this.amp.setValueAtTime(this.lastLevel * dip, t);
+        this.amp.linearRampToValueAtTime(level, t + 0.006);
+      }
       this.onset.setValueAtTime(strength, t);
       this.onset.setValueAtTime(0, t + 0.004);
-      this.amp.setValueAtTime(0, Math.max(0, t - 0.001));
-      this.amp.linearRampToValueAtTime(level, t + 0.004);
+    } else {
+      // A fresh note: the learned onset shapes its start. One that follows close on the note before (a tongued run,
+      // its notes a little apart) is tongued lightly, as a player does in a line, not attacked afresh each time (the
+      // author, 22 Nov: the tongued runs were "a little t-t-t-y").
+      this.amp.cancelScheduledValues(t);
+      const close = t <= this.sounding + 0.1;
+      const strength = close ? (join?.onset ?? 0.6) * 0.85 : hardness(s?.consonant) === 'soft' ? 0.7 : 1;
+      this.onset.setValueAtTime(strength, t);
+      this.onset.setValueAtTime(0, t + 0.004);
+      if (!this.attackAt(t, pitch, (note.detune ?? 0) + 4 * vr.tone, level, strength, 0)) {
+        this.amp.setValueAtTime(0, Math.max(0, t - 0.001));
+        this.amp.linearRampToValueAtTime(level, t + 0.004);
+      }
     }
     // A swell grows through the note.
     if (s?.swell) {

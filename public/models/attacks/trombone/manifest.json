@@ -1,0 +1,110 @@
+{
+ "name": "trombone",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 40,
+   "file": "40.ogg",
+   "gain": 4.5147,
+   "lead": 0.005
+  },
+  {
+   "pitch": 42,
+   "file": "42.ogg",
+   "gain": 3.8416,
+   "lead": 0.005
+  },
+  {
+   "pitch": 44,
+   "file": "44.ogg",
+   "gain": 3.1404,
+   "lead": 0.005
+  },
+  {
+   "pitch": 46,
+   "file": "46.ogg",
+   "gain": 2.4089,
+   "lead": 0.005
+  },
+  {
+   "pitch": 48,
+   "file": "48.ogg",
+   "gain": 2.6314,
+   "lead": 0.005
+  },
+  {
+   "pitch": 50,
+   "file": "50.ogg",
+   "gain": 2.6447,
+   "lead": 0.005
+  },
+  {
+   "pitch": 52,
+   "file": "52.ogg",
+   "gain": 1.5421,
+   "lead": 0.005
+  },
+  {
+   "pitch": 54,
+   "file": "54.ogg",
+   "gain": 2.2574,
+   "lead": 0.005
+  },
+  {
+   "pitch": 56,
+   "file": "56.ogg",
+   "gain": 2.3263,
+   "lead": 0.005
+  },
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 1.2436,
+   "lead": 0.005
+  },
+  {
+   "pitch": 60,
+   "file": "60.ogg",
+   "gain": 2.3778,
+   "lead": 0.005
+  },
+  {
+   "pitch": 62,
+   "file": "62.ogg",
+   "gain": 1.6203,
+   "lead": 0.005
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 1.3214,
+   "lead": 0.005
+  },
+  {
+   "pitch": 66,
+   "file": "66.ogg",
+   "gain": 1.3153,
+   "lead": 0.005
+  },
+  {
+   "pitch": 68,
+   "file": "68.ogg",
+   "gain": 1.7974,
+   "lead": 0.005
+  },
+  {
+   "pitch": 70,
+   "file": "70.ogg",
+   "gain": 1.292,
+   "lead": 0.005
+  },
+  {
+   "pitch": 72,
+   "file": "72.ogg",
+   "gain": 1.113,
+   "lead": 0.005
+  }
+ ]
+}

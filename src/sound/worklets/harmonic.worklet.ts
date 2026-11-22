@@ -152,9 +152,18 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   private seed = 22222;
   /** The fundamental's phase, which the breath noise pulses with. */
   private cycle = 0;
+  /** The noise's burst per cycle, its sharpness and the scale that keeps its power. */
+  private sharp = 1;
+  private sharpNorm = 1;
 
-  constructor(options?: { processorOptions?: { model?: Model | Net } }) {
+  constructor(options?: { processorOptions?: { model?: Model | Net; pulse?: number } }) {
     super();
+    // How sharply the breath or bow noise bursts with each cycle (the network's): 1 a reed's or a lip's soft pulse, 4
+    // a bow's catch-and-slip (22 Nov: the violin's noise, gently pulsed, was "a subtle hiss in the background").
+    this.sharp = Math.max(1, options?.processorOptions?.pulse ?? 1);
+    let p2 = 0;
+    for (let i = 0; i < 256; i++) p2 += ((1 + Math.cos((2 * Math.PI * i) / 256)) / 2) ** (2 * this.sharp);
+    this.sharpNorm = 1 / Math.sqrt(p2 / 256);
     if (options?.processorOptions?.model) this.load(options.processorOptions.model);
     this.port.onmessage = (e: MessageEvent<{ type: string; model?: Model | Net }>) => {
       if (e.data.type === 'model' && e.data.model) this.load(e.data.model);
@@ -285,7 +294,8 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     for (let i = 0; i < (pulse.length > 1 ? n : 1); i++) {
       const v = pulse[i]!;
       if (v > 0 && this.lastPulse === 0) {
-        this.began = time + i / sampleRate;
+        // A lighter onset (a note tongued in a line) starts its attack partway in, past its sharpest moments.
+        this.began = time + i / sampleRate - (1 - v) * 0.05;
         this.zNote = net.latents.between.map((b) => b * this.gauss());
       }
       this.lastPulse = v;
@@ -365,7 +375,8 @@ class HarmonicProcessor extends AudioWorkletProcessor {
         else zFree += v;
       }
       this.cycle = (this.cycle + step) % (2 * Math.PI);
-      out[i] = a * (y + zFree + (z * (1 + PULSE * Math.cos(this.cycle))) / Math.sqrt(1 + (PULSE * PULSE) / 2));
+      const burst = this.sharp > 1 ? ((1 + Math.cos(this.cycle)) / 2) ** this.sharp * this.sharpNorm : (1 + PULSE * Math.cos(this.cycle)) / Math.sqrt(1 + (PULSE * PULSE) / 2);
+      out[i] = a * (y + zFree + z * burst);
     }
     for (let k = 0; k < K; k++) this.gains[k] = target[k]!;
     this.bandGain = bandTarget;

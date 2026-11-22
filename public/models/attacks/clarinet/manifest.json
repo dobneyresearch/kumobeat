@@ -1,0 +1,146 @@
+{
+ "name": "clarinet",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 50,
+   "file": "50.ogg",
+   "gain": 0.2894,
+   "lead": 0.005
+  },
+  {
+   "pitch": 52,
+   "file": "52.ogg",
+   "gain": 0.121,
+   "lead": 0.005
+  },
+  {
+   "pitch": 54,
+   "file": "54.ogg",
+   "gain": 0.0728,
+   "lead": 0.005
+  },
+  {
+   "pitch": 56,
+   "file": "56.ogg",
+   "gain": 0.5799,
+   "lead": 0.005
+  },
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 0.1089,
+   "lead": 0.005
+  },
+  {
+   "pitch": 60,
+   "file": "60.ogg",
+   "gain": 1.3182,
+   "lead": 0.005
+  },
+  {
+   "pitch": 62,
+   "file": "62.ogg",
+   "gain": 0.8676,
+   "lead": 0.005
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 0.8946,
+   "lead": 0.005
+  },
+  {
+   "pitch": 66,
+   "file": "66.ogg",
+   "gain": 0.9232,
+   "lead": 0.005
+  },
+  {
+   "pitch": 68,
+   "file": "68.ogg",
+   "gain": 1.4649,
+   "lead": 0.005
+  },
+  {
+   "pitch": 70,
+   "file": "70.ogg",
+   "gain": 1.0528,
+   "lead": 0.005
+  },
+  {
+   "pitch": 72,
+   "file": "72.ogg",
+   "gain": 1.063,
+   "lead": 0.005
+  },
+  {
+   "pitch": 74,
+   "file": "74.ogg",
+   "gain": 1.6283,
+   "lead": 0.005
+  },
+  {
+   "pitch": 76,
+   "file": "76.ogg",
+   "gain": 1.8633,
+   "lead": 0.005
+  },
+  {
+   "pitch": 78,
+   "file": "78.ogg",
+   "gain": 1.6356,
+   "lead": 0.005
+  },
+  {
+   "pitch": 80,
+   "file": "80.ogg",
+   "gain": 1.7976,
+   "lead": 0.005
+  },
+  {
+   "pitch": 82,
+   "file": "82.ogg",
+   "gain": 1.6396,
+   "lead": 0.005
+  },
+  {
+   "pitch": 84,
+   "file": "84.ogg",
+   "gain": 1.8028,
+   "lead": 0.005
+  },
+  {
+   "pitch": 86,
+   "file": "86.ogg",
+   "gain": 1.6152,
+   "lead": 0.005
+  },
+  {
+   "pitch": 88,
+   "file": "88.ogg",
+   "gain": 1.787,
+   "lead": 0.005
+  },
+  {
+   "pitch": 90,
+   "file": "90.ogg",
+   "gain": 2.0066,
+   "lead": 0.005
+  },
+  {
+   "pitch": 93,
+   "file": "93.ogg",
+   "gain": 2.1234,
+   "lead": 0.005
+  },
+  {
+   "pitch": 95,
+   "file": "95.ogg",
+   "gain": 3.5004,
+   "lead": 0.005
+  }
+ ]
+}

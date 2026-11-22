@@ -7,7 +7,7 @@
 // about as loud; a slur stays joined (no dip between the notes); a fresh note has an onset of its own.
 
 import type { Inflection } from '../src/core/inflection.ts';
-import { joinOf, MODELLED, Modelled, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
+import { attacksLoaded, joinOf, MODELLED, Modelled, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
 import { loadSampleSet, Sampler, type SampleSet } from '../src/sound/instruments/sampler.ts';
 import { neutralColour, type Instrument } from '../src/sound/instruments/types.ts';
 import { PLAYINGS } from '../src/sound/instruments/voice.ts';
@@ -311,6 +311,7 @@ async function check(port: string): Promise<void> {
         const nlu = loudness([nline], FS).integrated - loudness([lr], FS).integrated;
         add(`${name} (network): about as loud as recorded`, Math.abs(nlu) < 3, `${nlu >= 0 ? '+' : ''}${nlu.toFixed(1)} LU`);
         await save(`network-${name}-line`, nline);
+        add(`${name} (network): starts its notes with real players' attacks`, attacksLoaded(name) > 8, `${attacksLoaded(name)} attacks loaded`);
         const ndet = await render(name, 'net', PHRASES.detached!.notes(mid), 3);
         let ngap = Infinity;
         for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) ngap = Math.min(ngap, rms(ndet, t, 0.005));

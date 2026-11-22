@@ -1,0 +1,128 @@
+{
+ "name": "flute",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 59,
+   "file": "59.ogg",
+   "gain": 0.3634,
+   "lead": 0.005
+  },
+  {
+   "pitch": 61,
+   "file": "61.ogg",
+   "gain": 0.2763,
+   "lead": 0.005
+  },
+  {
+   "pitch": 63,
+   "file": "63.ogg",
+   "gain": 0.3626,
+   "lead": 0.005
+  },
+  {
+   "pitch": 65,
+   "file": "65.ogg",
+   "gain": 0.5651,
+   "lead": 0.005
+  },
+  {
+   "pitch": 67,
+   "file": "67.ogg",
+   "gain": 0.6799,
+   "lead": 0.005
+  },
+  {
+   "pitch": 69,
+   "file": "69.ogg",
+   "gain": 1.1208,
+   "lead": 0.005
+  },
+  {
+   "pitch": 71,
+   "file": "71.ogg",
+   "gain": 1.6323,
+   "lead": 0.005
+  },
+  {
+   "pitch": 73,
+   "file": "73.ogg",
+   "gain": 0.9945,
+   "lead": 0.005
+  },
+  {
+   "pitch": 75,
+   "file": "75.ogg",
+   "gain": 0.3616,
+   "lead": 0.005
+  },
+  {
+   "pitch": 77,
+   "file": "77.ogg",
+   "gain": 1.0442,
+   "lead": 0.005
+  },
+  {
+   "pitch": 79,
+   "file": "79.ogg",
+   "gain": 1.5149,
+   "lead": 0.005
+  },
+  {
+   "pitch": 81,
+   "file": "81.ogg",
+   "gain": 1.501,
+   "lead": 0.005
+  },
+  {
+   "pitch": 83,
+   "file": "83.ogg",
+   "gain": 1.6401,
+   "lead": 0.005
+  },
+  {
+   "pitch": 85,
+   "file": "85.ogg",
+   "gain": 1.9023,
+   "lead": 0.005
+  },
+  {
+   "pitch": 87,
+   "file": "87.ogg",
+   "gain": 1.9598,
+   "lead": 0.005
+  },
+  {
+   "pitch": 89,
+   "file": "89.ogg",
+   "gain": 1.9967,
+   "lead": 0.005
+  },
+  {
+   "pitch": 91,
+   "file": "91.ogg",
+   "gain": 2.0781,
+   "lead": 0.005
+  },
+  {
+   "pitch": 93,
+   "file": "93.ogg",
+   "gain": 2.1563,
+   "lead": 0.005
+  },
+  {
+   "pitch": 95,
+   "file": "95.ogg",
+   "gain": 0.138,
+   "lead": 0.005
+  },
+  {
+   "pitch": 97,
+   "file": "97.ogg",
+   "gain": 1.2224,
+   "lead": 0.005
+  }
+ ]
+}
