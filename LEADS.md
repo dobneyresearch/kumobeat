@@ -184,3 +184,34 @@ solos borrow from the singer."
   - *Release*: from the recordings' tails (about 0.11 s; the first version died twice as fast: the flute's "end").
 - **Not yet**: release learned per note (the sets are faded); learned vibrato habits (rate and width by instrument, measured rather than set); the noise's own movement; more
   instruments (the voice from VocalSet); a DDSP model trial alongside for comparison.
+
+## 9. The learned network: the model's second attempt (22 Nov, evening)
+
+The author on headphones: the learned instruments were "one-dimensional… one note synthesized without the natural
+harmonics in the noise"; asked for "a minimal neural network (say three layers)… to allow the cross-variance and
+second and third order effects to shape the sound".
+
+- **Learning** (`tools/train-timbre-net.py`, from the University of Iowa's real players, `private/training/iowa/`,
+  free for any project): every frame of every note (2.5 ms through the first 100 ms, then 10 ms), its pitch tracked,
+  64 harmonics' levels by band energy, 12 noise bands (the median bin between the harmonics; above the last harmonic, a
+  band's whole energy).
+  - A network, 7 → 64 → 64 → 76 (tanh, ~9,500 weights), learns the **colour**: from pitch, log time since the note
+    began, how fast the pitch moves (over 20 and 80 ms: a vibrato's swing moves the colour), and three latents.
+  - A table learns the attack's **loudness** every 2.5 ms over 300 ms (a weighted median by pitch: one network had
+    softened the real rise).
+  - The latents are fitted per frame (generative latent optimisation), kept small and smooth; played as each note's
+    own offset (a learned round-robin) plus a slow random walk, at the size the bench sets (a held note moves as the
+    real ones do: 0.2-0.35 dB).
+- **Playing**: the worklet runs the network every 128 samples; the walk moves the harmonics, not the noise (it had
+  swung the quiet low bands into a rumble); the colour renormalised so the table alone sets the loudness. Noise bands
+  are two band-passes in series (one fell 6 dB an octave and leaked under high notes and into the top); only bands well
+  above the note pulse with it.
+- **Found on the way**: the harmonics had been measured 6 dB low against the noise (the padding counted twice), and
+  notes under ~235 Hz had no gaps between harmonics in a 1024-sample window (no noise at all): both fixed, both made
+  the instruments breathier than the real.
+- **Measured** (`check:learned`, 81 checks; the bench script in the session: attack, bands, the life): in tune within
+  a cent, as loud as the recorded, joins as the player's; held-out notes' colour within 3.7 (trumpet) to 7.7 (violin) dB
+  weighted. **Not yet heard by the author.** In `lab/learned.html`: Learned (network) beside Recorded, Learned (table),
+  Real.
+- **Next, if it earns it**: the real attack crossfaded in; a body and room response; the residual (the recording's own
+  breath) in place of band noise; the harmonica (no Iowa set).

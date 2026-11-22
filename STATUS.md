@@ -236,7 +236,10 @@ order of work). Done:
 - **Recorded instruments join their notes as players do** (step 3, evening): the sampler cuts the note before for a
   tongue, a bow change or a breath (sax, trumpet, trombone, violin, harmonica), so the real recorded attack is the
   pop; a slur (and clarinet and flute lines) is one breath, the new recording entering past its attack, crossfaded.
-  Real references (Iowa; harmonica from Commons) in `lab/learned.html`. **To hear**: Recorded against Real. The learned instruments' second
+  Real references (Iowa; harmonica from Commons) in `lab/learned.html`. **To hear**: Recorded against Real.
+- **The learned network** (LEADS.md section 9): six instruments learned from Iowa's real players by a small network
+  (colour) and a table (the attack's loudness), with a held note's life. **To hear**: `lab/learned.html`, Learned
+  (network). The build now serves from `/kumobeat/` (dobneyresearch.com/kumobeat), with `credits.html`. The learned instruments' second
   version (LEADS.md section 8) answers the first listen: the onsets' pop and breath, brightness, the hiss, each player's
   way of joining notes, the release. **To hear again.**
 

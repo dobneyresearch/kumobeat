@@ -18,7 +18,23 @@ interface Layer {
   noise: number[];
   onset: { level: number; harmonics: number[]; noise: number[] }[];
 }
+/** The second attempt (tools/train-timbre-net.py): a small network from how the note is played to its timbre. */
+interface Net {
+  kind: 'net';
+  harmonics: number;
+  noiseBands: number[];
+  noiseEdges: number[];
+  pitchRange: [number, number];
+  weights: number[][][];
+  biases: number[][];
+  outMean: number[];
+  outScale: number[];
+  latents: { size: number[]; tau: number[]; between: number[] };
+  /** The attack's loudness (dB against the settled level) every `step` s, for each of a grid of pitches. */
+  attack: { step: number; pitches: number[]; levels: number[][] };
+}
 interface Model {
+  kind?: 'table';
   harmonics: number;
   noiseBands: number[];
   noiseEdges: number[];
@@ -63,6 +79,44 @@ class Biquad {
   }
 }
 
+/**
+ * A noise band: two band-passes in series, so its skirts fall twice as steeply (one alone fell 6 dB an octave, and the
+ * breath's strong middle bands leaked far below a high note and into the top, 15-30 dB over the real, 22 Nov). Its
+ * equivalent noise bandwidth is measured from its response, so the bands' levels stay as learned.
+ */
+class Band {
+  private readonly a: Biquad;
+  private readonly b: Biquad;
+  readonly enbw: number;
+
+  constructor(hz: number, q: number) {
+    this.a = new Biquad(hz, q);
+    this.b = new Biquad(hz, q);
+    const w0 = (2 * Math.PI * hz) / sampleRate;
+    const alpha = Math.sin(w0) / (2 * q);
+    const a0 = 1 + alpha;
+    const [b0, b2, a1, a2] = [alpha / a0, -alpha / a0, (-2 * Math.cos(w0)) / a0, (1 - alpha) / a0];
+    // ∫|H|⁴ df over 0..fs/2 (the two in series), against a peak of 1.
+    const N = 4096;
+    let sum = 0;
+    for (let i = 1; i < N; i++) {
+      const w = (Math.PI * i) / N;
+      const [c1, s1, c2, s2] = [Math.cos(w), Math.sin(w), Math.cos(2 * w), Math.sin(2 * w)];
+      const nr = b0 + b2 * c2;
+      const ni = -b2 * s2;
+      const dr = 1 + a1 * c1 + a2 * c2;
+      const di = -a1 * s1 - a2 * s2;
+      const h2 = (nr * nr + ni * ni) / (dr * dr + di * di);
+      sum += h2 * h2;
+    }
+    this.enbw = (sum / N) * (sampleRate / 2);
+  }
+
+  step(x: number): number {
+    return this.b.step(this.a.step(x));
+  }
+}
+
 class HarmonicProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
@@ -75,12 +129,22 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   }
 
   private model: Model | null = null;
+  private net: Net | null = null;
+  /** The network's latents now (each a slow random walk), its pitch over the last 80 ms (cents, per block), and when
+   * the note began (the last onset; a slur carries on). */
+  private z: number[] = [];
+  /** This note's own offset of the latents (its colour, drawn at its onset: a learned round-robin). */
+  private zNote: number[] = [];
+  private cents: number[] = [];
+  private began = -1;
   /** Velocity layers, each its notes by pitch. */
   private groups: { velocity: number; layers: Layer[] }[] = [];
   private phases = new Float64Array(64);
   private gains = new Float64Array(64);
-  private bands: Biquad[] = [];
+  private bands: Band[] = [];
   private bandGain: number[] = [];
+  /** Each noise band's centre, Hz. */
+  private bandHz: number[] = [];
   private onset: { start: number; strength: number; layer: Layer | null } | null = null;
   /** How many onsets so far: each takes the next of the nearest notes' onsets in turn (no two starts alike). */
   private onsetCount = 0;
@@ -89,15 +153,29 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   /** The fundamental's phase, which the breath noise pulses with. */
   private cycle = 0;
 
-  constructor(options?: { processorOptions?: { model?: Model } }) {
+  constructor(options?: { processorOptions?: { model?: Model | Net } }) {
     super();
     if (options?.processorOptions?.model) this.load(options.processorOptions.model);
-    this.port.onmessage = (e: MessageEvent<{ type: string; model?: Model }>) => {
+    this.port.onmessage = (e: MessageEvent<{ type: string; model?: Model | Net }>) => {
       if (e.data.type === 'model' && e.data.model) this.load(e.data.model);
     };
   }
 
-  private load(model: Model): void {
+  private load(model: Model | Net): void {
+    if (model.kind === 'net') {
+      this.net = model;
+      this.model = null;
+      this.bands = model.noiseBands.map((hz, i) => {
+        const lo = model.noiseEdges[i]!;
+        const hi = Math.min(model.noiseEdges[i + 1]!, sampleRate * 0.45);
+        return new Band(Math.min(hz, sampleRate * 0.4), Math.max(0.5, hz / Math.max(1, hi - lo)));
+      });
+      this.bandGain = model.noiseBands.map(() => 0);
+      this.bandHz = model.noiseBands.slice();
+      this.z = model.latents.size.map(() => 0);
+      this.zNote = model.latents.size.map(() => 0);
+      return;
+    }
     this.model = model;
     const byVelocity = new Map<number, Layer[]>();
     for (const l of model.layers) byVelocity.set(l.velocity, [...(byVelocity.get(l.velocity) ?? []), l]);
@@ -105,9 +183,10 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     this.bands = model.noiseBands.map((hz, i) => {
       const lo = model.noiseEdges[i]!;
       const hi = Math.min(model.noiseEdges[i + 1]!, sampleRate * 0.45);
-      return new Biquad(Math.min(hz, sampleRate * 0.4), Math.max(0.5, hz / Math.max(1, hi - lo)));
+      return new Band(Math.min(hz, sampleRate * 0.4), Math.max(0.5, hz / Math.max(1, hi - lo)));
     });
     this.bandGain = model.noiseBands.map(() => 0);
+    this.bandHz = model.noiseBands.slice();
   }
 
   /** Two layers of a group around a pitch, and how far between them. */
@@ -165,8 +244,138 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     return a + (x >>> 0) / 4294967296 - 1;
   }
 
+  /** A gaussian draw (for the latents' walks). */
+  private gauss(): number {
+    return (this.noise() + this.noise() + this.noise()) * Math.SQRT2;
+  }
+
+  /**
+   * The network's timbre for this block: harmonics' and noise bands' levels, dB against the note's settled level.
+   * Inputs as it learned them: pitch, log time since the note began, the pitch's movement over ~20 and ~80 ms, the
+   * latents.
+   */
+  private netTimbre(net: Net, pitch: number, since: number, d2: number, d8: number, walk = true): number[] {
+    const [lo, hi] = net.pitchRange;
+    const p = Math.max(lo - 2, Math.min(hi + 2, pitch));
+    let x = [(p - 66) / 18, (Math.log10(since + 0.002) + 1.3) / 1.5, Math.tanh(d2 / 3), Math.tanh(d8 / 3), ...this.zNote.map((z, k) => z + (walk ? this.z[k]! : 0))];
+    for (let l = 0; l < net.weights.length; l++) {
+      const W = net.weights[l]!;
+      const b = net.biases[l]!;
+      const y = b.slice();
+      for (let i = 0; i < x.length; i++) {
+        const xi = x[i]!;
+        if (xi === 0) continue;
+        const row = W[i]!;
+        for (let j = 0; j < y.length; j++) y[j]! += xi * row[j]!;
+      }
+      x = l < net.weights.length - 1 ? y.map(Math.tanh) : y;
+    }
+    return x.map((v, k) => v * net.outScale[k]! + net.outMean[k]!);
+  }
+
+  private processNet(out: Float32Array, params: Record<string, Float32Array>): boolean {
+    const net = this.net!;
+    const n = out.length;
+    const time = currentFrame / sampleRate;
+    const freq = params.frequency!;
+    const det = params.detune!;
+    const amp = params.amp!;
+    const dyn = params.dynamic![0]!;
+    const pulse = params.onset!;
+    for (let i = 0; i < (pulse.length > 1 ? n : 1); i++) {
+      const v = pulse[i]!;
+      if (v > 0 && this.lastPulse === 0) {
+        this.began = time + i / sampleRate;
+        this.zNote = net.latents.between.map((b) => b * this.gauss());
+      }
+      this.lastPulse = v;
+    }
+    const f0 = freq[0]! * 2 ** (det[0]! / 1200);
+    const pitch = 69 + 12 * Math.log2(f0 / 440);
+    // The pitch's movement, as learned: cents per 10 ms over ~20 and ~80 ms.
+    const dt = n / sampleRate;
+    this.cents.push(100 * pitch);
+    const keep = Math.ceil(0.08 / dt) + 1;
+    if (this.cents.length > keep) this.cents.shift();
+    const back = (s: number) => this.cents[Math.max(0, this.cents.length - 1 - Math.round(s / dt))]!;
+    const now = 100 * pitch;
+    const d2 = (now - back(0.02)) / 2;
+    const d8 = (now - back(0.08)) / 8;
+    // The latents wander, each at its learned size and speed (an Ornstein-Uhlenbeck walk).
+    net.latents.size.forEach((size, k) => {
+      const tau = Math.max(0.02, net.latents.tau[k]!);
+      this.z[k] = this.z[k]! * (1 - dt / tau) + size * Math.sqrt((2 * dt) / tau) * this.gauss();
+    });
+    const since = this.began < 0 ? 2 : Math.max(0, time - this.began);
+    // The harmonics with the walk (a held note's life); the noise without it (the walk swung the quiet low bands up
+    // to 15 dB, a rumble under a clarinet's note: 22 Nov).
+    const t = this.netTimbre(net, pitch, since, d2, d8);
+    const still = this.netTimbre(net, pitch, since, d2, d8, false);
+    // The loudness: the attack's learned curve (then where it ends), at this pitch.
+    const A = net.attack;
+    const len = A.levels[0]!.length;
+    const pos = Math.min(len - 1, since / A.step);
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(len - 1, i0 + 1);
+    const fr = pos - i0;
+    const ps = A.pitches;
+    const pc = Math.max(ps[0]!, Math.min(ps[ps.length - 1]!, pitch));
+    let j = 0;
+    while (j < ps.length - 2 && ps[j + 1]! < pc) j++;
+    const pw = ps.length > 1 ? Math.max(0, Math.min(1, (pc - ps[j]!) / (ps[j + 1]! - ps[j]!))) : 0;
+    const at = (row: number[]) => (1 - fr) * row[i0]! + fr * row[i1]!;
+    // The network's colour carries no loudness of its own (as it learned it, but only nearly: its early frames came
+    // out up to 6 dB short), so it is renormalised, harmonics and noise together, before the table's loudness.
+    let power = 0;
+    for (let k = 0; k < net.harmonics; k++) power += 10 ** (t[k]! / 10) / 2;
+    for (let b = 0; b < net.noiseBands.length; b++) power += 10 ** (still[net.harmonics + b]! / 10);
+    const level = (1 - pw) * at(A.levels[j]!) + pw * at(A.levels[Math.min(ps.length - 1, j + 1)]!) - 10 * Math.log10(power || 1);
+    const K = Math.min(net.harmonics, 64);
+    const target = new Float64Array(K);
+    // Harder is brighter (the recordings are all fortissimo: 0.9), 4 dB an octave per unit, as before.
+    const tilt = 4 * (dyn - 0.9);
+    let top = 0;
+    for (let k = 0; k < K; k++) {
+      const fk = (k + 1) * f0;
+      if (fk > sampleRate * 0.45) break;
+      const edge = fk > sampleRate * 0.38 ? Math.max(0, (sampleRate * 0.45 - fk) / (sampleRate * 0.07)) : 1;
+      // (A harmonic's level is its amplitude against the settled RMS, as learned.)
+      target[k] = db(level + t[k]! + tilt * Math.log2(k + 1)) * edge;
+      top = Math.max(top, target[k]!);
+    }
+    const bandTarget = this.bands.map((band, b) => db(level + still[net.harmonics + b]!) / Math.sqrt(((1 / 6) * band.enbw) / (sampleRate / 2)));
+    for (let i = 0; i < n; i++) {
+      const fi = (freq.length > 1 ? freq[i]! : freq[0]!) * 2 ** ((det.length > 1 ? det[i]! : det[0]!) / 1200);
+      const a = amp.length > 1 ? amp[i]! : amp[0]!;
+      const w = i / n;
+      let y = 0;
+      const step = (2 * Math.PI * fi) / sampleRate;
+      for (let k = 0; k < K; k++) {
+        const g = this.gains[k]! + w * (target[k]! - this.gains[k]!);
+        this.phases[k] = (this.phases[k]! + step * (k + 1)) % (2 * Math.PI);
+        if (g !== 0) y += g * Math.sin(this.phases[k]!);
+      }
+      let z = 0;
+      let zFree = 0;
+      for (let b = 0; b < this.bands.length; b++) {
+        const g = this.bandGain[b]! + w * (bandTarget[b]! - this.bandGain[b]!);
+        if (g <= 1e-7) continue;
+        const v = g * this.bands[b]!.step(this.noise());
+        if (this.bandHz[b]! > 2.5 * fi) z += v;
+        else zFree += v;
+      }
+      this.cycle = (this.cycle + step) % (2 * Math.PI);
+      out[i] = a * (y + zFree + (z * (1 + PULSE * Math.cos(this.cycle))) / Math.sqrt(1 + (PULSE * PULSE) / 2));
+    }
+    for (let k = 0; k < K; k++) this.gains[k] = target[k]!;
+    this.bandGain = bandTarget;
+    void top;
+    return true;
+  }
+
   process(_inputs: Float32Array[][], outputs: Float32Array[][], params: Record<string, Float32Array>): boolean {
     const out = outputs[0]![0]!;
+    if (this.net) return this.processNet(out, params);
     const model = this.model;
     const n = out.length;
     if (!model) {
@@ -268,18 +477,24 @@ class HarmonicProcessor extends AudioWorkletProcessor {
         this.phases[k] = (this.phases[k]! + step * (k + 1)) % (2 * Math.PI);
         y += g * Math.sin(this.phases[k]!);
       }
+      // The breath pulses with the reed's (the lips', the bow's) cycle, as a real instrument's does: heard as part of
+      // the note, not a hiss behind it (22 Nov: the learned sax had "some hiss behind it"). Same power either way. Only
+      // the bands well above the note pulse: pulsing copies a band up and down by the note's frequency, and a high
+      // note's middle bands had spilled below it, 25-30 dB over the real.
       let z = 0;
+      let zFree = 0;
       for (let b = 0; b < this.bands.length; b++) {
         const g = this.bandGain[b]! + w * (bandTarget[b]! - this.bandGain[b]!);
-        if (g > 1e-6) z += g * this.bands[b]!.step(this.noise());
+        if (g <= 1e-6) continue;
+        const v = g * this.bands[b]!.step(this.noise());
+        if (this.bandHz[b]! > 2.5 * fi) z += v;
+        else zFree += v;
       }
-      // The breath pulses with the reed's (the lips', the bow's) cycle, as a real instrument's does: heard as part of
-      // the note, not a hiss behind it (22 Nov: the learned sax had "some hiss behind it"). Same power either way.
       this.cycle = (this.cycle + step) % (2 * Math.PI);
       // The onset's noise pulses too, harder (a bow's bite and a tongue's blat are the string or the lips catching, at
       // the note's own rate; free-running it was a hiss leading in: 22 Nov, the violin).
       const pulse = 1 + (PULSE + (1 - PULSE) * onsetShare) * Math.cos(this.cycle);
-      out[i] = a * (y + (z * pulse) / Math.sqrt(1 + ((PULSE + (1 - PULSE) * onsetShare) ** 2) / 2));
+      out[i] = a * (y + zFree + (z * pulse) / Math.sqrt(1 + ((PULSE + (1 - PULSE) * onsetShare) ** 2) / 2));
     }
     for (let k = 0; k < K; k++) this.gains[k] = target[k]!;
     this.bandGain = bandTarget;

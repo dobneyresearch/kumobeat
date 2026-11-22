@@ -34,14 +34,18 @@ const PROFILES: Record<ModelledName, { release: number; vibrato: number; level: 
 export const joinOf = (name: ModelledName): Join => JOIN_OF[name] ?? 'slur';
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
-const models = new Map<ModelledName, Promise<unknown>>();
+const models = new Map<string, Promise<unknown>>();
 
-/** Make a context ready for learned instruments (the worklet, once per context) and fetch a model (once). */
-export async function prepareModelled(ctx: BaseAudioContext, name: ModelledName, base = '/'): Promise<unknown> {
+/**
+ * Make a context ready for learned instruments (the worklet, once per context) and fetch a model (once): the table
+ * (public/models/<name>.json) or, with `net`, the small network (<name>-net.json, tools/train-timbre-net.py).
+ */
+export async function prepareModelled(ctx: BaseAudioContext, name: ModelledName, base = '/', net = false): Promise<unknown> {
   if (!loaded.has(ctx)) loaded.set(ctx, ctx.audioWorklet.addModule(harmonicUrl));
-  if (!models.has(name)) models.set(name, fetch(`${base}models/${name}.json`).then((r) => r.json()));
+  const file = `${name}${net ? '-net' : ''}`;
+  if (!models.has(file)) models.set(file, fetch(`${base}models/${file}.json`).then((r) => r.json()));
   await loaded.get(ctx);
-  return models.get(name)!;
+  return models.get(file)!;
 }
 
 export class Modelled implements Instrument {

@@ -60,12 +60,15 @@ const setOf = (name: ModelledName) => {
 };
 
 /** The instrument: learned, or recorded as the app plays it (or `raw`: the recording itself, no darkening by touch). */
-async function make(ctx: BaseAudioContext, name: ModelledName, learned: boolean, raw = false): Promise<Instrument> {
-  if (learned) return new Modelled(ctx, name, await prepareModelled(ctx, name), neutralColour());
+/** How it is played: recorded (the sampler), learned (the table model), or the learned network (`net`). */
+type Way = boolean | 'net';
+
+async function make(ctx: BaseAudioContext, name: ModelledName, learned: Way, raw = false): Promise<Instrument> {
+  if (learned) return new Modelled(ctx, name, await prepareModelled(ctx, name, '/', learned === 'net'), neutralColour());
   return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name) }) });
 }
 
-async function render(name: ModelledName, learned: boolean, notes: Sung[], seconds = 5, velocity = 0.75, raw = false): Promise<Float32Array> {
+async function render(name: ModelledName, learned: Way, notes: Sung[], seconds = 5, velocity = 0.75, raw = false): Promise<Float32Array> {
   const off = new OfflineAudioContext(1, Math.round(seconds * FS), FS);
   const inst = await make(off, name, learned, raw);
   inst.output.connect(off.destination);
@@ -138,7 +141,7 @@ function pitchAt(x: Float32Array, from: number, lo = 60, hi = 2000): number {
 
 let audio: AudioContext | null = null;
 
-async function play(name: ModelledName, learned: boolean, phrase: string): Promise<void> {
+async function play(name: ModelledName, learned: Way, phrase: string): Promise<void> {
   audio ??= new AudioContext();
   await audio.resume();
   const inst = await make(audio, name, learned);
@@ -192,7 +195,14 @@ async function realLine(name: ModelledName): Promise<HTMLElement | null> {
   return line;
 }
 
-function main(): void {
+/** The instruments with a learned network as well (tools/train-timbre-net.py, from Iowa's real players). */
+const NETS = new Set<ModelledName>();
+
+async function main(): Promise<void> {
+  for (const name of MODELLED) {
+    const r = await fetch(`/models/${name}-net.json`, { method: 'HEAD' }).catch(() => null);
+    if (r?.ok && (r.headers.get('content-type') ?? '').includes('json')) NETS.add(name);
+  }
   for (const name of MODELLED) {
     const row = document.createElement('section');
     row.className = 'inst';
@@ -202,10 +212,10 @@ function main(): void {
     for (const [key, p] of Object.entries(PHRASES)) {
       const line = document.createElement('p');
       line.textContent = `${p.title}: `;
-      for (const learned of [false, true]) {
+      for (const learned of [false, true, ...(NETS.has(name) ? (['net'] as const) : [])]) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = learned ? '▶ Learned' : '▶ Recorded';
+        b.textContent = learned === 'net' ? '▶ Learned (network)' : learned ? '▶ Learned (table)' : '▶ Recorded';
         b.addEventListener('click', () => void play(name, learned, key));
         line.append(b);
       }
@@ -292,6 +302,21 @@ async function check(port: string): Promise<void> {
       add(`${name}: a long note dies away as recorded`, Math.abs(tl - tr) < 7, `300 ms after its end: learned ${tl.toFixed(0)} dB, recorded ${tr.toFixed(0)} dB`);
       await save(`learned-${name}-long`, ln);
       await save(`recorded-${name}-long`, rl);
+      // The learned network (from Iowa's real players), where there is one: in tune, as loud, its joins as the table's.
+      if ((await fetch(`/models/${name}-net.json`, { method: 'HEAD' })).headers.get('content-type')?.includes('json')) {
+        const nl = await render(name, 'net', held, 2.2, top);
+        const nc = 1200 * Math.log2(pitchAt(nl, 0.6) / fAt);
+        add(`${name} (network): in tune`, Math.abs(nc) < 12, `${nc.toFixed(1)} cents`);
+        const nline = await render(name, 'net', line);
+        const nlu = loudness([nline], FS).integrated - loudness([lr], FS).integrated;
+        add(`${name} (network): about as loud as recorded`, Math.abs(nlu) < 3, `${nlu >= 0 ? '+' : ''}${nlu.toFixed(1)} LU`);
+        await save(`network-${name}-line`, nline);
+        const ndet = await render(name, 'net', PHRASES.detached!.notes(mid), 3);
+        let ngap = Infinity;
+        for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) ngap = Math.min(ngap, rms(ndet, t, 0.005));
+        const nbody = rms(ndet, 0.1 + 0.06, 0.1);
+        add(`${name} (network): touching notes ${joins === 'slur' ? 'slur' : 'separate'}`, joins === 'slur' ? ngap > 0.5 * nbody : ngap < 0.45 * nbody, `×${(ngap / nbody).toFixed(2)} of the note's`);
+      }
       // A fresh note has an onset of its own: its first 40 ms differ in brightness from its middle.
       const [on, mid0] = [harmonics(lrn, 0.1, fAt, 6), harmonics(lrn, 0.8, fAt, 6)];
       const moved = on.reduce((s, v, k) => s + Math.abs(v - mid0[k]!), 0) / 6;
@@ -306,4 +331,4 @@ async function check(port: string): Promise<void> {
 const params = new URLSearchParams(location.search);
 const port = params.get('report');
 if (params.get('auto') === '1' && port) void check(port);
-else main();
+else void main();

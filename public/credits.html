@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kumobeat Credits</title>
+    <link rel="icon" type="image/svg+xml" href="brand/kumobeat-mark.svg" />
+    <style>
+      :root {
+        --bg: #f4f2ee;
+        --surface: #ffffff;
+        --ink: #1d1f24;
+        --muted: #6b6f78;
+        --line: #d9d6cf;
+        --accent: #3b5bdb;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14161b;
+          --surface: #1d2027;
+          --ink: #eceef2;
+          --muted: #9298a4;
+          --line: #2e323b;
+          --accent: #7b93ff;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 28px 16px 60px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.6rem;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 1.15rem;
+      }
+      p.lead {
+        color: var(--muted);
+        margin-top: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      .table {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Credits and licences</h1>
+      <p class="lead">
+        Kumobeat, a live music maker. A private preview, shared with family and friends. <a href="./">Back to Kumobeat</a>
+      </p>
+
+      <h2>The music</h2>
+      <p>
+        The music is composed as it plays, by code written for Kumobeat. No recorded songs or loops are used; the styles
+        are written in the spirit of their traditions, never copies of particular records. Music you record or keep with
+        Kumobeat is yours.
+      </p>
+
+      <h2>Recorded instruments</h2>
+      <p>
+        Everything not listed here is synthesised in code. Changes made to all of these: a subset of notes, layers and
+        takes; trimmed; cut to length with a fade; resampled to 48 kHz; levels set; encoded as Opus.
+      </p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>Instrument</th><th>Source</th><th>Author</th><th>Licence</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Grand piano (Yamaha C5)</td><td><a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano V3</a></td><td>Alexander Holm</td><td><a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></td></tr>
+            <tr><td>Acoustic drum kit</td><td><a href="https://archive.org/details/SalamanderDrumkit">Salamander Drumkit</a></td><td>Alexander Holm</td><td><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> (share-alike applies to the samples, not to music made with them)</td></tr>
+            <tr><td>Percussion (congas, bongos, shakers, tambourine, cowbells, claves, cajon and more)</td><td><a href="https://github.com/sgossner/VCSL">VCSL</a></td><td>Versilian Studios and contributors</td><td><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></td></tr>
+            <tr><td>Upright piano, vibraphone, kalimba, marimba, harp, glockenspiel, tenor sax, harmonica, ocarina</td><td>VCSL</td><td>Versilian Studios and contributors</td><td>CC0</td></tr>
+            <tr><td>Trumpet, trombone, flute, clarinet, violin</td><td><a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition</a></td><td>Versilian Studios</td><td>CC0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Learned instruments</h2>
+      <p>
+        Kumobeat's learned instruments (Advanced, <em>Lead sound: Learned</em>) are small models of how each instrument
+        sounds, learned from real players' recordings; they play the models, not the recordings.
+      </p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>Models</th><th>Learned from</th><th>Licence of the recordings</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Clarinet, sax, flute, violin, trumpet, trombone, harmonica (harmonic tables)</td><td>The VSCO 2 CE and VCSL recordings above</td><td>CC0</td></tr>
+            <tr><td>Clarinet, alto sax, flute, violin, trumpet, trombone (networks)</td><td><a href="https://theremin.music.uiowa.edu/MIS.html">University of Iowa Musical Instrument Samples</a>, Lawrence Fritts and the Electronic Music Studios</td><td>Free to "be downloaded and used for any projects, without restrictions"</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Software</h2>
+      <p>
+        Kumobeat is written in TypeScript and built with <a href="https://vite.dev/">Vite</a> (MIT licence); it uses no
+        other code libraries. Everything runs in your browser: nothing you play or do is sent anywhere.
+      </p>
+
+      <h2>Kumobeat</h2>
+      <p class="note">© 2026 Dobney Research. A private preview; please don't share the link further without asking.</p>
+    </main>
+  </body>
+</html>

@@ -71,11 +71,13 @@ function voiceSave(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Shared from https://dobneyresearch.com/kumobeat/ (22 Nov): the build lives under that path; development at the root.
+  base: command === 'build' ? '/kumobeat/' : '/',
   plugins: [labSave(), voiceSave()],
   server: { port: 5180, strictPort: true },
   build: { target: 'es2022' },
   test: {
     include: ['tests/unit/**/*.test.ts'],
   },
-});
+}));

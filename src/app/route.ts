@@ -170,7 +170,8 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
 /** Load every recorded sample set a sound needs (each set is fetched and decoded once, then cached). */
 export async function loadSetsFor(style: Style, sound: Partial<SoundOptions>): Promise<Partial<Record<SetName, SampleSet>>> {
   const names = requiredSets(resolveSound(style, sound), style);
-  const sets = await Promise.all(names.map((n) => loadSampleSet(`/sounds/${n}`)));
+  // (Under the site's base: the app is shared from a sub-path, /kumobeat/.)
+  const sets = await Promise.all(names.map((n) => loadSampleSet(`${import.meta.env.BASE_URL}sounds/${n}`)));
   return Object.fromEntries(names.map((n, i) => [n, sets[i]!]));
 }
 
