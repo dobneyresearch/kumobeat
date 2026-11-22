@@ -71,6 +71,8 @@ try {
 
 let recordingSince = 0;
 const recordings: Recording[] = [];
+/** The styles skipped with Change it this visit: greyed on the road; Surprise me won't pick them. */
+const skippedStyles = new Set<string>();
 let familyId = 'euro-pop';
 let seed = newSeed();
 /** Changes asked for and not yet reached, shown on the timeline. */
@@ -206,8 +208,21 @@ function rejectWhatsPlaying(): void {
   const sketch = pos.composition.sketch;
   const into = pos.pieceBar - (pos.chapter > 0 ? (sketch.sections[1]?.startBar ?? 0) : 0);
   if (sketch.scene && sketch.scene !== 'motorway' && into < 8) reject('scene', sketch.scene, familyId);
-  else reject('style', pos.segment.piece.family.id, pos.segment.piece.family.id);
+  else {
+    reject('style', pos.segment.piece.family.id, pos.segment.piece.family.id);
+    // Greyed on the road for the rest of the visit, and Surprise me leaves it alone (the author, 22 Nov).
+    skippedStyles.add(pos.segment.piece.family.id);
+    markSkipped();
+  }
   showTaste();
+}
+
+function markSkipped(): void {
+  document.querySelectorAll<HTMLButtonElement>('.turn[data-style]').forEach((b) => {
+    const off = skippedStyles.has(b.dataset.style ?? '');
+    b.classList.toggle('skipped', off);
+    b.title = off ? `${b.title.replace(/ \(skipped.*$/, '')} (skipped with Change it: choose it to hear it again)` : b.title.replace(/ \(skipped.*$/, '');
+  });
 }
 
 setSceneWelcome((s) => rejectionWeight('scene', s));
@@ -305,7 +320,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   $('#now').textContent = 'Composing…';
   // With Surprise me on, a fresh start is a surprise too (not when carrying on from a kept place).
   if (surprise && !at) {
-    familyId = proposeStyle(learn(tasteResponses()), familyId);
+    familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles);
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
   }
@@ -453,11 +468,13 @@ const SURPRISE_TITLE = 'Surprise me: each next track in a style picked for you, 
 
 /** What comes next: a surprise; or, in a DJ set, sometimes another style the listener likes; otherwise the same style. */
 function chooseNext(): void {
-  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId) : familyId;
+  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
 function chooseStyle(id: string): void {
+  // Chosen again on purpose: no longer skipped.
+  if (skippedStyles.delete(id)) markSkipped();
   if (id === 'surprise') {
     surprise = !surprise;
     try {
@@ -1432,6 +1449,7 @@ function renderTurns(): void {
       box.append(g);
     }
   }
+  markSkipped();
 }
 
 function turnButton(id: string, label: string, title: string): HTMLButtonElement {

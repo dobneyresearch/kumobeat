@@ -417,6 +417,9 @@ async function toyCheck(): Promise<void> {
   click('#next');
   const surprised = await until(() => position()?.segment.piece.family.id === t1.upNext && toy()!.player()!.runCount === 1, 25000);
   check('Change it goes to the surprise, and lines up another', surprised && tracksInfo().surprise && tracksInfo().upNext !== t1.upNext, `now ${position()?.segment.piece.family.id}, next ${tracksInfo().upNext}`);
+  // The style left with Change it is greyed on the road (22 Nov), and Surprise me doesn't line it up again.
+  const greyed = doc.querySelector(`.turn[data-style="${before}"]`)?.classList.contains('skipped') ?? false;
+  check('Change it greys the style it left, and Surprise me passes it by', greyed && tracksInfo().upNext !== before, `${before} greyed ${greyed}, next ${tracksInfo().upNext}`);
   doc.querySelector<HTMLButtonElement>('#turns-right .turn.surprise')!.click();
   check('… and pressed again, it is off', !tracksInfo().surprise);
   // Change it pressed twice in quick succession: one change, never pieces stacked on top of each other.

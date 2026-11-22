@@ -57,8 +57,10 @@ export function proposePiece(o: ProposeOptions): Proposal {
 }
 
 /** A style to surprise with: leaning towards the styles the listener enjoys, but often somewhere new. */
-export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3): string {
-  const ids = Object.keys(FAMILIES).filter((id) => id !== current);
+export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3, skipped: ReadonlySet<string> = new Set()): string {
+  // Never a style skipped with Change it this visit (greyed on the road, 22 Nov), unless every other one has been.
+  const open = Object.keys(FAMILIES).filter((id) => id !== current && !skipped.has(id));
+  const ids = open.length ? open : Object.keys(FAMILIES).filter((id) => id !== current);
   // Styles skipped with Change it come round less often, whether exploring or not (the rejection model, 20 Nov).
   const avoided = (id: string) => rejectionWeight('style', id);
   if (random() < explore || taste.evidence < 3) {

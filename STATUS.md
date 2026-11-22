@@ -249,8 +249,8 @@ coming back to styles and scenes"):
   rien* (Piaf): orchestral strings, a warm crooning or declaiming voice, rubato and drama, accordion and piano, not grit.
 - **Reggae** needs work: it "relies on the bass a lot" (the bass carries the tune: big, round, melodic, the one drop
   and the skank around it).
-- **Interface: "Change it" greys the style out**: when someone clicks Change it, that song's style shows grey on the
-  road, and Surprise me doesn't pick it again (in passing, 22 Nov).
+- ~~Interface: "Change it" greys the style out~~ (done: greyed on the road for the visit, Surprise me passes it by,
+  choosing it again un-greys it).
 - **New styles: Anthem**, and **Skiffle** in the guitar bands group.
 - **Rhythm guitar sounds**: improve them and widen the range.
 - **Fire** should feel intense; it sometimes comes out earthy and grungy instead.

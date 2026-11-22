@@ -717,6 +717,12 @@ kbd {
 .turn:hover {
   border-color: var(--accent);
 }
+/* A style skipped with Change it this visit: greyed, still there to choose. */
+.turn.skipped {
+  opacity: 0.38;
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
 .turn[aria-pressed='true'] {
   background: #1f6f4a;
   border-color: #1f6f4a;
