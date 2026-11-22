@@ -249,6 +249,11 @@ coming back to styles and scenes"):
 - **Interface: "Change it" greys the style out**: when someone clicks Change it, that song's style shows grey on the
   road, and Surprise me doesn't pick it again (in passing, 22 Nov).
 - **New styles: Anthem**, and **Skiffle** in the guitar bands group.
+- **Rhythm guitar sounds**: improve them and widen the range.
+- **Fire** should feel intense; it sometimes comes out earthy and grungy instead.
+- **Lead choice still feels strange at times**, especially outside electronic music: metal's lead should be guitar.
+  Metal's rhythm section is good and could feed back into the other guitar bands.
+- **Build and drop**: occasionally off sounds close to the drop point.
 - **Remind me (later)**: work with **classical** music; then **producer styles** (a style in the spirit of a
   producer's sound and craft, not a genre).
 
