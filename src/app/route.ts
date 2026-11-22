@@ -13,47 +13,75 @@ import { requiredSets, resolveSound, type Part, type SetName, type SoundOptions,
  * tune isn't always the same few sounds (the author, 19 Nov: "we need more hook sounds").
  */
 export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
-  'euro-house': ['pluck', 'marimba', 'vibes', 'clarinet', 'violin', 'glock', 'lead', 'voice'],
-  'deep-house': ['pluck', 'vibes', 'piano', 'clarinet', 'harp', 'voice', 'square', 'bells'],
-  'afro-house': ['marimba', 'kalimba', 'flute', 'pluck', 'voice'],
-  'nu-disco': ['vibes', 'pluck', 'violin', 'glock', 'brass', 'talkbox', 'lead'],
-  'uk-garage': ['pluck', 'vibes', 'marimba', 'harp', 'glock', 'voice', 'square'],
-  'liquid-dnb': ['vibes', 'piano', 'harp', 'flute', 'voice', 'square'],
-  'boom-bap': ['vibes', 'piano', 'sax', 'harp', 'square'],
-  'trap': ['piano', 'glock', 'flute', 'violin', 'bells', 'lead'],
-  'lo-fi': ['kalimba', 'vibes', 'piano', 'harp', 'clarinet', 'square', 'voice'],
-  'bossa-nova': ['flute', 'clarinet', 'vibes', 'harmonica', 'voice'],
-  'cafe-jazz': ['sax', 'clarinet', 'vibes', 'violin', 'voice'],
-  'euro-pop': ['pluck', 'clarinet', 'marimba', 'vibes', 'violin', 'harmonica', 'ocarina', 'lead', 'voice', 'brass'],
-  'amapiano': ['vibes', 'marimba', 'kalimba', 'flute', 'voice'],
-  'reggaeton': ['marimba', 'pluck', 'flute', 'ocarina', 'lead'],
+  // (22 Nov) Rebalanced towards what carries the lead on real records (LEADS.md, section 1): the voice first by far,
+  // then electric guitar, synth lead, piano, sax, strings, horns and harmonica; the mallets and plucks mostly ear candy.
+  // Each list keeps its style's own first; the leads real records use in each style are added, and USAGE (below)
+  // weights the rest by how often they really lead.
+  'euro-house': ['pluck', 'piano', 'lead', 'voice', 'sax', 'violin', 'marimba', 'vibes', 'clarinet', 'glock'],
+  'deep-house': ['pluck', 'piano', 'voice', 'sax', 'vibes', 'square', 'clarinet', 'harp', 'bells'],
+  'afro-house': ['marimba', 'kalimba', 'voice', 'flute', 'sax', 'pluck'],
+  'nu-disco': ['vibes', 'lead', 'guitar', 'violin', 'brass', 'talkbox', 'sax', 'piano', 'pluck', 'glock'],
+  'uk-garage': ['pluck', 'voice', 'lead', 'piano', 'square', 'vibes', 'marimba', 'harp', 'glock'],
+  'liquid-dnb': ['vibes', 'piano', 'voice', 'sax', 'flute', 'square', 'harp'],
+  'boom-bap': ['vibes', 'piano', 'sax', 'horns', 'flute', 'square', 'harp'],
+  'trap': ['piano', 'flute', 'lead', 'guitar', 'violin', 'voice', 'bells', 'glock'],
+  'lo-fi': ['kalimba', 'piano', 'guitar', 'sax', 'vibes', 'voice', 'clarinet', 'square', 'harp'],
+  'bossa-nova': ['flute', 'voice', 'sax', 'piano', 'clarinet', 'vibes', 'harmonica'],
+  'cafe-jazz': ['sax', 'clarinet', 'piano', 'violin', 'voice', 'vibes'],
+  'euro-pop': ['pluck', 'voice', 'lead', 'piano', 'guitar', 'violin', 'sax', 'brass', 'clarinet', 'marimba', 'vibes', 'harmonica', 'ocarina'],
+  'amapiano': ['vibes', 'piano', 'sax', 'voice', 'flute', 'marimba', 'kalimba'],
+  'reggaeton': ['marimba', 'voice', 'lead', 'guitar', 'piano', 'pluck', 'flute', 'ocarina'],
   // The voice carries the tune and the horns pick out the accents (the author, 19 Nov); or the horns take the tune.
-  'ska': ['voice', 'horns', 'horns', 'harmonica', 'clarinet', 'sax'],
+  'ska': ['voice', 'horns', 'horns', 'sax', 'harmonica', 'clarinet'],
   // The guitar bands: the lead guitar, or a voice ("ba ba ba", or the dark ooh of grunge), or a harmonica.
   // The style's own first; the lead guitar listed more than once comes up as often.
   'british-beat': ['voice', 'guitar', 'guitar', 'harmonica'],
   'grunge': ['voice', 'guitar'],
   'metal': ['voice', 'guitar', 'guitar', 'guitar'],
-  'motown': ['voice', 'sax', 'violin', 'vibes'],
-  'soul': ['voice', 'horns', 'sax', 'guitar'],
-  'funk': ['voice', 'talkbox', 'lead', 'brass', 'sax'],
-  'disco': ['voice', 'violin', 'brass', 'flute'],
-  'euro-disco': ['voice', 'piano', 'violin'],
+  'motown': ['voice', 'sax', 'violin', 'piano', 'vibes'],
+  'soul': ['voice', 'horns', 'sax', 'guitar', 'piano'],
+  'funk': ['voice', 'talkbox', 'guitar', 'horns', 'lead', 'brass', 'sax'],
+  'disco': ['voice', 'violin', 'horns', 'brass', 'piano', 'flute'],
+  'euro-disco': ['voice', 'piano', 'lead', 'violin'],
   'furniture': ['piano', 'harp', 'clarinet'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp'],
-  'swing-crooner': ['voice', 'sax', 'clarinet', 'vibes'],
-  'pub-folk': ['voice', 'whistle', 'violin'],
+  'swing-crooner': ['voice', 'sax', 'clarinet', 'piano', 'horns', 'vibes'],
+  'pub-folk': ['voice', 'whistle', 'violin', 'accordion'],
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
   'irish-jig': ['whistle', 'violin', 'flute', 'accordion'],
   'chanson': ['accordion', 'voice', 'violin', 'clarinet'],
   // (20 Nov) The new four: chanson's voice with grit, the clarinet or the accordion; country's fiddle, harmonica and
   // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
   'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin'],
-  'country': ['voice', 'violin', 'harmonica', 'guitar'],
-  'reggae': ['voice', 'voice', 'harmonica', 'horns'],
+  'country': ['voice', 'violin', 'guitar', 'harmonica'],
+  'reggae': ['voice', 'voice', 'harmonica', 'horns', 'guitar'],
   'britpop': ['voice', 'voice', 'guitar'],
-  'soul-ballad': ['voice', 'sax', 'voice'],
+  'soul-ballad': ['voice', 'sax', 'piano', 'voice'],
 };
+
+/**
+ * How often each instrument really carries a lead (LEADS.md, section 1), as a weight on its chance: the mallets,
+ * plucked toys and chimes mostly play counter-melodies and ear candy on real records, so they lead less here, except
+ * in the styles where they are the real thing (USAGE_AT_HOME).
+ */
+export const USAGE: Partial<Record<SoundOptions['hook'], number>> = {
+  vibes: 0.6, marimba: 0.45, kalimba: 0.45, harp: 0.45, glock: 0.5, bells: 0.6, ocarina: 0.5, pluck: 0.7, square: 0.7,
+};
+/** Where a mallet or a pluck is the style's own lead, at full weight. */
+const USAGE_AT_HOME: Record<string, SoundOptions['hook'][]> = {
+  'afro-house': ['marimba', 'kalimba'],
+  'cafe-jazz': ['vibes'],
+  'boom-bap': ['vibes'],
+  'amapiano': ['vibes', 'marimba'],
+  'euro-house': ['pluck'],
+  'deep-house': ['pluck'],
+  'uk-garage': ['pluck'],
+};
+
+/** How much an instrument's real-world use weighs its chance in a style. */
+export function usageWeight(h: SoundOptions['hook'], style: string): number {
+  return USAGE_AT_HOME[style]?.includes(h) ? 1 : (USAGE[h] ?? 1);
+}
 
 /**
  * What plays the pad in each style (where it isn't the detuned saws): the string ensemble for disco and pop, a
@@ -101,7 +129,7 @@ export const HOOK_PREFERENCE: Partial<Record<SoundOptions['hook'], number>> = { 
 export function hookFor(f: Family, seed: number): SoundOptions['hook'] {
   const choices = STYLE_HOOKS[f.id] ?? [f.palette.hook];
   // Less often what the listener has rejected with the Lead tweaker (the rejection model, 20 Nov).
-  const weights = choices.map((h, i) => (HOOK_PREFERENCE[h] ?? (i === 0 ? 3 : 1)) * rejectionWeight('lead', h, f.id));
+  const weights = choices.map((h, i) => (HOOK_PREFERENCE[h] ?? (i === 0 ? 3 : 1)) * usageWeight(h, f.id) * rejectionWeight('lead', h, f.id));
   let x = makeRng(seed, 'hook-sound').next() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < choices.length; i++) if ((x -= weights[i]!) < 0) return choices[i]!;
   return choices[choices.length - 1]!;
