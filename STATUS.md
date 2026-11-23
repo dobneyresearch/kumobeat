@@ -211,6 +211,13 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**Pick up on 25 Nov** (the author's list): the slow laptop's ?perf numbers and Android Firefox's message after the
+upload; the credits wording; the consonants round with opera's lessons for the voice; phone pre-rendering if still
+needed; the stuck 0:00 timer if it recurs (check:track-end can't reproduce it); the learned-sax check's flakiness.
+New on 24 Nov, to hear: Classical (Minimal, Nocturne, the crescendo passing its tune), Dance anthem, Anthem's toms,
+dub placed in reggae's dub section, the hiss down in Latin sung. Dropped: skiffle, pub folk.
+
+
 **Done (24 Nov): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
 Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next, kept for the
 pieces after (shown on the strip: "Lead: Piano"). And the vocal style (Syllables, Latin plain, Latin sung) on the front
