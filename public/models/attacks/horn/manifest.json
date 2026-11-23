@@ -1,0 +1,80 @@
+{
+ "name": "horn",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 34,
+   "file": "34.ogg",
+   "gain": 0.7005,
+   "lead": 0.005
+  },
+  {
+   "pitch": 36,
+   "file": "36.ogg",
+   "gain": 3.3899,
+   "lead": 0.005
+  },
+  {
+   "pitch": 38,
+   "file": "38.ogg",
+   "gain": 4.2863,
+   "lead": 0.005
+  },
+  {
+   "pitch": 40,
+   "file": "40.ogg",
+   "gain": 3.9739,
+   "lead": 0.005
+  },
+  {
+   "pitch": 43,
+   "file": "43.ogg",
+   "gain": 4.8208,
+   "lead": 0.005
+  },
+  {
+   "pitch": 54,
+   "file": "54.ogg",
+   "gain": 2.0823,
+   "lead": 0.005
+  },
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 2.0646,
+   "lead": 0.005
+  },
+  {
+   "pitch": 60,
+   "file": "60.ogg",
+   "gain": 2.0305,
+   "lead": 0.005
+  },
+  {
+   "pitch": 62,
+   "file": "62.ogg",
+   "gain": 2.4445,
+   "lead": 0.005
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 2.6391,
+   "lead": 0.005
+  },
+  {
+   "pitch": 67,
+   "file": "67.ogg",
+   "gain": 2.0589,
+   "lead": 0.005
+  },
+  {
+   "pitch": 69,
+   "file": "69.ogg",
+   "gain": 2.0425,
+   "lead": 0.005
+  }
+ ]
+}

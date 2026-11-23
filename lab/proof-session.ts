@@ -1,3 +1,4 @@
+import type { ModelledName } from '../src/sound/instruments/modelled.ts';
 // The lab's proof loops played through the app's sound session (src/sound/session.ts).
 
 import { buildSession as buildSoundSession, type Session as SoundSession, type SetName, type SoundOptions } from '../src/sound/session.ts';
@@ -26,6 +27,7 @@ export function buildSession(
     bpm?: number;
     variation?: number;
     seed?: number;
+    models?: Partial<Record<ModelledName, unknown>>;
   },
 ): Session {
   const style = options.style ?? 'house';

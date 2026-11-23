@@ -11,14 +11,14 @@ import { midiToHz, neutralColour, variation, velocityGain, type Colour, type Ins
 import { JOIN_OF, JOINS, PLAYINGS, played, sing, type Join } from './voice.ts';
 
 /** The instruments with learned models (a sample set's name: its model is public/models/<name>.json). */
-export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica'] as const;
+export const MODELLED = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'harmonica', 'cello', 'oboe', 'horn'] as const;
 export type ModelledName = (typeof MODELLED)[number];
 /**
  * The instruments with a learned network (tools/train-timbre-net.py, from Iowa's real players): the learned sound
  * plays these (the author, 22 Nov: "I definitely prefer the network to the table… closer and richer"); the others
  * their table.
  */
-export const NETWORKS: readonly ModelledName[] = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone'];
+export const NETWORKS: readonly ModelledName[] = ['clarinet', 'sax', 'flute', 'violin', 'trumpet', 'trombone', 'cello', 'oboe', 'horn'];
 
 /**
  * How each plays: its release (seconds: the time constant of its dying away, set to the recordings' tails, 22 Nov:
@@ -34,6 +34,10 @@ const PROFILES: Record<ModelledName, { release: number; vibrato: number; level: 
   trumpet: { release: 0.11, vibrato: 8, level: 0.226 },
   trombone: { release: 0.11, vibrato: 6, level: 0.073 },
   harmonica: { release: 0.11, vibrato: 10, level: 0.155 },
+  // Learned only (23 Nov; levels set in lab/learned.html against the violin and trumpet).
+  cello: { release: 0.16, vibrato: 14, level: 0.18 },
+  oboe: { release: 0.1, vibrato: 7, level: 0.16 },
+  horn: { release: 0.14, vibrato: 4, level: 0.262 },
 };
 
 /** How an instrument joins touching notes when nothing glides between them (JOINS, in voice.ts). */

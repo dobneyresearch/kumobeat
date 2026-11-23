@@ -33,6 +33,14 @@ export const HOOK_ABOVE_BAND = -2;
 /** The tunes that can be played by their learned models (a single voice each; the horns keep their recordings). */
 export const LEARNED_HOOKS: ModelledName[] = ['clarinet', 'sax', 'flute', 'violin', 'harmonica'];
 
+/**
+ * The tunes with no recordings of their own, only a learned network (23 Nov, from Iowa's players): the cello, the
+ * oboe and the French horn. Always learned, whatever Lead sound says; the session needs their model (prepareModelled).
+ */
+export type LearnedOnly = 'cello' | 'oboe' | 'horn';
+export const LEARNED_ONLY: LearnedOnly[] = ['cello', 'oboe', 'horn'];
+export const isLearnedOnly = (h: string): h is LearnedOnly => (LEARNED_ONLY as string[]).includes(h);
+
 /** The instruments a session has, one mixer channel each. */
 export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'perc' | 'crash' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents';
 
@@ -67,7 +75,7 @@ export interface SoundOptions {
   /** How the lead guitar plays, and so its tone (the style's; from the rhythm's amp if not set). */
   guitarLead?: GuitarLead;
   /** What plays the hook. */
-  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook;
+  hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook | LearnedOnly;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
   pad: 'saw' | 'strings' | 'choir' | 'organ' | 'accordion';
   /** Per-part level trims for the style, dB (Motown sets its rhythm section back and its group forward). */
@@ -135,6 +143,8 @@ export const TONGUED_SETS: Partial<Record<SetName, Tongue>> = {
 export const HOOK_RANGE: Partial<Record<SoundOptions['hook'], [number, number]>> = {
   clarinet: [52, 88], violin: [55, 93], harp: [40, 96], glock: [79, 105], harmonica: [60, 91], ocarina: [69, 85],
   flute: [60, 93], sax: [44, 77],
+  // The learned only, to their recorded ranges (the cello's singing middle, the horn's written range sounding).
+  cello: [43, 79], oboe: [58, 91], horn: [48, 74],
 };
 
 export type SetName =
@@ -195,7 +205,7 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
   pluck: 2.4, vibes: -15.6, kalimba: 2.4, piano: -8, marimba: 2, flute: 1, sax: -10, horns: -12,
   // Marimba raised 8 dB on 19 Nov (see the boom-bap mix). Measured 19 Nov against the flute (stems, Euro house): all within half a LU of it; the glockenspiel 2 LU under,
   // as it is so bright.
-  clarinet: -7, violin: -8.5, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
+  clarinet: -7, violin: -8.5, cello: -8.5, oboe: -7, horn: -7, harp: -4.5, glock: -4.5, harmonica: -4.8, ocarina: -10,
   // The synth voices (step 24), measured against the band with the hook rider off (stems, 19 Nov).
   lead: 2.4, square: 2.4, brass: 2.4, voice: 2.4, talkbox: 2.4, bells: 2.4, guitar: 2.4, whistle: 2.4, accordion: 2.4,
 };
@@ -296,7 +306,7 @@ function boombapMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
             fader: -1 + HOUSE_HOOK_FADER[sound.hook] - HOUSE_HOOK_FADER.flute + BOOMBAP_SYNTH_HOOK_TRIM,
             bus: 'music', highpass: 150, pan: -0.1, reverb: sound.hook === 'voice' ? 0.35 : 0.25, delay: 0.12, room: 0.2, lowpass: 9000,
           }
-        : sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook)
+        : sound.hook === 'flute' || sound.hook === 'sax' || sound.hook === 'horns' || (MORE_HOOKS as string[]).includes(sound.hook) || isLearnedOnly(sound.hook)
         ? {
             // The new tune instruments sit where the house mix puts them, relative to the flute.
             // (The fiddle 4 dB up here: it sat 7 dB under the band in the jig, 20 Nov.)
@@ -464,6 +474,11 @@ export function buildSession(
     const model = sound.learned && LEARNED_HOOKS.includes(name as ModelledName) ? options.models?.[name as ModelledName] : undefined;
     return model ? new Modelled(ctx, name as ModelledName, model, colour) : tune(name);
   };
+  const learnedOnly = (name: LearnedOnly): Instrument => {
+    const model = options.models?.[name];
+    if (!model) throw new Error(`The ${name} model must be loaded before building this session`);
+    return new Modelled(ctx, name, model, colour);
+  };
   const synthHook = (h: SynthHook): Instrument => {
     switch (h) {
       case 'lead':
@@ -557,6 +572,8 @@ export function buildSession(
           ? synthHook(sound.hook)
         : sound.hook === 'horns'
           ? new Horns(tune('trumpet'), tune('trombone'), ctx)
+        : isLearnedOnly(sound.hook)
+          ? new Ranged(learnedOnly(sound.hook), HOOK_RANGE[sound.hook]!)
           : HOOK_RANGE[sound.hook]
             ? new Ranged(tuneOrLearned(sound.hook as SetName), HOOK_RANGE[sound.hook]!)
             : tuneOrLearned(sound.hook as SetName),

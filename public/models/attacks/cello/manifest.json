@@ -1,0 +1,116 @@
+{
+ "name": "cello",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 37,
+   "file": "37.ogg",
+   "gain": 5.1243,
+   "lead": 0.005
+  },
+  {
+   "pitch": 39,
+   "file": "39.ogg",
+   "gain": 2.782,
+   "lead": 0.005
+  },
+  {
+   "pitch": 41,
+   "file": "41.ogg",
+   "gain": 1.4305,
+   "lead": 0.005
+  },
+  {
+   "pitch": 43,
+   "file": "43.ogg",
+   "gain": 1.9363,
+   "lead": 0.005
+  },
+  {
+   "pitch": 50,
+   "file": "50.ogg",
+   "gain": 1.4678,
+   "lead": 0.005
+  },
+  {
+   "pitch": 54,
+   "file": "54.ogg",
+   "gain": 2.3037,
+   "lead": 0.005
+  },
+  {
+   "pitch": 57,
+   "file": "57.ogg",
+   "gain": 1.9167,
+   "lead": 0.005
+  },
+  {
+   "pitch": 59,
+   "file": "59.ogg",
+   "gain": 1.0216,
+   "lead": 0.005
+  },
+  {
+   "pitch": 61,
+   "file": "61.ogg",
+   "gain": 4.347,
+   "lead": 0.005
+  },
+  {
+   "pitch": 63,
+   "file": "63.ogg",
+   "gain": 3.0651,
+   "lead": 0.005
+  },
+  {
+   "pitch": 65,
+   "file": "65.ogg",
+   "gain": 2.2151,
+   "lead": 0.005
+  },
+  {
+   "pitch": 67,
+   "file": "67.ogg",
+   "gain": 2.0205,
+   "lead": 0.005
+  },
+  {
+   "pitch": 71,
+   "file": "71.ogg",
+   "gain": 3.6736,
+   "lead": 0.005
+  },
+  {
+   "pitch": 73,
+   "file": "73.ogg",
+   "gain": 2.6166,
+   "lead": 0.005
+  },
+  {
+   "pitch": 75,
+   "file": "75.ogg",
+   "gain": 2.3404,
+   "lead": 0.005
+  },
+  {
+   "pitch": 77,
+   "file": "77.ogg",
+   "gain": 1.9694,
+   "lead": 0.005
+  },
+  {
+   "pitch": 79,
+   "file": "79.ogg",
+   "gain": 3.2039,
+   "lead": 0.005
+  },
+  {
+   "pitch": 81,
+   "file": "81.ogg",
+   "gain": 1.954,
+   "lead": 0.005
+  }
+ ]
+}

@@ -12,7 +12,7 @@ import { loadSampleSet, Sampler, type SampleSet } from '../src/sound/instruments
 import { neutralColour, type Instrument } from '../src/sound/instruments/types.ts';
 import { PLAYINGS } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
-import { SINGING_SETS, TONGUED_SETS } from '../src/sound/session.ts';
+import { HOOK_RANGE, SINGING_SETS, TONGUED_SETS, type SetName } from '../src/sound/session.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -52,7 +52,14 @@ const PHRASES: Record<string, { title: string; notes: (mid: number) => Sung[] }>
   },
 };
 /** Each instrument's middle note for the phrases (where its tunes sit). */
-const MIDDLE: Record<ModelledName, number> = { clarinet: 67, sax: 62, flute: 76, violin: 74, trumpet: 67, trombone: 53, harmonica: 72 };
+const MIDDLE: Record<ModelledName, number> = { clarinet: 67, sax: 62, flute: 76, violin: 74, trumpet: 67, trombone: 53, harmonica: 72, cello: 62, oboe: 72, horn: 60 };
+
+/**
+ * The instruments with no recordings of their own, only a network (23 Nov): checked against a real player's note
+ * (Iowa, in private/references) and levelled against a learned neighbour with recordings of its own.
+ */
+const LEARNED_ONLY = new Set<ModelledName>(['cello', 'oboe', 'horn']);
+const PARTNER: Partial<Record<ModelledName, ModelledName>> = { cello: 'violin', oboe: 'clarinet', horn: 'trumpet' };
 
 const sets = new Map<string, Promise<SampleSet>>();
 const setOf = (name: ModelledName) => {
@@ -66,7 +73,7 @@ type Way = boolean | 'net';
 
 async function make(ctx: BaseAudioContext, name: ModelledName, learned: Way, raw = false): Promise<Instrument> {
   if (learned) return new Modelled(ctx, name, await prepareModelled(ctx, name, '/', learned === 'net'), neutralColour());
-  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name), ...(name === 'harmonica' ? { harmonica: true } : {}) }) });
+  return new Sampler(ctx, await setOf(name), { ...(raw ? {} : { colour: { cents: 6 } }), sings: SINGING_SETS[name as SetName], tongue: TONGUED_SETS[name as SetName], ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(raw ? {} : { join: joinOf(name), ...(name === 'harmonica' ? { harmonica: true } : {}) }) });
 }
 
 async function render(name: ModelledName, learned: Way, notes: Sung[], seconds = 5, velocity = 0.75, raw = false): Promise<Float32Array> {
@@ -189,7 +196,7 @@ async function realLine(name: ModelledName): Promise<HTMLElement | null> {
   for (const f of files) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = `▶ ${f.replace(/\.(ogg|flac)$/, '').replace(/^(Trumpet|TenorTrombone|AltoSax|BbClar|Flute|Violin)\./i, '').replace(/\.stereo$/, '').replace(/_/g, ' ')}`;
+    b.textContent = `▶ ${f.replace(/\.(ogg|flac)$/, '').replace(/^(Trumpet|TenorTrombone|AltoSax|BbClar|Flute|Violin|Cello|Oboe|Horn)\./i, '').replace(/\.stereo$/, '').replace(/_/g, ' ')}`;
     b.addEventListener('click', () => void playReal(name, f));
     line.append(b);
   }
@@ -213,7 +220,7 @@ async function main(): Promise<void> {
     for (const [key, p] of Object.entries(PHRASES)) {
       const line = document.createElement('p');
       line.textContent = `${p.title}: `;
-      for (const learned of [false, true, ...(NETS.has(name) ? (['net'] as const) : [])]) {
+      for (const learned of LEARNED_ONLY.has(name) ? (['net'] as const) : [false, true, ...(NETS.has(name) ? (['net'] as const) : [])]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = learned === 'net' ? '▶ Learned (network)' : learned ? '▶ Learned (table)' : '▶ Recorded';
@@ -227,12 +234,92 @@ async function main(): Promise<void> {
   }
 }
 
+const NOTE_NAMES: Record<string, number> = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
+
+/** A real player's notes, decoded, with their pitches from Iowa's names (from private/references; none when absent). */
+async function realNotes(name: ModelledName): Promise<{ pitch: number; x: Float32Array }[]> {
+  const out: { pitch: number; x: Float32Array }[] = [];
+  for (const f of await realFiles(name)) {
+    const m = /\.([A-G]b?)(\d)\./.exec(f);
+    if (!m) continue;
+    const off = new OfflineAudioContext(1, FS, FS);
+    const buf = await off.decodeAudioData(await (await fetch(`/private/references/instruments/${name}/${encodeURIComponent(f)}`)).arrayBuffer());
+    out.push({ pitch: 12 * (Number(m[2]) + 1) + NOTE_NAMES[m[1]!]!, x: buf.getChannelData(0) });
+  }
+  return out;
+}
+
+type Add = (name: string, ok: boolean, detail: string) => void;
+
+/** The checks for an instrument with only its network (no recordings of its own to stand against). */
+async function checkLearnedOnly(name: ModelledName, add: Add, save: (file: string, x: Float32Array) => Promise<unknown>): Promise<void> {
+  const mid = MIDDLE[name];
+  const f0 = 440 * 2 ** ((mid - 69) / 12);
+  const held: Sung[] = [[0, mid, 1.6]];
+  const nl = await render(name, 'net', held, 2.2, 1);
+  const nc = 1200 * Math.log2(pitchAt(nl, 0.6) / f0);
+  add(`${name} (network): in tune`, Math.abs(nc) < 12, `${nc.toFixed(1)} cents`);
+  const reals = await realNotes(name);
+  if (reals.length) {
+    // Each real note where it has settled (half a second past where it first reaches a tenth of its peak), against
+    // the network's at the same pitch, played loud as Iowa's are; averaged over the notes (one note is one string,
+    // one breath: the network learns them all).
+    const diffs: string[] = [];
+    let total = 0;
+    for (const { pitch, x: real } of reals) {
+      const f = 440 * 2 ** ((pitch - 69) / 12);
+      let peak = 0;
+      for (const v of real) peak = Math.max(peak, Math.abs(v));
+      const on = real.findIndex((v) => Math.abs(v) > 0.1 * peak) / FS;
+      const ours = await render(name, 'net', [[0, pitch, 1.6]], 2.2, 1);
+      const [hr, hl] = [harmonics(real, on + 0.5, f), harmonics(ours, 0.6, f)];
+      const pairs = hr.map((v, k) => [v, hl[k]!] as const).filter(([v]) => v > -30);
+      const diff = pairs.reduce((s, [a, b]) => s + Math.abs(a - b), 0) / pairs.length;
+      total += diff;
+      diffs.push(`${pitch}: ${diff.toFixed(1)}`);
+    }
+    const mean = total / reals.length;
+    add(`${name} (network): timbre close to real players'`, mean < 6, `first ten harmonics within ${mean.toFixed(1)} dB on average over ${reals.length} real notes (${diffs.join(', ')})`);
+  } else add(`${name} (network): a real reference to compare with`, false, 'none in private/references/instruments');
+  // As loud as its neighbour, which is as loud as its own recordings (the same line, each in its own range).
+  const partner = PARTNER[name]!;
+  const nline = await render(name, 'net', PHRASES.line!.notes(mid));
+  const pline = await render(partner, 'net', PHRASES.line!.notes(MIDDLE[partner]));
+  const lu = loudness([nline], FS).integrated - loudness([pline], FS).integrated;
+  add(`${name} (network): about as loud as the ${partner}`, Math.abs(lu) < 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+  await save(`network-${name}-line`, nline);
+  add(`${name} (network): starts its notes with real players' attacks`, attacksLoaded(name) > 8, `${attacksLoaded(name)} attacks loaded`);
+  const joins = joinOf(name);
+  const ndet = await render(name, 'net', PHRASES.detached!.notes(mid), 3);
+  let ngap = Infinity;
+  for (let t = 0.1 + 0.15; t < 0.1 + 0.21; t += 0.002) ngap = Math.min(ngap, rms(ndet, t, 0.005));
+  const nbody = rms(ndet, 0.1 + 0.06, 0.1);
+  add(`${name} (network): touching notes separate (${joins === 'bow' ? 'a bow change' : 'tongued'})`, ngap < 0.45 * nbody, `×${(ngap / nbody).toFixed(2)} of the note's`);
+  await save(`network-${name}-detached`, ndet);
+  const leg = await render(name, 'net', PHRASES.legato!.notes(mid), 3);
+  let dip = Infinity;
+  for (let t = 0.1 + 0.12; t < 0.1 + 0.24; t += 0.005) dip = Math.min(dip, rms(leg, t, 0.01));
+  const body = rms(leg, 0.1 + 0.05, 0.1);
+  add(`${name} (network): a slur stays joined`, dip > 0.5 * body, `×${(dip / body).toFixed(2)} of the note's`);
+  // Across its range: in tune at the bottom and the top of where the session lets it play.
+  const range = HOOK_RANGE[name as keyof typeof HOOK_RANGE]!;
+  for (const p of [range[0] + 2, range[1] - 2]) {
+    const x = await render(name, 'net', [[0, p, 1.2]], 1.8, 0.75);
+    const c = 1200 * Math.log2(pitchAt(x, 0.6, 50, 3000) / (440 * 2 ** ((p - 69) / 12)));
+    add(`${name} (network): in tune at ${p}`, Math.abs(c) < 15, `${c.toFixed(1)} cents`);
+  }
+}
+
 async function check(port: string): Promise<void> {
   const results: { name: string; ok: boolean; detail: string }[] = [];
   const add = (name: string, ok: boolean, detail: string) => results.push({ name, ok, detail });
   const save = (file: string, x: Float32Array) => fetch(`http://127.0.0.1:${port}/file/${file}.wav`, { method: 'POST', body: encodeWav([x, x], FS, 24) as BlobPart, mode: 'no-cors' });
   try {
     for (const name of MODELLED) {
+      if (LEARNED_ONLY.has(name)) {
+        await checkLearnedOnly(name, add, save);
+        continue;
+      }
       const mid = MIDDLE[name];
       const f0 = 440 * 2 ** ((mid - 69) / 12);
       // At a recorded pitch near the middle and the set's loudest recorded layer, so both draw on the same recording

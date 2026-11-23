@@ -301,7 +301,20 @@ except the early drive centre, the tracks and the mixer.
      composer itself;
    - more styles if wanted: cabaret (Weill), art-rock (Roxy, Bowie), bossa pop (Mendes), Art of Noise's stabs;
    - the dial as a search (27), a slip road between pieces.
-4. **Milestone D** when ready for other listeners: projects (save, open, undo), stems, acceptance sessions.
+4. **The author's notes, 23 Nov (morning)**, the background list:
+   - Drum and bass: a rogue squeaky, discordant note in the hook line, out of line with the sequence.
+   - Surprise me: less likely to pick the same style again (unless Stay here is set, which plays it with variation).
+   - The track's time countdown on the drive screen.
+   - The "change it >>" button too wide for its block.
+   - Reggae and ska: no electronic leads (horns are fine); both a little faster.
+   - Metal: the lead busier (complex guitar runs).
+   - **Hook roots too familiar** on repeated listening. Found: 3 tune rhythms (4 open) serve nearly every style; one
+     score picks the best of 64 random walks, so the winner is nearly always a gentle arch; one register (D4-A5); one
+     form (call, call, answer). Plan: a rhythm library by feel for each style; contour types (arch, fall, climb,
+     pendulum, riff, line over a pedal) each with its own score; hooks built from a 3-4 note cell (repeated, sequenced,
+     inverted); more forms (AABA, ABAC, the sentence); a pick among the top few; register per piece; a measure of
+     distinct hooks per style over 200 seeds.
+5. **Milestone D** when ready for other listeners: projects (save, open, undo), stems, acceptance sessions.
 
 ## Where things are
 

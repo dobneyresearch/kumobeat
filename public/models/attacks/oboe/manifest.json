@@ -1,0 +1,68 @@
+{
+ "name": "oboe",
+ "source": "University of Iowa Musical Instrument Samples",
+ "length": 0.09,
+ "fade": 0.03,
+ "attacks": [
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 3.5987,
+   "lead": 0.005
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 2.598,
+   "lead": 0.005
+  },
+  {
+   "pitch": 66,
+   "file": "66.ogg",
+   "gain": 2.2027,
+   "lead": 0.005
+  },
+  {
+   "pitch": 69,
+   "file": "69.ogg",
+   "gain": 1.7907,
+   "lead": 0.005
+  },
+  {
+   "pitch": 72,
+   "file": "72.ogg",
+   "gain": 1.9093,
+   "lead": 0.005
+  },
+  {
+   "pitch": 75,
+   "file": "75.ogg",
+   "gain": 1.6836,
+   "lead": 0.005
+  },
+  {
+   "pitch": 82,
+   "file": "82.ogg",
+   "gain": 1.8145,
+   "lead": 0.005
+  },
+  {
+   "pitch": 88,
+   "file": "88.ogg",
+   "gain": 1.7339,
+   "lead": 0.005
+  },
+  {
+   "pitch": 90,
+   "file": "90.ogg",
+   "gain": 2.0597,
+   "lead": 0.005
+  },
+  {
+   "pitch": 92,
+   "file": "92.ogg",
+   "gain": 1.6056,
+   "lead": 0.005
+  }
+ ]
+}

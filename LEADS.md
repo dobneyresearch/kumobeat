@@ -216,6 +216,17 @@ second and third order effects to shape the sound".
 - **Next, if it earns it**: the real attack crossfaded in; a body and room response; the residual (the recording's own
   breath) in place of band noise; the harmonica (no Iowa set).
 
+### The cello, oboe and French horn (23 Nov, overnight)
+
+Networks learned from Iowa's players (cello 48 notes, oboe 18, horn 22, all ff; held out: horn 4.3 dB weighted, oboe
+6.3 with only 3 held out, cello 7.0, beside the trumpet's 3.7 and the violin's 7.7), real attacks (18, 10, 12), no
+recordings of their own: learned only, whatever Lead sound says (`LEARNED_ONLY` in session.ts). The cello bows and
+slides, the oboe tongues with a fine vibrato, the horn tongues, scoops, never falls. Levelled against a neighbour
+with recordings (the violin, clarinet, trumpet: within 0.2 LU); against real notes (ones it learned from) within 5.0,
+5.3 and 1.3 dB over the first ten harmonics. Offered in furniture music (cello, oboe), the celtic air and French
+chanson (cello), the soul ballad (horn), and in Hook sound. `check:learned` 112 of 112; check:sketch renders each in a
+whole piece (the tune where the clarinet or violin sits in the same style). **Not yet heard by the author.**
+
 ## 10. Guitars (22 Nov, late): the plan and its first steps
 
 The author: "Can we extend these ideas to guitars… several types of rhythm guitar and lead guitar"; then ukulele, banjo

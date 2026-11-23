@@ -46,8 +46,9 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'funk': ['voice', 'talkbox', 'guitar', 'horns', 'lead', 'brass', 'sax'],
   'disco': ['voice', 'violin', 'horns', 'brass', 'piano', 'flute'],
   'euro-disco': ['voice', 'piano', 'lead', 'violin'],
-  'furniture': ['piano', 'harp', 'clarinet'],
-  'celtic-air': ['voice', 'flute', 'violin', 'harp'],
+  // The learned cello, oboe and horn (23 Nov) where records use them: chamber colours.
+  'furniture': ['piano', 'harp', 'clarinet', 'cello', 'oboe'],
+  'celtic-air': ['voice', 'flute', 'violin', 'harp', 'cello'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'piano', 'horns', 'vibes'],
   'pub-folk': ['voice', 'voice', 'guitar', 'whistle'],
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
@@ -55,11 +56,11 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'chanson': ['accordion', 'voice', 'guitar'],
   // (20 Nov) The new four: chanson's voice with grit, the clarinet or the accordion; country's fiddle, harmonica and
   // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
-  'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin'],
+  'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin', 'cello'],
   'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
   'reggae': ['voice', 'voice', 'harmonica', 'horns', 'guitar'],
   'britpop': ['voice', 'voice', 'guitar', 'guitar'],
-  'soul-ballad': ['voice', 'sax', 'piano', 'voice'],
+  'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
 /**
@@ -69,7 +70,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
  * playing lead in this category").
  */
 export const ORGANIC_LEADS: SoundOptions['hook'][] = [
-  'voice', 'guitar', 'piano', 'sax', 'clarinet', 'flute', 'violin', 'whistle', 'accordion', 'harmonica', 'horns', 'vibes', 'harp', 'marimba', 'kalimba',
+  'voice', 'guitar', 'piano', 'sax', 'clarinet', 'flute', 'violin', 'whistle', 'accordion', 'harmonica', 'horns', 'vibes', 'harp', 'marimba', 'kalimba', 'cello', 'oboe', 'horn',
 ];
 export const ORGANIC_ONLY = (group: string, id: string) => group === 'Folk' || group === 'Guitar bands' || (group === 'Mellow' && id !== 'lo-fi');
 

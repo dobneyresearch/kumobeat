@@ -18,6 +18,8 @@ import { drawTimeline } from '../src/ui/timeline.ts';
 import type { LoopEvent, Part, Style } from './proof-loop.ts';
 import { buildSession, prepareSessions, type SoundOptions } from './proof-session.ts';
 import { loadSets, SAMPLE_RATE } from './render.ts';
+import { NETWORKS, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
+import { isLearnedOnly } from '../src/sound/session.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const STEP = PPQ / 4;
@@ -54,7 +56,10 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
   const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const sets = await loadSets({ loop: { style }, sound });
   if (!solo) await prepareSessions(offline);
+  // The learned-only tunes (cello, oboe, horn) need their network loaded first.
+  const models = sound.hook && isLearnedOnly(sound.hook) ? { [sound.hook]: await prepareModelled(offline, sound.hook as ModelledName, '/', NETWORKS.includes(sound.hook as ModelledName)) } : undefined;
   const session = buildSession(offline, offline.destination, {
+    ...(models ? { models } : {}),
     realtime: false,
     style,
     sound,
@@ -255,6 +260,23 @@ if (params.get('auto') === '1' && port) {
         });
       } catch (e) {
         results.push({ name: `${f.name}: composes and renders`, ok: false, detail: String(e) });
+      }
+    }
+    // The learned-only tunes (23 Nov) in the styles that use them: the whole piece, the tune held near the band.
+    if (!only && !params.get('hook')) {
+      const homes: [string, SoundOptions['hook']][] = [['furniture', 'cello'], ['french-chanson', 'cello'], ['furniture', 'oboe'], ['soul-ballad', 'horn']];
+      for (const [id, hook] of homes) {
+        try {
+          const r = await renderSketch(getFamily(id), 1, { ...DEFAULTS, hook });
+          results.push({
+            name: `${r.family.name} with the learned ${hook}: renders at target, the tune near the band`,
+            ok: Math.abs(r.report.outputLufs + 14) < 0.3 && truePeak(r.channels) <= -1 && r.pre.peak < 0 && r.rider?.mean != null && Math.abs(r.rider.mean + 2) <= 5,
+            detail: `${describe(r)}; ${r.report.outputLufs.toFixed(1)} LUFS, peak before mastering ${r.pre.peak.toFixed(1)} dBFS; hook above band ${r.rider?.raw?.toFixed(1) ?? '–'} dB unridden, ${r.rider?.mean?.toFixed(1) ?? '–'} ridden`,
+          });
+          await fetch(`http://127.0.0.1:${port}/file/sketch-${id}-${hook}.wav`, { method: 'POST', body: encodeWav(r.channels, SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
+        } catch (e) {
+          results.push({ name: `${id} with the learned ${hook}: renders`, ok: false, detail: String(e) });
+        }
       }
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });

@@ -430,6 +430,11 @@ export const PLAYINGS: Record<string, Playing> = {
   violin: { glide: true, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.75, effort: 0.8 },
   trumpet: { glide: false, scoop: true, fall: true, swell: false, soft: false, vibrato: 0.45, effort: 0.6 },
   trombone: { glide: true, scoop: true, fall: true, swell: false, soft: false, vibrato: 0.4, effort: 0.6 },
+  // Learned only (23 Nov): a cellist slides and swells as the fiddler does, wider and slower; an oboist plays clean
+  // with a fine vibrato; a horn player scoops a little, never falls, and swells.
+  cello: { glide: true, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.7, effort: 0.75 },
+  oboe: { glide: false, scoop: false, fall: false, swell: false, soft: false, vibrato: 0.35, effort: 0.55 },
+  horn: { glide: false, scoop: true, fall: false, swell: true, soft: false, vibrato: 0.25, effort: 0.55 },
   accordion: { glide: false, scoop: false, fall: false, swell: true, soft: false, vibrato: 0.15, effort: 0.4 },
 };
 
@@ -453,6 +458,7 @@ export const JOINS: Record<Join, { gap: number; dip: number; onset: number } | n
 /** Each tune instrument's way of joining notes (recorded or learned). */
 export const JOIN_OF: Partial<Record<string, Join>> = {
   clarinet: 'slur', flute: 'slur', ocarina: 'slur', sax: 'tongue', trumpet: 'tongue', trombone: 'tongue', violin: 'bow', harmonica: 'breath',
+  cello: 'bow', oboe: 'tongue', horn: 'tongue',
 };
 
 /** A note with only the parts of the singer's phrasing an instrument has (see Playing). */

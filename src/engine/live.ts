@@ -8,7 +8,7 @@
 
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
-import { LEARNED_HOOKS } from '../sound/session.ts';
+import { isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
@@ -814,7 +814,7 @@ export class LivePlayer {
           style,
           sound: s,
           sets: await loadSetsFor(style, s),
-          ...(s.learned && s.hook && (LEARNED_HOOKS as string[]).includes(s.hook)
+          ...(s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
             ? { models: { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) } }
             : {}),
           bpm: composition.sketch.bpm,
