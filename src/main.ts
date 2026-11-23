@@ -125,9 +125,55 @@ function leadFromDial(): SoundOptions['hook'] | undefined {
   const rng = makeRng(seed, 'lead/random');
   return pickAvoiding(pool, 'lead', familyId, () => rng.next()) ?? own;
 }
+const LEAD_MODE_TITLES: Record<LeadMode, string> = {
+  style: "The style's own choice of lead",
+  piano: 'The piano plays the tune, in every style',
+  voice: 'A singer sings the tune, in every style',
+  guitar: "The guitar plays the tune: the style's guitarist, electric, acoustic or nylon as it suits",
+  random: 'Something different each piece',
+};
 function showLeadMode(): void {
   const name = document.querySelector<HTMLElement>('.strip[data-group="lead"] .strip-name');
   if (name) name.textContent = `Lead: ${LEAD_MODE_NAMES[leadMode]}`;
+  const box = document.querySelector<HTMLElement>('#lead-dial');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const m of LEAD_MODES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.lead = m;
+    b.textContent = LEAD_MODE_NAMES[m];
+    b.title = LEAD_MODE_TITLES[m];
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(m === leadMode));
+    b.addEventListener('click', () => void setLeadMode(m));
+    box.append(b);
+  }
+}
+
+/** The dial set (a chip, or Change moving it on): kept, shown, and heard from the next bar if playing. */
+async function setLeadMode(m: LeadMode): Promise<void> {
+  if (m === leadMode) return;
+  const family = getFamily(familyId);
+  const current = steering().hook ?? hookFor(family, seed);
+  // Leaving the style's own or a random pick is a rejection of it; the fixed settings (piano, vocal, guitar) aren't.
+  if (player?.playing && (leadMode === 'style' || leadMode === 'random')) reject('lead', current, familyId);
+  leadMode = m;
+  try {
+    localStorage.setItem('kumobeat.leadMode', leadMode);
+  } catch {
+    // Remembered for this visit only.
+  }
+  showLeadMode();
+  // The dial takes over from a one-off choice; the listener's own under Advanced is left alone.
+  pieceHook = null;
+  if (!player?.playing) return;
+  const hook = steering().hook ?? hookFor(family, seed);
+  const tick = await player.steer(steering());
+  mark(tick, 'LEAD');
+  say(`Lead: ${LEAD_MODE_NAMES[leadMode]} (${HOOK_NAMES[hook]}), from the next bar and for the pieces after${$<HTMLSelectElement>('#hook').value ? ' (your choice under Advanced still wins)' : ''}.`, 5000);
+  showTaste();
 }
 
 function steering(): Steering {
@@ -202,23 +248,7 @@ async function tweak(part: TweakPart): Promise<void> {
   flash(`#tweak-${part}`);
   log('tweak');
   if (part === 'lead') {
-    const current = steering().hook ?? hookFor(family, seed);
-    // Leaving the style's own or a random pick is a rejection of it; the fixed settings (piano, vocal, guitar) aren't.
-    if (leadMode === 'style' || leadMode === 'random') reject('lead', current, familyId);
-    leadMode = LEAD_MODES[(LEAD_MODES.indexOf(leadMode) + 1) % LEAD_MODES.length]!;
-    try {
-      localStorage.setItem('kumobeat.leadMode', leadMode);
-    } catch {
-      // Remembered for this visit only.
-    }
-    showLeadMode();
-    // The dial takes over from a one-off choice; the listener's own under Advanced is left alone.
-    pieceHook = null;
-    const hook = steering().hook ?? hookFor(family, seed);
-    const tick = await player.steer(steering());
-    mark(tick, 'LEAD');
-    say(`Lead: ${LEAD_MODE_NAMES[leadMode]} (${HOOK_NAMES[hook]}), from the next bar and for the pieces after${$<HTMLSelectElement>('#hook').value ? ' (your choice under Advanced still wins)' : ''}.`, 5000);
-    showTaste();
+    await setLeadMode(LEAD_MODES[(LEAD_MODES.indexOf(leadMode) + 1) % LEAD_MODES.length]!);
     return;
   }
   const key = PART_KEY[part];

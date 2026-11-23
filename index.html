@@ -84,11 +84,7 @@
                 </span>
               </div>
               <button id="tweak-lead" class="tweak" type="button" disabled title="The lead dial: Style (the style's own), Piano, Vocal, Guitar (electric or acoustic as the style suits), Random. Each press moves it on, from the next bar, and it stays for the pieces after">Change</button>
-              <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
-                <option value="off">Syllables</option>
-                <option value="plain">Latin, plain</option>
-                <option value="sung" selected>Latin, sung</option>
-              </select>
+
             </div>
             <div class="strip" data-group="drums">
               <span class="strip-name">Drums</span>
@@ -147,6 +143,15 @@
         <div class="listen-as" role="group" aria-label="Listen as">
           <span class="style-group-name">Listen as</span>
         <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
+        </div>
+        <div class="listen-as lead-as" role="group" aria-label="The lead">
+          <span class="style-group-name">Lead</span>
+          <div id="lead-dial" class="scenery" role="radiogroup" aria-label="What plays the lead"></div>
+          <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
+            <option value="off">Syllables</option>
+            <option value="plain">Latin, plain</option>
+            <option value="sung" selected>Latin, sung</option>
+          </select>
         </div>
       </section>
       <section class="tracks-box" aria-label="Tracks">

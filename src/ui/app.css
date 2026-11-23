@@ -882,6 +882,12 @@ kbd {
   gap: 8px;
   margin-left: auto;
 }
+.lead-as {
+  flex-wrap: wrap;
+}
+.lead-as .vocal-style {
+  margin-top: 0;
+}
 .listen-as .scenery {
   display: flex;
   gap: 6px;

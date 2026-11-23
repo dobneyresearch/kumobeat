@@ -446,7 +446,12 @@ async function toyCheck(): Promise<void> {
   await until(() => (position()?.segment.steering.hook ?? null) !== leadBefore, 10000);
   const segLead = position()!.segment;
   const dial = doc.querySelector('.strip[data-group="lead"] .strip-name')!.textContent;
-  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Lead: Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}"`);
+  const chip = doc.querySelector('#lead-dial [aria-checked="true"]')?.textContent;
+  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Lead: Piano' && chip === 'Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
+  // A chip sets it directly: Guitar.
+  doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="guitar"]')!.click();
+  const toGuitar = await until(() => position()?.segment.steering.hook === 'guitar', 10000);
+  check('… and a click on the dial sets it at once: Guitar', toGuitar, `${position()?.segment.steering.hook}`);
   click('#tweak-drums');
   await until(() => (position()?.segment.steering.tweaks?.drums ?? 0) >= 1, 10000);
   const segDrums = position()!.segment;
