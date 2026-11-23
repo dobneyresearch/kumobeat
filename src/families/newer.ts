@@ -253,9 +253,10 @@ export const CLASSIC_CHANSON: Family = {
   respond: true,
   persona: { lowVerse: true },
   palette: {
-    accent: 'accordion', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
-    // The orchestra's strings up, the drums back to brushes and a soft kick.
-    levels: { kick: -14, snare: -4, hat: -3, keys: -3, pad: 10, accents: -3 },
+    accent: 'accordion', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', bassTrim: -4, hookTrim: 2, warm: true, pump: false, mix: 'boombap',
+    // A crooner's balance (24 Nov, the author): the voice up, the rhythm and bass further back; the strings behind
+    // the voice, the drums back to brushes and a soft kick.
+    levels: { kick: -14, snare: -4, hat: -3, keys: -6, pad: 6, accents: -4 },
   },
   intent: { mood: 0.55, order: 1, warmth: 0.6, grit: 0, space: 0.55 },
 };
