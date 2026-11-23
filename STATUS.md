@@ -1,14 +1,14 @@
 # Kumobeat: where we are
 
-Handover note, updated 20 November 2026 (end of the third session). Read this first when picking the project back up. The plan is in
+Handover note, updated 24 November 2026 (end of the fifth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
 
 ## In one paragraph
 
-Kumobeat composes music live in thirty-three styles (seven groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
-Soul & funk, Folk), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives through
+Kumobeat composes music live in forty-four styles (eight groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
+Soul & funk, Folk, Classical), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives through
 the tracks: each about two and a half minutes (house and furniture music longer, never past 400 seconds unless you
 stay), blending one into the next, the next one shown as Up next;
 Surprise me picks the next tracks' styles for you. Under the road a dashboard: your mix of the rhythm, bass, lead and drums (each with a meter, ▲ ▼, and Change to
@@ -211,13 +211,27 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Pick up on 25 Nov** (the author's list): the slow laptop's ?perf numbers and Android Firefox's message after the
+**Pick up on 25 Nov.** The author's list: the slow laptop's ?perf numbers and Android Firefox's message after the
 upload; the credits wording; the consonants round with opera's lessons for the voice; phone pre-rendering if still
 needed; the stuck 0:00 timer if it recurs (check:track-end can't reproduce it); the learned-sax check's flakiness.
-New on 24 Nov, to hear: Classical (Minimal, Nocturne, the crescendo passing its tune), Dance anthem, Anthem's toms,
-dub placed in reggae's dub section, the hiss down in Latin sung. Dropped: skiffle, pub folk.
-**Built 24 Nov (late), to hear:** the low (male) singer: an octave down, a mouth 16% bigger, less breath, narrower vibrato; the style's own by default (reggae, ska, crooner, chansons, country, soul, Motown, funk, British beat, Britpop, grunge, metal, anthem, bossa nova, café jazz, boom-bap, Dilla, G-funk); Vocal clicked again swaps and is kept. Backing singers now two different people (under a high lead a woman and a man; under a low lead two women above him); the choir's low notes sung by men, high by women, two sections each of their own size. Still to come: chord-written SATB parts placed by structure, and a mid-range lead for other instruments. **The sung range and human pitch (24 Nov, late), to hear:** a piece whose lead is the voice when it starts is written four semitones lower (B♭3–F5; across the styles the middle now A4, over E5 5% of the time; the low singer an octave under); Vocal chosen mid-piece sings the tune where it is, the next piece is written for it. Singers find each note (from a little under, settling over 0.1–0.3 s), strain flat over their easy range (G3–C5, G2–C4), wobble under it; the classical styles' and the Celtic air's singers trained (far steadier). Guitar bands harmonise in every chorus; the voice's rasp capped (metal). **Also 24 Nov (late), to hear:** Crescendo with an orchestra's percussion (timpani tuned to the bass instead of the kick, a side drum instead of the kit snare); Furniture music moved to Classical; the two chansons moved to Folk. Next on the voice (author, 24 Nov): a low (male, tenor) singer beside the high one: the tune an octave or sixth down, formants 15–20% lower, chosen by style (reggae, crooner, chanson, country, soul, Britpop, anthem low), Vocal clicked again to switch. Then harmonies and a choir from varied singers: each its own body, timing, vibrato and breath; SATB-style parts voice-led from the chords; a few singers a part for a choir.
+Next, from the author's thoughts at the end of 24 Nov: **the vocal range for the lead instruments too** in the pop
+styles (the high register is where the "squeaky" leads were); then chord-written choir parts (soprano, alto, tenor,
+bass, voice-led) placed by the song's structure.
 
+**Built on 24 Nov, to hear** (all tested, none heard unless said):
+- **Singers.** The low (male) singer, heard: "really improves the guitar bands… starts to sound like actual singing".
+  An octave down, a mouth 16% bigger, less breath, a narrower vibrato; the style's own where records are mostly sung
+  by men (`LOW_SINGER` in `src/app/route.ts`); Vocal clicked again swaps singer, kept. **The sung range**: a piece
+  whose lead is the voice when it starts is written four semitones lower, B♭3–F5 (`src/compose/range.ts`; the middle
+  now A4, over E5 5% of the time; the low singer an octave under); Vocal chosen mid-piece sings the tune where it is.
+  **Human pitch**: each note found from a little off and settling, flat when straining above the easy range (G3–C5,
+  G2–C4), wobbling under it; trained, steadier singers in Classical and the Celtic air. Backing singers two
+  different people; guitar bands harmonise in every chorus; the choir's low notes sung by men. Metal's vocal rasp
+  capped (the author: "a bit too much overdrive").
+- **Styles.** Classical, a new group: Minimal and Nocturne (heard: "really like", especially with the Vocal lead),
+  Crescendo (its tune passed between soloists; timpani and a side drum now, not a kit), Furniture music moved here.
+  The two chansons moved to Folk. Dance anthem; Anthem's Burundi toms; dub placed in reggae's dub section only; the
+  hiss down in Latin sung. Dropped: skiffle, pub folk.
 
 **Done (24 Nov): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
 Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next, kept for the

@@ -278,3 +278,17 @@ Spanish and classical, flamenco ca. 1930, acoustic, blues, jazz, electric).
    4 dB, and the click supplies the rest. Every tone re-levelled from the lab's measurements. Not crossfading whole
    real attacks in (as the winds have): a pluck's attack and its ring share their phase, so the two would comb. Amp
    and speaker models unchanged.
+
+## 11. Two singers, and singing as people do (24 Nov)
+
+The author, trying the voice on reggae: "The vocal is always in a higher register… too high"; then "the high singer
+hits soprano, which compared to typical pop-singers gets higher than they would sing", and "many pop singers waver
+around the pitch or struggle at the ends of their ranges".
+
+- **Two bodies** (`BODIES` in `src/sound/instruments/voice.ts`): the high singer (a pop alto) and the low (a tenor,
+  an octave down, the formants scaled to 0.84, less breath, a narrower vibrato). Each style has its own; Vocal clicked
+  again swaps. Heard: "really improves the guitar bands - the Latin-sung starts to sound like actual singing".
+- **The sung range** (`src/compose/range.ts`): a tune for a singer is written four semitones under an instrument's.
+- **Human pitch** (`humanPitch`): found, settled, strained flat high, wobbling low; `trained` for the classical styles.
+- **Next**: the same range for lead instruments in the pop styles (the author: it "may also help… avoiding the
+  squeakies"); chord-written choir parts; the consonants round.
