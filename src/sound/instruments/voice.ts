@@ -760,7 +760,9 @@ export class Voice implements Instrument {
     }, this.body.size);
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
-    const grit = this.colour.grit ?? 0;
+    // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
+    // singer pushes, but the guitars are the ones through the amp.)
+    const grit = Math.min(0.35, this.colour.grit ?? 0);
     const into: AudioNode = mouthIn;
     // (After the mouth, as a voice shouted hard into a microphone: the rasp's harmonics aren't filtered away.)
     let voiced: AudioNode = mouthOut;

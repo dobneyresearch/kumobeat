@@ -52,7 +52,10 @@ export function planFor(ctx: BarContext): Plan {
   // A section heard before (the second chorus, a later chapter) may take a counter-melody.
   const heard = (ctx.sketch.chapter ?? 0) > 0 || ctx.sketch.sections.some((s) => s.startBar < ctx.section.startBar && s.template === ctx.section.template);
   // Twin guitars (metal) harmonise most of the time.
-  const harmony = full && rng.chance((ctx.family.palette.twin || ctx.family.palette.stacked ? 0.7 : 0.25 + 0.35 * r) * lean);
+  // A guitar band's singers harmonise in the chorus, all through it, and leave the verse to the lead (24 Nov, the
+  // author: "some harmonising in the guitar bands would add a bit of interest"): placed by the song, not by chance.
+  const band = ctx.family.group === 'Guitar bands' && !ctx.family.palette.twin;
+  const harmony = band ? full && ctx.section.kind === 'drop' : full && rng.chance((ctx.family.palette.twin || ctx.family.palette.stacked ? 0.7 : 0.25 + 0.35 * r) * lean);
   const counter = full && heard && !harmony && rng.chance((0.2 + 0.3 * r) * lean);
   return {
     harmony,
