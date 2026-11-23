@@ -650,24 +650,24 @@ exports[`'Pub folk, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Reggae, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1558,
-  "hash": 2665042817,
+  "events": 1425,
+  "hash": 1126482035,
   "plan": "84 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Reggae, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1610,
-  "hash": 4102160802,
+  "events": 1520,
+  "hash": 3337222729,
   "plan": "83 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Reggae, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1531,
-  "hash": 2775797767,
+  "events": 1424,
+  "hash": 2539381980,
   "plan": "84 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;

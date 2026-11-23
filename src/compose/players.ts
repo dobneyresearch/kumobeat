@@ -698,6 +698,53 @@ function funkBass(ctx: BarContext, root: number): NoteEvent[] {
   return out;
 }
 
+/**
+ * Reggae's riddim (23 Nov, the author: "Reggae relies on the bass a lot"): a two-bar riff, deep and round, that is the
+ * tune of the groove, repeated bar after bar on each chord's root, with its gaps as much a part of it as its notes.
+ * One of three for a piece: a one-drop line walking down to the next bar, a steppers bubble, a heavy line full of
+ * space. Each note is a degree of the chord: R the root, 5 its fifth (5- the fifth below), 8 the octave, 3 its third,
+ * 7 its seventh (or the fifth where it has none), p a passing note a step under the note after.
+ */
+const RIDDIMS: [step: number, length: number, degree: 'R' | '5' | '5-' | '8' | '3' | '7' | 'p'][][][] = [
+  [
+    [[0, 4, 'R'], [6, 2, 'R'], [8, 3, '5'], [11, 1, '3'], [12, 4, 'R']],
+    [[0, 4, 'R'], [6, 2, '8'], [8, 2, '7'], [10, 2, '5'], [12, 2, '3'], [14, 2, 'p']],
+  ],
+  [
+    [[0, 2, 'R'], [3, 1, 'R'], [4, 2, '5-'], [8, 5, 'R'], [14, 2, '3']],
+    [[0, 2, '5'], [2, 2, 'R'], [6, 2, '5-'], [8, 4, 'R'], [12, 2, '3'], [14, 2, '5']],
+  ],
+  [
+    [[0, 6, 'R'], [8, 2, '5'], [10, 2, '8'], [12, 4, 'R']],
+    [[2, 2, 'R'], [4, 4, '5'], [10, 2, '3'], [12, 2, 'R'], [14, 2, 'p']],
+  ],
+];
+
+function riddimBass(ctx: BarContext, root: number): NoteEvent[] {
+  const riff = RIDDIMS[makeRng(ctx.sketch.seed, 'bass/riddim').int(0, RIDDIMS.length - 1)]!;
+  const bar = riff[ctx.inSection % 2]!;
+  const tones = ctx.chord.tones.map((t) => pc(t - ctx.chord.root));
+  const third = tones.includes(3) ? 3 : 4;
+  const seventh = tones.includes(10) ? 10 : tones.includes(11) ? 11 : 7;
+  const scale = ctx.sketch.scale;
+  const pitchOf = (d: string): number =>
+    d === 'R' ? root : d === '5' ? root + 7 : d === '5-' ? (root - 5 >= 26 ? root - 5 : root + 7) : d === '8' ? (root + 12 <= 50 ? root + 12 : root) : d === '3' ? root + third : d === '7' ? root + seventh : root;
+  const out: NoteEvent[] = [];
+  bar.forEach(([step, length, d], i) => {
+    let pitch = pitchOf(d);
+    if (d === 'p') {
+      // A step of the scale under where the line goes next (the next bar's root, if this is the last note).
+      const next = bar[i + 1] ? pitchOf(bar[i + 1]![2]) : root;
+      // (Never a semitone from a note of the chord: a whole step, or the fifth if both rub.)
+      const pcs = ctx.chord.tones.map((t) => pc(t));
+      const rubs = (p: number) => pcs.some((t) => [1, 11].includes((pc(p) - t + 12) % 12));
+      pitch = [next - 1, next - 2].find((p) => scale.contains(p) && !rubs(p)) ?? root + 7;
+    }
+    out.push({ tick: at(ctx, step), length: STEP * (length - 0.25), pitch, velocity: step % 4 === 0 ? 0.95 : 0.84, role: 'bass' });
+  });
+  return out;
+}
+
 function bassLine(ctx: BarContext): NoteEvent[] {
   const root = bassRoot(ctx.chord, bassLowest(ctx.family));
   const kick = kickPattern(ctx);
@@ -717,6 +764,7 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   }
   if (style === 'beat' || style === 'motown') return leadIn(ctx, melodicBass(ctx, root, style), 0.7);
   if (style === 'funk') return funkBass(ctx, root);
+  if (style === 'riddim') return leadIn(ctx, riddimBass(ctx, root), 0.35);
   if (style === 'jamerson') return jamersonBass(ctx, root);
   if (style === 'oompah') {
     // The oom of the oom-pah: root and fifth on the beats (the fifth below where it fits), the guitars on the "pah".
