@@ -100,13 +100,43 @@ let pieceTonic: { seed: number; tonic: number } | null = null;
 /** A tune instrument chosen by Ugh, for the piece it was chosen in only. */
 let pieceHook: { seed: number; hook: SoundOptions['hook'] } | null = null;
 
+/**
+ * The lead dial (24 Nov, the author: "I still get caught by the lead not quite working for me at times"): Style (the
+ * style's own choice), Piano, Vocal, Guitar (the style's guitarist: electric, acoustic or nylon as it suits), Random.
+ * Change moves it on; it stays where it's left, for every piece after, until it's moved again.
+ */
+const LEAD_MODES = ['style', 'piano', 'voice', 'guitar', 'random'] as const;
+type LeadMode = (typeof LEAD_MODES)[number];
+const LEAD_MODE_NAMES: Record<LeadMode, string> = { style: 'Style', piano: 'Piano', voice: 'Vocal', guitar: 'Guitar', random: 'Random' };
+let leadMode: LeadMode = 'style';
+try {
+  const saved = localStorage.getItem('kumobeat.leadMode') as LeadMode | null;
+  if (saved && LEAD_MODES.includes(saved)) leadMode = saved;
+} catch {
+  // The style's own, then.
+}
+/** The lead the dial asks for in this piece (undefined: the style's own). Random is one pick a piece, held. */
+function leadFromDial(): SoundOptions['hook'] | undefined {
+  if (leadMode === 'piano' || leadMode === 'voice' || leadMode === 'guitar') return leadMode;
+  if (leadMode !== 'random') return undefined;
+  const family = getFamily(familyId);
+  const own = hookFor(family, seed);
+  const pool = HOOK_SOUNDS.filter((h) => h !== own && (!ORGANIC_ONLY(family.group, family.id) || ORGANIC_LEADS.includes(h)));
+  const rng = makeRng(seed, 'lead/random');
+  return pickAvoiding(pool, 'lead', familyId, () => rng.next()) ?? own;
+}
+function showLeadMode(): void {
+  const name = document.querySelector<HTMLElement>('.strip[data-group="lead"] .strip-name');
+  if (name) name.textContent = `Lead: ${LEAD_MODE_NAMES[leadMode]}`;
+}
+
 function steering(): Steering {
   const follow = $<HTMLInputElement>('#follow').checked;
   return {
     energy: follow ? null : Number($<HTMLInputElement>('#energy').value),
     mood: Number($<HTMLInputElement>('#mood').value),
     variation: Number($<HTMLInputElement>('#variation').value),
-    hook: (($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined) ?? (pieceHook?.seed === seed ? pieceHook.hook : undefined),
+    hook: (($<HTMLSelectElement>('#hook').value || undefined) as SoundOptions['hook'] | undefined) ?? (pieceHook?.seed === seed ? pieceHook.hook : leadFromDial()),
     evolve: Number($<HTMLInputElement>('#evolve').value),
     richness: Number($<HTMLInputElement>('#richness').value),
     element: Number($<HTMLInputElement>('#element').value),
@@ -173,15 +203,21 @@ async function tweak(part: TweakPart): Promise<void> {
   log('tweak');
   if (part === 'lead') {
     const current = steering().hook ?? hookFor(family, seed);
-    reject('lead', current, familyId);
-    const style = (STYLE_HOOKS[familyId] ?? []).filter((h) => h !== current);
-    const pool = style.length ? style : HOOK_SOUNDS.filter((h) => h !== current);
-    const hook = pickAvoiding(pool, 'lead', familyId, Math.random)!;
-    if ($<HTMLSelectElement>('#hook').value) $<HTMLSelectElement>('#hook').value = hook;
-    else pieceHook = { seed, hook };
+    // Leaving the style's own or a random pick is a rejection of it; the fixed settings (piano, vocal, guitar) aren't.
+    if (leadMode === 'style' || leadMode === 'random') reject('lead', current, familyId);
+    leadMode = LEAD_MODES[(LEAD_MODES.indexOf(leadMode) + 1) % LEAD_MODES.length]!;
+    try {
+      localStorage.setItem('kumobeat.leadMode', leadMode);
+    } catch {
+      // Remembered for this visit only.
+    }
+    showLeadMode();
+    // The dial takes over from a one-off choice; the listener's own under Advanced is left alone.
+    pieceHook = null;
+    const hook = steering().hook ?? hookFor(family, seed);
     const tick = await player.steer(steering());
     mark(tick, 'LEAD');
-    say(`The lead moves from ${HOOK_NAMES[current]} to ${HOOK_NAMES[hook]}; ${HOOK_NAMES[current]} will come up less often.`, 5000);
+    say(`Lead: ${LEAD_MODE_NAMES[leadMode]} (${HOOK_NAMES[hook]}), from the next bar and for the pieces after${$<HTMLSelectElement>('#hook').value ? ' (your choice under Advanced still wins)' : ''}.`, 5000);
     showTaste();
     return;
   }
@@ -1259,6 +1295,7 @@ $<HTMLButtonElement>('#next').addEventListener('click', () => {
   void nextTrack('skip');
 });
 for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
+showLeadMode();
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
   const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;

@@ -211,8 +211,9 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**To do (24 Nov, the author): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
-Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next. And the
+**Done (24 Nov): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
+Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next, kept for the
+pieces after (shown on the strip: "Lead: Piano"). **To do**: the
 vocal style (the words: syllables, Latin plain, Latin sung) on the front page, not only in Advanced.
 
 

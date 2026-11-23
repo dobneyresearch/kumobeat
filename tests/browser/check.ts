@@ -445,7 +445,8 @@ async function toyCheck(): Promise<void> {
   // (Each lands on the next bar line, which at a slow tempo is more than 3 s away: waited for, not slept.)
   await until(() => (position()?.segment.steering.hook ?? null) !== leadBefore, 10000);
   const segLead = position()!.segment;
-  check('Lead: the tune moves to another instrument, from the next bar', segLead.steering.hook && segLead.steering.hook !== leadBefore && segLead.piece === segBefore.piece, `${leadBefore ?? 'its own'} → ${segLead.steering.hook}`);
+  const dial = doc.querySelector('.strip[data-group="lead"] .strip-name')!.textContent;
+  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Lead: Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}"`);
   click('#tweak-drums');
   await until(() => (position()?.segment.steering.tweaks?.drums ?? 0) >= 1, 10000);
   const segDrums = position()!.segment;
