@@ -74,6 +74,8 @@ export interface PlayingStyle {
 
 export interface Palette {
   /** Kick, snare or clap, hats. */
+  /** An orchestra's percussion: timpani tuned to the bass, a side drum (Crescendo, 24 Nov). */
+  orchestral?: boolean;
   drums: 'synth' | 'recorded';
   /** Hand percussion. */
   perc: 'synth' | 'recorded' | 'none';

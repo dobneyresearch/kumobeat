@@ -425,3 +425,102 @@ export class PercussionRouter implements Instrument {
     else this.rest.play(note);
   }
 }
+
+/**
+ * An orchestra's side drum (24 Nov, the author: Crescendo's drums "a bit dance-y… more of a classical 'beat' sound"):
+ * a shallower, higher shell than a kit snare, struck lightly with sticks, the snares under it a fine, bright rattle
+ * that carries on a moment; at a whisper mostly the rattle and the stick's tip.
+ */
+export class SideDrum implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const { time: t, velocity } = note;
+    const ctx = this.ctx;
+    const vr = variation(note);
+    const v = velocityGain(velocity) * (1 + 0.06 * vr.level);
+    // The shell: two modes of a tight head, high and short, more of it the harder it is struck.
+    for (const [f0, level] of [[290, 0.28], [470, 0.16]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const f = f0 * (1 + 0.015 * vr.tone);
+      osc.frequency.setValueAtTime(f * 1.06, t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.012);
+      const amp = ctx.createGain();
+      amp.gain.setValueAtTime(1.5 * level * v * (0.4 + 0.6 * velocity), t);
+      amp.gain.setTargetAtTime(0, t + 0.003, 0.025);
+      osc.connect(amp).connect(this.output);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    }
+    // The stick's tip on the head.
+    const tick = noiseSource(ctx, t, 0.01);
+    const tb = ctx.createBiquadFilter();
+    tb.type = 'bandpass';
+    tb.frequency.value = 3200;
+    tb.Q.value = 1.2;
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.75 * v, t);
+    tg.gain.setTargetAtTime(0, t + 0.001, 0.003);
+    tick.connect(tb).connect(tg).connect(this.output);
+    // The snares: fine and bright, a moment longer than a kit's crack, no body under it.
+    const noise = noiseSource(ctx, t, 0.35);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2600;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 9500;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(0.85 * v, t + 0.003);
+    amp.gain.setTargetAtTime(0, t + 0.006, 0.075 * (1 + 0.15 * vr.decay));
+    noise.connect(hp).connect(lp).connect(amp).connect(this.output);
+  }
+}
+
+/**
+ * Timpani: a kettle drum tuned to a note, struck with a felt mallet. The head's modes sit near the harmonic series
+ * (1, 1.5, 2, 2.5 of the note), which is why a timpani has a pitch; it rings long, the higher modes dying first, with
+ * a soft thump of the felt at the start and the pitch settling a touch after the strike.
+ */
+export class Timpani implements Instrument {
+  readonly output: GainNode;
+
+  constructor(private readonly ctx: BaseAudioContext) {
+    this.output = ctx.createGain();
+  }
+
+  play(note: Note): void {
+    const { time: t, velocity, pitch } = note;
+    const ctx = this.ctx;
+    const vr = variation(note);
+    const v = velocityGain(velocity) * (1 + 0.08 * vr.level);
+    const f0 = midiToHz(pitch);
+    for (const [ratio, level, decay] of [[1, 0.42, 0.9], [1.5, 0.18, 0.55], [1.99, 0.11, 0.4], [2.44, 0.06, 0.25]] as const) {
+      const osc = ctx.createOscillator();
+      const f = f0 * ratio * (1 + 0.004 * vr.tone);
+      osc.frequency.setValueAtTime(f * 1.02, t);
+      osc.frequency.setTargetAtTime(f, t + 0.01, 0.06);
+      const amp = ctx.createGain();
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(level * v, t + 0.006);
+      amp.gain.setTargetAtTime(0, t + 0.01, decay * (1 + 0.1 * vr.decay));
+      osc.connect(amp).connect(this.output);
+      osc.start(t);
+      osc.stop(t + 4);
+    }
+    const felt = noiseSource(ctx, t, 0.06);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 500;
+    const fg = ctx.createGain();
+    fg.gain.setValueAtTime(0.35 * v, t);
+    fg.gain.setTargetAtTime(0, t + 0.004, 0.015);
+    felt.connect(lp).connect(fg).connect(this.output);
+  }
+}

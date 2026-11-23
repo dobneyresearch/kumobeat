@@ -594,8 +594,8 @@ exports[`'Furniture music, seed 2' > matches its snapshot (so any change to the 
 
 exports[`'Furniture music, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 603,
-  "hash": 3678830101,
+  "events": 577,
+  "hash": 3418546053,
   "plan": "66 BPM, dorian on 0, Cm7 Abmaj7 F7 Cm7, intro:2 hook:8 hook:8 rest:4 b:8 hook:8 hook:8 outro:4",
 }
 `;

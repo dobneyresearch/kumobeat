@@ -183,7 +183,7 @@ export const CRESCENDO: Family = {
   name: 'Crescendo',
   group: 'Classical',
   description:
-    'One tune said again and again over one snare figure that never changes, every statement adding a layer and growing louder, from a whisper to the full orchestra: the build is the piece',
+    'One tune said again and again over one side-drum figure that never changes, every statement adding a layer and growing louder, from a whisper to the full orchestra: the build is the piece',
   tempo: [66, 76],
   swing: [0, 0],
   modes: ['ionian', 'aeolian'],
@@ -211,7 +211,7 @@ export const CRESCENDO: Family = {
   forms: [['intro', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'last', 'outro']],
   grammar: { kick: 'ostinatoKick', snare: 'ostinatoSnare', hats: 'noHats' },
   playing: { bass: 'oompah', chords: 'held', perc: 'none' },
-  palette: { accent: 'horns', passTune: true, drums: 'recorded', perc: 'none', chords: 'pad', hook: 'flute', bass: 'upright', crescendo: 12, warm: false, pump: false, mix: 'house', levels: { snare: -4, kick: -6 } },
+  palette: { accent: 'horns', passTune: true, orchestral: true, drums: 'recorded', perc: 'none', chords: 'pad', hook: 'flute', bass: 'upright', crescendo: 12, warm: false, pump: false, mix: 'house', levels: { snare: -4, kick: -6 } },
   intent: { mood: 0.5, order: 1, warmth: 0.5, space: 0.6 },
 };
 

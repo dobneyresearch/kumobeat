@@ -4,7 +4,7 @@
 import { Modelled, type ModelledName } from './instruments/modelled.ts';
 import { looseness, touchField } from '../core/noisemap.ts';
 import { PPQ } from '../core/time.ts';
-import { Clap, Conga, HiHat, Kick, PercussionRouter, Shaker, Snare } from './instruments/drums.ts';
+import { Clap, Conga, HiHat, Kick, PercussionRouter, Shaker, SideDrum, Snare, Timpani } from './instruments/drums.ts';
 import { Sampler, type SampleSet, type SamplerOptions } from './instruments/sampler.ts';
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
@@ -76,6 +76,8 @@ export interface SoundOptions {
   guitarLead?: GuitarLead;
   /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
   singer?: Singer;
+  /** An orchestra's percussion (Crescendo, 24 Nov): timpani for the kick, a side drum for the snare and clap. */
+  orchestral?: boolean;
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook | LearnedOnly;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
@@ -552,14 +554,16 @@ export function buildSession(
         return { output: ctx.createGain(), play: () => {} };
     }
   };
+  /** The bass's last note, which the timpani are tuned to. */
+  let lastBass: number | null = null;
   const instruments: Record<Part, Instrument> = {
     backing: new Backing(ctx, colour, !!options.lite, sound.hook === 'voice' ? (sound.singer ?? 'high') : 'high'),
     accents: accent(),
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.
     // Its tail is damped from 80 ms: it rang for 300–600 ms into the bass, a "boom ring" (author, 17 Nov).
-    kick: recordedDrums ? kit('drumkit', () => 36, 300, { damp: { after: 0.08, tau: 0.04 } }) : new Kick(ctx, style === 'boombap' ? 50 : 55),
-    clap:
+    kick: sound.orchestral ? new Timpani(ctx) : recordedDrums ? kit('drumkit', () => 36, 300, { damp: { after: 0.08, tau: 0.04 } }) : new Kick(ctx, style === 'boombap' ? 50 : 55),
+    clap: sound.orchestral ? new SideDrum(ctx) :
       style === 'boombap'
         ? recordedDrums
           ? kit('drumkit', () => 38)
@@ -568,7 +572,7 @@ export function buildSession(
           ? kit('percussion', () => 39)
           : new Clap(ctx),
     // The kit's toms come through the snare's channel (fills in the styles without hand drums).
-    snare: recordedDrums ? kit('drumkit', (p) => (p === 50 ? 50 : p === 45 || p === 43 ? 45 : 38)) : new Snare(ctx),
+    snare: sound.orchestral ? new SideDrum(ctx) : recordedDrums ? kit('drumkit', (p) => (p === 50 ? 50 : p === 45 || p === 43 ? 45 : 38)) : new Snare(ctx),
     crash: options.sets?.drumkit ? kit('drumkit', () => 49) : new HiHat(ctx),
     hat: recordedDrums ? kit('drumkit') : new HiHat(ctx),
     shaker: recordedPerc ? kit('percussion', () => 70) : new Shaker(ctx),
@@ -702,7 +706,10 @@ export function buildSession(
       const v = note.vary ?? vary(part, note.time, where);
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
-      instruments[part].play({ ...note, time, vary: v });
+      // The timpani are tuned to the bass: the kettle nearest the note the bass is on (D2 to A3, two drums' range).
+      if (part === 'bass') lastBass = note.pitch;
+      const pitch = part === 'kick' && sound.orchestral && lastBass !== null ? 38 + ((((lastBass - 38) % 12) + 12) % 12) : note.pitch;
+      instruments[part].play({ ...note, pitch, time, vary: v });
       if (dub && where) dubThrow(part, time, where);
       // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair
       // late and a few cents apart, so the two blur into one big instrument. A producer's arrangement: the verses

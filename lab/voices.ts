@@ -7,7 +7,7 @@ import type { Consonant, Inflection } from '../src/core/inflection.ts';
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from '../src/sound/instruments/classic.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
-import { Bodhran, Kick, Vibraslap } from '../src/sound/instruments/drums.ts';
+import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
 import { BODIES, Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
@@ -562,6 +562,23 @@ async function check(port: string): Promise<void> {
       const kick = loudness(await hits((c) => new Kick(c), 36), FS).integrated;
       const open = loudness(await hits((c) => new Bodhran(c), 110), FS).integrated - kick;
       const tip = loudness(await hits((c) => new Bodhran(c), 112), FS).integrated - kick;
+      // Crescendo's orchestra (24 Nov): timpani near a kick's loudness and in tune; the side drum near a kit snare's.
+      const timp = loudness(await hits((c) => new Timpani(c), 43), FS).integrated - kick;
+      const kettle = await hits((c) => new Timpani(c), 43);
+      // (Its modes at 1, 1.5, 2 and 2.44 confuse an autocorrelation: the energy at the note against a semitone either side.)
+      const goertzel = (x: Float32Array, hz: number) => {
+        let s1 = 0, s2 = 0;
+        const k = 2 * Math.cos((2 * Math.PI * hz) / FS);
+        for (let i = Math.round(0.1 * FS); i < Math.round(0.4 * FS); i++) [s1, s2] = [x[i]! + k * s1 - s2, s1];
+        return s1 * s1 + s2 * s2 - k * s1 * s2;
+      };
+      const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+      const [at, below, above] = [goertzel(kettle[0]!, hz(43)), goertzel(kettle[0]!, hz(42)), goertzel(kettle[0]!, hz(44))];
+      const timpCents = at > 4 * Math.max(below, above) ? 0 : 100;
+      add('Timpani: about as loud as a kick, and in tune', Math.abs(timp) <= 4 && Math.abs(timpCents) <= 25, `${timp.toFixed(1)} LU against the kick; G2 ${(10 * Math.log10(at / Math.max(below, above))).toFixed(1)} dB above the semitones either side`);
+      const kitSnare = loudness(await hits((c) => new Snare(c), 38), FS).integrated;
+      const side = loudness(await hits((c) => new SideDrum(c), 38), FS).integrated - kitSnare;
+      add('Side drum: about as loud as the kit snare', Math.abs(side) <= 4, `${side.toFixed(1)} LU against the kit snare`);
       add('Bodhrán: the open stroke about as loud as a kick, the tip softer', Math.abs(open) <= 4 && tip < open, `open ${open.toFixed(1)} LU, tip ${tip.toFixed(1)} LU against the kick`);
       const slap = (await hits((c) => new Vibraslap(c), 58))[0]!;
       const tail = highEnergy(slap, 0.1 + 0.25, 0.1, 0) / Math.max(1e-12, highEnergy(slap, 0.1, 0.1, 0));

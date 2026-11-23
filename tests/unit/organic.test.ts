@@ -22,6 +22,8 @@ describe('organic leads', () => {
       const picks = Array.from({ length: 60 }, (_, i) => hookFor(f, i + 1));
       const share = (hs: string[]) => picks.filter((h) => hs.includes(h)).length / picks.length;
       if (f.id === 'irish-jig') expect(share(['whistle', 'flute', 'violin']), f.id).toBe(1);
+      // (The chansons, moved to Folk on 24 Nov, keep their café band: the accordion, clarinet and strings.)
+      else if (f.id === 'french-chanson' || f.id === 'classic-chanson') expect(share(['voice', 'accordion', 'clarinet', 'violin', 'cello', 'guitar']), f.id).toBe(1);
       else if (f.id === 'chanson') expect(share(['accordion', 'voice', 'guitar']), f.id).toBe(1);
       else expect(share(['voice', 'guitar']), f.id).toBeGreaterThan(0.75);
     }

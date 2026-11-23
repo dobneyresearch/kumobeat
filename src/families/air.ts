@@ -7,7 +7,7 @@ import type { Family } from './types.ts';
 export const FURNITURE: Family = {
   id: 'furniture',
   name: 'Furniture music',
-  group: 'Mellow',
+  group: 'Classical',
   description:
     'Music to be in the room with, after the French piano miniatures of the 1880s–1910s: slow, no drums, a low bass note held under soft seventh chords that sway between two without resolving, a plain tune on the piano, lots of space',
   tempo: [60, 76],

@@ -12,7 +12,7 @@ import type { Family } from './types.ts';
 export const FRENCH_CHANSON: Family = {
   id: 'french-chanson',
   name: 'French chanson',
-  group: 'Pop & global',
+  group: 'Folk',
   description:
     'Paris in the swing manner: the guitar’s pompe chopping every beat, a double bass on the beats, brushes, an accordion and a clarinet answering, a voice with grit that breaks into scat, minor swing and ii–V turns',
   tempo: [132, 168],
@@ -213,7 +213,7 @@ export const BRITPOP: Family = {
 export const CLASSIC_CHANSON: Family = {
   id: 'classic-chanson',
   name: 'Classic chanson',
-  group: 'Pop & global',
+  group: 'Folk',
   description:
     'The great Paris chanson: a big voice over piano and strings, the bass walking underneath, brushes barely there, the accordion answering, verses told close and refrains opening out to the whole orchestra',
   tempo: [84, 108],
