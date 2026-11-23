@@ -887,3 +887,27 @@ exports[`'UK garage, seed 3' > matches its snapshot (so any change to the music 
   "plan": "131 BPM, dorian on 2, Dm7 Bbmaj7 Cmaj7 Dm7, intro:2 groove:8 drop:16 groove:8 build:4 strip:4 drop:8 outro:4",
 }
 `;
+
+exports[`'Wall of sound, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3342,
+  "hash": 1989076965,
+  "plan": "110 BPM, ionian on 4, E Abm A B, intro:2 verse:8 chorus:8 verse:8 chorus:8 drumbreak:4 chorus:8 strip:4 outro:8",
+}
+`;
+
+exports[`'Wall of sound, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 4601,
+  "hash": 2341168682,
+  "plan": "117 BPM, ionian on 4, E C#m A B, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8 outro:8 outro:8",
+}
+`;
+
+exports[`'Wall of sound, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3101,
+  "hash": 1560894454,
+  "plan": "113 BPM, ionian on 0, C F G F, intro:2 verse:8 chorus:8 verse:8 chorus:8 drumbreak:4 chorus:8 outro:8",
+}
+`;

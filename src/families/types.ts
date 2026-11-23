@@ -105,6 +105,13 @@ export interface Palette {
   /** Where the hook rider holds the tune against the band, dB from the usual: negative sits it lower in the mix. */
   hookTrim?: number;
   /**
+   * The Wall of Sound producer (Spector): in the big sections the piano and bass doubled by a second player, everyone
+   * into one echo chamber; held back in the verses so the chorus opens out.
+   */
+  wall?: boolean;
+  /** Castanets (claves standing in) clicking the off-beats with a flourish into the backbeat, the same every bar. */
+  castanets?: boolean;
+  /**
    * The dub producer's hand, 0–1 (Lee Perry, King Tubby): the snare, the skank and the tune's phrase ends thrown
    * into a long dark echo, now and then.
    */

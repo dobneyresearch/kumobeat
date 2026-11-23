@@ -12,7 +12,7 @@ export type { SetName, SoundOptions } from '../src/sound/session.ts';
 
 export interface Session extends SoundSession {
   /** Play a proof-loop event, whose time is relative to the loop's start. */
-  play(event: LoopEvent, loopStart: number, where?: { tick: number; bar: number; phrase?: number; dubbed?: boolean }): void;
+  play(event: LoopEvent, loopStart: number, where?: { tick: number; bar: number; phrase?: number; kind?: string }): void;
 }
 
 export function buildSession(

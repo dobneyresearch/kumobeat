@@ -176,7 +176,10 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       if (ctx.inSection % 2 === 1 && vary.chance(0.6)) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
       for (let s = 0; s < 16; s += 2) if (s % 8 === 4 || intent.energy > 0.72) perc(out, ctx, s, 54, s % 8 === 4 ? 0.55 : 0.32);
       // Handclaps with it on two and four as it lifts.
-      if (intent.energy > 0.6) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.42);
+      if (intent.energy > 0.6 && !family.palette.castanets) for (const s of [4, 12]) perc(out, ctx, s, 39, 0.42);
+      // The castanets (Wall of Sound): the off-beats, and a flourish of 16ths into the backbeat, one figure every bar
+      // (a part arranged, not improvised), only once the chorus opens out.
+      if (family.palette.castanets && drop) for (const [s, v] of [[2, 0.45], [6, 0.45], [10, 0.45], [11, 0.35], [12, 0.6], [14, 0.45]] as const) perc(out, ctx, s, 75, v);
       break;
     case 'funk':
       // 16th hats, an open hat on the "and" of four to lift into the next bar.

@@ -71,6 +71,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // (23 Nov) Stadium rock: the voice and its gang, or the lead guitar; skiffle: the voice, a banjo or guitar break.
   'anthem': ['voice', 'voice', 'guitar', 'guitar'],
   'skiffle': ['voice', 'voice', 'guitar'],
+  // (24 Nov) The Wall of Sound: the girl-group voice, a sax break now and then.
+  'wall-of-sound': ['voice', 'voice', 'voice', 'sax'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
@@ -140,6 +142,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'ska': ['organ'],
   'britpop': ['strings'],
   'anthem': ['choir', 'strings', 'organ'],
+  'wall-of-sound': ['strings'],
 };
 
 /**
@@ -205,6 +208,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.hookTrim ? { hookTrim: p.hookTrim } : {}),
       ...(p.looseness ? { looseness: p.looseness } : {}),
       ...(p.dub ? { dub: p.dub } : {}),
+      ...(p.wall ? { wall: true } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       ...(STYLE_GUITAR_LEAD[f.id] ? { guitarLead: f.id === 'country' && seed !== undefined && makeRng(seed, 'slide').chance(0.33) ? ('slide' as const) : STYLE_GUITAR_LEAD[f.id] } : {}),
       pad: seed === undefined ? 'saw' : padFor(f, seed),

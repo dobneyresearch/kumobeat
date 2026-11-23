@@ -338,6 +338,17 @@ export const GRAMMARS = {
   wailersHats(rng: Rng, density: number): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.75 : i % 4 === 0 ? 0.45 : density > 0.35 ? 0.2 + 0.1 * rng.next() : 0));
   },
+  /**
+   * The Wall of Sound beat (24 Nov, the producers: Spector's records): boom, ba-boom on one, the "and" of two and
+   * three; in the chorus the kick on every beat under it.
+   */
+  wallKick(_rng: Rng, density: number): Pattern {
+    return density > 0.65 ? pattern('x.....x.x...x...', 0.95, 0.85) : pattern('x.....x.x.......', 0.95, 0.85);
+  },
+  /** The crack on four alone in the verse (held back); two and four in the chorus, hard. */
+  wallSnare(_rng: Rng, density: number): Pattern {
+    return density > 0.65 ? pattern('....x.......x...', 1, 1) : pattern('............x...', 1, 1);
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

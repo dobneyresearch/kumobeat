@@ -97,6 +97,8 @@ export interface SoundOptions {
    * has one (clarinet, sax, flute, violin), instead of its recordings. Needs the model passed in `models`.
    */
   learned?: boolean;
+  /** The Wall of Sound's doubled piano and bass in the choruses (see Palette.wall). */
+  wall?: boolean;
   /** The dub producer's echo throws, 0–1 (see Palette.dub). */
   dub?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
@@ -425,7 +427,7 @@ export interface Session {
   /** The session's tempo (sets delay times and ducking). */
   bpm: number;
   /** Play a note on a part. Kicks also duck the music in house mixes. Variation is added from the order map. */
-  playNote(part: Part, note: Note, where?: { tick: number; bar: number; phrase?: number; dubbed?: boolean }): void;
+  playNote(part: Part, note: Note, where?: { tick: number; bar: number; phrase?: number; kind?: string }): void;
   /** The variation a part's note at a time would get (for checking it). */
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
@@ -651,11 +653,11 @@ export function buildSession(
   // chop or the tune's last notes flung into the echo, not every time (a hash of the bar and the seed decides).
   const dub = sound.dub ?? 0;
   const beatSec = 60 / bpm;
-  const dubThrow = (part: Part, time: number, where: { tick: number; bar: number; phrase?: number; dubbed?: boolean }) => {
+  const dubThrow = (part: Part, time: number, where: { tick: number; bar: number; phrase?: number; kind?: string }) => {
     const inBar = where.tick % (4 * PPQ);
     const phrase = where.phrase ?? where.bar;
     // (In a stripped-down section, the dub itself, every other bar.)
-    const end = where.dubbed ? phrase % 2 === 1 : phrase % 4 === 3;
+    const end = where.kind === 'break' ? phrase % 2 === 1 : phrase % 4 === 3;
     const roll = (salt: number) => {
       let h = (seed * 2654435761 + where.bar * 40503 + salt * 9973) >>> 0;
       h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
@@ -702,6 +704,12 @@ export function buildSession(
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
       instruments[part].play({ ...note, time, vary: v });
       if (dub && where) dubThrow(part, time, where);
+      // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair
+      // late and a few cents apart, so the two blur into one big instrument. A producer's arrangement: the verses
+      // have one of each, so the chorus opens out.
+      if (sound.wall && !options.lite && where?.kind === 'drop' && (part === 'keys' || part === 'bass')) {
+        instruments[part].play({ ...note, time: time + 0.014, velocity: note.velocity * 0.85, detune: (note.detune ?? 0) + (part === 'bass' ? 4 : 9), vary: v });
+      }
     },
   };
 }

@@ -410,7 +410,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   const local = Math.floor(e.tick / BAR);
   const section = sketch.sections.find((s) => local >= s.startBar && local < s.startBar + s.bars);
   // (phrase: the bar within its section, for the dub's throws at phrase ends.)
-  const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR), phrase: local - (section?.startBar ?? 0), dubbed: section?.kind === 'break' };
+  const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR), phrase: local - (section?.startBar ?? 0), kind: section?.kind };
   seg.session.playNote(target.part, {
     time: time + swing + sweep,
     pitch: target.pitch,

@@ -61,6 +61,56 @@ export const MOTOWN: Family = {
   intent: { mood: 0.7, order: 1, warmth: 0.55 },
 };
 
+/**
+ * Wall of sound (24 Nov, the author's producer idea: in the spirit of the early-60s Spector records): a producer's
+ * style, every move arranged. The record opens on the drums alone (boom, ba-boom, crack); the verse is held back (one
+ * pounding piano, the crack on four only); every chorus throws the wall open: the piano and bass doubled, strings,
+ * tambourine in 8ths, castanets, the snare on two and four, everything in one big echo chamber.
+ */
+export const WALL_OF_SOUND: Family = {
+  id: 'wall-of-sound',
+  name: 'Wall of sound',
+  group: 'Soul & funk',
+  description:
+    'Early-60s girl-group pop built as a wall: drums alone to open (boom, ba-boom, crack), a held-back verse over one pounding piano, then every chorus doubled and drenched: two pianos, two basses, strings, tambourine and castanets in one big echo chamber',
+  tempo: [108, 128],
+  swing: [0.03, 0.07],
+  modes: ['ionian'],
+  tonics: [0, 2, 4, 7, 9],
+  progressions: [
+    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–vi–IV–V: the doo-wop turn' },
+    { degrees: [0, 3, 4, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–IV–V–IV' },
+    { degrees: [0, 2, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–iii–IV–V' },
+  ],
+  richness: 0.3,
+  scat: 0.2,
+  melody: 'plaintive',
+  melisma: 0.35,
+  respond: true,
+  oohs: 'chorus',
+  silence: 0.35,
+  sections: {
+    intro: { bars: [2], intent: { energy: [0.6, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.4, 0.45], density: [0.4, 0.4] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    chorus: { bars: [8], intent: { energy: [0.9, 0.9], density: [0.8, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.65, 0.7] }, roles: ['drums', 'bass', 'chords', 'texture'], harmony: 'bridge' },
+    outro: { bars: [8], intent: { energy: [0.9, 0.75], density: [0.8, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+  },
+  forms: [
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
+  ],
+  grammar: { kick: 'wallKick', snare: 'wallSnare', hats: 'rockHats' },
+  groove: 'motown',
+  playing: { bass: 'eighths', chords: 'pulse', perc: 'none' },
+  palette: {
+    accent: 'strings', wall: true, castanets: true, drums: 'recorded', perc: 'recorded', chords: 'piano', hook: 'voice', bass: 'electric', bassBody: 0.8, warm: true, pump: false, mix: 'house',
+    levels: { hat: -4, perc: -2, bass: -2, keys: -2, pad: 3, backing: 3, accents: 1 },
+  },
+  // The echo chamber: big and wet.
+  intent: { mood: 0.7, order: 1, warmth: 0.6, space: 0.75 },
+};
+
 export const SWING_CROONER: Family = {
   id: 'swing-crooner',
   name: 'Swing crooner',
