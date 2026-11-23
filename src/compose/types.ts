@@ -35,6 +35,8 @@ export interface PlannedSection {
 }
 
 export interface Sketch {
+  /** Written for a singer (24 Nov): the tune four semitones lower, in a pop singer's range, not an instrument's. */
+  sung?: boolean;
   familyId: string;
   seed: number;
   bpm: number;

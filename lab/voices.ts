@@ -9,7 +9,7 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
-import { BODIES, Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
+import { BODIES, Choir, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -309,6 +309,27 @@ async function check(port: string): Promise<void> {
       const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), sounding));
       const mean = off.reduce((a, b) => a + b, 0) / off.length;
       add(`${v.title}: in tune`, Math.abs(mean) <= (v.kind === 'pad' ? 15 : 10), `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents (A${v.kind === 'bass' ? 2 : 4})`);
+    }
+
+    // A person sings (24 Nov): each note found from a little off and settling; high notes strained flat; a trained
+    // singer surer. Averaged over a few notes (each finds its note its own way).
+    {
+      const settling = async (make: Make, pitch: number) => {
+        let early = 0;
+        let held = 0;
+        for (let k = 0; k < 4; k++) {
+          const x = (await render(make, [[0.05 * k, pitch, 1]], neutralColour(), 1.6))[0]!;
+          early += Math.abs(cents(pitchAt(x, 0.1 + 0.05 * k + 0.02, 0.03), pitch));
+          held += cents(pitchAt(x, 0.1 + 0.05 * k + 0.45, 0.1), pitch);
+        }
+        return { early: early / 4, held: held / 4 };
+      };
+      const mid = await settling((c, k) => new Voice(c, k), 67);
+      const top = await settling((c, k) => new Voice(c, k), 77);
+      const chorister = await settling((c, k) => new Voice(c, k, true, trainedAs(BODIES.high, 0.85)), 67);
+      add('Voice: finds each note (starts off, settles)', mid.early > 5 && Math.abs(mid.held) < 6, `${mid.early.toFixed(1)} cents off at 20 ms, ${mid.held.toFixed(1)} held`);
+      add('Voice: strains flat at the top of the range', top.held < mid.held - 5, `held ${top.held.toFixed(1)} cents on F5, ${mid.held.toFixed(1)} on G4`);
+      add('Voice: a trained singer finds the note surer', chorister.early < mid.early * 0.5, `${chorister.early.toFixed(1)} cents off at 20 ms, against ${mid.early.toFixed(1)}`);
     }
 
     // The low singer is a bigger body, not the high one slowed down: on the same note, his "aah" sits lower.

@@ -244,6 +244,8 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       bass: seed !== undefined && ACID_STYLES.includes(f.id) && (p.bass ?? 'synth') === 'synth' && makeRng(seed, 'acid').chance(0.2) ? 'acid' : p.bass,
       pump: p.pump,
       singer: LOW_SINGER.includes(f.id) ? 'low' : 'high',
+      // The classical styles' singers are trained; everyone else's sing as people do.
+      ...(f.group === 'Classical' || f.id === 'celtic-air' ? { trainedVoice: true } : {}),
       ...overrides,
     },
   };

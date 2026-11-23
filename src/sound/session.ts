@@ -9,7 +9,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { BODIES, Backing, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
+import { BODIES, Backing, trainedAs, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -76,6 +76,8 @@ export interface SoundOptions {
   guitarLead?: GuitarLead;
   /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
   singer?: Singer;
+  /** A trained singer (the classical styles): the pitch found far more surely (24 Nov). */
+  trainedVoice?: boolean;
   /** An orchestra's percussion (Crescendo, 24 Nov): timpani for the kick, a side drum for the snare and clap. */
   orchestral?: boolean;
   /** What plays the hook. */
@@ -502,7 +504,7 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'voice':
-        return new Voice(ctx, colour, true, BODIES[sound.singer ?? 'high']);
+        return new Voice(ctx, colour, true, sound.trainedVoice ? trainedAs(BODIES[sound.singer ?? 'high'], 0.85) : BODIES[sound.singer ?? 'high']);
       case 'talkbox':
         return new TalkBox(ctx, colour);
       case 'bells':

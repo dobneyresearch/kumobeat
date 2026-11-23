@@ -683,14 +683,21 @@ export interface Body {
   vibrato: number;
   /** Semitones the tune is moved for this singer. */
   shift: number;
+  /** Where the voice is easy (sounding MIDI notes): above it the singer strains, under it the voice thins. */
+  easy: [number, number];
+  /** How trained the singer is, 0 (a pop or rock singer finding each note) to 1 (a chorister, dead on). */
+  trained: number;
 }
 export type Singer = 'high' | 'low';
 export const BODIES: Record<Singer, Body> = {
-  high: { size: 1, breath: 1, vibrato: 1, shift: 0 },
+  // A pop alto's easy range, G3 to C5; a tenor's, G2 to C4 (belting above, to E5 and E4, is a strain).
+  high: { size: 1, breath: 1, vibrato: 1, shift: 0, easy: [55, 72], trained: 0.3 },
   // A man's voice: bigger, with more chest and less air in it, the vibrato a little narrower.
-  low: { size: 0.84, breath: 0.6, vibrato: 0.85, shift: -12 },
+  low: { size: 0.84, breath: 0.6, vibrato: 0.85, shift: -12, easy: [43, 60], trained: 0.3 },
 };
 /** A body varied a little for one of several singers (no two people are the same size). */
+/** The same singer, trained (the classical styles: a chorister's or a soloist's pitch). */
+export const trainedAs = (b: Body, trained: number): Body => ({ ...b, trained });
 export function varied(b: Body, by: number): Body {
   return { ...b, size: b.size * (1 + by), breath: b.breath * (1 - 2 * by), vibrato: b.vibrato * (1 + 3 * by) };
 }
@@ -885,6 +892,7 @@ export class Voice implements Instrument {
     else voiced.connect(amp);
     amp.connect(this.output);
     sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
+    this.findTheNote(oscs.map((o) => o.detune), note, pitch, t, end, !!sung?.slideFrom);
     // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
     // held over the bar line ran on into the next bar's "t"): the note before is cut where the mouth shuts. Measured
     // from the author's own syllables (22 Nov): 110-130 ms before p, t, k and a hiss, 80-100 before b and g, 35 before
@@ -902,6 +910,43 @@ export class Voice implements Instrument {
       o.stop(end);
     }
   }
+
+  /** The pitch found and held as a person sings it (see humanPitch). */
+  private findTheNote(detunes: AudioParam[], note: Note, sounding: number, t: number, end: number, slid: boolean): void {
+    if (this.body.trained >= 1 || !detunes.length) return;
+    const h = humanPitch(this.body, sounding, Math.round(t * 1000) + 131 * sounding, slid);
+    const by = this.ctx.createConstantSource();
+    by.offset.setValueAtTime(h.start, t);
+    by.offset.setTargetAtTime(h.sit, t + 0.01, h.settle / 2);
+    for (const d of detunes) by.connect(d);
+    by.start(t);
+    by.stop(end);
+  }
+}
+
+/**
+ * A person singing, not a chorister (24 Nov, the author: "many pop singers waver around the pitch or struggle at the
+ * ends of their ranges"). Each note is found, not hit: it starts a little off (more often under than over) and
+ * settles over a tenth of a second or so; held, it wanders a few cents. Over the easy range the singer strains: the
+ * note sits flat, is reached from further under, and takes longer to settle; under it the voice wobbles. A trained
+ * singer does all of it far less. A slur lands where the slide takes it, so it only settles.
+ */
+function humanPitch(body: Body, sounding: number, seed: number, slid: boolean): { start: number; settle: number; sit: number } {
+  const loose = 1 - body.trained;
+  const r = (k: number) => {
+    const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const over = Math.max(0, sounding - body.easy[1]);
+  const under = Math.max(0, body.easy[0] - sounding);
+  // Found from under two times in three; further under, and slower, high up.
+  const miss = (8 + 14 * r(1) + 6 * over) * (r(2) < 0.67 ? -1 : 1) * (slid ? 0.3 : 1);
+  return {
+    start: loose * Math.max(-45, miss),
+    settle: (0.08 + 0.07 * r(3) + 0.02 * over) * (1 + loose),
+    // Held a little flat when straining (up to a fifth of a semitone), a touch either way when low.
+    sit: loose * (-Math.min(20, 4 * over) + (under > 0 ? (r(4) - 0.5) * 10 : (r(5) - 0.5) * 6)),
+  };
 }
 
 /**

@@ -21,7 +21,7 @@ import { constant } from '../core/curves.ts';
 import { phraseLean } from '../core/order.ts';
 import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { loadSetsFor, partOf, soundFor } from '../app/route.ts';
+import { hookFor, loadSetsFor, partOf, soundFor } from '../app/route.ts';
 import { swingAt } from '../theory/rhythm.ts';
 import { type Group, type Trims, buildSession, prepareSessions, type Session, type SoundOptions, type Style } from '../sound/session.ts';
 import { makeRng } from '../core/rng.ts';
@@ -113,6 +113,12 @@ export interface Segment {
  */
 export interface Journey {
   wander: number;
+  /**
+   * The piece is sung: its lead was the voice when it started, so the tune is written in a singer's range for the
+   * whole piece (24 Nov, the author). The voice chosen mid-piece sings the tune where it is (the singer's octave as it
+   * fits); the next piece is written for it.
+   */
+  sung: boolean;
   scenes: Map<number, Scene>;
 }
 
@@ -164,7 +170,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
+    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, sung: seg.journey.sung, ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -807,9 +813,9 @@ export class LivePlayer {
   }
 
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), sung: (steering.hook ?? hookFor(piece.family, piece.seed)) === 'voice' };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
+    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, sung: journey.sung, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}) }, piece.seed);
     const sameSound =

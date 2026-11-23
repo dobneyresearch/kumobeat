@@ -14,6 +14,7 @@ import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
 import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { tuneBounds } from './range.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { barContext, bassLowest, bassRoot, fullHook, inflections, type BarContext, type Motif } from './players.ts';
@@ -48,7 +49,7 @@ const RHYTHMS: Record<Meter, [number, number][][]> = {
 
 function tuneRange(sketch: Sketch): number[] {
   const s = sketch.scale;
-  return Array.from({ length: 15 }, (_, i) => s.degreeMidi(i - 3, 60 + (s.tonic % 12))).filter((n) => n >= 62 && n <= 81);
+  return Array.from({ length: 15 }, (_, i) => s.degreeMidi(i - 3, 60 + (s.tonic % 12))).filter((n) => n >= tuneBounds(sketch)[0] && n <= tuneBounds(sketch)[1]);
 }
 
 /** The tune: a rhythm a piece, a contour that sits on the chord on the beats, the answer coming home. */

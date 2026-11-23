@@ -16,6 +16,7 @@ import { guitarVoicing, powerChord, ukeVoicing } from '../theory/guitar.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
+import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
 import { lyricFor, type Syllable } from './words.ts';
@@ -1395,7 +1396,8 @@ function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) 
 function tuneTones(sketch: Sketch): number[] {
   const scale = sketch.scale;
   const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
-  return tones.filter((n) => n >= 62 && n <= 81);
+  const [lo, hi] = tuneBounds(sketch);
+  return tones.filter((n) => n >= lo && n <= hi);
 }
 
 /**
@@ -1485,7 +1487,8 @@ export function planMotif(sketch: Sketch): Motif {
     const delta = ((scale.tonic - from + 18) % 12) - 6;
     const root = 60 + (from % 12) + delta;
     const mapped = theme.map((d: number) => scale.degreeMidi(d, root));
-    const outside = (shift: number) => mapped.filter((p) => p + shift < 62 || p + shift > 81).length;
+    const [lo, hi] = tuneBounds(sketch);
+    const outside = (shift: number) => mapped.filter((p) => p + shift < lo || p + shift > hi).length;
     const shift = [0, -12, 12].reduce((best, x) => (outside(x) < outside(best) ? x : best), 0);
     best = mapped.map((p) => inRange.reduce((x, n) => (Math.abs(n - (p + shift)) < Math.abs(x - (p + shift)) ? n : x), inRange[0]!));
   } else {
@@ -1732,7 +1735,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       // On the beats a chord tone (the band's chord under it), between them never an avoid note: fast, but in the
       // harmony (the first runs rubbed five times as often as the tune).
       // (Within the tune's range, C4-A5; the chord the band plays in that bar, varied on repeats or not.)
-      const [lo, hi] = [60, 81];
+      const [lo, hi] = [tuneBounds(ctx.sketch)[0] - 2, tuneBounds(ctx.sketch)[1]];
       for (let k = 0; k < line.length; k++) {
         const at16 = from + k * each;
         const chord = chordAt(ctx.sketch, Math.floor(at16 / BAR));
@@ -1763,9 +1766,9 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     }
     // A gospel melisma (soul, Motown): a long note reached by a quick run down from two steps above, the voice
     // turning through them into it.
-    if (ctx.family.melisma && n.length >= 4 && n.step >= 2 && n.pitch <= 79 && !push && !graced && !straight && rng.chance(ctx.family.melisma * (0.6 + 0.8 * ctx.intent.richness))) {
+    if (ctx.family.melisma && n.length >= 4 && n.step >= 2 && n.pitch <= tuneBounds(ctx.sketch)[1] - 2 && !push && !graced && !straight && rng.chance(ctx.family.melisma * (0.6 + 0.8 * ctx.intent.richness))) {
       graced = true;
-      const above = [n.pitch + 1, n.pitch + 2, n.pitch + 3, n.pitch + 4].filter((p) => ctx.sketch.scale.contains(p) && p <= 81).slice(0, 2).reverse();
+      const above = [n.pitch + 1, n.pitch + 2, n.pitch + 3, n.pitch + 4].filter((p) => ctx.sketch.scale.contains(p) && p <= tuneBounds(ctx.sketch)[1]).slice(0, 2).reverse();
       above.forEach((p, k) => out.push({ tick: tick - (above.length - k) * (STEP / 2), length: STEP / 2, pitch: p, velocity: v * 0.62, role: 'hook', voice: 'run', sing: { vowel: singing[i]!.vowel, ...(k > 0 ? { slideFrom: above[k - 1]! - p } : {}) } }));
       out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: above[above.length - 1]! - n.pitch } });
       return;
@@ -1775,7 +1778,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     if (n.length >= 2 && !push && n.step >= 1 && !graced && free(0.1)) {
       // One a bar at most: more turns the tune fussy.
       graced = true;
-      const up = n.pitch <= 78 && (n.pitch <= 62 || rng.chance(0.6));
+      const up = n.pitch <= tuneBounds(ctx.sketch)[1] - 3 && (n.pitch <= tuneBounds(ctx.sketch)[0] || rng.chance(0.6));
       let g = n.pitch + (up ? 1 : -1);
       while (!ctx.sketch.scale.contains(g)) g += up ? 1 : -1;
       const { consonant, ...sung } = singing[i]!;
@@ -1884,7 +1887,7 @@ function ghosts(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
     if (g + 2 * STEP > nextTick || g + STEP > start + BAR) return;
     if (!rng.chance((0.35 + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat')))) return;
     // (Never under the tune's floor, C4: a hook lying low had its ghosts below it.)
-    const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => p >= 60 && isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
+    const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => p >= tuneBounds(ctx.sketch)[0] - 2 && isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
     const pitch = (below !== undefined && rng.chance(0.45)) || ((g - start) % PPQ === 0 && !isChordTone(ctx.chord, e.pitch)) ? below : e.pitch;
     if (pitch === undefined) return;
     out.push({
