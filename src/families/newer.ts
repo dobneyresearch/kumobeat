@@ -113,9 +113,10 @@ export const REGGAE: Family = {
   group: 'Pop & global',
   description:
     'Kingston, the roots sound: the one drop on three, swung hats, the skank chopped on two and four, an organ bubbling under, a deep bass carrying the tune of the groove, and echo everywhere',
-  tempo: [82, 92], // About 87, 23 Nov (the author).
-  swing: [0.12, 0.2],
-  swingOn: 'eighths',
+  // The Wailers (24 Nov, the author: "more of a beat and shuffle"): Jamming, Exodus, Could You Be Loved, 100-120.
+  tempo: [100, 118],
+  swing: [0.18, 0.26],
+  swingOn: 'sixteenths',
   feel: {
     swing: { hat: 1.2, chords: 1, hook: 1, bass: 0.5, kick: 0.3 },
     // Laid back: everything sits a little behind, the bass most.
@@ -132,25 +133,25 @@ export const REGGAE: Family = {
   richness: 0.1,
   adventure: 0.2,
   scat: 0.15,
-  silence: 0.5,
+  silence: 0.25,
   sections: {
     intro: { bars: [2], intent: { energy: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
-    verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.45, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
-    chorus: { bars: [8], intent: { energy: [0.7, 0.7], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
+    chorus: { bars: [8], intent: { energy: [0.75, 0.75], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
     dub: { bars: [8], intent: { energy: [0.45, 0.5], space: [0.9, 0.9] }, roles: ['drums', 'bass'], kind: 'break' },
     outro: { bars: [4], intent: { energy: [0.5, 0.35] }, roles: ['drums', 'bass', 'chords'] },
   },
   forms: [
-    // (The chorus first: at this slow tempo a verse first would keep the hook back past 40 seconds.)
+    // (The chorus first, so the hook comes early.)
     ['intro', 'chorus', 'verse', 'chorus', 'dub', 'chorus', 'outro'],
     ['intro', 'chorus', 'verse', 'chorus', 'verse', 'chorus', 'outro'],
   ],
-  grammar: { kick: 'oneDropKick', snare: 'oneDropSnare', hats: 'skaHats' },
+  grammar: { kick: 'wailersKick', snare: 'wailersSnare', hats: 'wailersHats' },
   groove: 'ska',
-  playing: { bass: 'riddim', chords: 'chop', perc: 'none' },
-  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, dub: 0.7, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
+  playing: { bass: 'riddim', chords: 'skank', perc: 'house' },
+  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, dub: 0.3, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
   // Wide and echoing: the dub in it.
-  intent: { mood: 0.45, order: 1, warmth: 0.6, space: 0.75 },
+  intent: { mood: 0.55, order: 1, warmth: 0.6, space: 0.55 },
 };
 
 /**

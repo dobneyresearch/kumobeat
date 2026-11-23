@@ -1509,6 +1509,15 @@ export function planMotif(sketch: Sketch): Motif {
   const { chords: cs, barsPerChord } = sketch.progression;
   const cycleBars = Math.max(4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
   const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(best, 2 * k));
+  // A phrase never starts an octave or more from where the one before ended (24 Nov, reggae into the hills: 62 then 76):
+  // its first note an octave nearer, if that's in range.
+  for (let k = 1; k < phrases.length; k++) {
+    const end = phrases[k - 1]![phrases[k - 1]!.length - 1]!;
+    const first = phrases[k]![0]!;
+    if (Math.abs(first - end) < 12) continue;
+    const nearer = first + (first > end ? -12 : 12);
+    if (inRange.includes(nearer)) phrases[k]![0] = nearer;
+  }
   const answerPitches = phrases[phrases.length - 1]!;
   const answerOffset = cycleBars - 2;
   // The answer resolves: its last note goes home to the tonic if that belongs to the chord beneath, otherwise to

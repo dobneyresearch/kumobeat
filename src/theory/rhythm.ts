@@ -312,6 +312,32 @@ export const GRAMMARS = {
   funkHats(rng: Rng, density: number): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 0.8 : i % 2 === 0 ? 0.6 : density > 0.35 ? 0.35 + 0.1 * rng.next() : 0));
   },
+  /**
+   * The Wailers' kick (24 Nov, the author: "more of a beat and shuffle… no-one would dance to it"): the one drop when
+   * it's quiet, rockers (one and three, the drop kept) as it builds, steppers (every beat) when it drives.
+   */
+  wailersKick(rng: Rng, density: number): Pattern {
+    if (density < 0.45) return GRAMMARS.oneDropKick(rng, density);
+    if (density < 0.62) {
+      const p = pattern('x.......x.......', 0.85, 0.95);
+      if (rng.chance(0.3)) p[rng.pick([6, 14])] = 0.5;
+      return p;
+    }
+    const p = pattern('x...x...x...x...', 0.9, 0.8);
+    if (rng.chance(0.25)) p[15] = 0.5;
+    return p;
+  },
+  /** The rimshot on three, ghost rims round it, a flam into the next bar at a phrase's end. */
+  wailersSnare(rng: Rng, density: number): Pattern {
+    const p = pattern('........x.......');
+    for (const s of [3, 6, 11, 14]) if (rng.chance(0.08 + 0.3 * density)) p[s] = 0.22 + 0.08 * rng.next();
+    if (rng.chance(0.12)) { p[13] = 0.5; p[14] = 0.6; p[15] = 0.75; }
+    return p;
+  },
+  /** Shuffled 16ths on the hats, the off-beat 8ths leaning in with the skank. */
+  wailersHats(rng: Rng, density: number): Pattern {
+    return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.75 : i % 4 === 0 ? 0.45 : density > 0.35 ? 0.2 + 0.1 * rng.next() : 0));
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

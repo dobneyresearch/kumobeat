@@ -105,6 +105,7 @@ async function toyCheck(): Promise<void> {
   const marked = await until(() => state().pending.some((p) => p.text === 'NEXT PIECE'), 3000);
   const at = state().pending.find((p) => p.text === 'NEXT PIECE');
   check('Another one is shown ahead on the timeline, on a bar line', marked && at && at.tick % BAR === 0, at ? `bar ${at.tick / BAR + 1}` : 'no marker');
+  await until(() => roadInfo().signs.some((x) => x.kind === 'ask'), 3000);
   const askSign = roadInfo().signs.find((x) => x.kind === 'ask');
   check('… and signposted on the road', !!askSign, askSign ? `"${askSign.text}" at bar ${askSign.bar + 1}` : JSON.stringify(roadInfo()));
   const oldAt = at ? toy()!.player()!.planAt(at.tick) : null;
@@ -477,12 +478,16 @@ async function toyCheck(): Promise<void> {
   // Tempo: ▲ makes it 3% quicker, gliding there; the number takes it back. Measured as the ratio of the two (a
   // scene's own small tempo change can sit between what's heard and the next bar, so neither alone is exact).
   const bpmNow = () => position()!.run.bpm;
+  const tempoStart = bpmNow();
   click('#tempo-up');
-  await sleep(7000);
+  // (The glide takes longer in a slow piece: wait until it has arrived, up to 15 s, then a moment more.)
+  await until(() => bpmNow() / tempoStart > 1.028, 15000);
+  await sleep(500);
   const up = bpmNow();
   const shown = doc.querySelector('#tempo-change')!.textContent;
   click('#tempo-bpm');
-  await sleep(7000);
+  await until(() => Math.abs(bpmNow() / tempoStart - 1) < 0.004, 15000);
+  await sleep(500);
   const back = bpmNow();
   check('Tempo ▲ then back: 3% quicker, gliding, and back again', Math.abs(up / back - 1.03) < 0.006 && shown === '+3%' && doc.querySelector('#tempo-change')!.textContent === '0%', `${up.toFixed(1)} → ${back.toFixed(1)} BPM (${(100 * (up / back - 1)).toFixed(1)}%)`);
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="timeline"]')!.click();
