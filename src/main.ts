@@ -328,7 +328,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   newPieceClock();
   log('play');
   setPlaying(true);
-  requestAnimationFrame(draw);
+  nextFrame(draw);
 }
 
 // ---- The colour map ---------------------------------------------------------------------------------------------
@@ -661,7 +661,7 @@ function draw(): void {
   if (!player?.playing) return;
   const pos = player.position();
   if (!pos) {
-    requestAnimationFrame(draw);
+    nextFrame(draw);
     return;
   }
   if (heard && heard.piece === pos.segment.piece && pos.chapter > heard.chapter) say(describeRound(heard.composition.sketch, pos.composition.sketch), 6000);
@@ -743,7 +743,7 @@ function draw(): void {
   const next = pending[0];
   if (notice && performance.now() > notice.until) notice = null;
   $('#hint').textContent = notice ? notice.text : next ? `Coming up: ${next.text.toLowerCase()} on the next bar line` : '';
-  requestAnimationFrame(draw);
+  nextFrame(draw);
 }
 
 // ---- Styles and library --------------------------------------------------------------------------------------
@@ -935,6 +935,21 @@ function renderReactions(): void {
     b.addEventListener('click', () => void react(r));
     box.append(b);
   }
+}
+
+/**
+ * The page's animation at 30 frames a second, not the screen's rate (23 Nov: Kumobeat online was too demanding for
+ * slower phones, tablets and laptops; the road's look is 1980s already). Each loop keeps its own clock.
+ */
+const FRAME_MS = 1000 / 30;
+const lastFrame = new Map<() => void, number>();
+function nextFrame(loop: () => void): void {
+  requestAnimationFrame(function wait(now) {
+    // (A few ms early is close enough: a 60 Hz screen's frames come every 16.7 ms.)
+    if (now - (lastFrame.get(loop) ?? -Infinity) < FRAME_MS - 4) return void requestAnimationFrame(wait);
+    lastFrame.set(loop, now);
+    loop();
+  });
 }
 
 /** People react a moment after they hear something: what they react to was playing about this long ago. */
@@ -1311,7 +1326,7 @@ function drawNoiseMap(): void {
 
 (function mapLoop() {
   drawNoiseMap();
-  requestAnimationFrame(mapLoop);
+  nextFrame(mapLoop);
 })();
 
 onNoiseMapChange(() => noiseView.invalidate());
@@ -1509,7 +1524,7 @@ const dials: Dial[] = [
 for (const d of dials) $('#dash').append(d.element);
 (function dashLoop() {
   for (const d of dials) d.update();
-  requestAnimationFrame(dashLoop);
+  nextFrame(dashLoop);
 })();
 renderTurns();
 
@@ -1654,7 +1669,7 @@ const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
     shown[g] = Math.max(level, shown[g] - 0.02);
     strip.querySelector<HTMLElement>('.strip-meter > span')!.style.height = `${(shown[g] * 100).toFixed(1)}%`;
   }
-  requestAnimationFrame(meterLoop);
+  nextFrame(meterLoop);
 })();
 
 // ---- Full screen: just the road and the music (20 Nov) -----------------------------------------------------------
@@ -1736,6 +1751,6 @@ showTempo();
     $('.beat-light').classList.remove('on');
     if ($('#tempo-bpm').textContent !== '— BPM') $('#tempo-bpm').textContent = '— BPM';
   }
-  requestAnimationFrame(tempoLoop);
+  nextFrame(tempoLoop);
 })();
 

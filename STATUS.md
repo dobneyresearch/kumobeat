@@ -314,7 +314,13 @@ except the early drive centre, the tracks and the mixer.
      pendulum, riff, line over a pedal) each with its own score; hooks built from a 3-4 note cell (repeated, sequenced,
      inverted); more forms (AABA, ABAC, the sentence); a pick among the top few; register per piece; a measure of
      distinct hooks per style over 200 seeds.
-5. **Milestone D** when ready for other listeners: projects (save, open, undo), stems, acceptance sessions.
+5. **Performance (23 Nov)**: online, too demanding for phones, tablets and old laptops. Done: every page animation
+   at 30 frames a second. Plan: a performance meter (audio clock late, long tasks, bar compose and guitar-note build
+   times) to find the bottleneck on each device; cheap wins (guitar notes cached or built in a worker, fewer
+   harmonics in the learned leads, shared per-note effects, composing in idle time, latencyHint 'playback'); a Lite
+   setting chosen by a start-up test; for phones, sections pre-rendered faster than real time (or the steady parts
+   pre-rendered, the tune live), and iOS's screen-lock and memory limits.
+6. **Milestone D** when ready for other listeners: projects (save, open, undo), stems, acceptance sessions.
 
 ## Where things are
 
