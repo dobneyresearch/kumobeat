@@ -1849,10 +1849,12 @@ export function texture(ctx: BarContext): NoteEvent[] {
       const at16 = ctx.inSection * 16 + step;
       const p = at16 / total;
       if (p < 0.5 ? step % 2 : false) continue;
-      const climb = Math.floor(p * 14);
+      // Two octaves through the chord's own notes (23 Nov, the author on drum and bass: "a rogue note… squeaky and
+      // out of line"; it had climbed past three octaves and been clamped to E6, whatever the key: a semitone under F).
+      const climb = Math.min(2 * tones.length - 1, Math.floor(p * 2 * tones.length));
       const tone = tones[climb % tones.length]!;
       const pitch = 60 + ((tone - 60 + 1200) % 12) + 12 * Math.floor(climb / tones.length);
-      out.push({ tick: (start + at16) * STEP, length: STEP, pitch: Math.min(88, pitch), velocity: 0.5 + 0.4 * p, role: 'texture', voice: 'rise' });
+      out.push({ tick: (start + at16) * STEP, length: STEP, pitch, velocity: 0.5 + 0.4 * p, role: 'texture', voice: 'rise' });
     }
     return out;
   }
