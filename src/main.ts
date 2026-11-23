@@ -2,7 +2,7 @@
 // timeline at once (show the future); every response is remembered for the taste model.
 
 import { setDecodeRate } from './sound/instruments/sampler.ts';
-import { report as perfReport, watch as watchPerf } from './engine/perf.ts';
+import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
 import type { Composition } from './compose/compose.ts';
 import { describeRound, ordinal } from './ui/rounds.ts';
@@ -291,7 +291,15 @@ function setPlaying(on: boolean): void {
 
 async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
   // Lite (slower devices): a third fewer samples to compute everywhere, and a more relaxed buffer (23 Nov).
-  ctx ??= lite ? new AudioContext({ latencyHint: 'playback', sampleRate: 32000 }) : new AudioContext({ latencyHint: 'interactive' });
+  // (If the browser refuses 32 kHz, its own rate: a refusal had left Play stuck.)
+  if (!ctx && lite) {
+    try {
+      ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 32000 });
+    } catch {
+      ctx = new AudioContext({ latencyHint: 'playback' });
+    }
+  }
+  ctx ??= new AudioContext({ latencyHint: 'interactive' });
   await ctx.resume();
   watchPerf(ctx);
   if (!player) {
@@ -330,7 +338,18 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
   }
-  await player.start(piece(), steering(), at);
+  // (Anything that goes wrong starting is said, not swallowed: Firefox on Android sat at "Composing…" for ever,
+  // 23 Nov. And if it is slow, the listener is told what to try.)
+  const slow = setTimeout(() => say(`Still composing (${perf.step || 'starting'})… If this doesn’t start, try adding ?quality=full to the address and reloading.`, 15000), 20000);
+  try {
+    await player.start(piece(), steering(), at);
+  } catch (e) {
+    clearTimeout(slow);
+    $('#now').textContent = `Couldn’t start the music: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`;
+    console.error(e);
+    return;
+  }
+  clearTimeout(slow);
   newPieceClock();
   log('play');
   setPlaying(true);
@@ -955,10 +974,13 @@ const FRAME_MS = 1000 / 30;
 const lastFrame = new Map<() => void, number>();
 function nextFrame(loop: () => void): void {
   requestAnimationFrame(function wait(now) {
+    // Lite draws at 20 a second; and for half a minute after the audio last fell behind, at 8, so the sound gets the
+    // processor (an old two-core laptop stuttered, 23 Nov: the page's drawing starved the audio thread).
+    const frame = now - perf.audioSlowAt < 30000 ? 125 : lite ? 50 : FRAME_MS;
     // (A few ms early is close enough: a 60 Hz screen's frames come every 16.7 ms.)
-    if (now - (lastFrame.get(loop) ?? -Infinity) < FRAME_MS - 4) return void requestAnimationFrame(wait);
+    if (now - (lastFrame.get(loop) ?? -Infinity) < frame - 4) return void requestAnimationFrame(wait);
     lastFrame.set(loop, now);
-    loop();
+    timed('draw', loop);
   });
 }
 
@@ -981,6 +1003,7 @@ try {
 const forced = new URLSearchParams(location.search).get('quality');
 if (forced === 'lite' || forced === 'full') quality = forced;
 const lite = quality === 'lite' || (quality === 'auto' && slowDevice());
+document.documentElement.classList.toggle('lite', lite);
 {
   const q = document.querySelector<HTMLSelectElement>('#quality');
   if (q) {

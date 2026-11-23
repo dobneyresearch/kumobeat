@@ -15,6 +15,8 @@ const timing = (): Timing => ({ n: 0, total: 0, max: 0 });
 
 export const perf = {
   since: 0,
+  /** Where starting a piece has got to (said if it takes too long). */
+  step: '',
   /** Notes handed to the audio, and how many were already late (and the worst, in ms). */
   notes: 0,
   late: 0,
@@ -29,10 +31,14 @@ export const perf = {
   compose: timing(),
   guitar: timing(),
   session: timing(),
+  /** Drawing the page: the road, the map, the dials and meters (each frame of each loop). */
+  draw: timing(),
+  /** When the audio last fell behind (performance.now, ms): the page draws less for a while after. */
+  audioSlowAt: -Infinity,
 };
 
 /** Time a piece of work under a heading. */
-export function timed<T>(what: 'compose' | 'guitar' | 'session', fn: () => T): T {
+export function timed<T>(what: 'compose' | 'guitar' | 'session' | 'draw', fn: () => T): T {
   const t0 = performance.now();
   try {
     return fn();
@@ -83,6 +89,7 @@ export function watch(ctx: BaseAudioContext): void {
       if (behind > 30) {
         perf.audioSlowWindows++;
         perf.audioBehind += behind;
+        perf.audioSlowAt = w;
       }
     }
     wall = w;
@@ -112,6 +119,7 @@ export function report(ctx: BaseAudioContext | null, lite = false): { lines: str
     composeMs: { n: perf.compose.n, mean: Math.round(mean(perf.compose)), max: Math.round(perf.compose.max) },
     sessionMs: { n: perf.session.n, mean: Math.round(mean(perf.session)), max: Math.round(perf.session.max) },
     guitarNoteMs: { n: perf.guitar.n, mean: +mean(perf.guitar).toFixed(2), max: +perf.guitar.max.toFixed(1) },
+    drawMs: { n: perf.draw.n, mean: +mean(perf.draw).toFixed(2), max: Math.round(perf.draw.max), perSecond: minutes ? Math.round(perf.draw.total / (minutes * 60)) : 0 },
   };
   const lines = [
     `${lite ? 'Lite' : 'Full'} · ${data.device.cores ?? '?'} cores${data.device.memoryGB ? `, ${data.device.memoryGB} GB` : ''} · audio ${data.audio.sampleRate} Hz, latency ${data.audio.baseLatencyMs ?? '?'}+${data.audio.outputLatencyMs ?? '?'} ms`,
@@ -121,6 +129,7 @@ export function report(ctx: BaseAudioContext | null, lite = false): { lines: str
     `Composing a chapter: ${data.composeMs.mean} ms (worst ${data.composeMs.max}, ${data.composeMs.n}×)`,
     `Building the sound: ${data.sessionMs.mean} ms (worst ${data.sessionMs.max}, ${data.sessionMs.n}×)`,
     `A guitar note: ${data.guitarNoteMs.mean} ms (worst ${data.guitarNoteMs.max}, ${data.guitarNoteMs.n}×)`,
+    `Drawing: ${data.drawMs.mean} ms a frame (worst ${data.drawMs.max}), ${data.drawMs.perSecond} ms in each second`,
   ];
   return { lines, data };
 }

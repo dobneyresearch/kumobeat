@@ -6,7 +6,7 @@
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
 // on a bar line.
 
-import { notePlayed, timed } from './perf.ts';
+import { notePlayed, perf, timed } from './perf.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
@@ -809,15 +809,19 @@ export class LivePlayer {
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}) }, piece.seed);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
+    perf.step = 'preparing the audio worklets';
     if (!sameSound) await prepareSessions(this.ctx);
     // The wooden guitars' real plucks, in the background (they play once they've arrived).
     if (!sameSound) void preparePlucks(this.ctx, import.meta.env.BASE_URL);
     // (What it needs loaded first, then the building itself, timed for the performance meter.)
+    perf.step = 'loading the recorded instruments';
     const sets = sameSound ? null : await loadSetsFor(style, s);
+    perf.step = 'loading the learned instrument';
     const models =
       !sameSound && s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
         ? { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) }
         : null;
+    perf.step = 'building the sound';
     const session = sameSound
       ? reuse.session
       : timed('session', () =>

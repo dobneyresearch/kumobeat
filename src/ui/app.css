@@ -1155,3 +1155,9 @@ kbd {
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
+
+/* Lite (slower devices): no frosted glass. A blur behind the road's buttons is recomputed every frame the road moves,
+   which a laptop drawing in software can't afford (23 Nov). */
+.lite * {
+  backdrop-filter: none !important;
+}
