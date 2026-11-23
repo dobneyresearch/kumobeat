@@ -266,25 +266,25 @@ exports[`'Country, seed 3' > matches its snapshot (so any change to the music is
 
 exports[`'Crescendo, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2922,
-  "hash": 3510681579,
-  "plan": "69 BPM, aeolian on 2, Dm Gm Am Dm, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 last:16 outro:2",
+  "events": 3523,
+  "hash": 883815533,
+  "plan": "69 BPM, aeolian on 2, Dm Gm Am Dm, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 sixth:16 last:16 outro:2",
 }
 `;
 
 exports[`'Crescendo, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3062,
-  "hash": 1739758029,
-  "plan": "73 BPM, aeolian on 2, Dm Am, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 last:16 outro:2",
+  "events": 3631,
+  "hash": 360084737,
+  "plan": "73 BPM, aeolian on 2, Dm Am, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 sixth:16 last:16 outro:2",
 }
 `;
 
 exports[`'Crescendo, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3047,
-  "hash": 4022772338,
-  "plan": "74 BPM, aeolian on 7, Gm Cm Dm Gm, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 last:16 outro:2",
+  "events": 3650,
+  "hash": 157239334,
+  "plan": "74 BPM, aeolian on 7, Gm Cm Dm Gm, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 sixth:16 last:16 outro:2",
 }
 `;
 
