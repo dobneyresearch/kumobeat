@@ -3,7 +3,7 @@ import { DEEP_HOUSE, EURO_HOUSE } from './house.ts';
 import { AFRO_HOUSE, EURO_POP, NU_DISCO } from './more.ts';
 import type { Family } from './types.ts';
 import { BOSSA_NOVA, CAFE_JAZZ, SKA } from './mellow.ts';
-import { BRITISH_BEAT, GRUNGE, METAL } from './guitar.ts';
+import { ANTHEM, BRITISH_BEAT, GRUNGE, METAL, SKIFFLE } from './guitar.ts';
 import { FUNK, MOTOWN, SOUL, SOUL_BALLAD, SWING_CROONER } from './soul.ts';
 import { DISCO, EURO_DISCO } from './disco.ts';
 import { CELTIC, FURNITURE } from './air.ts';
@@ -29,6 +29,8 @@ export const FAMILIES: Record<string, Family> = {
   [SKA.id]: SKA,
   [BRITISH_BEAT.id]: BRITISH_BEAT,
   [GRUNGE.id]: GRUNGE,
+  [ANTHEM.id]: ANTHEM,
+  [SKIFFLE.id]: SKIFFLE,
   [METAL.id]: METAL,
   [MOTOWN.id]: MOTOWN,
   [SOUL.id]: SOUL,

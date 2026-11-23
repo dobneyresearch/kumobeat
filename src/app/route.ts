@@ -64,6 +64,9 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // out; the sax in; the lead guitar clean.)
   'reggae': ['voice', 'voice', 'horns', 'sax', 'guitar'],
   'britpop': ['voice', 'voice', 'guitar', 'guitar'],
+  // (23 Nov) Stadium rock: the voice and its gang, or the lead guitar; skiffle: the voice, a banjo or guitar break.
+  'anthem': ['voice', 'voice', 'guitar', 'guitar'],
+  'skiffle': ['voice', 'voice', 'guitar'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
@@ -131,6 +134,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   // Ska's organ (a real band's, not the synth's saws).
   'ska': ['organ'],
   'britpop': ['strings'],
+  'anthem': ['choir', 'strings', 'organ'],
 };
 
 /**
@@ -140,7 +144,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
  * string acoustic for pub folk. Not listed: from the rhythm guitar's amp.
  */
 export const STYLE_GUITAR_LEAD: Record<string, GuitarLead> = {
-  'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', 'euro-pop': 'blues', country: 'country',
+  'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', anthem: 'blues', skiffle: 'acoustic', 'euro-pop': 'blues', country: 'country',
   soul: 'jazz', funk: 'jazz', 'nu-disco': 'jazz', 'lo-fi': 'jazz', chanson: 'jazz', motown: 'jazz',
   'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', 'pub-folk': 'acoustic', reggae: 'jazz',
 };
