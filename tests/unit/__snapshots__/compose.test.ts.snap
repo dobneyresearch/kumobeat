@@ -746,24 +746,24 @@ exports[`'Nu-disco, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Pop funk, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2987,
-  "hash": 487476528,
+  "events": 2888,
+  "hash": 36502299,
   "plan": "112 BPM, dorian on 4, Em7 A7, intro:2 chorus:8 verse:8 chorus:8 middle:8 strip:4 chorus:8 outro:8",
 }
 `;
 
 exports[`'Pop funk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2898,
-  "hash": 504894669,
+  "events": 2801,
+  "hash": 1115595381,
   "plan": "116 BPM, dorian on 2, Em7 Am9 Dm9 Bbmaj9, intro:2 verse:8 chorus:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Pop funk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3272,
-  "hash": 1839077342,
+  "events": 3169,
+  "hash": 82596825,
   "plan": "114 BPM, dorian on 4, F#m7 Bm9 Em9 Cmaj9, intro:2 verse:8 chorus:8 verse:8 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;

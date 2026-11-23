@@ -139,7 +139,7 @@ export const POP_FUNK: Family = {
   description:
     'Polished late-70s and early-80s pop funk: a tight kick and snare, a syncopated bass, electric piano stabs, the singer clear on top, the group joining for the pre-chorus and the horn section punching between the lines of the chorus',
   tempo: [108, 120],
-  swing: [0.04, 0.09],
+  swing: [0, 0.03],
   modes: ['dorian', 'ionian', 'aeolian'],
   tonics: [4, 9, 11, 2],
   progressions: [
@@ -155,7 +155,7 @@ export const POP_FUNK: Family = {
   sections: {
     intro: { bars: [2], intent: { energy: [0.6, 0.6] }, roles: ['drums', 'bass', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.6, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'] },
-    chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    chorus: { bars: [8], intent: { energy: [0.85, 0.85], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
     middle: { bars: [8], intent: { energy: [0.7, 0.75] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
     outro: { bars: [8], intent: { energy: [0.85, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'] },
   },
@@ -166,6 +166,6 @@ export const POP_FUNK: Family = {
   grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
   groove: 'funk',
   playing: { bass: 'funk', chords: 'stabs', perc: 'none' },
-  palette: { accent: 'horns', stacked: true, drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house', levels: { backing: 2, accents: 2 } },
+  palette: { accent: 'horns', tight: true, stacked: true, drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', bassBody: 0.5, warm: false, pump: false, mix: 'boombap', levels: { hat: -5, hook: 3, backing: 2, accents: 2 } },
   intent: { mood: 0.65, order: 1, warmth: 0.45 },
 };

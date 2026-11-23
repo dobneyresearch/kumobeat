@@ -184,7 +184,7 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
     case 'funk':
       // 16th hats, an open hat on the "and" of four to lift into the next bar.
       hits(out, ctx, hats, 'hat', 42, level);
-      if (ctx.inSection % 2 === 1 || vary.chance(0.4)) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.55, role: 'drums', voice: 'openhat' });
+      if (!family.palette.tight && (ctx.inSection % 2 === 1 || vary.chance(0.4))) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.55, role: 'drums', voice: 'openhat' });
       break;
     case 'disco': {
       // The open hat on every off-beat, closed 16ths under it as it lifts, the tambourine in 8ths where there is one.

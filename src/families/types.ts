@@ -109,6 +109,8 @@ export interface Palette {
    * into one echo chamber; held back in the verses so the chorus opens out.
    */
   wall?: boolean;
+  /** Tight and polished (pop funk): no open-hat lifts from the funk drummer (heard as a hissing, shuffling throw). */
+  tight?: boolean;
   /** Castanets (claves standing in) clicking the off-beats with a flourish into the backbeat, the same every bar. */
   castanets?: boolean;
   /**
