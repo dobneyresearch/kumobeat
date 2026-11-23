@@ -87,7 +87,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
       const later = shape(s);
       const found = first.filter(([t, p]) => later.some(([t2, p2]) => p2 === p && Math.abs(t2! - t!) <= STEP)).length;
       expect(found / first.length, s.id).toBeGreaterThanOrEqual(0.8);
-      expect(later.length).toBeLessThanOrEqual(first.length * 1.4);
+      // (A few grace notes and fills: 40% more, or four more for a short hook, whichever is more.)
+      expect(later.length).toBeLessThanOrEqual(Math.max(first.length * 1.4, first.length + 4));
     }
     // The answer ends on the tonic when the chord beneath allows it, otherwise on a chord tone.
     const { chords: cs, barsPerChord } = c.sketch.progression;

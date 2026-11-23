@@ -1201,6 +1201,98 @@ const OPEN_RHYTHMS: [number, number][][] = [
   [[0, 2], [2, 2], [4, 2], [6, 2], [8, 3], [11, 11]],
 ];
 
+/**
+ * The hook's rhythm, built from a bar-long cell (23 Nov, the author: "the hook root itself becomes over-familiar";
+ * every style had drawn on the same three rhythms). The first bar is a cell; the second either says it again with its
+ * last note held, or answers it with a closing figure ending on a long note. Busy cells for the sharp-beat styles,
+ * spacious ones for the rest; the three classic rhythms still come round now and then.
+ */
+type Feel = 'busy' | 'even' | 'space';
+const CELLS: { feel: Feel; notes: [number, number][] }[] = [
+  { feel: 'even', notes: [[0, 4], [4, 4], [8, 4], [12, 4]] },
+  { feel: 'even', notes: [[0, 3], [3, 3], [6, 2], [8, 4], [12, 4]] }, // 3+3+2
+  { feel: 'even', notes: [[0, 2], [2, 2], [4, 4], [10, 2], [12, 4]] },
+  { feel: 'space', notes: [[2, 2], [4, 2], [6, 4], [12, 4]] }, // in after the one
+  { feel: 'space', notes: [[0, 6], [6, 2], [8, 4], [12, 4]] }, // long, short
+  { feel: 'busy', notes: [[0, 2], [2, 2], [4, 2], [6, 2], [8, 8]] }, // a run into a held note
+  { feel: 'even', notes: [[0, 3], [3, 1], [4, 4], [8, 3], [11, 1], [12, 4]] }, // dotted
+  { feel: 'even', notes: [[0, 4], [6, 2], [8, 2], [10, 6]] }, // pushed
+  { feel: 'busy', notes: [[2, 2], [6, 2], [8, 2], [10, 2], [12, 4]] }, // off the beat
+  { feel: 'busy', notes: [[0, 1], [1, 1], [2, 2], [4, 4], [8, 1], [9, 1], [10, 2], [12, 4]] }, // a riff
+  { feel: 'space', notes: [[0, 8], [8, 4], [12, 4]] },
+  { feel: 'busy', notes: [[0, 2], [3, 2], [6, 2], [8, 2], [11, 5]] }, // across the beat
+  { feel: 'space', notes: [[4, 4], [8, 2], [10, 2], [12, 4]] }, // resting on the one
+  { feel: 'even', notes: [[0, 2], [2, 6], [8, 2], [10, 6]] }, // short-long, twice
+];
+const CLOSERS: [number, number][][] = [
+  [[0, 4], [4, 12]],
+  [[0, 2], [2, 2], [4, 12]],
+  [[0, 3], [3, 3], [6, 10]],
+  [[0, 4], [4, 4], [8, 8]],
+  [[2, 2], [4, 2], [6, 10]],
+  [[0, 2], [2, 2], [4, 2], [6, 2], [8, 8]],
+  [[0, 6], [6, 10]],
+];
+
+function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
+  const f = FAMILIES[sketch.familyId];
+  if (f?.rhythms === 'open' || (f?.rhythms === 'mixed' && rng.chance(0.4))) return OPEN_RHYTHMS[rng.int(0, OPEN_RHYTHMS.length - 1)]!;
+  if (rng.chance(0.15)) return HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
+  const busy = !!f && rhythmic(f);
+  const cells = CELLS.filter((c) => (busy ? c.feel !== 'space' : c.feel !== 'busy'));
+  const cell = cells[rng.int(0, cells.length - 1)]!.notes;
+  const again = rng.chance(0.4);
+  const second = again ? cell.map(([st, len], i, a): [number, number] => (i === a.length - 1 ? [st, 16 - st] : [st, len])) : CLOSERS[rng.int(0, CLOSERS.length - 1)]!;
+  return [...cell, ...second.map(([st, len]): [number, number] => [st + 16, len])];
+}
+
+/**
+ * The shapes a hook's line can take (23 Nov): rising to a peak and back, falling from the top, climbing, dipping and
+ * coming back, swinging between two places. A candidate follows one, a little loosely; or wanders by step, as before.
+ */
+const CONTOURS: ((x: number) => number)[] = [
+  (x) => Math.sin(Math.PI * x),
+  (x) => 1 - x,
+  (x) => x,
+  (x) => 1 - Math.sin(Math.PI * x),
+  (x) => (Math.round(x * 6) % 2 ? 1 : 0.3),
+];
+
+/**
+ * The hook's pitches for a rhythm: 64 candidates (shaped or wandering), scored for the chords on the beats, steps,
+ * range and a peak inside; one of the best three, so the scoring doesn't make every hook the same arch.
+ */
+function writeTune(rhythm: [number, number][], inRange: number[], rng: Rng, plaintive: boolean, chordAt: (k: number) => Chord): number[] {
+  // (On the beat, or held a beat or more wherever it starts: a long note off the beat is heard as much as one on it.)
+  const strong = rhythm.map(([st, len]) => st % 4 === 0 || len >= 4);
+  const scored: { pitches: number[]; score: number }[] = [];
+  for (let c = 0; c < 64; c++) {
+    let raw: number[];
+    if (rng.chance(0.5)) {
+      let i = rng.int(2, inRange.length - 3);
+      raw = rhythm.map(() => {
+        i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
+        return inRange[i]!;
+      });
+    } else {
+      const shape = CONTOURS[rng.int(0, CONTOURS.length - 1)]!;
+      const span = rng.int(3, 7);
+      const low = rng.int(0, Math.max(0, inRange.length - 1 - span));
+      raw = rhythm.map((_, k) => {
+        const x = rhythm.length > 1 ? k / (rhythm.length - 1) : 0;
+        const j = Math.round(low + span * shape(x)) + rng.pick([-1, 0, 0, 0, 1]);
+        return inRange[Math.max(0, Math.min(inRange.length - 1, j))]!;
+      });
+    }
+    const pitches = cry(raw, rhythm, inRange, plaintive, rng);
+    scored.push({ pitches, score: scoreMotif(pitches, strong, chordAt) + (plaintive ? cryScore(pitches, rhythm) : 0) + (OPEN_RHYTHMS.includes(rhythm) ? openScore(pitches) : 0) });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  // One of the best three, while it is nearly as good as the best.
+  const near = scored.slice(0, 3).filter((x) => x.score >= scored[0]!.score - 2);
+  return near[rng.int(0, near.length - 1)]!.pitches;
+}
+
 /** The tune rhythms a style chooses from. */
 function rhythmsFor(sketch: Sketch): [number, number][][] {
   const r = FAMILIES[sketch.familyId]?.rhythms;
@@ -1287,28 +1379,13 @@ function tuneTones(sketch: Sketch): number[] {
  */
 export function themeOf(sketch: Sketch): number[] {
   const base = makeRng(sketch.seed, 'hook/motif');
-  const rhythms = rhythmsFor(sketch);
-  const rhythm = rhythms[base.int(0, rhythms.length - 1)]!;
+  const rhythm = hookRhythm(sketch, base);
   const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
   const inRange = tuneTones(sketch);
-  const strong = rhythm.map(([st]) => st % 4 === 0);
   const { chords: cs, barsPerChord } = sketch.progression;
   const chordFor = (step: number) => cs[Math.floor(Math.floor(step / 16) / barsPerChord) % cs.length]!;
-  let best: number[] = [];
-  let bestScore = -Infinity;
-  for (let c = 0; c < 64; c++) {
-    let i = base.int(2, inRange.length - 3);
-    const pitches = cry(rhythm.map(() => {
-      i = Math.max(0, Math.min(inRange.length - 1, i + base.pick([-2, -1, -1, 0, 1, 1, 2])));
-      return inRange[i]!;
-    }), rhythm, inRange, plaintive, base);
-    const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (OPEN_RHYTHMS.includes(rhythm) ? openScore(pitches) : 0);
-    if (s > bestScore) {
-      bestScore = s;
-      best = pitches;
-    }
-  }
-  return best.map((p) => degreeFromTonic(sketch, p));
+  // (As planMotif writes the first chapter's tune: the same rhythm and the same pitches.)
+  return writeTune(rhythm, inRange, base, plaintive, (k) => chordFor(rhythm[k]![0])).map((p) => degreeFromTonic(sketch, p));
 }
 
 /** A tune note as steps of the scale from the tonic below middle C's octave (0 the tonic, 7 its octave). */
@@ -1350,8 +1427,7 @@ function developOnce(theme: number[], variant: number, seed: number, pass: numbe
 
 export function planMotif(sketch: Sketch): Motif {
   const base = makeRng(sketch.seed, 'hook/motif');
-  const rhythms = rhythmsFor(sketch);
-  const rhythm = rhythms[base.int(0, rhythms.length - 1)]!;
+  const rhythm = hookRhythm(sketch, base);
   const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
   // A developed hook keeps the rhythm (what makes it recognisable) and draws a new contour.
   const rng = sketch.motifVariant ? makeRng(sketch.seed, `hook/motif/${sketch.motifVariant}`) : base;
@@ -1363,7 +1439,7 @@ export function planMotif(sketch: Sketch): Motif {
     const { chords: cs, barsPerChord } = sketch.progression;
     return cs[Math.floor(bar / barsPerChord) % cs.length]!;
   };
-  const strong = rhythm.map(([s]) => s % 4 === 0);
+  const strong = rhythm.map(([st, len]) => st % 4 === 0 || len >= 4);
   let best: number[] = [];
   if (sketch.theme) {
     // A later chapter carries the piece's theme into its own key, mode and chords (developed, if this chapter
@@ -1380,19 +1456,7 @@ export function planMotif(sketch: Sketch): Motif {
     const shift = [0, -12, 12].reduce((best, x) => (outside(x) < outside(best) ? x : best), 0);
     best = mapped.map((p) => inRange.reduce((x, n) => (Math.abs(n - (p + shift)) < Math.abs(x - (p + shift)) ? n : x), inRange[0]!));
   } else {
-    let bestScore = -Infinity;
-    for (let c = 0; c < 64; c++) {
-      let i = rng.int(2, inRange.length - 3);
-      const pitches = cry(rhythm.map(() => {
-        i = Math.max(0, Math.min(inRange.length - 1, i + rng.pick([-2, -1, -1, 0, 1, 1, 2])));
-        return inRange[i]!;
-      }), rhythm, inRange, plaintive, rng);
-      const s = scoreMotif(pitches, strong, (k) => chordFor(rhythm[k]![0])) + (plaintive ? cryScore(pitches, rhythm) : 0) + (OPEN_RHYTHMS.includes(rhythm) ? openScore(pitches) : 0);
-      if (s > bestScore) {
-        bestScore = s;
-        best = pitches;
-      }
-    }
+    best = writeTune(rhythm, inRange, rng, plaintive, (k) => chordFor(rhythm[k]![0]));
   }
   const nearestTone = (pitch: number, chord: Chord) => {
     const options = inRange.filter((n) => isChordTone(chord, n));
@@ -1402,8 +1466,10 @@ export function planMotif(sketch: Sketch): Motif {
   // answer over bars 3–4); any that don't move to the nearest one, keeping the contour.
   // Between the strong beats, any avoid note (a semitone above a chord tone, like phrygian's flat second over the
   // home chord) moves to the nearest scale note that isn't one.
+  // Over a drone (the home note and its fifth, held whatever the chord), the semitones above them grate too.
+  const drone = droneAvoid(sketch);
   const clear = (pitch: number, chord: Chord) => {
-    const avoid = avoidNotes(chord);
+    const avoid = new Set([...avoidNotes(chord), ...drone]);
     if (!avoid.has(pc(pitch))) return pitch;
     const options = inRange.filter((n) => !avoid.has(pc(n)));
     return options.reduce((x, n) => (Math.abs(n - pitch) < Math.abs(x - pitch) || (Math.abs(n - pitch) === Math.abs(x - pitch) && n < x) ? n : x), options[0] ?? pitch);
@@ -1416,12 +1482,25 @@ export function planMotif(sketch: Sketch): Motif {
     const out: number[] = [];
     pitches.forEach((pitch, k) => {
       const chord = chordFor(rhythm[k]![0], offsetBars);
-      if (!(strong[k] && !isChordTone(chord, pitch))) out.push(clear(pitch, chord));
+      if (!(strong[k] && !isChordTone(chord, pitch))) {
+        // A carried theme's passing note moved off an avoid note onto the note before, where the theme moved, keeps the
+        // way the theme went instead (a tune swinging between two neighbours had collapsed onto one of them).
+        const cleared = clear(pitch, chord);
+        const collapsed = k > 0 && cleared === out[k - 1] && pitches[k] !== pitches[k - 1];
+        // (In every chapter alike, so a theme carried onto the same chords plays as the first chapter did.)
+        if (cleared === pitch || !collapsed) out.push(cleared);
+        else {
+          const avoid = new Set([...avoidNotes(chord), ...drone]);
+          const options = inRange.filter((n) => !avoid.has(pc(n)) && keepsWay(n, k, out, pitches) && Math.abs(n - pitch) <= 4);
+          out.push(options.length ? options.reduce((x, n) => (Math.abs(n - pitch) < Math.abs(x - pitch) ? n : x), options[0]!) : cleared);
+        }
+      }
       else if (!sketch.theme) out.push(nearestTone(pitch, chord));
       else {
         const options = inRange.filter((n) => isChordTone(chord, n));
-        // And never an octave's leap from the note before that the theme didn't have.
-        const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : pitches.length < 8 ? 7 : 3) + (k > 0 && Math.abs(n - out[k - 1]!) >= 12 && Math.abs(pitch - pitches[k - 1]!) < 12 ? 12 : 0);
+        // (Its direction kept as firmly in a long theme as a short one: more notes are moved onto chords now, the held
+        // ones off the beat too, 23 Nov.) And never an octave's leap from the note before that the theme didn't have.
+        const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : 7) + (k > 0 && Math.abs(n - out[k - 1]!) >= 12 && Math.abs(pitch - pitches[k - 1]!) < 12 ? 12 : 0);
         out.push(options.reduce((x, n) => (cost(n) < cost(x) ? n : x), options[0] ?? pitch));
       }
     });
@@ -1479,9 +1558,16 @@ export function firstStatement(ctx: BarContext): boolean {
  * The tune moved onto other chords (a verse in its own colour): each note on a beat to the nearest chord tone that
  * keeps the direction the tune moved in, each note between clear of the avoid notes.
  */
+/** The notes a semitone above a drone's (the tonic and its fifth), for the styles whose bass is a drone. */
+function droneAvoid(sketch: Sketch): number[] {
+  if (FAMILIES[sketch.familyId]?.playing.bass !== 'drone') return [];
+  const t = sketch.scale.tonic;
+  return [pc(t + 1), pc(t + 8)];
+}
+
 function refit<N extends { step: number; length: number; pitch: number }>(ctx: BarContext, notes: N[]): N[] {
   const range = tuneTones(ctx.sketch);
-  const avoid = avoidNotes(ctx.chord);
+  const avoid = new Set([...avoidNotes(ctx.chord), ...droneAvoid(ctx.sketch)]);
   const out: N[] = [];
   notes.forEach((n, i) => {
     const prev = out[i - 1];
@@ -1572,15 +1658,19 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
     const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
     const tick = at(ctx, n.step - push);
-    // Shredding (metal): a long note is reached by a fast run along the scale, in 16ths or 32nds, slurred (hammer-ons
-    // and pull-offs), landing on it for its last two 16ths; or turned into a pedal-point lick, the line walking down
-    // the scale against the note itself, flicked back to between each. The tune's note still sounds where it fell.
-    // (Only from a note on the beat, a chord tone: one off the beat would land on the next beat out of the chord.)
-    if (ctx.family.shred && n.length >= 4 && strong && !push && !straight && rng.chance(ctx.family.shred * (0.6 + 0.8 * ctx.intent.richness))) {
+    // Shredding (metal): a long note on the beat is reached by a fast run along the scale, in 16ths or 32nds, slurred
+    // (hammer-ons and pull-offs), played into it so it lands on its beat; or a pedal-point lick, the line walking down
+    // the scale against the note itself, flicked back to between each. The run takes the time before the note: the
+    // note before is cut where it starts (after sounding at least a 16th).
+    // (Drawn only where a style shreds, so the others' tunes keep their own chances.)
+    const fast = !!ctx.family.shred && ctx.sketch.bpm <= 132 && rng.chance(0.5);
+    const each = fast ? STEP / 2 : STEP;
+    const before = out[out.length - 1];
+    const room = tick - (before ? before.tick + STEP : ctx.bar * BAR);
+    const count = Math.min(12, Math.floor(room / each));
+    if (ctx.family.shred && n.length >= 2 && strong && !push && !straight && count >= 3 && rng.chance(ctx.family.shred * (0.6 + 0.8 * ctx.intent.richness))) {
       const scale = ctx.sketch.scale;
-      const fast = ctx.sketch.bpm <= 132 && rng.chance(0.5);
-      const each = fast ? STEP / 2 : STEP;
-      const count = Math.min(12, (n.length - 2) * (fast ? 2 : 1));
+      const from = tick - count * each;
       const walk = (from: number, steps: number, dir: 1 | -1) => {
         let p = from;
         for (let k = 0; k < steps; k++) {
@@ -1602,7 +1692,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       // (Within the tune's range, C4-A5; the chord the band plays in that bar, varied on repeats or not.)
       const [lo, hi] = [60, 81];
       for (let k = 0; k < line.length; k++) {
-        const at16 = tick + k * each;
+        const at16 = from + k * each;
         const chord = chordAt(ctx.sketch, Math.floor(at16 / BAR));
         const avoid = avoidNotes(chord);
         let p = Math.max(lo, Math.min(hi, line[k]!));
@@ -1621,12 +1711,12 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
         }
         line[k] = p;
       }
+      for (const e of out) if (e.tick + e.length > from) e.length = Math.max(STEP / 2, from - e.tick);
       line.forEach((p, k) => {
         const fit = p;
-        out.push({ tick: tick + k * each, length: each, pitch: fit, velocity: v * (k === 0 ? 1 : 0.85), role: 'hook', voice: 'run', sing: k === 0 ? { vowel: singing[i]!.vowel } : { vowel: singing[i]!.vowel, slideFrom: line[k - 1]! - p } });
+        out.push({ tick: from + k * each, length: each, pitch: fit, velocity: v * (k === 0 ? 1 : 0.85), role: 'hook', voice: 'run', sing: k === 0 ? { vowel: singing[i]!.vowel } : { vowel: singing[i]!.vowel, slideFrom: line[k - 1]! - p } });
       });
-      const land = tick + count * each;
-      out.push({ tick: land, length: Math.max(STEP, tick + (length + push) * STEP - land), pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: line[line.length - 1]! - n.pitch } });
+      out.push({ tick, length: length * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: line[line.length - 1]! - n.pitch } });
       return;
     }
     // A gospel melisma (soul, Motown): a long note reached by a quick run down from two steps above, the voice
@@ -1751,7 +1841,8 @@ function ghosts(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
     const g = start + Math.ceil((e.tick + e.length + STEP - start) / (2 * STEP)) * 2 * STEP;
     if (g + 2 * STEP > nextTick || g + STEP > start + BAR) return;
     if (!rng.chance((0.35 + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat')))) return;
-    const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
+    // (Never under the tune's floor, C4: a hook lying low had its ghosts below it.)
+    const below = [1, 2, 3, 4].map((d) => e.pitch - d).find((p) => p >= 60 && isChordTone(ctx.chord, p) && ctx.sketch.scale.contains(p));
     const pitch = (below !== undefined && rng.chance(0.45)) || ((g - start) % PPQ === 0 && !isChordTone(ctx.chord, e.pitch)) ? below : e.pitch;
     if (pitch === undefined) return;
     out.push({

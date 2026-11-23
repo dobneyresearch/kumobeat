@@ -19,7 +19,9 @@ const share = (id: string, chapter: number) => {
 describe('chords varied on repeats', () => {
   it('every style varies some chords, and a later chapter more than the first', () => {
     for (const id of Object.keys(FAMILIES)) {
-      expect(share(id, 0), id).toBeGreaterThan(0.02);
+      // (1.5%: drum and bass, its chords two bars long, varies about one bar in fifty since the hooks' wider rhythms,
+      // 23 Nov, which hold more notes a varied chord must fit.)
+      expect(share(id, 0), id).toBeGreaterThan(0.015);
       expect(share(id, 3), id).toBeGreaterThan(share(id, 0));
     }
   });

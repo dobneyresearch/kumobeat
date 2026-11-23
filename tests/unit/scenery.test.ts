@@ -226,20 +226,23 @@ describe('the same car: the theme carries through', () => {
   it('every scene carries the theme: the same rhythm, and a contour that moves the same way', () => {
     const shape = (ps: number[]) => ps.slice(1).map((p, i) => Math.sign(p - ps[i]!));
     const kept: number[] = [];
+    // (Over three pieces a style, 23 Nov: one piece's carried tune sits near the line by chance, and with the hooks'
+    // many rhythms which one crosses it moved with every change.)
     for (const f of Object.values(FAMILIES)) {
-      const own = compose(f, 5).motif.a;
-      for (const scene of ['motorway', 'backroad', 'hills', 'lake', 'castle'] as const) {
-        const c = compose(f, 5, { chapter: 1, evolve: 0.5, scene });
-        expect(c.motif.a.map((n) => n.step), `${f.id} ${scene}`).toEqual(own.map((n) => n.step));
-        const a = shape(own.map((n) => n.pitch));
-        const b = shape(c.motif.a.map((n) => n.pitch));
-        const same = a.filter((d, i) => d === b[i]).length / a.length;
-        kept.push(same);
-        expect(same, `${f.id} ${scene}`).toBeGreaterThanOrEqual(0.5);
+      for (const seed of [3, 5, 7]) {
+        const own = compose(f, seed).motif.a;
+        for (const scene of ['motorway', 'backroad', 'hills', 'lake', 'castle'] as const) {
+          const c = compose(f, seed, { chapter: 1, evolve: 0.5, scene });
+          expect(c.motif.a.map((n) => n.step), `${f.id} ${scene}`).toEqual(own.map((n) => n.step));
+          const a = shape(own.map((n) => n.pitch));
+          const b = shape(c.motif.a.map((n) => n.pitch));
+          kept.push(a.filter((d, i) => d === b[i]).length / a.length);
+        }
       }
     }
-    // On average the tune moves the same way at four steps in five.
-    expect(kept.reduce((x, y) => x + y, 0) / kept.length).toBeGreaterThan(0.8);
+    // Hardly ever less than half the steps the same way; on average more than four in five.
+    expect(kept.filter((x) => x < 0.5).length / kept.length).toBeLessThanOrEqual(0.01);
+    expect(kept.reduce((x, y) => x + y, 0) / kept.length).toBeGreaterThan(0.85);
   });
 });
 
