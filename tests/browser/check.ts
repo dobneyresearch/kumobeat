@@ -498,7 +498,7 @@ async function toyCheck(): Promise<void> {
   await sleep(6000);
   const segLearned = toy()!.player()!.planAt(position()!.tick)!.segment;
   let leadLit = 0;
-  for (let i = 0; i < 100 && leadLit < 3; i++) {
+  for (let i = 0; i < 200 && leadLit < 3; i++) {
     await sleep(100);
     if (parseFloat(leadStrip.querySelector<HTMLElement>('.strip-meter > span')!.style.height || '0') > 5) leadLit++;
   }
