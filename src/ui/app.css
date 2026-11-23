@@ -867,6 +867,12 @@ kbd {
   font-size: 0.75rem;
   padding: 4px 8px;
   white-space: nowrap;
+  /* Never wider than its strip (23 Nov, the author: Change it was "too wide visually for the block it is in"). */
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-self: stretch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Play, Keep, Record and Listen as, together. */
@@ -1041,6 +1047,23 @@ kbd {
 }
 
 /* Full screen (20 Nov): just the road, filling the screen; the button stays in its corner to come back. */
+.countdown {
+  /* The time left in the track, on the road (23 Nov, the author), beside the full-screen button. */
+  position: absolute;
+  top: 8px;
+  right: 46px;
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  background: rgba(20, 22, 27, 0.55);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .full-screen {
   position: absolute;
   top: 8px;

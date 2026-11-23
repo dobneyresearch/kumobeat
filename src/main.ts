@@ -1543,6 +1543,7 @@ function renderTracks(force = false): void {
   const list = $('#tracks');
   const playing = !!player?.playing;
   $('#tracks-empty').hidden = tracks.length > 0;
+  if (!playing || !tracks.length) $('#countdown').hidden = true;
   const rows: HTMLElement[] = [];
   const row = (cls: string, n: string, name: string, time: string) => {
     const li = document.createElement('li');
@@ -1561,6 +1562,10 @@ function renderTracks(force = false): void {
     const secs = playing ? (t - now.since) / 1000 : (now.played ?? 0);
     const staying = !!player?.staying;
     const li = row(playing ? 'now' : 'done', String(now.n), getFamily(now.familyId).name, playing ? `${clock(secs)} / ${staying ? 'staying' : clock(now.seconds)}` : clock(secs));
+    // And on the road: the time left in this track.
+    const countdown = $('#countdown');
+    countdown.hidden = !playing;
+    if (playing) countdown.textContent = staying ? 'staying' : `−${clock(Math.max(0, now.seconds - secs))}`;
     if (playing) {
       li.setAttribute('aria-current', 'true');
       const bar = document.createElement('span');
