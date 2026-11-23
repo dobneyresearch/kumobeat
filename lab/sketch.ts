@@ -252,7 +252,7 @@ if (params.get('auto') === '1' && port) {
       try {
         const t0 = performance.now();
         const hookParam = params.get('hook') as SoundOptions['hook'] | null;
-        const r = await renderSketch(f, 1, hookParam ? { ...DEFAULTS, hook: hookParam } : DEFAULTS);
+        const r = await renderSketch(f, Number(params.get('seed')) || 1, hookParam ? { ...DEFAULTS, hook: hookParam } : DEFAULTS);
         const ms = performance.now() - t0;
         await fetch(`http://127.0.0.1:${port}/file/sketch-${f.id}.wav`, { method: 'POST', body: encodeWav(r.channels, SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
         await fetch(`http://127.0.0.1:${port}/file/sketch-${f.id}.mid`, { method: 'POST', body: midiFor(r.composition) as BlobPart, mode: 'no-cors' });

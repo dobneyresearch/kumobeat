@@ -138,7 +138,7 @@ export const REGGAE: Family = {
     intro: { bars: [2], intent: { energy: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.55, 0.6], density: [0.5, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },
     chorus: { bars: [8], intent: { energy: [0.75, 0.75], density: [0.7, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
-    dub: { bars: [8], intent: { energy: [0.45, 0.5], space: [0.9, 0.9] }, roles: ['drums', 'bass'], kind: 'break' },
+    dub: { bars: [8], intent: { energy: [0.45, 0.5], space: [0.9, 0.9] }, roles: ['drums', 'bass', 'chords'], kind: 'break' },
     outro: { bars: [4], intent: { energy: [0.5, 0.35] }, roles: ['drums', 'bass', 'chords'] },
   },
   forms: [
@@ -149,7 +149,7 @@ export const REGGAE: Family = {
   grammar: { kick: 'wailersKick', snare: 'wailersSnare', hats: 'wailersHats' },
   groove: 'ska',
   playing: { bass: 'riddim', chords: 'skank', perc: 'house' },
-  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3, hook: 3 } },
+  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, dub: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3, hook: 3 } },
   // Wide and echoing: the dub in it.
   intent: { mood: 0.55, order: 1, warmth: 0.6, space: 0.55 },
 };

@@ -651,23 +651,17 @@ export function buildSession(
   const DRIFT_MS: Record<Part, number> = {
     kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10, backing: 8, accents: 6,
   };
-  // The dub producer's hand (23 Nov, the author's producer idea): at the end of a phrase the rimshot, the skank's last
-  // chop or the tune's last notes flung into the echo, not every time (a hash of the bar and the seed decides).
+  // The dub producer's hand (Lee Perry, King Tubby): placed, not chanced (24 Nov, the author: "a produced version isn't
+  // done at random but with consideration"; the first throws, a roll at phrase ends, were "random twiddle"). Only in
+  // the dub section itself, the music stripped to drums, bass and the skank: the rimshot on three of every other bar
+  // and the skank's last chop at the end of every four bars thrown into the echo, the same places every time.
   const dub = sound.dub ?? 0;
-  const beatSec = 60 / bpm;
   const dubThrow = (part: Part, time: number, where: { tick: number; bar: number; phrase?: number; kind?: string }) => {
+    if (where.kind !== 'break') return;
     const inBar = where.tick % (4 * PPQ);
     const phrase = where.phrase ?? where.bar;
-    // (In a stripped-down section, the dub itself, every other bar.)
-    const end = where.kind === 'break' ? phrase % 2 === 1 : phrase % 4 === 3;
-    const roll = (salt: number) => {
-      let h = (seed * 2654435761 + where.bar * 40503 + salt * 9973) >>> 0;
-      h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
-      return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
-    };
-    if ((part === 'snare' || part === 'clap') && end && inBar >= 2 * PPQ && roll(1) < 0.8 * dub) mixer.throwEcho(part, time, 0.15, 2.5);
-    else if (part === 'keys' && phrase % 8 === 7 && inBar >= 3 * PPQ && roll(2) < dub) mixer.throwEcho(part, time, 0.15, 0.8);
-    else if (part === 'hook' && end && inBar >= 2 * PPQ && roll(3) < 0.6 * dub) mixer.throwEcho(part, time, beatSec, 0.7);
+    if ((part === 'snare' || part === 'clap') && phrase % 2 === 1 && inBar === 2 * PPQ) mixer.throwEcho(part, time, 0.15, 2.5 * dub);
+    else if (part === 'keys' && phrase % 4 === 3 && inBar >= 3 * PPQ + PPQ / 2) mixer.throwEcho(part, time, 0.15, 0.8 * dub);
   };
   const levels: Trims = {};
   const meterBuf = new Float32Array(512);
