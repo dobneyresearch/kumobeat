@@ -211,6 +211,11 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**To do (24 Nov, the author): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
+Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next. And the
+vocal style (the words: syllables, Latin plain, Latin sung) on the front page, not only in Advanced.
+
+
 **Fourth session (22 Nov): the lead sound is now the focus**, as a side project planned in [LEADS.md](LEADS.md)
 (survey, sources, DDSP-lite harmonic-plus-noise models learned from recordings, the benches, Queen's echo, and the
 order of work). Done:
