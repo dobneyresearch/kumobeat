@@ -34,7 +34,7 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'amapiano': ['vibes', 'piano', 'sax', 'voice', 'flute', 'marimba', 'kalimba'],
   'reggaeton': ['marimba', 'voice', 'lead', 'guitar', 'piano', 'pluck', 'flute', 'ocarina'],
   // The voice carries the tune and the horns pick out the accents (the author, 19 Nov); or the horns take the tune.
-  'ska': ['voice', 'horns', 'horns', 'sax', 'harmonica', 'clarinet'],
+  'ska': ['voice', 'horns', 'horns', 'sax', 'clarinet'],
   // The guitar bands: the lead guitar, or a voice ("ba ba ba", or the dark ooh of grunge), or a harmonica.
   // The style's own first; the lead guitar listed more than once comes up as often.
   'british-beat': ['voice', 'guitar', 'guitar', 'voice', 'guitar', 'harmonica'],
@@ -43,8 +43,10 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'metal': ['guitar', 'guitar', 'guitar', 'voice'],
   'motown': ['voice', 'sax', 'violin', 'piano', 'vibes'],
   'soul': ['voice', 'horns', 'sax', 'guitar', 'piano'],
-  'funk': ['voice', 'talkbox', 'guitar', 'horns', 'lead', 'brass', 'sax'],
-  'disco': ['voice', 'violin', 'horns', 'brass', 'piano', 'flute'],
+  // (23 Nov, the author: the lead "still feels strange at times, particularly outside electronic music": funk and
+  // disco take real horns, not the synth brass; funk's synth lead out, its talk box kept.)
+  'funk': ['voice', 'talkbox', 'guitar', 'horns', 'horns', 'sax'],
+  'disco': ['voice', 'violin', 'horns', 'horns', 'piano', 'flute'],
   'euro-disco': ['voice', 'piano', 'lead', 'violin'],
   // The learned cello, oboe and horn (23 Nov) where records use them: chamber colours.
   'furniture': ['piano', 'harp', 'clarinet', 'cello', 'oboe'],
