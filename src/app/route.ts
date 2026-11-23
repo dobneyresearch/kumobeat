@@ -73,6 +73,12 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'skiffle': ['voice', 'voice', 'guitar'],
   // (24 Nov) The Wall of Sound: the girl-group voice, a sax break now and then.
   'wall-of-sound': ['voice', 'voice', 'voice', 'sax'],
+  // (24 Nov, the producers) Dilla's soft mallets and keys; G-funk's high whine (or the talk box); disco funk's singer or
+  // strings; pop funk's singer, the sax break now and then.
+  'dilla': ['vibes', 'vibes', 'piano', 'flute'],
+  'g-funk': ['whistle', 'whistle', 'lead', 'talkbox'],
+  'disco-funk': ['voice', 'voice', 'violin'],
+  'pop-funk': ['voice', 'voice', 'voice', 'sax'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
@@ -143,6 +149,10 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'britpop': ['strings'],
   'anthem': ['choir', 'strings', 'organ'],
   'wall-of-sound': ['strings'],
+  'dilla': ['strings', 'organ'],
+  'g-funk': ['saw', 'strings'],
+  'disco-funk': ['strings'],
+  'pop-funk': ['strings', 'saw'],
 };
 
 /**
