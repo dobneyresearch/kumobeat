@@ -180,7 +180,7 @@ export const POP_FUNK: Family = {
 export const CRESCENDO: Family = {
   id: 'crescendo',
   name: 'Crescendo',
-  group: 'Mellow',
+  group: 'Classical',
   description:
     'One tune said again and again over one snare figure that never changes, every statement adding a layer and growing louder, from a whisper to the full orchestra: the build is the piece',
   tempo: [66, 76],

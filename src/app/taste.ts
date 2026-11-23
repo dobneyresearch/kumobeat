@@ -132,7 +132,7 @@ function phrase(feature: Feature, value: string): string {
     case 'style':
       return FAMILIES[value]?.name ?? value;
     case 'group':
-      return value === 'Pop & global' ? 'pop and global styles' : value === 'Guitar bands' ? 'guitar bands' : value === 'Soul & funk' ? 'soul and funk' : value === 'Folk' ? 'folk' : `${value.toLowerCase()} styles`;
+      return value === 'Pop & global' ? 'pop and global styles' : value === 'Guitar bands' ? 'guitar bands' : value === 'Soul & funk' ? 'soul and funk' : value === 'Folk' ? 'folk' : value === 'Classical' ? 'classical pieces' : `${value.toLowerCase()} styles`;
     case 'tempo':
       return `${value} tempos`;
     case 'mood':

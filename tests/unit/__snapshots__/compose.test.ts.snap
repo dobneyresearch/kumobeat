@@ -696,6 +696,30 @@ exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is d
 }
 `;
 
+exports[`'Minimal, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 502,
+  "hash": 1129819102,
+  "plan": "106 BPM, aeolian on 2, Dm Bb F C, intro:4 hook:8 grow:8 alone:4 full:8 hook:8 outro:4",
+}
+`;
+
+exports[`'Minimal, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 521,
+  "hash": 3891761268,
+  "plan": "99 BPM, aeolian on 0, Cm Gm Ab Fm, intro:4 hook:8 hook:8 alone:4 grow:8 full:8 outro:4",
+}
+`;
+
+exports[`'Minimal, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 431,
+  "hash": 3815941108,
+  "plan": "98 BPM, aeolian on 9, Am F C G, intro:4 hook:8 alone:4 grow:8 full:8 outro:4",
+}
+`;
+
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3534,
@@ -741,6 +765,30 @@ exports[`'Musette waltz, seed 3' > matches its snapshot (so any change to the mu
   "events": 619,
   "hash": 2535258581,
   "plan": "219 BPM, aeolian on 9, Am E E Am, intro:2 verse:8 refrain:8 refrain:8 refrain:8 outro:4",
+}
+`;
+
+exports[`'Nocturne, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 597,
+  "hash": 4139110532,
+  "plan": "72 BPM, harmonicMinor on 8, Abm(maj7) Emaj7 Bbm7 Eb7, intro:2 hook:8 hook:8 middle:8 bridge:8 strip:4 hook:8 outro:4",
+}
+`;
+
+exports[`'Nocturne, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 646,
+  "hash": 1243756474,
+  "plan": "61 BPM, harmonicMinor on 10, Bbm(maj7) F#maj7 Cm7 F7, intro:2 hook:8 hook:8 middle:8 strip:4 bridge:8 hook:8 outro:4",
+}
+`;
+
+exports[`'Nocturne, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 502,
+  "hash": 1936743728,
+  "plan": "62 BPM, harmonicMinor on 1, C#m(maj7) Amaj7 Ebm7 Ab7, intro:2 hook:8 hook:8 middle:8 hook:8 outro:4",
 }
 `;
 

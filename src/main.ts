@@ -853,7 +853,7 @@ function draw(): void {
 
 // ---- Styles and library --------------------------------------------------------------------------------------
 
-const GROUPS = ['Dance', 'Hip-hop', 'Mellow', 'Pop & global', 'Guitar bands', 'Soul & funk', 'Folk'] as const;
+const GROUPS = ['Dance', 'Hip-hop', 'Mellow', 'Pop & global', 'Guitar bands', 'Soul & funk', 'Folk', 'Classical'] as const;
 
 function renderStyles(): void {
   const box = $('#styles');
@@ -1604,7 +1604,7 @@ function renderTurns(): void {
   // the top level: the styles are first drawn before the end of this file has run.)
   const TURNS: { side: 'left' | 'right'; groups: (typeof GROUPS)[number][] }[] = [
     { side: 'left', groups: ['Hip-hop', 'Mellow', 'Guitar bands', 'Folk'] },
-    { side: 'right', groups: ['Dance', 'Soul & funk', 'Pop & global'] },
+    { side: 'right', groups: ['Dance', 'Soul & funk', 'Pop & global', 'Classical'] },
   ];
   for (const { side, groups } of TURNS) {
     const box = $(`#turns-${side}`);

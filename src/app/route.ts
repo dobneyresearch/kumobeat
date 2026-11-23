@@ -79,6 +79,9 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'pop-funk': ['voice', 'voice', 'voice', 'sax'],
   // The crescendo's tune on one of the orchestra's soloists.
   'crescendo': ['flute', 'clarinet', 'oboe', 'horn', 'sax'],
+  // Minimal: a long line on a cello or violin; the nocturne sings on the piano.
+  'minimal': ['cello', 'cello', 'violin'],
+  'nocturne': ['piano'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
@@ -153,6 +156,8 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'disco-funk': ['strings'],
   'pop-funk': ['strings', 'saw'],
   'crescendo': ['strings'],
+  'minimal': ['strings'],
+  'nocturne': ['strings'],
 };
 
 /**

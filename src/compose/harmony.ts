@@ -72,7 +72,7 @@ function surprises(scale: Scale, chord: Chord, next: Chord | undefined): Chord[]
 }
 
 /** How adventurous a style's harmony is, 0–1: how often a varied chord is a surprise rather than a near relative. */
-const GROUP_ADVENTURE: Record<string, number> = { Dance: 0.1, 'Hip-hop': 0.15, Mellow: 0.45, 'Pop & global': 0.35, 'Guitar bands': 0.3, 'Soul & funk': 0.4, Folk: 0.15 };
+const GROUP_ADVENTURE: Record<string, number> = { Dance: 0.1, 'Hip-hop': 0.15, Mellow: 0.45, 'Pop & global': 0.35, 'Guitar bands': 0.3, 'Soul & funk': 0.4, Folk: 0.15, Classical: 0.45 };
 export function adventureOf(family: Family): number {
   return family.adventure ?? GROUP_ADVENTURE[family.group] ?? 0.2;
 }

@@ -1049,6 +1049,32 @@ export function chords(ctx: BarContext): NoteEvent[] {
     for (const pitch of notes) out.push({ tick: at(ctx, step), length: length * STEP, pitch, velocity, role: 'chords' });
   };
   const style = ctx.family.playing.chords;
+  if (style === 'ripple' || style === 'nocturne') {
+    // The chord's root low, its third and fifth above (a seventh where it has one).
+    const root = bassRoot(ctx.chord, style === 'nocturne' ? 36 : 45);
+    const [, third = 4, fifth = 7] = ctx.chord.intervals;
+    const level = 0.4 + 0.25 * ctx.intent.energy;
+    if (style === 'ripple') {
+      // One figure for the whole piece (a minimalist's cell, chosen once, never by the bar): up and back, the root
+      // and fifth rocking, or up through the chord.
+      const cells = [[0, 2, 3, 2], [0, 1, 2, 3], [0, 2, 1, 2], [0, 3, 2, 1]];
+      const cell = cells[makeRng(ctx.sketch.seed, 'ripple').int(0, cells.length - 1)]!;
+      const tones = [root, root + fifth, root + 12, root + 12 + third];
+      for (let k = 0; k < 8; k++) {
+        const pitch = tones[cell[k % 4]!]!;
+        out.push({ tick: at(ctx, 2 * k), length: Math.min(2.4, 16 - 2 * k) * STEP, pitch, velocity: level + (k % 4 === 0 ? 0.08 : 0), role: 'chords' });
+      }
+    } else {
+      // The sweep: root, fifth, octave, tenth (the third an octave up), the twelfth or seventh at the top, and down;
+      // the root held half the bar under the pedal, the rest ringing on a while (to the bar's end they rubbed
+      // against the tune and the turnaround's next chord).
+      // (The fifth at the top, not the seventh: a major seventh rubbed a semitone against the tune on the tonic.)
+      const top = root + 19;
+      const sweep = [root, root + fifth, root + 12, root + 12 + third, top, root + 12 + third, root + 12, root + fifth];
+      sweep.forEach((pitch, k) => out.push({ tick: at(ctx, 2 * k), length: Math.min(k === 0 ? 8 : 6, 16 - 2 * k) * STEP, pitch, velocity: level + (k === 0 ? 0.1 : k === 4 ? 0.03 : -0.05), role: 'chords' }));
+    }
+    return out;
+  }
   if (ctx.section.kind === 'build' && buildPlan(ctx.sketch, ctx.family, ctx.section.id).layers.includes('stabs')) {
     // Stabs that speed up with the build: 8ths, then 16ths for the last half, short and rising in strength.
     const p = ctx.inSection / ctx.section.bars;
