@@ -5,7 +5,7 @@
 import type { Inflection, Stroke } from '../src/core/inflection.ts';
 import { STRUMS } from '../src/compose/players.ts';
 import { encodeWav } from '../src/export/wav.ts';
-import { Guitar, LEAD_TONE, type GuitarLead, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
+import { Guitar, LEAD_TONE, preparePlucks, plucksLoaded, type GuitarLead, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
@@ -70,8 +70,9 @@ const TUNE: Ev[] = [
   { at: 2.14, pitch: 71, length: 1.1, velocity: 0.85, sing: { below: 4 } },
 ];
 
-async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs: Ev[], colour: Colour = neutralColour(), seconds = 4.5): Promise<Float32Array[]> {
+async function render(make: (c: BaseAudioContext, k: Colour) => Instrument, evs: Ev[], colour: Colour = neutralColour(), seconds = 4.5, withPlucks = true): Promise<Float32Array[]> {
   const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
+  if (withPlucks) await preparePlucks(off, '/');
   const inst = make(off, colour);
   inst.output.connect(off.destination);
   for (const e of evs) inst.play({ time: 0.1 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}) });
@@ -191,6 +192,16 @@ async function check(port: string): Promise<void> {
       if (Math.abs(off) > 8) worst.push(`${p}: ${off.toFixed(0)}`);
     }
     add('In tune from the low E to the 20th fret', max <= 8, worst.length ? worst.join(', ') : `within ${max.toFixed(1)} cents`);
+
+    // The real plucks (the nail's click, tools/make-plucks.py): loaded, and a nylon note's first 15 ms brighter with
+    // them (energy above 6 kHz), its ring after 0.2 s the same.
+    const probe = new OfflineAudioContext(1, 4800, FS);
+    await preparePlucks(probe, '/');
+    const one: Ev[] = [{ at: 0, pitch: 64, length: 1, velocity: 0.8 }];
+    const [withP, without] = [await render((c, k) => new Guitar(c, 'nylon', k), one, neutralColour(), 1.2), await render((c, k) => new Guitar(c, 'nylon', k), one, neutralColour(), 1.2, false)];
+    const click = above(withP[0]!, 6000, 0.1, 0.115) * energy(withP[0]!, 0.1, 0.115) / (above(without[0]!, 6000, 0.1, 0.115) * energy(without[0]!, 0.1, 0.115));
+    const ringSame = energy(withP[0]!, 0.35, 0.8) / energy(without[0]!, 0.35, 0.8);
+    add('The real plucks load, and give a nylon note its nail click (more top in its first 15 ms, the same ring)', plucksLoaded(probe) >= 10 && click > 1.3 && Math.abs(ringSame - 1) < 0.05, `${plucksLoaded(probe)} plucks; top of the attack ×${click.toFixed(2)}, ring ×${ringSame.toFixed(3)}`);
 
     // Every take renders, without clipping; saved to listen to.
     for (const [i, t] of TAKES.entries()) {

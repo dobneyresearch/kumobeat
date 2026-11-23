@@ -45,27 +45,27 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // level: matched to the piano playing the same chords (guitar lab, 19 Nov; the wooden ones again with the learned
   // strings, 23 Nov); lead: the lead guitar's further trim,
   // matched to the soft pluck.
-  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 1.72, pluck: 0.7, lead: 0.43 },
+  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 1.624, pluck: 0.7, lead: 0.274 },
   clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 3.9, pluck: 0.55, lead: 0.3 },
   // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
-  jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 5.65, pluck: 0.85, lead: 0.3 },
-  crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.19, pluck: 0.6, lead: 0.37 },
+  jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 4.865, pluck: 0.85, lead: 0.3 },
+  crunch: { drive: 4, pickup: 4000, q: 1.5, cab: 5200, level: 1.123, pluck: 0.6, lead: 0.231 },
   // The banjo (pub folk, 20 Nov): bright, picked hard, short-lived, a drum head for a body (no amp).
-  banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 3.1, pluck: 1, lead: 0.3 },
+  banjo: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.868, pluck: 1, lead: 0.3 },
   // The upright bass (the crooner, 20 Nov: the bass guitar was "much too heavy"): plucked with the side of the finger,
   // dark, a short woody note, no amp.
   upright: { drive: 0, pickup: 900, q: 0.8, cab: 2500, level: 1.17, pluck: 0.12, lead: 1 },
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1100, q: 0.8, cab: 2600, level: 1.24, pluck: 0.18, lead: 1 },
-  drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.29 },
+  drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.203 },
   // The guitar plan (22 Nov). A Telecaster's twang: bright bridge pickup, clean, picked hard (country, slide).
-  twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 4.5, pluck: 0.8, lead: 0.385 },
+  twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 3.743, pluck: 0.8, lead: 0.246 },
   // A jazz box on the neck pickup: warm, round, the top rolled off, picked softly.
-  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.05, pluck: 0.3, lead: 0.3 },
+  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.05, pluck: 0.3, lead: 0.233 },
   // A nylon-string (classical, Spanish): soft-edged, warm, a wooden body, shorter-lived than steel.
-  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 1.65, pluck: 0.35, lead: 0.293 },
+  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 1.65, pluck: 0.35, lead: 0.267 },
   // A ukulele: nylon, bright and short, a small body.
-  ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.73, pluck: 0.6, lead: 0.3 },
+  ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.578, pluck: 0.6, lead: 0.3 },
 };
 
 /** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
@@ -268,7 +268,9 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
   const tilt = 8 * (pluck - 0.35);
   const line = new Float64Array(n);
   for (let k = 1; k <= count; k++) {
-    const db = level[k - 1]! + Math.min(20, 6 / t60[k - 1]!) + tilt * Math.log2(Math.min(k * f0, 5000) / f0);
+    // (Taken back to the pluck by at most 4 dB above 3 kHz: further, the first 15 ms had 8 dB of its energy above
+    // 6 kHz where the real guitar's has about 21, and the real nail's click, tools/make-plucks.py, belongs there.)
+    const db = level[k - 1]! + Math.min(k * f0 > 3000 ? 4 : 20, 6 / t60[k - 1]!) + tilt * Math.log2(Math.min(k * f0, 5000) / f0);
     const amp = 10 ** (db / 20) * (0.8 + 0.4 * rand());
     const phase = 2 * Math.PI * rand();
     for (let i = 0; i < n; i++) line[i]! += amp * Math.cos((2 * Math.PI * k * i) / period + phase);
@@ -306,6 +308,33 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
 }
 
 
+/** The real plucks' noise (tools/make-plucks.py): per context, the clips and their manifest, once loaded. */
+const plucks = new WeakMap<BaseAudioContext, { pitch: number; gain: number; buffer: AudioBuffer }[]>();
+const plucking = new WeakMap<BaseAudioContext, Promise<void>>();
+
+/**
+ * Fetch the real plucks (the click of a nail leaving the string, its harmonics taken out) for the wooden guitars,
+ * once per context. Until they arrive, or if they can't be had, the guitar plays without them.
+ */
+export function preparePlucks(ctx: BaseAudioContext, base: string): Promise<void> {
+  const had = plucking.get(ctx);
+  if (had) return had;
+  const p = (async () => {
+    try {
+      const m = (await (await fetch(`${base}models/plucks/manifest.json`)).json()) as { plucks: { pitch: number; file: string; gain: number }[] };
+      const list = await Promise.all(m.plucks.map(async (c) => ({ pitch: c.pitch, gain: c.gain, buffer: await ctx.decodeAudioData(await (await fetch(`${base}models/plucks/${c.file}`)).arrayBuffer()) })));
+      plucks.set(ctx, list);
+    } catch {
+      // (Without them: the learned string alone.)
+    }
+  })();
+  plucking.set(ctx, p);
+  return p;
+}
+
+/** How many real plucks a context has loaded (for the lab's checks). */
+export const plucksLoaded = (ctx: BaseAudioContext): number => plucks.get(ctx)?.length ?? 0;
+
 /**
  * A guitar: each note a plucked string, through a pickup into an amp (shared by every note, so a chord distorts as one,
  * the way power chords growl). Strokes: a dead one is a short "chk"; a palm-muted one a dark, damped thud. The grit of
@@ -317,6 +346,8 @@ export class Guitar implements Instrument {
   private readonly shaper: WaveShaperNode | null;
   private readonly makeup: GainNode;
   private lastGrit = -1;
+  /** The tone's level after the amp (the real plucks join there, past the cabinet's top cut). */
+  private trim = 1;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -357,6 +388,7 @@ export class Guitar implements Instrument {
     // A bass with less body is quieter: made up, so swapping its body keeps its level (guitar lab, 20 Nov).
     const bodyMakeup = amp === 'bass' ? 1 + 1.03 * (1 - body) : 1;
     level.gain.value = a.level * (sings ? a.lead : 1) * bodyMakeup;
+    this.trim = level.gain.value;
     this.makeup = ctx.createGain();
     if (amp === 'upright') {
       // The body: a woody resonance low in the middle.
@@ -575,6 +607,21 @@ export class Guitar implements Instrument {
       }
     }
     g.connect(this.input);
+    // The wooden guitars' real pluck: the nail's click as it leaves the string, at the proportion the real guitar's
+    // has to its note (each string buffer is levelled to 0.2 over its first quarter second), more for a hard pick or
+    // a steel string; not under a hammer-on, a dead stroke or a palm mute.
+    const clips = LEARNED_STRINGS.has(this.amp) && !skip && !stroke?.mute ? plucks.get(ctx) : undefined;
+    if (clips?.length) {
+      const clip = clips.reduce((a, b) => (Math.abs(b.pitch - pitch) < Math.abs(a.pitch - pitch) ? b : a));
+      const ps = ctx.createBufferSource();
+      ps.buffer = clip.buffer;
+      const pg = ctx.createGain();
+      // (Past the compressor and the cabinet: the click is at 7-11 kHz, which the cabinet's top cut took away, 23 Nov.)
+      pg.gain.value = clip.gain * 0.2 * level * this.trim * (0.6 + struck) * (stroke?.dir === 'up' ? 0.7 : 1);
+      ps.connect(pg).connect(this.output);
+      // (The clip starts 4 ms before its pluck.)
+      ps.start(Math.max(ctx.currentTime, t - 0.004));
+    }
     src.start(t, skip);
     src.stop(end);
     if (habits) this.lastLead = { g, pitch, start: t, off };

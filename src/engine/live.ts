@@ -6,6 +6,7 @@
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
 // on a bar line.
 
+import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { LEARNED_HOOKS } from '../sound/session.ts';
 import { compose, type Composition } from '../compose/compose.ts';
@@ -804,6 +805,8 @@ export class LivePlayer {
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     if (!sameSound) await prepareSessions(this.ctx);
+    // The wooden guitars' real plucks, in the background (they play once they've arrived).
+    if (!sameSound) void preparePlucks(this.ctx, import.meta.env.BASE_URL);
     const session = sameSound
       ? reuse.session
       : buildSession(this.ctx, bus.input, {

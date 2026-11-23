@@ -123,7 +123,7 @@ exports[`'British beat, seed 3' > matches its snapshot (so any change to the mus
 exports[`'Britpop, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3910,
-  "hash": 3489408100,
+  "hash": 223171088,
   "plan": "116 BPM, mixolydian on 9, A Em F#m D, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 chorus:8 outro:4",
 }
 `;
@@ -459,7 +459,7 @@ exports[`'Furniture music, seed 3' > matches its snapshot (so any change to the 
 exports[`'Grunge, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1760,
-  "hash": 187842903,
+  "hash": 1228361405,
   "plan": "97 BPM, aeolian on 9, Am Dm, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 outro:4",
 }
 `;

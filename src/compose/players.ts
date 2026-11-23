@@ -895,7 +895,7 @@ function strummed(ctx: BarContext, style: Strummed): NoteEvent[] {
   const rng = ctx.rng('chords/strum');
   const out: NoteEvent[] = [];
   // (The tight 8ths are three damped strings where a strum is six: dug in harder, to sit at the strum's level.)
-  const level = 0.55 + 0.3 * ctx.intent.energy + (style === 'tight' ? 0.12 : 0);
+  const level = 0.55 + 0.3 * ctx.intent.energy + (style === 'tight' ? 0.2 : 0);
   for (let step = 0; step < 16; step++) {
     const c = pattern[step]!;
     if (c === '-' || c === '.') continue;
@@ -915,7 +915,7 @@ function strummed(ctx: BarContext, style: Strummed): NoteEvent[] {
       top.forEach((pitch, order) => out.push({ tick: at(ctx, step), length, pitch, velocity: v * 0.85, role: 'chords', voice: 'guitar', stroke: { dir: 'up', order } }));
     } else if (c === 'p') {
       // Palm muted: the low strings only, damped.
-      voicing.slice(0, style === 'tight' ? 3 : 2).forEach((pitch, order) => out.push({ tick: at(ctx, step), length: Math.min(length, 2 * STEP), pitch, velocity: v * 0.9, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, mute: 'palm' } }));
+      voicing.slice(0, style === 'tight' ? 3 : 2).forEach((pitch, order) => out.push({ tick: at(ctx, step), length: Math.min(length, 2 * STEP), pitch, velocity: style === 'tight' ? Math.min(1, v * 1.1) : v * 0.9, role: 'chords', voice: 'guitar', stroke: { dir: 'down', order, mute: 'palm' } }));
     }
   }
   return out;

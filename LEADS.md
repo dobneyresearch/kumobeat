@@ -258,5 +258,12 @@ Spanish and classical, flamenco ca. 1930, acoustic, blues, jazz, electric).
    way along); the basses keep the plain string. Notes are levelled by their first quarter second, not their peak.
    `tools/bench-guitar.py` compares harmonic by harmonic (now within measurement noise: at E3 the fundamental 5.9 s
    against the real 6.1, the 2nd harmonic −9.3 dB against −9.6); `tests/unit/guitar-strings.test.ts`.
-   Not done: real pluck attacks crossfaded in (as the winds have): a plucked string's attack and its ring share their
-   phase, so a crossfade between a recording and the model would comb; amp and speaker models unchanged.
+   The real pluck (23 Nov, night): `tools/make-plucks.py` takes each Iowa note's first 80 ms with its harmonics, the
+   open strings' (they ring in sympathy) and everything under 120 Hz taken out: what is left is the nail's click, at
+   7-11 kHz, falling 25-35 dB in 60 ms, about 45 dB under a low note and 15 under a high one. The most click-like of
+   each 3 semitones goes to `public/models/plucks/` (56 KB), played under each wooden guitar's note at the real
+   proportion, past the cabinet's top cut. Measuring it showed the learned string's attack too bright (8 dB of its
+   first 15 ms above 6 kHz against the real guitar's ~21): its top harmonics are now taken back to the pluck by at most
+   4 dB, and the click supplies the rest. Every tone re-levelled from the lab's measurements. Not crossfading whole
+   real attacks in (as the winds have): a pluck's attack and its ring share their phase, so the two would comb. Amp
+   and speaker models unchanged.

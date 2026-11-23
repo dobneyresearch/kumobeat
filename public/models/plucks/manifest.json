@@ -1,0 +1,112 @@
+{
+ "source": "University of Iowa Musical Instrument Samples (classical guitar)",
+ "length": 0.08,
+ "pre": 0.004,
+ "plucks": [
+  {
+   "pitch": 40,
+   "file": "40.ogg",
+   "gain": 0.0268,
+   "ratio_db": -53.5,
+   "notes": 4
+  },
+  {
+   "pitch": 43,
+   "file": "43.ogg",
+   "gain": 0.0715,
+   "ratio_db": -42.9,
+   "notes": 6
+  },
+  {
+   "pitch": 46,
+   "file": "46.ogg",
+   "gain": 0.0454,
+   "ratio_db": -47.5,
+   "notes": 12
+  },
+  {
+   "pitch": 49,
+   "file": "49.ogg",
+   "gain": 0.1045,
+   "ratio_db": -41.4,
+   "notes": 14
+  },
+  {
+   "pitch": 52,
+   "file": "52.ogg",
+   "gain": 0.0702,
+   "ratio_db": -46.7,
+   "notes": 18
+  },
+  {
+   "pitch": 55,
+   "file": "55.ogg",
+   "gain": 0.0203,
+   "ratio_db": -53.9,
+   "notes": 22
+  },
+  {
+   "pitch": 58,
+   "file": "58.ogg",
+   "gain": 0.0297,
+   "ratio_db": -49.3,
+   "notes": 26
+  },
+  {
+   "pitch": 61,
+   "file": "61.ogg",
+   "gain": 0.5886,
+   "ratio_db": -36.7,
+   "notes": 24
+  },
+  {
+   "pitch": 64,
+   "file": "64.ogg",
+   "gain": 0.8437,
+   "ratio_db": -26.1,
+   "notes": 26
+  },
+  {
+   "pitch": 67,
+   "file": "67.ogg",
+   "gain": 0.615,
+   "ratio_db": -26.4,
+   "notes": 24
+  },
+  {
+   "pitch": 70,
+   "file": "70.ogg",
+   "gain": 1.9288,
+   "ratio_db": -17.1,
+   "notes": 18
+  },
+  {
+   "pitch": 73,
+   "file": "73.ogg",
+   "gain": 1.3387,
+   "ratio_db": -21.1,
+   "notes": 16
+  },
+  {
+   "pitch": 76,
+   "file": "76.ogg",
+   "gain": 1.2336,
+   "ratio_db": -15.4,
+   "notes": 12
+  },
+  {
+   "pitch": 79,
+   "file": "79.ogg",
+   "gain": 1.7868,
+   "ratio_db": -15.2,
+   "notes": 8
+  },
+  {
+   "pitch": 82,
+   "file": "82.ogg",
+   "gain": 0.9546,
+   "ratio_db": -17.0,
+   "notes": 5
+  }
+ ]
+}
