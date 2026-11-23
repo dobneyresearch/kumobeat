@@ -441,16 +441,17 @@ async function toyCheck(): Promise<void> {
   const segBefore = position()!.segment;
   const leadBefore = segBefore.steering.hook ?? null;
   click('#tweak-lead');
-  await sleep(2500);
+  // (Each lands on the next bar line, which at a slow tempo is more than 3 s away: waited for, not slept.)
+  await until(() => (position()?.segment.steering.hook ?? null) !== leadBefore, 10000);
   const segLead = position()!.segment;
   check('Lead: the tune moves to another instrument, from the next bar', segLead.steering.hook && segLead.steering.hook !== leadBefore && segLead.piece === segBefore.piece, `${leadBefore ?? 'its own'} → ${segLead.steering.hook}`);
   click('#tweak-drums');
-  await sleep(2500);
+  await until(() => (position()?.segment.steering.tweaks?.drums ?? 0) >= 1, 10000);
   const segDrums = position()!.segment;
   check('Drums: the other kit and a new take, the same piece', !!segDrums.steering.parts?.drums && (segDrums.steering.tweaks?.drums ?? 0) >= 1 && segDrums.piece === segBefore.piece, JSON.stringify({ parts: segDrums.steering.parts, tweaks: segDrums.steering.tweaks }));
   click('#tweak-bass');
   click('#tweak-rhythm');
-  await sleep(2500);
+  await until(() => (position()?.segment.steering.tweaks?.bass ?? 0) >= 1 && (position()?.segment.steering.tweaks?.rhythm ?? 0) >= 1, 10000);
   const segAll = position()!.segment;
   check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && (segAll.steering.tweaks?.rhythm ?? 0) >= 1, JSON.stringify(segAll.steering.tweaks));
   const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
