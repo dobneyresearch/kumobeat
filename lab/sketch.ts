@@ -75,7 +75,9 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     const step = e.tick / STEP;
     const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
     const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth, sing: e.sing };
-    session.play(event, LEAD_IN);
+    const bar = Math.floor(e.tick / (16 * STEP));
+    const section = sketch.sections.find((x) => bar >= x.startBar && bar < x.startBar + x.bars);
+    session.play(event, LEAD_IN, { tick: e.tick, bar, phrase: bar - (section?.startBar ?? 0), dubbed: section?.kind === 'break' });
   }
   let rider: { mean: number | null; raw: number | null; gain: number } | null = null;
   if (session.rider) session.rider.port.onmessage = (e) => (rider = e.data);

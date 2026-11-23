@@ -202,6 +202,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.bassBody !== undefined ? { bassBody: p.bassBody } : {}),
       ...(p.hookTrim ? { hookTrim: p.hookTrim } : {}),
       ...(p.looseness ? { looseness: p.looseness } : {}),
+      ...(p.dub ? { dub: p.dub } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       ...(STYLE_GUITAR_LEAD[f.id] ? { guitarLead: f.id === 'country' && seed !== undefined && makeRng(seed, 'slide').chance(0.33) ? ('slide' as const) : STYLE_GUITAR_LEAD[f.id] } : {}),
       pad: seed === undefined ? 'saw' : padFor(f, seed),

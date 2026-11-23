@@ -96,6 +96,9 @@ export class Mixer {
   private readonly musicBus: GainNode;
   private readonly reverb;
   private readonly delay;
+  /** The dub echo (made on the first throw) and each channel's send into it. */
+  private dubEcho: { input: GainNode } | null = null;
+  private readonly throwSends = new Map<string, GainNode>();
   private readonly reverbReturn: GainNode;
   private readonly room;
   /** The elements: the air's long reverb and width, the earth's drive (see setElements). */
@@ -374,6 +377,47 @@ export class Mixer {
       p.from.forEach((f, i) => f.disconnect(p.to[i]!));
       this.on[path] = false;
     }, 1000 * after);
+  }
+
+  /**
+   * A dub throw (Lee Perry, King Tubby): the channel's sound from `time` for `length` seconds flung into a long, dark
+   * echo, a dotted eighth that repeats and fades over a couple of bars, through a spring's boing. Made on first use,
+   * so styles without it cost nothing.
+   */
+  throwEcho(name: string, time: number, length: number, amount = 1): void {
+    const ch = this.channels.get(name);
+    if (!ch) return;
+    const ctx = this.ctx;
+    if (!this.dubEcho) {
+      const beat = 60 / this.options.bpm;
+      const echo = createPingPong(ctx, beat * 0.75, 0.62);
+      // The spring: a short, metallic, bright reverb on the echoes.
+      const spring = createReverb(ctx, 1.2, 0.002, 7);
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'bandpass';
+      tone.frequency.value = 1400;
+      tone.Q.value = 0.5;
+      const input = ctx.createGain();
+      const ret = ctx.createGain();
+      ret.gain.value = dbToGain(8);
+      const springRet = ctx.createGain();
+      springRet.gain.value = dbToGain(-2);
+      input.connect(tone).connect(echo.input);
+      echo.output.connect(ret).connect(this.musicBus);
+      echo.output.connect(spring.input);
+      spring.output.connect(springRet).connect(this.musicBus);
+      this.dubEcho = { input };
+    }
+    let send = this.throwSends.get(name);
+    if (!send) {
+      send = ctx.createGain();
+      send.gain.value = 0;
+      ch.output.connect(send).connect(this.dubEcho.input);
+      this.throwSends.set(name, send);
+    }
+    const at = Math.max(time - 0.005, ctx.currentTime);
+    send.gain.setTargetAtTime(amount, at, 0.003);
+    send.gain.setTargetAtTime(0, at + length, 0.02);
   }
 
   channel(name: string, settings: ChannelSettings): Channel {

@@ -12,7 +12,7 @@ export type { SetName, SoundOptions } from '../src/sound/session.ts';
 
 export interface Session extends SoundSession {
   /** Play a proof-loop event, whose time is relative to the loop's start. */
-  play(event: LoopEvent, loopStart: number): void;
+  play(event: LoopEvent, loopStart: number, where?: { tick: number; bar: number; phrase?: number; dubbed?: boolean }): void;
 }
 
 export function buildSession(
@@ -37,7 +37,7 @@ export function buildSession(
   const sixteenth = 60 / bpm / 4;
   return {
     ...session,
-    play(event, loopStart) {
+    play(event, loopStart, where) {
       const time = loopStart + eventTime(event);
       session.playNote(event.part, {
         time,
@@ -48,7 +48,7 @@ export function buildSession(
         sing: event.sing,
         // Variation follows the event's place in the loop, as before.
         vary: session.variationAt(event.part, eventTime(event)),
-      });
+      }, where);
     },
   };
 }

@@ -97,6 +97,8 @@ export interface SoundOptions {
    * has one (clarinet, sax, flute, violin), instead of its recordings. Needs the model passed in `models`.
    */
   learned?: boolean;
+  /** The dub producer's echo throws, 0–1 (see Palette.dub). */
+  dub?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
   bassBody?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
@@ -423,7 +425,7 @@ export interface Session {
   /** The session's tempo (sets delay times and ducking). */
   bpm: number;
   /** Play a note on a part. Kicks also duck the music in house mixes. Variation is added from the order map. */
-  playNote(part: Part, note: Note, where?: { tick: number; bar: number }): void;
+  playNote(part: Part, note: Note, where?: { tick: number; bar: number; phrase?: number; dubbed?: boolean }): void;
   /** The variation a part's note at a time would get (for checking it). */
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
@@ -645,6 +647,24 @@ export function buildSession(
   const DRIFT_MS: Record<Part, number> = {
     kick: 0, clap: 3, snare: 3, hat: 8, shaker: 10, conga: 10, perc: 12, crash: 0, bass: 4, keys: 12, pad: 0, hook: 10, backing: 8, accents: 6,
   };
+  // The dub producer's hand (23 Nov, the author's producer idea): at the end of a phrase the rimshot, the skank's last
+  // chop or the tune's last notes flung into the echo, not every time (a hash of the bar and the seed decides).
+  const dub = sound.dub ?? 0;
+  const beatSec = 60 / bpm;
+  const dubThrow = (part: Part, time: number, where: { tick: number; bar: number; phrase?: number; dubbed?: boolean }) => {
+    const inBar = where.tick % (4 * PPQ);
+    const phrase = where.phrase ?? where.bar;
+    // (In a stripped-down section, the dub itself, every other bar.)
+    const end = where.dubbed ? phrase % 2 === 1 : phrase % 4 === 3;
+    const roll = (salt: number) => {
+      let h = (seed * 2654435761 + where.bar * 40503 + salt * 9973) >>> 0;
+      h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+      return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+    };
+    if ((part === 'snare' || part === 'clap') && end && inBar >= 2 * PPQ && roll(1) < 0.8 * dub) mixer.throwEcho(part, time, 0.15, 2.5);
+    else if (part === 'keys' && phrase % 8 === 7 && inBar >= 3 * PPQ && roll(2) < dub) mixer.throwEcho(part, time, 0.15, 0.8);
+    else if (part === 'hook' && end && inBar >= 2 * PPQ && roll(3) < 0.6 * dub) mixer.throwEcho(part, time, beatSec, 0.7);
+  };
   const levels: Trims = {};
   const meterBuf = new Float32Array(512);
   return {
@@ -681,6 +701,7 @@ export function buildSession(
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
       instruments[part].play({ ...note, time, vary: v });
+      if (dub && where) dubThrow(part, time, where);
     },
   };
 }

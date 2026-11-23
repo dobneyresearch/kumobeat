@@ -104,6 +104,11 @@ export interface Palette {
   looseness?: number;
   /** Where the hook rider holds the tune against the band, dB from the usual: negative sits it lower in the mix. */
   hookTrim?: number;
+  /**
+   * The dub producer's hand, 0–1 (Lee Perry, King Tubby): the snare, the skank and the tune's phrase ends thrown
+   * into a long dark echo, now and then.
+   */
+  dub?: number;
   /** The bass guitar's body, 0–1 (default 1, round and thick): less is picked and punchy, as disco's. */
   bassBody?: number;
   /** Tape warmth and a dusty top, for styles that want a "found" sound. */
