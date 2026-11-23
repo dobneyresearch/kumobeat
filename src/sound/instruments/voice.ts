@@ -297,7 +297,7 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   // A sung "s" leads in well ahead of the beat (the vowel lands on it). Measured from the author's own (22 Nov): it
   // peaks at 4-5 kHz, most of it 3-8 kHz, and lasts ~190 ms; the first one, narrow at 7.2 kHz for 90 ms, was a
   // shimmer behind the voice. "Sh" peaks there too but carries much more at 1-4 kHz. "F" is faint and broad (the lips, not the teeth), "v" fainter again.
-  s: [[-0.14, 0.14, 'bandpass', 4800, 1.3, 0.5]],
+  s: [[-0.12, 0.12, 'bandpass', 4800, 1.3, 0.5]],
   f: [[-0.06, 0.06, 'bandpass', 4000, 0.5, 0.22]],
   v: [[-0.035, 0.035, 'bandpass', 4000, 0.5, 0.1]],
   r: [[-0.004, 0.004, 'bandpass', 2600, 1.5, 0.12]],
@@ -310,7 +310,7 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   '-k': [[0.025, 0.012, 'bandpass', 3000, 3, 0.45]],
   '-m': [],
   '-n': [],
-  '-s': [[0.0, 0.12, 'bandpass', 4800, 1.3, 0.4]],
+  '-s': [[0.0, 0.1, 'bandpass', 4800, 1.3, 0.3]],
 };
 
 const HISSES = new Set<Consonant>(['s', 'sh', 'f', 'v', 'h']);
@@ -788,7 +788,9 @@ export class Voice implements Instrument {
     // As loud as a singer's (22 Nov: they were buried 20 dB under the vowel; an "s" sits 6–10 dB under it, a "t"
     // cracks): the voice's consonants well above the instruments' tonguing, which shares the bursts.
     // The stops' bursts are small (they were a typewriter's click, 22 Nov); a "t" is mostly its breath, below.
-    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 3.5 : sayIt?.breath ? 1.2 : 1.6) : 0;
+    // (The hisses 5 dB down, 24 Nov: with Latin sung the author heard "a bit of hiss" through the music, the many s's
+    // and their echoes.)
+    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 2 : sayIt?.breath ? 1.2 : 1.6) : 0;
     const burstAt = sayIt?.breath ? t - sayIt.breath : t;
     if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
     if (sayIt?.breath) {
