@@ -9,7 +9,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { Backing, Choir, JOIN_OF, PLAYINGS, Voice, type Tongue } from './instruments/voice.ts';
+import { BODIES, Backing, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -74,6 +74,8 @@ export interface SoundOptions {
   amp?: Amp;
   /** How the lead guitar plays, and so its tone (the style's; from the rhythm's amp if not set). */
   guitarLead?: GuitarLead;
+  /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
+  singer?: Singer;
   /** What plays the hook. */
   hook: 'pluck' | 'piano' | 'vibes' | 'kalimba' | 'marimba' | 'flute' | 'sax' | 'horns' | WindOrString | SynthHook | LearnedOnly;
   /** What plays the pad: the detuned saws, a string ensemble or a choir. */
@@ -498,7 +500,7 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'voice':
-        return new Voice(ctx, colour);
+        return new Voice(ctx, colour, true, BODIES[sound.singer ?? 'high']);
       case 'talkbox':
         return new TalkBox(ctx, colour);
       case 'bells':
@@ -551,7 +553,7 @@ export function buildSession(
     }
   };
   const instruments: Record<Part, Instrument> = {
-    backing: new Backing(ctx, colour, !!options.lite),
+    backing: new Backing(ctx, colour, !!options.lite, sound.hook === 'voice' ? (sound.singer ?? 'high') : 'high'),
     accents: accent(),
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.

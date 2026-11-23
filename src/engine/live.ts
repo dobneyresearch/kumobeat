@@ -63,6 +63,8 @@ export interface Steering {
   words?: boolean | 'plain';
   /** The tune played by its learned instrument where it has one (DDSP-lite, 22 Nov): off by default. */
   learned?: boolean;
+  /** Who sings when the voice leads, instead of the style's own singer (24 Nov). */
+  singer?: 'high' | 'low';
   /** What plays the bass, the rhythm and the drums, instead of the style's own (the tweakers, 20 Nov). */
   parts?: { bass?: SoundOptions['bass']; keys?: SoundOptions['keys']; drums?: SoundOptions['drums'] };
   /** A new variation of a part's pattern: a different number gives the drums, bass or rhythm another take. */
@@ -668,7 +670,7 @@ export class LivePlayer {
     const { pieceBar, chapter } = pieceBarOf(current, bar);
     const was = current.steering;
     // Energy and richness only move the intent: no new composition or sound needed.
-    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && sameParts(was, steering);
+    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && sameParts(was, steering);
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
@@ -809,9 +811,9 @@ export class LivePlayer {
     const scene = sceneOf({ piece, journey } as Segment, chapter);
     const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
-    const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}) }, piece.seed);
+    const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}) }, piece.seed);
     const sameSound =
-      reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
+      reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && reuse.steering.singer === steering.singer && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
     if (!sameSound) await prepareSessions(this.ctx);
     // The wooden guitars' real plucks, in the background (they play once they've arrived).

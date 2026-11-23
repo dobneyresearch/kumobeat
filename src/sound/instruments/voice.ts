@@ -567,10 +567,12 @@ export function mouth(
   out: AudioNode,
   brightness = 0.5,
   move: { hold?: number; glide?: number; close?: { at: number; to: Shape }; straight?: boolean; place?: number } = {},
+  /** The singer's size: the resonances scaled (a man's about 0.84 of a woman's; each singer a little their own). */
+  size = 1,
 ): AudioNode {
-  const target = formantsFor(VOWELS[vowel], f0, brightness);
-  const from = onset ? formantsFor(VOWELS[onset], f0, brightness) : target;
-  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness) : null;
+  const target = formantsFor(VOWELS[vowel], f0, brightness, size);
+  const from = onset ? formantsFor(VOWELS[onset], f0, brightness, size) : target;
+  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness, size) : null;
   const input = ctx.createGain();
   let node: AudioNode = input;
   target.forEach(([f, q], i) => {
@@ -606,10 +608,10 @@ export function mouth(
  * (singers open their mouths on high notes, so the note still rings), the second keeps clear of it, and resonances
  * are kept from towering (no more than 14 dB), which a real mouth's damping does.
  */
-function formantsFor(shape: [number, number][], f0: number, brightness: number): [number, number][] {
-  const f1 = Math.max(shape[0]![0], f0 * 1.08);
-  const f2 = Math.max(shape[1]![0] * (0.94 + 0.12 * brightness), f1 * 1.35);
-  const f3 = Math.max(shape[2]![0] * (0.94 + 0.12 * brightness), f2 * 1.3);
+function formantsFor(shape: [number, number][], f0: number, brightness: number, size = 1): [number, number][] {
+  const f1 = Math.max(shape[0]![0] * size, f0 * 1.08);
+  const f2 = Math.max(shape[1]![0] * size * (0.94 + 0.12 * brightness), f1 * 1.35);
+  const f3 = Math.max(shape[2]![0] * size * (0.94 + 0.12 * brightness), f2 * 1.3);
   return [f1, f2, f3].map((f, i) => [f, Math.min(14, 20 * Math.log10(f / (WIDTHS[i]! * (1 + f0 / 1000)))) ] as [number, number]);
 }
 
@@ -667,6 +669,32 @@ function throat(ctx: BaseAudioContext): { soft: PeriodicWave; full: PeriodicWave
   return t;
 }
 
+// ---- The singers -------------------------------------------------------------------------------------------------
+
+/**
+ * Who is singing (24 Nov, the author: the voice "is always in a higher register… with Reggae it is too high", and a
+ * male voice "to balance the female one"). A body is the size of the mouth and throat (the formants scaled: a man's
+ * sit about 16% under a woman's), how much breath comes through, how wide the vibrato runs, and where the tune is
+ * put (the high singer where it is written, middle C up; the low singer an octave down, a tenor's range).
+ */
+export interface Body {
+  size: number;
+  breath: number;
+  vibrato: number;
+  /** Semitones the tune is moved for this singer. */
+  shift: number;
+}
+export type Singer = 'high' | 'low';
+export const BODIES: Record<Singer, Body> = {
+  high: { size: 1, breath: 1, vibrato: 1, shift: 0 },
+  // A man's voice: bigger, with more chest and less air in it, the vibrato a little narrower.
+  low: { size: 0.84, breath: 0.6, vibrato: 0.85, shift: -12 },
+};
+/** A body varied a little for one of several singers (no two people are the same size). */
+export function varied(b: Body, by: number): Body {
+  return { ...b, size: b.size * (1 + by), breath: b.breath * (1 - 2 * by), vibrato: b.vibrato * (1 + 3 * by) };
+}
+
 // ---- The voice ---------------------------------------------------------------------------------------------------
 
 /**
@@ -685,6 +713,8 @@ export class Voice implements Instrument {
     private readonly colour: Colour = neutralColour(),
     /** Its breath through the mouth (Lite leaves it out for the backing singers: a noise and two filters a note). */
     private readonly breathes = true,
+    /** Who sings: the high (female) singer, unless asked. The body's shift is carried out here. */
+    private readonly body: Body = BODIES.high,
   ) {
     this.output = ctx.createGain();
     // Matched to the soft pluck's loudness (voices lab, 19 Nov).
@@ -693,7 +723,8 @@ export class Voice implements Instrument {
 
   play(note: Note): void {
     const ctx = this.ctx;
-    const { time: t, pitch, velocity, detune = 0 } = note;
+    const { time: t, velocity, detune = 0 } = note;
+    const pitch = note.pitch + this.body.shift;
     const vr = variation(note);
     const f0 = midiToHz(pitch);
     const off = t + note.duration * (1 + 0.1 * vr.decay);
@@ -726,7 +757,7 @@ export class Voice implements Instrument {
       straight: true,
       place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
-    });
+    }, this.body.size);
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
     const grit = this.colour.grit ?? 0;
@@ -776,7 +807,7 @@ export class Voice implements Instrument {
       hp.frequency.value = 900;
       const air = ctx.createGain();
       // More breath in the air (a wide, ethereal space), as singers sing airier there.
-      const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5);
+      const airLevel = this.body.breath * (0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
       air.gain.setValueAtTime(!said ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
       air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
       breath.connect(hp).connect(air).connect(into);
@@ -851,7 +882,7 @@ export class Voice implements Instrument {
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);
     amp.connect(this.output);
-    sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, 1, { param: amp.gain, value: level });
+    sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
     // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
     // held over the bar line ran on into the next bar's "t"): the note before is cut where the mouth shuts. Measured
     // from the author's own syllables (22 Nov): 110-130 ms before p, t, k and a hiss, 80-100 before b and g, 35 before
@@ -879,14 +910,18 @@ export class Backing implements Instrument {
   readonly output: GainNode;
   private readonly singers: { voice: Voice; cents: number; delay: number }[];
 
-  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour(), lite = false) {
+  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour(), lite = false, lead: Singer = 'high') {
     this.output = ctx.createGain();
     // Lite (slower devices): one singer in the middle, without the breath, at the pair's loudness (two voices that
     // don't line up sum about 3 dB above one).
     const pairs = lite ? ([[0, 0, 0]] as const) : ([[-0.55, -6, 0], [0.55, 7, 0.012]] as const);
     if (lite) this.output.gain.value = Math.SQRT2;
-    this.singers = pairs.map(([pan, cents, delay]) => {
-      const voice = new Voice(ctx, colour, !lite);
+    // Two people, not one voice doubled (24 Nov): each its own size, breath and vibrato. Under a low lead they are
+    // women, singing where the harmony is written, above him; under a high lead a woman and a man on the line together,
+    // the man's darker body under hers (the blend of a mixed pair of backing singers).
+    const bodies: Body[] = lead === 'low' ? [varied(BODIES.high, 0.03), varied(BODIES.high, -0.04)] : [varied(BODIES.high, -0.03), { ...varied(BODIES.low, 0.04), shift: 0 }];
+    this.singers = pairs.map(([pan, cents, delay], i) => {
+      const voice = new Voice(ctx, colour, !lite, bodies[i]!);
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
       voice.output.connect(p).connect(this.output);
@@ -931,7 +966,10 @@ export class Choir implements Instrument {
     amp.gain.setValueAtTime(level, off);
     amp.gain.setTargetAtTime(0, off, 0.4);
     const sum = ctx.createGain();
-    const into = mouth(ctx, t, f0, vowel, null, sum, this.colour.bright);
+    // The parts sung by who sings them (24 Nov): the low notes by the men, the high by the women, and within each
+    // part two sections of slightly different people, each through a mouth of its own size.
+    const body = pitch < 57 ? BODIES.low : BODIES.high;
+    const mouths = [-0.03, 0.03].map((by) => mouth(ctx, t, f0, vowel, null, sum, this.colour.bright, {}, body.size * (1 + by)));
     sum.connect(amp).connect(this.output);
     const SINGERS = [
       { cents: -11, pan: -0.6, rate: 4.7 },
@@ -954,7 +992,7 @@ export class Choir implements Instrument {
       g.gain.value = 0.25;
       const p = ctx.createStereoPanner();
       p.pan.value = s.pan;
-      osc.connect(g).connect(p).connect(into);
+      osc.connect(g).connect(p).connect(mouths[i % 2]!);
       for (const o of [osc, lfo]) {
         o.start(t);
         o.stop(end);

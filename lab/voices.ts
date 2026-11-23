@@ -9,7 +9,7 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
-import { Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
+import { BODIES, Choir, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -19,6 +19,8 @@ const FS = 48000;
 type Make = (ctx: BaseAudioContext, colour: Colour) => Instrument;
 const VOICES: Record<string, { title: string; make: Make; kind: 'tune' | 'pad' | 'bass' }> = {
   voice: { title: 'Voice (wordless)', make: (c, k) => new Voice(c, k), kind: 'tune' },
+  // The low (male) singer, 24 Nov: the tune an octave down, a bigger mouth.
+  voiceLow: { title: 'Voice, the low singer', make: (c, k) => new Voice(c, k, true, BODIES.low), kind: 'tune' },
   lead: { title: 'Analog lead', make: (c, k) => new Lead(c, k), kind: 'tune' },
   square: { title: 'Soft square', make: (c, k) => new SoftSquare(c, k), kind: 'tune' },
   brass: { title: 'Synth brass', make: (c, k) => new SynthBrass(c, k), kind: 'tune' },
@@ -296,15 +298,24 @@ async function check(port: string): Promise<void> {
       for (let i = 0; i < ch[0]!.length; i++) if (Math.abs(ch[0]![i]!) > peak * 0.02) { first = i; break; }
       const lateMs = (first / FS - 0.1) * 1000;
       const lu = loudness(ch, FS).integrated - refs[v.kind]!;
-      add(`${v.title}: sounds, on time, without clipping`, !bad && peak > 0.01 && peak < 1 && lateMs > (name === 'voice' ? -20 : -1) && lateMs < 40, `peak ${peak.toFixed(2)}, onset ${lateMs.toFixed(1)} ms`);
+      add(`${v.title}: sounds, on time, without clipping`, !bad && peak > 0.01 && peak < 1 && lateMs > (name === 'voice' || name === 'voiceLow' ? -20 : -1) && lateMs < 40, `peak ${peak.toFixed(2)}, onset ${lateMs.toFixed(1)} ms`);
       // Within 1.5 LU of the sound it stands beside, so swapping it in keeps the mix.
       add(`${v.title}: as loud as the ${v.kind === 'tune' ? 'soft pluck' : v.kind === 'pad' ? 'saw pad' : 'synth bass'}`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
       // In tune: a held note, unbent, measured after any attack.
       const pitch = v.kind === 'bass' ? 48 : 69;
       const held = await render(v.make, [[0, pitch, 1.4]], neutralColour(), 2);
-      const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), pitch));
+      // (The low singer sings it an octave down.)
+      const sounding = pitch + (name === 'voiceLow' ? BODIES.low.shift : 0);
+      const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), sounding));
       const mean = off.reduce((a, b) => a + b, 0) / off.length;
       add(`${v.title}: in tune`, Math.abs(mean) <= (v.kind === 'pad' ? 15 : 10), `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents (A${v.kind === 'bass' ? 2 : 4})`);
+    }
+
+    // The low singer is a bigger body, not the high one slowed down: on the same note, his "aah" sits lower.
+    {
+      const at = async (make: Make) => centroid((await render(make, [[0, 57, 1, { vowel: 'ah' }]], neutralColour(), 1.5))[0]!, 0.4, 0.3);
+      const [her, him] = [await at((c, k) => new Voice(c, k)), await at((c, k) => new Voice(c, k, true, { ...BODIES.low, shift: 0 }))];
+      add('Voice: the low singer is a bigger body (darker on the same note)', him < her * 0.92, `centroid on A3 "aah": high singer ${her.toFixed(0)} Hz, low ${him.toFixed(0)} Hz`);
     }
 
     // The voice's vowels: "aah" sits higher in the spectrum than "ooh", and "mm" lowest.

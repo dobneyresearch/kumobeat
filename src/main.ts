@@ -14,7 +14,7 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
-import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, hookFor, soundFor } from './app/route.ts';
+import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, hookFor, soundFor } from './app/route.ts';
 import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
@@ -115,6 +115,20 @@ try {
 } catch {
   // The style's own, then.
 }
+/**
+ * Who sings (24 Nov): the style's own singer (low for the styles mostly sung by men) until Vocal is clicked again,
+ * which swaps to the other and is kept.
+ */
+let singerChoice: 'high' | 'low' | null = null;
+try {
+  const saved = localStorage.getItem('kumobeat.singer');
+  if (saved === 'high' || saved === 'low') singerChoice = saved;
+} catch {
+  // The style's own, then.
+}
+const singerNow = (): 'high' | 'low' => singerChoice ?? (LOW_SINGER.includes(familyId) ? 'low' : 'high');
+const SINGER_NAMES = { high: 'high', low: 'low' } as const;
+
 /** The lead the dial asks for in this piece (undefined: the style's own). Random is one pick a piece, held. */
 function leadFromDial(): SoundOptions['hook'] | undefined {
   if (leadMode === 'piano' || leadMode === 'voice' || leadMode === 'guitar') return leadMode;
@@ -134,7 +148,8 @@ const LEAD_MODE_TITLES: Record<LeadMode, string> = {
 };
 function showLeadMode(): void {
   const name = document.querySelector<HTMLElement>('.strip[data-group="lead"] .strip-name');
-  if (name) name.textContent = `Lead: ${LEAD_MODE_NAMES[leadMode]}`;
+  const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
+  if (name) name.textContent = `Lead: ${named(leadMode)}`;
   const box = document.querySelector<HTMLElement>('#lead-dial');
   if (!box) return;
   box.innerHTML = '';
@@ -143,8 +158,8 @@ function showLeadMode(): void {
     b.type = 'button';
     b.className = 'chip';
     b.dataset.lead = m;
-    b.textContent = LEAD_MODE_NAMES[m];
-    b.title = LEAD_MODE_TITLES[m];
+    b.textContent = named(m);
+    b.title = m === 'voice' && leadMode === 'voice' ? `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer` : LEAD_MODE_TITLES[m];
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(m === leadMode));
     b.addEventListener('click', () => void setLeadMode(m));
@@ -154,6 +169,7 @@ function showLeadMode(): void {
 
 /** The dial set (a chip, or Change moving it on): kept, shown, and heard from the next bar if playing. */
 async function setLeadMode(m: LeadMode): Promise<void> {
+  if (m === leadMode && m === 'voice') return swapSinger();
   if (m === leadMode) return;
   const family = getFamily(familyId);
   const current = steering().hook ?? hookFor(family, seed);
@@ -176,6 +192,21 @@ async function setLeadMode(m: LeadMode): Promise<void> {
   showTaste();
 }
 
+/** Vocal clicked again: the other singer, kept for the pieces after. */
+async function swapSinger(): Promise<void> {
+  singerChoice = singerNow() === 'low' ? 'high' : 'low';
+  try {
+    localStorage.setItem('kumobeat.singer', singerChoice);
+  } catch {
+    // Remembered for this visit only.
+  }
+  showLeadMode();
+  if (!player?.playing) return;
+  const tick = await player.steer(steering());
+  mark(tick, 'SINGER');
+  say(`The ${singerChoice} singer, from the next bar and for the pieces after.`, 5000);
+}
+
 function steering(): Steering {
   const follow = $<HTMLInputElement>('#follow').checked;
   return {
@@ -188,6 +219,7 @@ function steering(): Steering {
     element: Number($<HTMLInputElement>('#element').value),
     words: wordsSetting(),
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
+    ...(singerChoice ? { singer: singerChoice } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };

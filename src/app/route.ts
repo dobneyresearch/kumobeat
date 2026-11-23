@@ -208,6 +208,15 @@ export function padFor(f: Family, seed: number): SoundOptions['pad'] {
 }
 
 /** The family's palette as a session style and sound options (with a seed, the piece's own tune instrument). */
+/**
+ * The styles whose records are mostly sung by men (24 Nov, the author: the voice too high for reggae): the low
+ * singer sings their tune, an octave down. The rest keep the high singer. The listener can swap (Vocal, clicked again).
+ */
+export const LOW_SINGER: readonly string[] = [
+  'reggae', 'ska', 'swing-crooner', 'classic-chanson', 'french-chanson', 'chanson', 'country', 'soul', 'soul-ballad', 'motown', 'funk',
+  'british-beat', 'britpop', 'grunge', 'metal', 'anthem', 'bossa-nova', 'cafe-jazz', 'boom-bap', 'dilla', 'g-funk',
+];
+
 export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?: number): { style: Style; sound: Partial<SoundOptions> } {
   const p = f.palette;
   return {
@@ -233,6 +242,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       warm: p.warm,
       bass: seed !== undefined && ACID_STYLES.includes(f.id) && (p.bass ?? 'synth') === 'synth' && makeRng(seed, 'acid').chance(0.2) ? 'acid' : p.bass,
       pump: p.pump,
+      singer: LOW_SINGER.includes(f.id) ? 'low' : 'high',
       ...overrides,
     },
   };
