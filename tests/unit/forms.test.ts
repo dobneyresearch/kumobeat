@@ -6,7 +6,8 @@ import { chordAt } from '../../src/compose/plan.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 
 describe('forms', () => {
-  for (const f of Object.values(FAMILIES)) {
+  // (Not a style whose form is the piece: the crescendo is one long build, the same shape every time.)
+  for (const f of Object.values(FAMILIES).filter((x) => !x.fixedForm)) {
     it(`${f.name}: pieces come in several shapes`, () => {
       const shapes = new Set(Array.from({ length: 24 }, (_, i) => compose(f, i + 1).sketch.sections.map((s) => s.template).join()));
       expect(shapes.size).toBeGreaterThanOrEqual(4);

@@ -99,6 +99,8 @@ export interface SoundOptions {
   learned?: boolean;
   /** The Wall of Sound's doubled piano and bass in the choruses (see Palette.wall). */
   wall?: boolean;
+  /** The whole mix ridden up with the energy, this many dB (see Palette.crescendo). */
+  crescendo?: number;
   /** The dub producer's echo throws, 0–1 (see Palette.dub). */
   dub?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
@@ -696,6 +698,8 @@ export function buildSession(
     setColour(c, at) {
       Object.assign(colour, c);
       if (c.space !== undefined || c.grit !== undefined) mixer.setElements(colour.space ?? 0.5, colour.grit ?? 0, at ?? ctx.currentTime);
+      // The crescendo (24 Nov): the engineer rides the fader up with the energy (0 dB at full).
+      if (sound.crescendo && c.energy !== undefined) mixer.ride(-sound.crescendo * (1 - Math.max(0, Math.min(1, c.energy))), at ?? ctx.currentTime);
     },
     playNote(part, note, where) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);

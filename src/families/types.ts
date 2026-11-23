@@ -109,6 +109,8 @@ export interface Palette {
    * into one echo chamber; held back in the verses so the chorus opens out.
    */
   wall?: boolean;
+  /** The crescendo: the whole mix ridden up with the energy, this many dB from the quietest to the loudest. */
+  crescendo?: number;
   /** Tight and polished (pop funk): no open-hat lifts from the funk drummer (heard as a hissing, shuffling throw). */
   tight?: boolean;
   /** Castanets (claves standing in) clicking the off-beats with a flourish into the backbeat, the same every bar. */
@@ -215,6 +217,8 @@ export interface Family {
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';
+  /** The form is the piece (the crescendo): never varied with bridges, strips, drum breaks or repeats. */
+  fixedForm?: boolean;
   /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */
   silence?: number;
   /**

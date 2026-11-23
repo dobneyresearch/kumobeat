@@ -1397,31 +1397,37 @@ function degreeFromTonic(sketch: Sketch, pitch: number): number {
 }
 
 /**
- * Developments of a theme for a later chapter: recognisably the same tune, moved somewhere new. Repeating its second
- * half a step higher or lower (a sequence), turning its last notes the other way (an inversion), or a new ending.
+ * Developments of a theme for a later chapter: recognisably the same tune, moved somewhere new, in an order, as a
+ * composer develops a motif (24 Nov, the author's classical idea: Beethoven), not chosen by chance:
+ *   1. a sequence: its second half a step higher (the tune climbing);
+ *   2. fragmentation: its opening cell said again and again, a step higher each time, back to its own ending;
+ *   3. an inversion: its last notes turned the other way;
+ *   4. the theme itself again (the recapitulation: coming home), and the arc begins once more, a step further each
+ *      time round (the sequence the other way, the cell falling).
  */
 function develop(theme: number[], variant: number, seed: number): number[] {
-  // The further the journey has gone (later chapters), the further the theme travels: two developments, not one.
-  const once = developOnce(theme, variant, seed, 0);
-  return variant >= 4 ? developOnce(once, variant, seed, 1) : once;
-}
-
-function developOnce(theme: number[], variant: number, seed: number, pass: number): number[] {
-  const rng = makeRng(seed, `hook/develop/${variant}/${pass}`);
+  const round = Math.floor((variant - 1) / 4);
+  const way = round % 2 === 0 ? 1 : -1;
   const half = Math.floor(theme.length / 2);
-  // A short theme (the crooners' open lines) changes only its last notes, or it would no longer be itself.
   const tail = theme.length >= 8 ? 4 : 2;
-  switch (rng.int(0, 2)) {
-    case 0: {
-      const by = rng.pick([1, -1]);
-      return theme.map((d, i) => (i >= half && i < theme.length - 1 ? d + by : d));
-    }
+  const last = theme.length - 1;
+  switch ((variant - 1) % 4) {
+    case 0:
+      // (The whole second half, its last note too, so a short tune's shape holds: the fitting resolves it.)
+      return theme.map((d, i) => (i >= half ? d + way : d));
     case 1: {
+      // The cell: the first quarter of the tune (two notes at least), climbing a step each time it's said.
+      const cell = Math.max(2, Math.round(theme.length / 4));
+      if (theme.length < 2 * cell + 1) return theme.map((d, i) => (i >= half && i < last ? d + way : d));
+      return theme.map((d, i) => (i >= last - 1 ? d : theme[i % cell]! + way * Math.floor(i / cell)));
+    }
+    case 2: {
       const pivot = theme[theme.length - tail] ?? 0;
-      return theme.map((d, i) => (i >= theme.length - tail && i < theme.length - 1 ? 2 * pivot - d : d));
+      return theme.map((d, i) => (i >= theme.length - tail && i < last ? 2 * pivot - d : d));
     }
     default:
-      return theme.map((d, i) => (i >= theme.length - Math.min(3, tail) ? d + rng.pick([-1, 1, 2]) : d));
+      void seed;
+      return theme;
   }
 }
 

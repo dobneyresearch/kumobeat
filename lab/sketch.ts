@@ -69,6 +69,8 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     seed,
     solo,
   });
+  // The crescendo's ride (as the live player sets it, bar by bar).
+  if (sound.crescendo) for (let bar = 0; bar < sketch.totalBars; bar++) session.setColour({ energy: composition.intent.at(bar * 16 * STEP, 'energy') }, LEAD_IN + bar * 16 * sixteenth);
   for (const e of composition.all()) {
     const target = partOf(e, style, f.palette.chords === 'pad');
     if (!target) continue;

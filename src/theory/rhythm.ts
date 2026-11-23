@@ -349,6 +349,22 @@ export const GRAMMARS = {
   wallSnare(_rng: Rng, density: number): Pattern {
     return density > 0.65 ? pattern('....x.......x...', 1, 1) : pattern('............x...', 1, 1);
   },
+  /**
+   * The crescendo's ostinato (24 Nov, the author's classical idea: the Boléro build, in its spirit): one figure on
+   * the snare, the same in every bar of the piece, from a whisper to full (its level follows the section's density).
+   */
+  ostinatoSnare(_rng: Rng, density: number): Pattern {
+    const v = 0.2 + 0.75 * density;
+    return pattern('X..xxx.xX..xxx.x').map((x) => (x ? v * (x > 0.9 ? 1 : 0.8) : 0));
+  },
+  /** A timpani-like low kick on the one once it's loud, and on three at full. */
+  ostinatoKick(_rng: Rng, density: number): Pattern {
+    return density > 0.8 ? pattern('x.......x.......', 0.9, 0.8) : density > 0.6 ? pattern('x...............', 0.7) : new Array(16).fill(0);
+  },
+  /** No hats. */
+  noHats(): Pattern {
+    return new Array(16).fill(0);
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

@@ -96,6 +96,8 @@ export class Mixer {
   private readonly musicBus: GainNode;
   private readonly reverb;
   private readonly delay;
+  /** The engineer's hand on the master fader, after the compression (the crescendo's build): see ride(). */
+  private readonly rideGain: GainNode;
   /** The dub echo (made on the first throw) and each channel's send into it. */
   private dubEcho: { input: GainNode } | null = null;
   private readonly throwSends = new Map<string, GainNode>();
@@ -142,6 +144,7 @@ export class Mixer {
     highShelf.gain.value = 1.5;
     const sat = ctx.createWaveShaper();
     sat.oversample = options.lite ? 'none' : '4x';
+    this.rideGain = ctx.createGain();
     const fader = ctx.createGain();
     fader.gain.value = dbToGain(options.master ?? -6);
     // The fader comes before the saturator, so the saturator is fed at a sensible level and only rounds peaks.
@@ -187,7 +190,7 @@ export class Mixer {
     }
     // Warmth adds only a little master saturation: more flattened the kick and bass audibly (author, 17 Nov).
     sat.curve = saturationCurve(0.9 + 0.4 * warmth);
-    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(sat);
+    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(this.rideGain).connect(sat);
 
     if (options.realtime) {
       const limiter = ctx.createDynamicsCompressor();
@@ -377,6 +380,12 @@ export class Mixer {
       p.from.forEach((f, i) => f.disconnect(p.to[i]!));
       this.on[path] = false;
     }, 1000 * after);
+  }
+
+  /** Ride the whole mix to `db` from `time`, easing over about a bar: after the compression, so a build is heard. */
+  ride(db: number, time: number): void {
+    const at = Math.max(time, this.ctx.currentTime);
+    this.rideGain.gain.setTargetAtTime(dbToGain(db), at, 60 / this.options.bpm);
   }
 
   /**

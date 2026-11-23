@@ -79,6 +79,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'g-funk': ['whistle', 'whistle', 'lead', 'talkbox'],
   'disco-funk': ['voice', 'voice', 'violin'],
   'pop-funk': ['voice', 'voice', 'voice', 'sax'],
+  // The crescendo's tune on one of the orchestra's soloists.
+  'crescendo': ['flute', 'clarinet', 'oboe', 'horn', 'sax'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 
@@ -153,6 +155,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'g-funk': ['saw', 'strings'],
   'disco-funk': ['strings'],
   'pop-funk': ['strings', 'saw'],
+  'crescendo': ['strings'],
 };
 
 /**
@@ -219,6 +222,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.looseness ? { looseness: p.looseness } : {}),
       ...(p.dub ? { dub: p.dub } : {}),
       ...(p.wall ? { wall: true } : {}),
+      ...(p.crescendo ? { crescendo: p.crescendo } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),
       ...(STYLE_GUITAR_LEAD[f.id] ? { guitarLead: f.id === 'country' && seed !== undefined && makeRng(seed, 'slide').chance(0.33) ? ('slide' as const) : STYLE_GUITAR_LEAD[f.id] } : {}),
       pad: seed === undefined ? 'saw' : padFor(f, seed),

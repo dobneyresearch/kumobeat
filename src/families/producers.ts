@@ -169,3 +169,45 @@ export const POP_FUNK: Family = {
   palette: { accent: 'horns', tight: true, stacked: true, drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', bassBody: 0.5, warm: false, pump: false, mix: 'boombap', levels: { hat: -5, hook: 3, backing: 2, accents: 2 } },
   intent: { mood: 0.65, order: 1, warmth: 0.45 },
 };
+
+/**
+ * Crescendo (24 Nov, the author's classical idea: a Boléro build, in its spirit, its own tune): one ostinato on the
+ * snare, the same figure in every bar, one long tune said again and again unchanged, and the only story is the build:
+ * each statement adds a layer and grows louder (the tune alone over the snare; the bass; the strings; the low
+ * kick like a timpani; the full orchestra), to a last statement with everything. A form that is the piece: never
+ * varied.
+ */
+export const CRESCENDO: Family = {
+  id: 'crescendo',
+  name: 'Crescendo',
+  group: 'Mellow',
+  description:
+    'One tune said again and again over one snare figure that never changes, every statement adding a layer and growing louder, from a whisper to the full orchestra: the build is the piece',
+  tempo: [66, 76],
+  swing: [0, 0],
+  modes: ['ionian', 'aeolian'],
+  tonics: [0, 2, 7, 9],
+  progressions: [
+    { degrees: [0, 4], barsPerChord: 2, notes: 3, colour: 'simple', weight: 4, note: 'I–V, two bars each: the drone of the ostinato' },
+    { degrees: [0, 3, 4, 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–IV–V–I' },
+  ],
+  fixedForm: true,
+  richness: 0,
+  adventure: 0,
+  silence: 0,
+  sections: {
+    intro: { bars: [2], intent: { energy: [0.15, 0.15], density: [0.1, 0.1] }, roles: ['drums', 'hook'], kind: 'intro' },
+    first: { bars: [8], intent: { energy: [0.2, 0.25], density: [0.15, 0.2] }, roles: ['drums', 'hook'], kind: 'drop' },
+    second: { bars: [8], intent: { energy: [0.3, 0.35], density: [0.3, 0.35] }, roles: ['drums', 'bass', 'hook'], kind: 'drop' },
+    third: { bars: [8], intent: { energy: [0.45, 0.5], density: [0.45, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    fourth: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    fifth: { bars: [8], intent: { energy: [0.75, 0.8], density: [0.75, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    last: { bars: [8], intent: { energy: [0.9, 1], density: [0.9, 1] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'], kind: 'drop' },
+    outro: { bars: [2], intent: { energy: [1, 1], density: [1, 1] }, roles: ['drums', 'bass', 'chords'] },
+  },
+  forms: [['intro', 'first', 'second', 'third', 'fourth', 'fifth', 'last', 'outro']],
+  grammar: { kick: 'ostinatoKick', snare: 'ostinatoSnare', hats: 'noHats' },
+  playing: { bass: 'oompah', chords: 'held', perc: 'none' },
+  palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'pad', hook: 'flute', bass: 'upright', crescendo: 12, warm: false, pump: false, mix: 'house', levels: { snare: -4, kick: -6 } },
+  intent: { mood: 0.5, order: 1, warmth: 0.5, space: 0.6 },
+};

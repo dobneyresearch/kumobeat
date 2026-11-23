@@ -84,6 +84,8 @@ const MOVES: Record<string, Move> = {
 /** The form varied by up to `moves` moves, chosen at random from those that fit. */
 export function varyForm(form: readonly string[], family: Family, rng: Rng, moves: number): string[] {
   let out = [...form];
+  // A built form (the crescendo) is the piece: nothing inserted, nothing taken out.
+  if (family.fixedForm) return out;
   const names = Object.keys(MOVES);
   for (let k = 0; k < moves; k++) {
     const order = [...names];

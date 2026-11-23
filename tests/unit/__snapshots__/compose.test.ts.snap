@@ -264,6 +264,30 @@ exports[`'Country, seed 3' > matches its snapshot (so any change to the music is
 }
 `;
 
+exports[`'Crescendo, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1517,
+  "hash": 44817080,
+  "plan": "69 BPM, aeolian on 2, Dm Gm Am Dm, intro:2 first:8 second:8 third:8 fourth:8 fifth:8 last:8 outro:2",
+}
+`;
+
+exports[`'Crescendo, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1624,
+  "hash": 2991342777,
+  "plan": "73 BPM, aeolian on 2, Dm Am, intro:2 first:8 second:8 third:8 fourth:8 fifth:8 last:8 outro:2",
+}
+`;
+
+exports[`'Crescendo, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 1579,
+  "hash": 2217736816,
+  "plan": "74 BPM, aeolian on 7, Gm Cm Dm Gm, intro:2 first:8 second:8 third:8 fourth:8 fifth:8 last:8 outro:2",
+}
+`;
+
 exports[`'Deep house, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 2410,
