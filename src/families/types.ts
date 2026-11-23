@@ -112,6 +112,11 @@ export interface Palette {
    * into one echo chamber; held back in the verses so the chorus opens out.
    */
   wall?: boolean;
+  /**
+   * The tune passed between soloists, statement by statement (the crescendo, Boléro's own trick): the tune instrument
+   * in the odd statements, the accent instrument in the even ones, both in the last; the accents play nothing else.
+   */
+  passTune?: boolean;
   /** The Burundi beat on the kit's toms (Anthem: the Adam and the Ants drums) in the intro and the chant, the same every bar. */
   toms?: boolean;
   /** The crescendo: the whole mix ridden up with the energy, this many dB from the quietest to the loudest. */

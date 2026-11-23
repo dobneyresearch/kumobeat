@@ -16,10 +16,15 @@ const cases = Object.values(FAMILIES).flatMap((f) => SEEDS.map((seed) => ({ f, s
 
 describe.each(cases)('$label', ({ f, seed }) => {
   const c = compose(f, seed);
-  const events = c.all();
+  // (The crescendo passes its tune to the accent instrument in some statements: that is the tune too.)
+  const raw = c.all();
+  const tuneAt = new Set(raw.filter((e) => e.role === 'hook').map((e) => `${e.tick}/${e.pitch}`));
+  const events = raw
+    .filter((e) => !(e.role === 'accents' && e.voice === 'tune' && tuneAt.has(`${e.tick}/${e.pitch}`)))
+    .map((e) => (e.role === 'accents' && e.voice === 'tune' ? { ...e, role: 'hook' as const } : e));
 
   it('is the same every time for the same seed', () => {
-    expect(compose(f, seed).all()).toEqual(events);
+    expect(compose(f, seed).all()).toEqual(raw);
   });
 
   it('follows the recipe: tempo, swing, mode and form', () => {

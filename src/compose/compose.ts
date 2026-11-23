@@ -91,7 +91,20 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
     // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
     // for them).
-    events.push(...arrange(ctx, motif, events, !!family.palette.accent && family.palette.accent !== 'none'));
+    events.push(...arrange(ctx, motif, events, !!family.palette.accent && family.palette.accent !== 'none' && !family.palette.passTune));
+    if (family.palette.passTune) {
+      // Which statement this is (the full-tune sections in order): the accent instrument takes the even ones; the
+      // last, everyone together.
+      const statements = sketch.sections.filter((x) => x.kind === 'drop');
+      const here = section ?? sectionAt(sketch, b);
+      const n = statements.findIndex((x) => x.id === here.id);
+      const last = n === statements.length - 1;
+      if (n >= 0 && (n % 2 === 1 || last)) {
+        const passed = events.filter((e) => e.role === 'hook').map((e) => ({ ...e, role: 'accents' as const, voice: 'tune' }));
+        if (!last) events = events.filter((e) => e.role !== 'hook');
+        events.push(...passed);
+      }
+    }
 
     // A breath before the drop: the last half beat of some builds is silent.
     const s = section ?? sectionAt(sketch, b);
