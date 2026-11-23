@@ -348,6 +348,8 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   mix.accents = {
     fader: ACCENT_FADER[accent] + (style === 'boombap' && accent !== 'horns' ? -2 : 0),
     bus: 'music', highpass: 150, pan: 0.3, duck: 0.15, reverb: 0.25, delay: accent === 'guitar' ? 0.12 : 0.05,
+    // The accordion's reeds buzz up past 5 kHz: its short answers had beeped (French chanson, 23 Nov).
+    ...(accent === 'accordion' ? { lowpass: 4500 } : {}),
   };
   const trims = RECORDED_TRIM[style];
   for (const part of Object.keys(trims) as Part[]) {

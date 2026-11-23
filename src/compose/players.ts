@@ -1817,7 +1817,10 @@ export function catches(ctx: BarContext, motif: Motif): NoteEvent[] {
     // Within the bar: the next bar may be on another chord.
     const length = Math.min(Math.min(n.length, 3) * STEP, (ctx.bar + 1) * BAR - tick - STEP / 4);
     const under = low.filter((b) => b.tick < tick + length && tick < b.tick + b.length).map((b) => pc(b.pitch));
-    const target = n.pitch + 12 > 86 ? n.pitch : n.pitch + 12;
+    // On the keys an octave above; a guitar answers in its own register (23 Nov: the French chanson's echoes up at
+    // G5-Bb5 plinked like beeps over the pompe), at the tune's pitch or an octave under, never above E5.
+    const guitar = ctx.family.palette.chords === 'guitar';
+    const target = guitar ? (n.pitch > 76 ? n.pitch - 12 : n.pitch) : n.pitch + 12 > 86 ? n.pitch : n.pitch + 12;
     let pitch: number | null = null;
     for (let d = 0; d <= 6 && pitch === null; d++) {
       for (const q of [target - d, target + d]) {
