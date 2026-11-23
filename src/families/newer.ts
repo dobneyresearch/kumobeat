@@ -149,7 +149,7 @@ export const REGGAE: Family = {
   grammar: { kick: 'wailersKick', snare: 'wailersSnare', hats: 'wailersHats' },
   groove: 'ska',
   playing: { bass: 'riddim', chords: 'skank', perc: 'house' },
-  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
+  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3, hook: 3 } },
   // Wide and echoing: the dub in it.
   intent: { mood: 0.55, order: 1, warmth: 0.6, space: 0.55 },
 };

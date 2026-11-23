@@ -64,7 +64,9 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
   // (23 Nov, the author: reggae "still getting an electronic sounding lead": the harmonica, "way too electric" before,
   // out; the sax in; the lead guitar clean.)
-  'reggae': ['voice', 'voice', 'horns', 'sax', 'guitar'],
+  // (24 Nov: the voice sounded electronic with the words off; with Latin sung its consonants help the beat, so it stays.
+  // A percussive lead allowed too: the piano.)
+  'reggae': ['voice', 'horns', 'sax', 'guitar', 'piano'],
   'britpop': ['voice', 'voice', 'guitar', 'guitar'],
   // (23 Nov) Stadium rock: the voice and its gang, or the lead guitar; skiffle: the voice, a banjo or guitar break.
   'anthem': ['voice', 'voice', 'guitar', 'guitar'],

@@ -486,7 +486,7 @@ async function toyCheck(): Promise<void> {
   const up = bpmNow();
   const shown = doc.querySelector('#tempo-change')!.textContent;
   click('#tempo-bpm');
-  await until(() => Math.abs(bpmNow() / tempoStart - 1) < 0.004, 15000);
+  await until(() => up / bpmNow() > 1.028, 15000);
   await sleep(500);
   const back = bpmNow();
   check('Tempo ▲ then back: 3% quicker, gliding, and back again', Math.abs(up / back - 1.03) < 0.006 && shown === '+3%' && doc.querySelector('#tempo-change')!.textContent === '0%', `${up.toFixed(1)} → ${back.toFixed(1)} BPM (${(100 * (up / back - 1)).toFixed(1)}%)`);
