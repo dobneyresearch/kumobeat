@@ -28,6 +28,7 @@ export function buildSession(
     variation?: number;
     seed?: number;
     models?: Partial<Record<ModelledName, unknown>>;
+    lite?: boolean;
   },
 ): Session {
   const style = options.style ?? 'house';

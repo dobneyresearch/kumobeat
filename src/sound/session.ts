@@ -452,6 +452,8 @@ export function buildSession(
     models?: Partial<Record<ModelledName, unknown>>;
     /** Tempo: sets delay times, ducking length and the speed of the variation field. Default 120. */
     bpm?: number;
+    /** Lite: the lighter sound for slower devices (phones, tablets, old laptops; see Mixer and Backing). */
+    lite?: boolean;
     /** How much each hit and note varies in tone, length and level, 0–1. Default 0 (proof loops stay as tested). */
     variation?: number;
     /** Seed for the variation, so a piece always varies the same way. */
@@ -513,6 +515,7 @@ export function buildSession(
     master: style === 'house' && !sound.pump ? -8 : -6,
     air: sound.air,
     warmth: sound.warm ? 1 : 0,
+    ...(options.lite ? { lite: true } : {}),
   });
   mixer.output.connect(destination);
   const recordedDrums = sound.drums === 'recorded';
@@ -542,7 +545,7 @@ export function buildSession(
     }
   };
   const instruments: Record<Part, Instrument> = {
-    backing: new Backing(ctx, colour),
+    backing: new Backing(ctx, colour, !!options.lite),
     accents: accent(),
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.

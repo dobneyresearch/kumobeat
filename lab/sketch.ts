@@ -297,14 +297,18 @@ if (params.get('auto') === 'stems' && port) {
       const sound = hookChoice ? { ...own, hook: hookChoice } : own;
       const sixteenth = 60 / sketch.bpm / 4;
       const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
-      const off = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
+      // (?rate= to try another sample rate: the performance work.)
+      const rate = Number(params.get('rate')) || SAMPLE_RATE;
+      const off = new OfflineAudioContext(2, Math.round(seconds * rate), rate);
       const sets = await loadSets({ loop: { style }, sound });
-      const session = buildSession(off, off.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm, variation: 0.6, seed: 1, solo: part });
+      const session = buildSession(off, off.destination, { realtime: false, style, sound, sets, bpm: sketch.bpm, variation: 0.6, seed: 1, solo: part, ...(params.get('lite') ? { lite: true } : {}) });
       let played = 0;
       for (const e of composition.all()) {
         const target = partOf(e, style, f.palette.chords === 'pad');
         if (!target) continue;
         if (target.part === part) played++;
+        // (?only=1: only this part's notes, so its render time is its own cost.)
+        if (params.get('only') && target.part !== part) continue;
         const step = e.tick / STEP;
         const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
         session.play({ bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth }, LEAD_IN);

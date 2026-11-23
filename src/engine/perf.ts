@@ -93,11 +93,12 @@ export function watch(ctx: BaseAudioContext): void {
 const mean = (t: Timing) => (t.n ? t.total / t.n : 0);
 
 /** The device and the counts so far, as plain words and as data. */
-export function report(ctx: BaseAudioContext | null): { lines: string[]; data: Record<string, unknown> } {
+export function report(ctx: BaseAudioContext | null, lite = false): { lines: string[]; data: Record<string, unknown> } {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const a = ctx as (AudioContext & { outputLatency?: number }) | null;
   const minutes = perf.since ? (performance.now() - perf.since) / 60000 : 0;
   const data = {
+    lite,
     device: { cores: nav.hardwareConcurrency, memoryGB: nav.deviceMemory ?? null, agent: nav.userAgent, screen: `${screen.width}x${screen.height}@${devicePixelRatio}` },
     audio: { sampleRate: ctx?.sampleRate, baseLatencyMs: a?.baseLatency ? +(1000 * a.baseLatency).toFixed(1) : null, outputLatencyMs: a?.outputLatency ? +(1000 * a.outputLatency).toFixed(1) : null },
     minutes: +minutes.toFixed(1),
@@ -113,7 +114,7 @@ export function report(ctx: BaseAudioContext | null): { lines: string[]; data: R
     guitarNoteMs: { n: perf.guitar.n, mean: +mean(perf.guitar).toFixed(2), max: +perf.guitar.max.toFixed(1) },
   };
   const lines = [
-    `${data.device.cores ?? '?'} cores${data.device.memoryGB ? `, ${data.device.memoryGB} GB` : ''} · audio ${data.audio.sampleRate} Hz, latency ${data.audio.baseLatencyMs ?? '?'}+${data.audio.outputLatencyMs ?? '?'} ms`,
+    `${lite ? 'Lite' : 'Full'} · ${data.device.cores ?? '?'} cores${data.device.memoryGB ? `, ${data.device.memoryGB} GB` : ''} · audio ${data.audio.sampleRate} Hz, latency ${data.audio.baseLatencyMs ?? '?'}+${data.audio.outputLatencyMs ?? '?'} ms`,
     `Audio fell behind: ${perf.audioSlowWindows} of ${perf.audioChecks} s (${data.audioBehindMs} ms lost)`,
     `Late notes: ${perf.late} of ${perf.notes}${perf.late ? ` (worst ${data.lateWorstMs} ms)` : ''}`,
     `Main thread stalls: ${perf.stalls}${perf.stalls ? ` (worst ${data.stallWorstMs} ms)` : ''}`,

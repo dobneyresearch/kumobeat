@@ -223,6 +223,15 @@
               <span class="lever-help">Recorded: the clarinet, sax, flute, violin and harmonica play their recordings. Learned: they play a model learned from those recordings, one continuous voice, so slurs and bends join into a line.</span>
             </label>
             <label class="lever">
+              <span class="lever-name">Sound quality</span>
+              <select id="quality">
+                <option value="auto" selected>Auto</option>
+                <option value="full">Full</option>
+                <option value="lite">Lite (for phones and slower computers)</option>
+              </select>
+              <span class="lever-help">Lite runs the sound lighter (a lower sample rate, a simpler mix, one backing singer) so slower devices keep up. Auto chooses Lite on phones, tablets and computers with few cores. A change takes effect when the page is reloaded.</span>
+            </label>
+            <label class="lever">
               <span class="lever-name">Chorus words</span>
               <select id="words">
                 <option value="off" selected>Off: syllables</option>

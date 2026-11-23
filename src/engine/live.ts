@@ -441,6 +441,9 @@ export class LivePlayer {
     return this.out;
   }
 
+  /** Lite: the lighter sound for slower devices (see buildSession's `lite`). */
+  lite = false;
+
   constructor(private readonly ctx: AudioContext) {
     this.out = ctx.createGain();
     this.out.connect(ctx.destination);
@@ -827,6 +830,7 @@ export class LivePlayer {
             bpm: composition.sketch.bpm,
             variation: steering.variation,
             seed: piece.seed,
+            lite: this.lite,
           }),
         );
     // The listener's balance, on every session as it's made.

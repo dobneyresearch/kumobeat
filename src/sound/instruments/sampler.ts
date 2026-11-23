@@ -45,14 +45,24 @@ const cache = new Map<string, Promise<SampleSet>>();
  * Load a sample set from a folder with a manifest.json. Decoding uses an offline context at 48 kHz, so the
  * buffers suit both live playback and offline renders.
  */
+/**
+ * The rate sample sets are decoded at: 48 kHz, or the live audio's own (Lite runs at 32 kHz; a buffer at another rate
+ * is resampled on every note it plays).
+ */
+let decodeRate = 48000;
+export function setDecodeRate(rate: number): void {
+  decodeRate = rate;
+}
+
 export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
-  let set = cache.get(baseUrl);
+  const key = `${baseUrl}@${decodeRate}`;
+  let set = cache.get(key);
   if (!set) {
     set = (async () => {
       const response = await fetch(`${baseUrl}/manifest.json`);
       if (!response.ok) throw new Error(`${baseUrl}/manifest.json: HTTP ${response.status}`);
       const manifest = (await response.json()) as Manifest;
-      const decoder = new OfflineAudioContext(2, 1, 48000);
+      const decoder = new OfflineAudioContext(2, 1, decodeRate);
       const samples = await Promise.all(
         manifest.samples.map(async (s) => {
           const r = await fetch(`${baseUrl}/${s.file}`);
@@ -72,7 +82,7 @@ export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
         credit: `${manifest.name} by ${manifest.author}, ${manifest.license}`,
       };
     })();
-    cache.set(baseUrl, set);
+    cache.set(key, set);
   }
   return set;
 }

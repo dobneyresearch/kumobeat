@@ -1,6 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { setDecodeRate } from './sound/instruments/sampler.ts';
 import { report as perfReport, watch as watchPerf } from './engine/perf.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
 import type { Composition } from './compose/compose.ts';
@@ -289,11 +290,14 @@ function setPlaying(on: boolean): void {
 }
 
 async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
-  ctx ??= new AudioContext({ latencyHint: 'interactive' });
+  // Lite (slower devices): a third fewer samples to compute everywhere, and a more relaxed buffer (23 Nov).
+  ctx ??= lite ? new AudioContext({ latencyHint: 'playback', sampleRate: 32000 }) : new AudioContext({ latencyHint: 'interactive' });
   await ctx.resume();
   watchPerf(ctx);
   if (!player) {
     player = new LivePlayer(ctx);
+    player.lite = lite;
+    setDecodeRate(ctx.sampleRate);
     recorder = new Recorder(ctx, player.output);
     player.onPlay = (n) => recorder!.played(n);
     // Your mix, as you left it.
@@ -958,6 +962,40 @@ function nextFrame(loop: () => void): void {
   });
 }
 
+// ---- Sound quality: Full, or Lite for slower devices (23 Nov) -------------------------------------------------
+
+/** Whether this device looks slow: a phone or tablet, or a computer with few cores or little memory. */
+function slowDevice(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } };
+  const mobile = nav.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(nav.userAgent);
+  // (An iPad asks for the desktop site and calls itself a Mac: a Mac with a touch screen is one.)
+  const ipad = /Macintosh/.test(nav.userAgent) && navigator.maxTouchPoints > 1;
+  return mobile || ipad || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+let quality = 'auto';
+try {
+  quality = localStorage.getItem('kumobeat.quality') ?? 'auto';
+} catch {
+  // Auto, then.
+}
+const forced = new URLSearchParams(location.search).get('quality');
+if (forced === 'lite' || forced === 'full') quality = forced;
+const lite = quality === 'lite' || (quality === 'auto' && slowDevice());
+{
+  const q = document.querySelector<HTMLSelectElement>('#quality');
+  if (q) {
+    q.value = quality === 'lite' || quality === 'full' ? quality : 'auto';
+    q.addEventListener('change', () => {
+      try {
+        localStorage.setItem('kumobeat.quality', q.value);
+      } catch {
+        // Only for this visit.
+      }
+      say(`Sound quality: ${q.value === 'auto' ? `Auto (${slowDevice() ? 'Lite' : 'Full'} on this device)` : q.value === 'lite' ? 'Lite' : 'Full'}. It takes effect when the page is reloaded.`, 6000);
+    });
+  }
+}
+
 // ---- The performance meter (?perf in the address) ---------------------------------------------------------------
 
 if (new URLSearchParams(location.search).has('perf')) {
@@ -968,12 +1006,12 @@ if (new URLSearchParams(location.search).has('perf')) {
   copy.type = 'button';
   copy.textContent = 'Copy';
   copy.addEventListener('click', () => {
-    const r = JSON.stringify(perfReport(ctx ?? null).data, null, 1);
+    const r = JSON.stringify(perfReport(ctx ?? null, lite).data, null, 1);
     void navigator.clipboard?.writeText(r).then(() => (copy.textContent = 'Copied'), () => (text.textContent = r));
   });
   box.append(text, copy);
   document.body.append(box);
-  setInterval(() => (text.textContent = perfReport(ctx ?? null).lines.join('\n')), 500);
+  setInterval(() => (text.textContent = perfReport(ctx ?? null, lite).lines.join('\n')), 500);
 }
 
 /** People react a moment after they hear something: what they react to was playing about this long ago. */
@@ -1310,7 +1348,7 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  perf: () => perfReport(ctx).data,
+  perf: () => perfReport(ctx, lite).data,
   road: () => ({ view, signs: roadSigns }),
   tracks: () => ({ surprise, upNext, familyId, count: tracks.length }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),

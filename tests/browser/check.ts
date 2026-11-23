@@ -299,9 +299,11 @@ async function toyCheck(): Promise<void> {
   click('#record');
   const recorded = await until(() => state().recordings.length === 1, 20000);
   const rec = state().recordings[0];
+  const rate = (toy()!.player() as unknown as { ctx: AudioContext }).ctx.sampleRate;
   check(
     'Record gives a mastered WAV and a MIDI file of what was heard',
-    recorded && rec && rec.seconds > 3.5 && Math.abs(rec.lufs + 14) < 1 && rec.wav > rec.seconds * 48000 * 5 && rec.midi > 200,
+    // (A WAV's size by the audio's own rate: headless Firefox runs at 16 kHz, Lite at 32, a sound card at 44.1 or 48.)
+    recorded && rec && rec.seconds > 3.5 && Math.abs(rec.lufs + 14) < 1 && rec.wav > rec.seconds * rate * 5 && rec.midi > 200,
     rec ? `${rec.seconds.toFixed(1)} s, ${rec.lufs.toFixed(1)} LUFS, WAV ${(rec.wav / 1e6).toFixed(1)} MB, MIDI ${rec.midi} bytes` : 'none',
   );
   // Keep that: the last 30 seconds of what was heard, without having pressed Record first.

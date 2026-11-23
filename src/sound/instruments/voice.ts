@@ -683,6 +683,8 @@ export class Voice implements Instrument {
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly colour: Colour = neutralColour(),
+    /** Its breath through the mouth (Lite leaves it out for the backing singers: a noise and two filters a note). */
+    private readonly breathes = true,
   ) {
     this.output = ctx.createGain();
     // Matched to the soft pluck's loudness (voices lab, 19 Nov).
@@ -766,17 +768,19 @@ export class Voice implements Instrument {
     }
     // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins (a big
     // one on an "h").
-    const breath = noiseSource(ctx, t0, end - t0);
-    breath.loop = true;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 900;
-    const air = ctx.createGain();
-    // More breath in the air (a wide, ethereal space), as singers sing airier there.
-    const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5);
-    air.gain.setValueAtTime(!said ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
-    air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
-    breath.connect(hp).connect(air).connect(into);
+    if (this.breathes) {
+      const breath = noiseSource(ctx, t0, end - t0);
+      breath.loop = true;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 900;
+      const air = ctx.createGain();
+      // More breath in the air (a wide, ethereal space), as singers sing airier there.
+      const airLevel = 0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5);
+      air.gain.setValueAtTime(!said ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
+      air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
+      breath.connect(hp).connect(air).connect(into);
+    }
     // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
     const v0 = 0.5 * v;
     // Crisper after the author's listen (19 Nov: "a bit more crispness").
@@ -873,10 +877,14 @@ export class Backing implements Instrument {
   readonly output: GainNode;
   private readonly singers: { voice: Voice; cents: number; delay: number }[];
 
-  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour()) {
+  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour(), lite = false) {
     this.output = ctx.createGain();
-    this.singers = ([[-0.55, -6, 0], [0.55, 7, 0.012]] as const).map(([pan, cents, delay]) => {
-      const voice = new Voice(ctx, colour);
+    // Lite (slower devices): one singer in the middle, without the breath, at the pair's loudness (two voices that
+    // don't line up sum about 3 dB above one).
+    const pairs = lite ? ([[0, 0, 0]] as const) : ([[-0.55, -6, 0], [0.55, 7, 0.012]] as const);
+    if (lite) this.output.gain.value = Math.SQRT2;
+    this.singers = pairs.map(([pan, cents, delay]) => {
+      const voice = new Voice(ctx, colour, !lite);
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
       voice.output.connect(p).connect(this.output);

@@ -19,7 +19,7 @@ interface Toy {
 
 async function soak(): Promise<void> {
   const frame = document.createElement('iframe');
-  frame.src = '/index.html';
+  frame.src = `/index.html${new URLSearchParams(location.search).get('quality') ? `?quality=${new URLSearchParams(location.search).get('quality')}` : ''}`;
   frame.style.width = '1000px';
   frame.style.height = '900px';
   document.body.append(frame);

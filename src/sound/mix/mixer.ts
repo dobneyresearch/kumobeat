@@ -59,6 +59,11 @@ export interface MixerOptions {
    * 0 is the clean mix.
    */
   warmth?: number;
+  /**
+   * Lite, for slower devices: the saturators without oversampling (they only round peaks; the aliasing is far down),
+   * a shorter reverb and hall.
+   */
+  lite?: boolean;
 }
 
 const dbToGain = (db: number) => 10 ** (db / 20);
@@ -133,7 +138,7 @@ export class Mixer {
     highShelf.Q.value = 0.8;
     highShelf.gain.value = 1.5;
     const sat = ctx.createWaveShaper();
-    sat.oversample = '4x';
+    sat.oversample = options.lite ? 'none' : '4x';
     const fader = ctx.createGain();
     fader.gain.value = dbToGain(options.master ?? -6);
     // The fader comes before the saturator, so the saturator is fed at a sensible level and only rounds peaks.
@@ -212,7 +217,7 @@ export class Mixer {
     drumGrit.gain.value = 0;
     const crunch = ctx.createWaveShaper();
     crunch.curve = saturationCurve(3.5);
-    crunch.oversample = '2x';
+    crunch.oversample = options.lite ? 'none' : '2x';
     const crunchTone = ctx.createBiquadFilter();
     crunchTone.type = 'lowpass';
     crunchTone.frequency.value = 5000;
@@ -226,7 +231,7 @@ export class Mixer {
     this.musicBus = ctx.createGain();
     const musicDrive = ctx.createWaveShaper();
     musicDrive.curve = saturationCurve(0.5 + 0.5 * warmth);
-    musicDrive.oversample = '4x';
+    musicDrive.oversample = options.lite ? 'none' : '4x';
     const musicComp = ctx.createDynamicsCompressor();
     musicComp.threshold.value = -18;
     musicComp.ratio.value = 1.8;
@@ -252,7 +257,7 @@ export class Mixer {
     const fuzz = ctx.createWaveShaper();
     // Milder (the quarry "overdriving unpleasantly", 20 Nov).
     fuzz.curve = saturationCurve(7);
-    fuzz.oversample = '2x';
+    fuzz.oversample = options.lite ? 'none' : '2x';
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';
     cab.frequency.value = 3800;
@@ -288,12 +293,12 @@ export class Mixer {
     sheen.gain.value = 0;
     merge.connect(sheen).connect(master);
 
-    this.reverb = createReverb(ctx, options.reverbSeconds ?? 1.8);
+    this.reverb = createReverb(ctx, (options.reverbSeconds ?? 1.8) * (options.lite ? 0.75 : 1));
     this.reverbReturn = ctx.createGain();
     this.reverbReturn.gain.value = dbToGain(0);
     this.reverb.output.connect(this.reverbReturn).connect(this.musicBus);
     // The air: a long, bright hall fed from the same sends, silent until the space opens up.
-    const hall = createReverb(ctx, 7, 0.06, 31);
+    const hall = createReverb(ctx, options.lite ? 4 : 7, 0.06, 31);
     const airReturn = ctx.createGain();
     airReturn.gain.value = 0;
     hall.output.connect(airReturn).connect(this.musicBus);
