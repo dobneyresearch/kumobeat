@@ -94,8 +94,10 @@ export const SCENES: Record<Scene, SceneInfo> = {
   },
   // Fire, the fourth element (20 Nov): at the top of the map.
   forge: {
-    name: 'Forge', words: 'into the forge: hot and driving, the drums busier, the sound pushed hard and warm',
-    tempo: 1, energy: 0.3, density: 0.2, mood: -0.02, lift: 0, richness: -0.1, feel: 0, warmth: 0.25, space: -0.1, grit: 0.3, slide: 4, drums: 'busy', hook: 'own', colour: '#e8590c',
+    // Intense, not grungy (23 Nov, the author): the heat from energy, density and busier drums, not from drive (it had
+    // the quarry's grit). (No key change: banned, 20 Nov.)
+    name: 'Forge', words: 'into the forge: hot and driving, the drums busier and everything pushing',
+    tempo: 1, energy: 0.35, density: 0.25, mood: 0.05, lift: 0, richness: 0, feel: 0, warmth: 0, space: -0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#e8590c',
   },
 };
 
