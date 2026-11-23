@@ -18,7 +18,7 @@ describe('the rejection model', () => {
 
   it('an instrument rejected in another style counts half; styles and scenes count anywhere', () => {
     reject('bass', 'upright', 'funk');
-    expect(rejectionWeight('bass', 'upright', 'pub-folk')).toBeCloseTo(0.45 ** 0.5, 2);
+    expect(rejectionWeight('bass', 'upright', 'irish-jig')).toBeCloseTo(0.45 ** 0.5, 2);
     reject('style', 'metal', 'metal');
     expect(rejectionWeight('style', 'metal', 'funk')).toBeCloseTo(0.45, 2);
   });

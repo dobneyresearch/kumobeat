@@ -20,11 +20,6 @@ export const RHYTHMS: Record<string, { playing: ChordPlaying; amp: Amp; share: n
     { playing: 'travis', amp: 'acoustic', share: 0.25 },
   ],
   reggae: [{ playing: 'skank', amp: 'clean', share: 1 }],
-  'pub-folk': [
-    { playing: 'roll', amp: 'banjo', share: 0.25 },
-    { playing: 'uke', amp: 'ukulele', share: 0.2 },
-    { playing: 'reel', amp: 'acoustic', share: 0.15 },
-  ],
   'irish-jig': [{ playing: 'roll', amp: 'banjo', share: 0.25 }],
   'french-chanson': [{ playing: 'arpeggio', amp: 'nylon', share: 0.45 }],
   chanson: [{ playing: 'arpeggio', amp: 'nylon', share: 0.35 }],

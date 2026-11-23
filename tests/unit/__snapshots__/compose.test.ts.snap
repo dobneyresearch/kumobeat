@@ -792,30 +792,6 @@ exports[`'Pop funk, seed 3' > matches its snapshot (so any change to the music i
 }
 `;
 
-exports[`'Pub folk, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 2296,
-  "hash": 370078952,
-  "plan": "136 BPM, mixolydian on 7, G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
-}
-`;
-
-exports[`'Pub folk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 4996,
-  "hash": 1468578482,
-  "plan": "135 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 strip:8 chorus:8 chorus:8 outro:4",
-}
-`;
-
-exports[`'Pub folk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 4009,
-  "hash": 3413958919,
-  "plan": "121 BPM, mixolydian on 4, E D A E, intro:2 verse:8 chorus:8 verse:8 chorus:8 tune:8 chorus:8 outro:4",
-}
-`;
-
 exports[`'Reggae, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 1987,
@@ -885,30 +861,6 @@ exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is del
   "events": 1084,
   "hash": 4101622565,
   "plan": "127 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
-}
-`;
-
-exports[`'Skiffle, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 5103,
-  "hash": 2228977942,
-  "plan": "153 BPM, mixolydian on 7, G G C Dm, intro:2 verse:8 chorus:8 verse:8 chorus:8 solo:8 strip:8 chorus:8 outro:4",
-}
-`;
-
-exports[`'Skiffle, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 6118,
-  "hash": 3917956294,
-  "plan": "154 BPM, mixolydian on 0, C C F Gm, intro:2 chorus:8 verse:8 chorus:8 solo:8 verse:8 chorus:8 chorus:8 outro:4",
-}
-`;
-
-exports[`'Skiffle, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
-{
-  "events": 5248,
-  "hash": 2128484757,
-  "plan": "156 BPM, mixolydian on 7, G G C Dm, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 solo:8 bridge:8 chorus:8 outro:4",
 }
 `;
 

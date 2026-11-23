@@ -15,7 +15,7 @@ const LOOKS: Record<string, Look> = {
   // The café, the dance hall, the crooner: mansard roofs and chimney pots.
   'cafe-jazz': 'roofs', chanson: 'roofs', 'swing-crooner': 'roofs', furniture: 'roofs',
   // Folk: green fields, stone walls, a village spire.
-  'celtic-air': 'fields', 'pub-folk': 'fields', 'irish-jig': 'fields',
+  'celtic-air': 'fields', 'irish-jig': 'fields',
   // Guitar bands: terraced streets; the heavy ones dark peaks.
   'british-beat': 'terraces', ska: 'terraces', grunge: 'peaks', metal: 'peaks',
   // Soul and funk: downtown, neon over the street.

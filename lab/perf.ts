@@ -26,7 +26,7 @@ async function run(port: string | null): Promise<void> {
     results.push({ name, ok: true, detail: `${pct.toFixed(1)}% of real time` });
     out.textContent += `${name}: ${pct.toFixed(1)}%\n`;
   };
-  const id = new URLSearchParams(location.search).get('family') ?? 'pub-folk';
+  const id = new URLSearchParams(location.search).get('family') ?? 'irish-jig';
   const f = family(id);
   const { style, sound: partial } = soundFor(f, {}, 1);
   const sound = resolveSound(style, partial);

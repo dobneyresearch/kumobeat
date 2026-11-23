@@ -52,7 +52,6 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   'furniture': ['piano', 'harp', 'clarinet', 'cello', 'oboe'],
   'celtic-air': ['voice', 'flute', 'violin', 'harp', 'cello'],
   'swing-crooner': ['voice', 'sax', 'clarinet', 'piano', 'horns', 'vibes'],
-  'pub-folk': ['voice', 'voice', 'guitar', 'whistle'],
   // The whistle first: the fiddle sat 7 dB under the band in this mix (20 Nov).
   'irish-jig': ['whistle', 'flute', 'violin'],
   'chanson': ['accordion', 'voice', 'guitar'],
@@ -68,9 +67,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // A percussive lead allowed too: the piano.)
   'reggae': ['voice', 'horns', 'sax', 'guitar', 'piano'],
   'britpop': ['voice', 'voice', 'guitar', 'guitar'],
-  // (23 Nov) Stadium rock: the voice and its gang, or the lead guitar; skiffle: the voice, a banjo or guitar break.
+  // (23 Nov) Stadium rock: the voice and its gang, or the lead guitar.
   'anthem': ['voice', 'voice', 'guitar', 'guitar'],
-  'skiffle': ['voice', 'voice', 'guitar'],
   // (24 Nov) The Wall of Sound: the girl-group voice, a sax break now and then.
   'wall-of-sound': ['voice', 'voice', 'voice', 'sax'],
   // (24 Nov, the producers) Dilla's soft mallets and keys; G-funk's high whine (or the talk box); disco funk's singer or
@@ -142,7 +140,6 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'disco': ['strings'],
   'euro-disco': ['strings', 'choir'],
   'soul-ballad': ['organ'],
-  'pub-folk': ['accordion'],
   'french-chanson': ['accordion'],
   'classic-chanson': ['strings'],
   'reggae': ['organ'],
@@ -165,9 +162,9 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
  * string acoustic for pub folk. Not listed: from the rhythm guitar's amp.
  */
 export const STYLE_GUITAR_LEAD: Record<string, GuitarLead> = {
-  'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', anthem: 'blues', skiffle: 'acoustic', 'euro-pop': 'blues', country: 'country',
+  'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', anthem: 'blues', 'euro-pop': 'blues', country: 'country',
   soul: 'jazz', funk: 'jazz', 'nu-disco': 'jazz', 'lo-fi': 'jazz', chanson: 'jazz', motown: 'jazz',
-  'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', 'pub-folk': 'acoustic', reggae: 'jazz',
+  'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', reggae: 'jazz',
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */

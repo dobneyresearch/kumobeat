@@ -3,12 +3,12 @@ import { DEEP_HOUSE, EURO_HOUSE } from './house.ts';
 import { AFRO_HOUSE, EURO_POP, NU_DISCO } from './more.ts';
 import type { Family } from './types.ts';
 import { BOSSA_NOVA, CAFE_JAZZ, SKA } from './mellow.ts';
-import { ANTHEM, BRITISH_BEAT, GRUNGE, METAL, SKIFFLE } from './guitar.ts';
+import { ANTHEM, BRITISH_BEAT, GRUNGE, METAL } from './guitar.ts';
 import { FUNK, MOTOWN, SOUL, SOUL_BALLAD, SWING_CROONER, WALL_OF_SOUND } from './soul.ts';
 import { CRESCENDO, DILLA, DISCO_FUNK, G_FUNK, POP_FUNK } from './producers.ts';
 import { DISCO, EURO_DISCO } from './disco.ts';
 import { CELTIC, FURNITURE } from './air.ts';
-import { CHANSON, IRISH_JIG, PUB_FOLK } from './folk.ts';
+import { CHANSON, IRISH_JIG } from './folk.ts';
 import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
 import { BRITPOP, CLASSIC_CHANSON, COUNTRY, FRENCH_CHANSON, REGGAE } from './newer.ts';
 
@@ -31,7 +31,6 @@ export const FAMILIES: Record<string, Family> = {
   [BRITISH_BEAT.id]: BRITISH_BEAT,
   [GRUNGE.id]: GRUNGE,
   [ANTHEM.id]: ANTHEM,
-  [SKIFFLE.id]: SKIFFLE,
   [METAL.id]: METAL,
   [MOTOWN.id]: MOTOWN,
   [WALL_OF_SOUND.id]: WALL_OF_SOUND,
@@ -42,7 +41,6 @@ export const FAMILIES: Record<string, Family> = {
   [FURNITURE.id]: FURNITURE,
   [CELTIC.id]: CELTIC,
   [SWING_CROONER.id]: SWING_CROONER,
-  [PUB_FOLK.id]: PUB_FOLK,
   [FRENCH_CHANSON.id]: FRENCH_CHANSON,
   [COUNTRY.id]: COUNTRY,
   [REGGAE.id]: REGGAE,

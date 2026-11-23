@@ -46,7 +46,7 @@ describe('the rhythm guitarists', () => {
         expect(soundFor(f, {}, seed).sound.amp, `${id} ${seed}`).toBe(r.amp);
       }
     }
-    for (const p of ['boomchick', 'travis', 'arpeggio', 'roll', 'uke', 'skank', 'tight']) expect(seen, p).toContain(p);
+    for (const p of ['boomchick', 'travis', 'arpeggio', 'roll', 'skank', 'tight']) expect(seen, p).toContain(p);
   });
 
   it('each picked or strummed rhythm plays in every bar of a verse, inside the bar', () => {

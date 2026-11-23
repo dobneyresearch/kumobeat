@@ -7,7 +7,7 @@ import { FAMILIES } from '../../src/families/index.ts';
 
 describe('the bed and the group', () => {
   it('a pad holds the chords under the verses and choruses', () => {
-    for (const id of ['soul-ballad', 'swing-crooner', 'bossa-nova', 'cafe-jazz', 'pub-folk']) {
+    for (const id of ['soul-ballad', 'swing-crooner', 'bossa-nova', 'cafe-jazz']) {
       const c = compose(FAMILIES[id]!, 2, { chapter: 1 });
       const sections = c.sketch.sections.filter((s) => s.kind !== 'intro' && s.kind !== 'build' && s.roles.includes('chords'));
       const withPad = sections.filter((s) => c.bar(s.startBar + 1).some((e) => e.role === 'texture' && e.voice === 'pad')).length;
@@ -21,10 +21,5 @@ describe('the bed and the group', () => {
       expect(all.some((e) => e.voice === 'ooh'), `${id} oohs`).toBe(true);
       expect(all.some((e) => e.voice === 'echo' || (e.role === 'accents' && e.voice === 'answer')), `${id} answers`).toBe(true);
     }
-  });
-
-  it('pub folk: the whistle answers the singer', () => {
-    const all = Array.from({ length: 4 }, (_, i) => compose(FAMILIES['pub-folk']!, i + 1, { chapter: 1 }).all()).flat();
-    expect(all.some((e) => e.role === 'accents' && e.voice === 'answer')).toBe(true);
   });
 });
