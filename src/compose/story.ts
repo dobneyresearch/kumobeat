@@ -101,7 +101,8 @@ export function dressBar(events: NoteEvent[], story: Story, section: PlannedSect
   const dress = story.dress[section.id] ?? 'plain';
   const inSection = bar - section.startBar;
   let out = applyDress(events, dress, bar, inSection, section.bars, seed);
-  if (dress === 'close' || dress === 'fuller') out = verseVoice(out, story.persona);
+  // (Not the tune laid bare, the strip: it is the hook itself, quiet, and must stay where the hook is.)
+  if ((dress === 'close' || dress === 'fuller') && section.template !== 'strip') out = verseVoice(out, story.persona);
   if (story.persona.twin) out = twinVoice(out);
   if (story.weave === section.id) out = weaveBar(out, bar);
   if (story.unison === section.id && inSection >= section.bars - 2) out = unisonBar(out, bar, inSection === section.bars - 2);

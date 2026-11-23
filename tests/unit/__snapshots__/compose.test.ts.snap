@@ -216,6 +216,30 @@ exports[`'Celtic air, seed 3' > matches its snapshot (so any change to the music
 }
 `;
 
+exports[`'Classic chanson, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2017,
+  "hash": 2486143278,
+  "plan": "98 BPM, harmonicMinor on 7, Gm(maj7) Cm7 Am7 D7, intro:2 refrain:8 drumbreak:4 verse:8 refrain:8 middle:8 final:8 outro:4",
+}
+`;
+
+exports[`'Classic chanson, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2094,
+  "hash": 2272031852,
+  "plan": "105 BPM, harmonicMinor on 5, Fm(maj7) Bbm7 C7 Fm(maj7), intro:2 refrain:8 verse:8 refrain:8 middle:8 strip:8 final:8 outro:4",
+}
+`;
+
+exports[`'Classic chanson, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2471,
+  "hash": 2586634989,
+  "plan": "92 BPM, harmonicMinor on 9, Am(maj7) Caug Fmaj7 E7, intro:2 verse:8 refrain:8 drumbreak:4 verse:8 refrain:8 middle:8 strip:8 final:8 outro:4",
+}
+`;
+
 exports[`'Country, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3042,

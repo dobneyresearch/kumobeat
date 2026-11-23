@@ -59,6 +59,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // (20 Nov) The new four: chanson's voice with grit, the clarinet or the accordion; country's fiddle, harmonica and
   // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
   'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin', 'cello'],
+  // The classic chanson (23 Nov): the big voice above all; the strings or the accordion now and then.
+  'classic-chanson': ['voice', 'voice', 'voice', 'violin', 'accordion', 'cello'],
   'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
   // (23 Nov, the author: reggae "still getting an electronic sounding lead": the harmonica, "way too electric" before,
   // out; the sax in; the lead guitar clean.)
@@ -130,6 +132,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'soul-ballad': ['organ'],
   'pub-folk': ['accordion'],
   'french-chanson': ['accordion'],
+  'classic-chanson': ['strings'],
   'reggae': ['organ'],
   // Ska's organ (a real band's, not the synth's saws).
   'ska': ['organ'],

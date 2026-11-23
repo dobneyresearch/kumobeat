@@ -314,9 +314,12 @@ except the early drive centre, the tracks and the mixer.
      pendulum, riff, line over a pedal) each with its own score; hooks built from a 3-4 note cell (repeated, sequenced,
      inverted); more forms (AABA, ABAC, the sentence); a pick among the top few; register per piece; a measure of
      distinct hooks per style over 200 seeds.
-   - French chanson, the classic (the author, 22 Nov: "La Mer, Non je ne regrette rien… ours is grimey and loud"):
-     the grime is gone (23 Nov), but ours is still gypsy swing; the classic is orchestral (strings, piano, a big
-     voice, often a waltz or a slow four), a style of its own or the chanson's other face.
+   - Classic chanson: added 23 Nov as its own style beside the gypsy-swing French chanson.
+   - Next, from the author's ideas (23 Nov), in this order: dub as the first producer layer (Perry, Tubby: echo throws,
+     dropouts, the bass up front), then the Wall of Sound (Spector) and Dilla's swing; the motif developed across
+     chapters (Beethoven) and a Boléro build for long drives; Minimal (Einaudi, Glass) and Nocturne (Chopin) styles;
+     opera's lessons for the voice (the singer's formant, vowels opened on high notes, the messa di voce swell) with
+     the consonants round.
 5. **Performance (23 Nov)**: online, too demanding for phones, tablets and old laptops. Done: every page animation
    at 30 frames a second. Plan: a performance meter (audio clock late, long tasks, bar compose and guitar-note build
    times) to find the bottleneck on each device; cheap wins (guitar notes cached or built in a worker, fewer

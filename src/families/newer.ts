@@ -202,3 +202,59 @@ export const BRITPOP: Family = {
   palette: { accent: 'strings', twin: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { keys: 1 } },
   intent: { mood: 0.65, order: 1, warmth: 0.45, grit: 0.25 },
 };
+
+/**
+ * The classic chanson (the author, 22 Nov: "La Mer, Non je ne regrette rien… ours is grimey and loud"; 23 Nov: the
+ * orchestral one, beside the gypsy-swing French chanson): a big voice over piano and strings, the bass walking under,
+ * brushes barely there, the accordion answering; verses told close, refrains opening out, the last one with the whole
+ * orchestra. In the spirit of Trenet's and Piaf's records, never a copy.
+ */
+export const CLASSIC_CHANSON: Family = {
+  id: 'classic-chanson',
+  name: 'Classic chanson',
+  group: 'Pop & global',
+  description:
+    'The great Paris chanson: a big voice over piano and strings, the bass walking underneath, brushes barely there, the accordion answering, verses told close and refrains opening out to the whole orchestra',
+  tempo: [84, 108],
+  swing: [0.04, 0.1],
+  modes: ['ionian', 'aeolian', 'harmonicMinor'],
+  tonics: [0, 5, 7, 2, 9], // C, F, G, D, A
+  progressions: [
+    { degrees: [0, 5, 1, 4], barsPerChord: 1, notes: 4, colour: 'simple', weight: 4, note: 'I–vi–ii–V: the turnaround' },
+    { degrees: [0, 3, 4, 0], barsPerChord: 1, notes: 4, colour: 'simple', weight: 3, note: 'i–iv–V–i (minor, the major dominant)' },
+    { degrees: [0, 2, 5, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 2, note: 'I–iii–vi–V' },
+    { degrees: [0, 3, 1, 4], barsPerChord: 1, notes: 4, colour: 'rich', weight: 2, note: 'I–IV–ii–V' },
+  ],
+  verseProgressions: [
+    { degrees: [0, 4], barsPerChord: 2, notes: 4, colour: 'simple', weight: 3, note: 'I–V, two bars each: the story told' },
+  ],
+  richness: 0.6,
+  adventure: 0.45,
+  melody: 'plaintive',
+  melisma: 0.15,
+  scat: 0,
+  silence: 0.35,
+  sections: {
+    intro: { bars: [2], intent: { energy: [0.35, 0.4] }, roles: ['chords', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.4, 0.45], density: [0.35, 0.35] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'verse' },
+    refrain: { bars: [8], intent: { energy: [0.7, 0.75], density: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    middle: { bars: [8], intent: { energy: [0.55, 0.65] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
+    final: { bars: [8], intent: { energy: [0.9, 0.9], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    outro: { bars: [4], intent: { energy: [0.6, 0.35] }, roles: ['bass', 'chords', 'hook'] },
+  },
+  forms: [
+    ['intro', 'verse', 'refrain', 'verse', 'refrain', 'middle', 'final', 'outro'],
+    ['intro', 'refrain', 'verse', 'refrain', 'middle', 'final', 'outro'],
+  ],
+  grammar: { kick: 'rockKick', snare: 'jazzSnare', hats: 'jazzRide' },
+  groove: 'ballad',
+  playing: { bass: 'walking', chords: 'pulse', perc: 'none' },
+  respond: true,
+  persona: { lowVerse: true },
+  palette: {
+    accent: 'accordion', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
+    // The orchestra's strings up, the drums back to brushes and a soft kick.
+    levels: { kick: -14, snare: -4, hat: -3, keys: -3, pad: 10, accents: -3 },
+  },
+  intent: { mood: 0.55, order: 1, warmth: 0.6, grit: 0, space: 0.55 },
+};
