@@ -82,6 +82,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // Minimal: a long line on a cello or violin; the nocturne sings on the piano.
   'minimal': ['cello', 'cello', 'violin'],
   'nocturne': ['piano'],
+  // The dance anthem's riff: a synth lead or the plucked synth, the piano now and then.
+  'dance-anthem': ['lead', 'lead', 'pluck', 'piano'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
 

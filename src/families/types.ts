@@ -112,6 +112,8 @@ export interface Palette {
    * into one echo chamber; held back in the verses so the chorus opens out.
    */
   wall?: boolean;
+  /** The Burundi beat on the kit's toms (Anthem: the Adam and the Ants drums) in the intro and the chant, the same every bar. */
+  toms?: boolean;
   /** The crescendo: the whole mix ridden up with the energy, this many dB from the quietest to the loudest. */
   crescendo?: number;
   /** Tight and polished (pop funk): no open-hat lifts from the funk drummer (heard as a hissing, shuffling throw). */

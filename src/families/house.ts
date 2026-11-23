@@ -1,6 +1,6 @@
 import type { Family } from './types.ts';
 
-const houseSections: Family['sections'] = {
+export const houseSections: Family['sections'] = {
   // The intro is a catch: chords and a taste of the hook straight away (the author: "if it's dull you give up").
   intro: { bars: [2, 4], intent: { energy: [0.35, 0.45], tension: [0.2, 0.3] }, roles: ['chords', 'hook'], kind: 'intro' },
   groove: { bars: [8, 16], intent: { energy: [0.55, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook', 'texture'] },

@@ -345,7 +345,7 @@ async function toyCheck(): Promise<void> {
 
   // Every style is offered, grouped.
   const groups = [...doc.querySelectorAll('#styles .style-group')].map((g) => g.querySelectorAll('.chip').length);
-  check('the styles are offered in groups', groups.length === 8 && groups.reduce((a, b) => a + b, 0) === 44, groups.join(' + '));
+  check('the styles are offered in groups', groups.length === 8 && groups.reduce((a, b) => a + b, 0) === 45, groups.join(' + '));
 
   // A style at another tempo, in the drive: blended in (a lane change), both sounding for a while, the tempo gliding.
   const bpmBefore = position()!.segment.composition.sketch.bpm;
@@ -399,7 +399,7 @@ async function toyCheck(): Promise<void> {
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();
   await sleep(200);
   const turnings = doc.querySelectorAll('#turns-left .turn, #turns-right .turn').length;
-  check('the styles are turnings either side of the road, the list below hidden', turnings === 44 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
+  check('the styles are turnings either side of the road, the list below hidden', turnings === 45 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
   const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
   const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
   const moodGauge = gauges.find((g) => g.getAttribute('aria-label') === 'Mood')!;

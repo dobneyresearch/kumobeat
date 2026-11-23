@@ -161,6 +161,13 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
         if (ctx.inSection % 4 === 0 && ctx.inSection > 0) out.push({ tick: at(ctx, 0), length: 4 * BAR, pitch: 49, velocity: 0.85, role: 'drums', voice: 'crash' });
       } else hits(out, ctx, hats, 'hat', 42, level);
       if (ctx.inSection % 2 === 1 && !drop) out.push({ tick: at(ctx, 14), length: STEP * 2, pitch: 46, velocity: 0.5, role: 'drums', voice: 'openhat' });
+      // The Burundi beat (24 Nov, the author: Adam and the Ants): the floor and mid toms in one rolling tribal figure,
+      // the same every bar, where the crowd chants (the intro and the chant), under the stomp.
+      if (family.palette.toms && (section.kind === 'intro' || section.kind === 'break')) {
+        for (const [s, p, v] of [[0, 43, 0.95], [3, 43, 0.6], [6, 45, 0.75], [8, 43, 0.9], [10, 45, 0.6], [11, 45, 0.55], [12, 43, 0.85], [14, 45, 0.7]] as const) {
+          out.push({ tick: at(ctx, s), length: STEP, pitch: p, velocity: v, role: 'drums', voice: 'tom' });
+        }
+      }
       break;
     }
     case 'metal': {

@@ -3,6 +3,7 @@
 // arranged by the song's structure, never chanced (the author on the dub throws: "a produced version isn't done at
 // random but with consideration").
 
+import { houseSections } from './house.ts';
 import type { Family } from './types.ts';
 
 /**
@@ -212,4 +213,45 @@ export const CRESCENDO: Family = {
   playing: { bass: 'oompah', chords: 'held', perc: 'none' },
   palette: { accent: 'none', drums: 'recorded', perc: 'none', chords: 'pad', hook: 'flute', bass: 'upright', crescendo: 12, warm: false, pump: false, mix: 'house', levels: { snare: -4, kick: -6 } },
   intent: { mood: 0.5, order: 1, warmth: 0.5, space: 0.6 },
+};
+
+/**
+ * Dance anthem (24 Nov, the author's anthem list, the club side: Get Ready for This, Everybody Dance Now, Right Here
+ * Right Now, the KLF, Eiffel 65, Titanium, Praise You): a hands-in-the-air floor-filler. A pounding kick on every beat,
+ * a big synth riff of quick notes and then four huge ones, piano stabs, the bass bouncing off the beat, a build that
+ * rolls and rises into a drop where the whole crowd is in it, a breakdown with the riff alone before the last.
+ */
+export const DANCE_ANTHEM: Family = {
+  id: 'dance-anthem',
+  name: 'Dance anthem',
+  group: 'Dance',
+  description:
+    'Hands in the air: a pounding four-to-the-floor, a big synth riff of quick notes then four huge ones, piano stabs, a bouncing bass, builds that roll and rise into drops the whole crowd is in, a breakdown with the riff alone',
+  tempo: [124, 132],
+  swing: [0, 0.03],
+  modes: ['aeolian', 'ionian', 'dorian'],
+  tonics: [9, 4, 2, 7, 0],
+  progressions: [
+    { degrees: [0, 5, 2, 6], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'i–VI–III–VII' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–V–vi–IV' },
+    { degrees: [5, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'vi–IV–I–V' },
+  ],
+  richness: 0,
+  scat: 0,
+  silence: 0.15,
+  track: [180, 240],
+  hookCells: [
+    [[0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [16, 3], [20, 3], [24, 3], [28, 4]],
+    [[0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 4], [16, 3], [20, 3], [24, 3], [28, 4]],
+    [[0, 3], [3, 3], [6, 2], [8, 2], [10, 2], [12, 4], [16, 3], [20, 3], [24, 3], [28, 4]],
+  ],
+  sections: houseSections,
+  forms: [
+    ['intro', 'groove', 'build', 'drop', 'break', 'build', 'drop'],
+    ['intro', 'build', 'drop', 'groove', 'build', 'drop'],
+  ],
+  grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'houseHats' },
+  playing: { bass: 'offbeat', chords: 'stabs', perc: 'house' },
+  palette: { accent: 'brass', drums: 'synth', perc: 'synth', chords: 'piano', hook: 'lead', bass: 'synth', warm: false, pump: true },
+  intent: { mood: 0.65, order: 1, energy: 0.75 },
 };

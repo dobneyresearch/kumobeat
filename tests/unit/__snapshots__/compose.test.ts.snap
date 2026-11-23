@@ -50,24 +50,24 @@ exports[`'Amapiano, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Anthem, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2617,
-  "hash": 1994098256,
+  "events": 2681,
+  "hash": 53442430,
   "plan": "130 BPM, ionian on 9, A E F#m D, intro:4 chorus:8 verse:8 pre:4 chorus:8 chant:4 pre:4 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Anthem, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2696,
-  "hash": 4210747466,
+  "events": 2760,
+  "hash": 1697451807,
   "plan": "125 BPM, ionian on 4, E B C#m A, intro:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 chant:4 pre:4 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Anthem, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3306,
-  "hash": 1376014806,
+  "events": 3370,
+  "hash": 1780419609,
   "plan": "119 BPM, ionian on 7, G D Em C, intro:4 verse:8 pre:4 chorus:8 pre:4 chorus:8 chant:4 pre:4 chorus:8 bridge:8 chorus:8 outro:4",
 }
 `;
@@ -285,6 +285,30 @@ exports[`'Crescendo, seed 3' > matches its snapshot (so any change to the music 
   "events": 3650,
   "hash": 157239334,
   "plan": "74 BPM, aeolian on 7, Gm Cm Dm Gm, intro:2 first:16 second:16 third:16 fourth:16 fifth:16 sixth:16 last:16 outro:2",
+}
+`;
+
+exports[`'Dance anthem, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2298,
+  "hash": 3670469351,
+  "plan": "127 BPM, dorian on 4, Em Bm C A, intro:2 build:4 drop:8 groove:8 build:4 drop:16",
+}
+`;
+
+exports[`'Dance anthem, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 3117,
+  "hash": 4058449939,
+  "plan": "128 BPM, dorian on 9, Am F C G, intro:2 groove:8 build:4 drop:16 break:8 build:4 bridge:8 drop:16",
+}
+`;
+
+exports[`'Dance anthem, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 2986,
+  "hash": 1078501971,
+  "plan": "130 BPM, dorian on 0, Cm Ab Eb Bb, intro:2 build:4 drop:16 drumbreak:4 groove:8 build:4 drop:16",
 }
 `;
 
