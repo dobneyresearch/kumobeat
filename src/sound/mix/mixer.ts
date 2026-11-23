@@ -105,6 +105,10 @@ export class Mixer {
     drumGrit: GainNode;
     sheen: BiquadFilterNode;
   };
+  private readonly paths: Record<'grit' | 'hall', { from: AudioNode[]; to: AudioNode[] }>;
+  private readonly on = { grit: false, hall: false };
+  private elementsSet = false;
+  private readonly offTimers: Partial<Record<'grit' | 'hall', ReturnType<typeof setTimeout>>> = {};
   private readonly duckCurves = new Map<number, Float32Array<ArrayBuffer>>();
   private lastDuck = -Infinity;
 
@@ -216,7 +220,8 @@ export class Mixer {
     const crunchLow = ctx.createBiquadFilter();
     crunchLow.type = 'highpass';
     crunchLow.frequency.value = 180;
-    drumMakeup.connect(crunchLow).connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
+    // (Fed only while there is grit: see `switchIn`.)
+    crunchLow.connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
 
     this.musicBus = ctx.createGain();
     const musicDrive = ctx.createWaveShaper();
@@ -275,7 +280,7 @@ export class Mixer {
     // The bus runs well below full scale: pushed up into the fuzz so it really breaks up, as an amp does.
     const push = ctx.createGain();
     push.gain.value = 6;
-    musicComp.connect(lowCut).connect(lowCut2).connect(push).connect(fuzz).connect(cab).connect(cab2).connect(body).connect(musicGrit).connect(split);
+    lowCut.connect(lowCut2).connect(push).connect(fuzz).connect(cab).connect(cab2).connect(body).connect(musicGrit).connect(split);
     // The air's top: a little more sheen as the space opens (the author: air "could be more open").
     const sheen = ctx.createBiquadFilter();
     sheen.type = 'highshelf';
@@ -291,7 +296,6 @@ export class Mixer {
     const hall = createReverb(ctx, 7, 0.06, 31);
     const airReturn = ctx.createGain();
     airReturn.gain.value = 0;
-    this.reverb.input.connect(hall.input);
     hall.output.connect(airReturn).connect(this.musicBus);
 
     this.room = createReverb(ctx, 0.45, 0.004, 99);
@@ -305,6 +309,12 @@ export class Mixer {
     delayReturn.gain.value = dbToGain(-6);
     this.delay.output.connect(delayReturn).connect(this.musicBus);
     this.elements = { reverbReturn: this.reverbReturn, airReturn, delayReturn, near, across, clean, musicGrit, drumGrit, sheen };
+    // The grit's drive and the air's hall cost the audio thread whether heard or not (23 Nov, the performance work:
+    // an oversampled shaper and a seven-second convolver run on whatever they're fed): fed only while turned up.
+    this.paths = {
+      grit: { from: [musicComp, drumMakeup], to: [lowCut, crunchLow] },
+      hall: { from: [this.reverb.input], to: [hall.input] },
+    };
   }
 
   /**
@@ -317,7 +327,13 @@ export class Mixer {
     const e = this.elements;
     const s = Math.max(0, Math.min(1, space));
     const g = Math.max(0, Math.min(1, grit));
-    const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, Math.max(time, this.ctx.currentTime), 0.4);
+    // The first setting is where the mix starts, at once; later ones ease over about a second. (Eased from the start,
+    // Firefox began each easing from full level: a new piece opened with a second of fuzz, hall and width fading
+    // away, found 23 Nov.)
+    const first = !this.elementsSet;
+    this.elementsSet = true;
+    const at = Math.max(time, this.ctx.currentTime);
+    const ease = (p: AudioParam, v: number) => (first ? p.setValueAtTime(v, at) : p.setTargetAtTime(v, at, 0.4));
     ease(e.reverbReturn.gain, Math.min(1, 2 * s) * (s > 0.5 ? 1 - 0.3 * (s - 0.5) : 1));
     ease(e.airReturn.gain, s > 0.5 ? (s - 0.5) * 2 : 0);
     ease(e.sheen.gain, s > 0.5 ? 6 * (s - 0.5) : 0);
@@ -328,6 +344,31 @@ export class Mixer {
     ease(e.clean.gain, 1 - 0.3 * g);
     ease(e.musicGrit.gain, 0.17 * g);
     ease(e.drumGrit.gain, 0.2 * g);
+    this.switchIn('grit', g > 0, time);
+    this.switchIn('hall', s > 0.5, time);
+  }
+
+  /**
+   * Feed an effect path, or stop feeding it once it has faded out (a few seconds after its level reached 0, so its
+   * tail and the easing finish first). Offline renders keep a path once fed.
+   */
+  private switchIn(path: 'grit' | 'hall', wanted: boolean, time: number): void {
+    const p = this.paths[path];
+    if (wanted) {
+      clearTimeout(this.offTimers[path]);
+      delete this.offTimers[path];
+      if (!this.on[path]) p.from.forEach((f, i) => f.connect(p.to[i]!));
+      this.on[path] = true;
+      return;
+    }
+    if (!this.on[path] || !this.options.realtime || this.offTimers[path]) return;
+    const after = Math.max(0, time - this.ctx.currentTime) + (path === 'hall' ? 9 : 3);
+    this.offTimers[path] = setTimeout(() => {
+      delete this.offTimers[path];
+      if (!this.on[path]) return;
+      p.from.forEach((f, i) => f.disconnect(p.to[i]!));
+      this.on[path] = false;
+    }, 1000 * after);
   }
 
   channel(name: string, settings: ChannelSettings): Channel {

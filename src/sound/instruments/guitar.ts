@@ -7,6 +7,7 @@
 // strings muted by the fretting hand: the guitar's t and k); palm mutes (the strings damped at the bridge: a closing
 // "t"). The lead bends, slides and shakes as a singer does (voice.ts).
 
+import { timed } from '../../engine/perf.ts';
 import type { Stroke } from '../../core/inflection.ts';
 import { GUITAR_BODY, GUITAR_BODY_BANDS, GUITAR_STRINGS } from './guitar-learned.ts';
 import { sing } from './voice.ts';
@@ -494,11 +495,13 @@ export class Guitar implements Instrument {
     // longer than the measured nylon one, a ukulele's barely half as long).
     // The electrics and the banjo the learned decays too (a steel string loses its top as the measured one does), with
     // a picked string's own spectrum for a pluck; the basses keep the plain string.
-    src.buffer = LEARNED_STRINGS.has(this.amp)
-      ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take)
-      : this.amp === 'bass' || this.amp === 'upright'
-        ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
-        : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false);
+    src.buffer = timed('guitar', () =>
+      LEARNED_STRINGS.has(this.amp)
+        ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take)
+        : this.amp === 'bass' || this.amp === 'upright'
+          ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
+          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false),
+    );
     src.detune.value = detune + 3 * vr.tone;
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();

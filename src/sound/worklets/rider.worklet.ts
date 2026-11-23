@@ -10,8 +10,11 @@ class RiderProcessor extends AudioWorkletProcessor {
   private hookHeld = -120;
   private bandPower = 0;
   private gainDb = 0;
-  private hpHook = { x: 0, y: 0 };
-  private hpBand = { x: 0, y: 0 };
+  // The 150 Hz high-passes' state (plain numbers: the audio thread must not make garbage, 23 Nov).
+  private hx = 0;
+  private hy = 0;
+  private bx = 0;
+  private by = 0;
   /** The tune's level above the band to keep, dB, and the tune channel's fader (the tune is measured before it). */
   private target: number;
   private fader: number;
@@ -42,20 +45,34 @@ class RiderProcessor extends AudioWorkletProcessor {
     const band = inputs[1] ?? [];
     const out = outputs[0] ?? [];
     const n = out[0]?.length ?? 128;
-    const hpA = Math.exp((-2 * Math.PI * 150) / sampleRate);
-    const avg = 1 - Math.exp(-1 / (0.5 * sampleRate));
-    const short = 1 - Math.exp(-1 / (0.1 * sampleRate));
-    const mono = (chs: Float32Array[], i: number) => (chs.length ? ((chs[0]![i] ?? 0) + (chs[1]?.[i] ?? chs[0]![i] ?? 0)) / 2 : 0);
-    for (let i = 0; i < n; i++) {
-      const h = mono(hook, i);
-      const b = mono(band, i);
-      const hy = hpA * (this.hpHook.y + h - this.hpHook.x);
-      this.hpHook = { x: h, y: hy };
-      const by = hpA * (this.hpBand.y + b - this.hpBand.x);
-      this.hpBand = { x: b, y: by };
-      this.hookPower += short * (hy * hy - this.hookPower);
-      this.bandPower += avg * (by * by - this.bandPower);
+    // Measured on every fourth sample (12 kHz is plenty for a level above 150 Hz; 23 Nov, the performance work: this
+    // loop had cost more than the whole silent mix, and made two objects a sample).
+    const STEP = 4;
+    const rate = sampleRate / STEP;
+    const hpA = Math.exp((-2 * Math.PI * 150) / rate);
+    const avg = 1 - Math.exp(-1 / (0.5 * rate));
+    const short = 1 - Math.exp(-1 / (0.1 * rate));
+    const h0 = hook[0];
+    const h1 = hook[1] ?? h0;
+    const b0 = band[0];
+    const b1 = band[1] ?? b0;
+    let { hx, hy, bx, by, hookPower, bandPower } = this;
+    for (let i = 0; i < n; i += STEP) {
+      const h = h0 ? (h0[i]! + h1![i]!) / 2 : 0;
+      const b = b0 ? (b0[i]! + b1![i]!) / 2 : 0;
+      hy = hpA * (hy + h - hx);
+      hx = h;
+      by = hpA * (by + b - bx);
+      bx = b;
+      hookPower += short * (hy * hy - hookPower);
+      bandPower += avg * (by * by - bandPower);
     }
+    this.hx = hx;
+    this.hy = hy;
+    this.bx = bx;
+    this.by = by;
+    this.hookPower = hookPower;
+    this.bandPower = bandPower;
     const db = (p: number) => 10 * Math.log10(p + 1e-12);
     this.hookHeld = Math.max(db(this.hookPower), this.hookHeld - (6 * n) / sampleRate);
     const hookDb = this.hookHeld + this.fader;

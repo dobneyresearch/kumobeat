@@ -34,6 +34,12 @@ async function soak(): Promise<void> {
   const doc = win.document;
   doc.querySelector<HTMLButtonElement>('#play')!.click();
   for (let i = 0; i < 200 && !toy.state().playing; i++) await sleep(50);
+  // (?style=metal to soak in one style: a style button chosen once playing.)
+  const style = params.get('style');
+  if (style) {
+    doc.querySelector<HTMLButtonElement>(`.turn[data-style="${style}"]`)?.click();
+    await sleep(3000);
+  }
 
   // (?modes=album to soak one mode; the time is then all its own.)
   const modes = (params.get('modes')?.split(',') ?? ['drive', 'set', 'album']) as ('drive' | 'set' | 'album')[];
@@ -98,6 +104,8 @@ async function soak(): Promise<void> {
     check(`${mode}: no track longer than about 400 s`, longest <= 420, `longest ${longest.toFixed(0)} s`);
   }
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  // Where the time went (the performance meter): reported, not judged.
+  check('performance meter', true, JSON.stringify((toyOf() as unknown as { perf?: () => unknown })?.perf?.() ?? null));
 }
 
 const port = params.get('report');

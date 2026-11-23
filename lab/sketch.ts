@@ -309,7 +309,10 @@ if (params.get('auto') === 'stems' && port) {
         const swing = swingAt(e.tick, sketch.swing, sketch.swingEighths);
         session.play({ bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth }, LEAD_IN);
       }
+      // (How long it takes to render: the part's cost on the audio thread, for the performance work.)
+      const r0 = performance.now();
       const buf = await off.startRendering();
+      const renderMs = performance.now() - r0;
       const x = buf.getChannelData(0);
       await fetch(`http://127.0.0.1:${port}/file/stem-${f.id}-${part}.wav`, { method: 'POST', body: encodeWav([buf.getChannelData(0), buf.getChannelData(1)], SAMPLE_RATE, 24) as BlobPart, mode: 'no-cors' });
       // Energy below 100 Hz (two-pole low-pass) and in total.
@@ -326,7 +329,7 @@ if (params.get('auto') === 'stems' && port) {
       }
       const db = (s: number) => (10 * Math.log10(s / x.length + 1e-20)).toFixed(1);
       const lufs = loudness([buf.getChannelData(0), buf.getChannelData(1)], SAMPLE_RATE).integrated;
-      results.push({ name: `${f.name} ${part}${hookChoice ? ` (hook: ${hookChoice})` : ''}`, ok: true, detail: `${played} notes; loudness ${lufs.toFixed(1)} LUFS; below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB` });
+      results.push({ name: `${f.name} ${part}${hookChoice ? ` (hook: ${hookChoice})` : ''}`, ok: true, detail: `${played} notes; loudness ${lufs.toFixed(1)} LUFS; below 100 Hz ${db(lowSum)} dB, all ${db(allSum)} dB; rendered in ${Math.round(renderMs)} ms (${((renderMs / 1000 / buf.duration) * 100).toFixed(1)}% of real time)` });
     }
     await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
   })();

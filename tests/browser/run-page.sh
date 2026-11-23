@@ -73,7 +73,7 @@ while not done and time.time() - start < int(sys.argv[3]):
     s.handle_request()
 ' "$results" "$report_port" "$limit" "$files_dir" &
 listener=$!
-timeout "$limit" firefox --headless --no-remote --profile "$work/profile" \
+${PIN:+taskset -c $PIN} timeout "$limit" firefox --headless --no-remote --profile "$work/profile" \
   "http://localhost:$app_port/$page${sep}report=$report_port" >/dev/null 2>&1 &
 browser=$!
 wait "$listener"

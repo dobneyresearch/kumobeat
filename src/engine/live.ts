@@ -6,6 +6,7 @@
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
 // on a bar line.
 
+import { notePlayed, timed } from './perf.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
@@ -161,7 +162,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) });
+    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -262,6 +263,7 @@ class Run {
       interval: 0.025,
       source: (from, to) => this.events(from, Math.min(to, this.cutoff)),
       play: ({ note, segment }, time) => {
+        notePlayed(time, now());
         sound(segment, note, time, this.scheduler.tempo.bpmAt(note.tick));
         // In 3/4 and 6/8 the scheduler runs at a scaled tempo (a bar is four quarters' worth of ticks); MIDI counts in
         // the style's own quarters, so the bars line up in a sequencer.
@@ -799,7 +801,7 @@ export class LivePlayer {
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
     const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map() };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) });
+    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}) }, piece.seed);
     const sameSound =
@@ -807,20 +809,26 @@ export class LivePlayer {
     if (!sameSound) await prepareSessions(this.ctx);
     // The wooden guitars' real plucks, in the background (they play once they've arrived).
     if (!sameSound) void preparePlucks(this.ctx, import.meta.env.BASE_URL);
+    // (What it needs loaded first, then the building itself, timed for the performance meter.)
+    const sets = sameSound ? null : await loadSetsFor(style, s);
+    const models =
+      !sameSound && s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
+        ? { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) }
+        : null;
     const session = sameSound
       ? reuse.session
-      : buildSession(this.ctx, bus.input, {
-          realtime: true,
-          style,
-          sound: s,
-          sets: await loadSetsFor(style, s),
-          ...(s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
-            ? { models: { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) } }
-            : {}),
-          bpm: composition.sketch.bpm,
-          variation: steering.variation,
-          seed: piece.seed,
-        });
+      : timed('session', () =>
+          buildSession(this.ctx, bus.input, {
+            realtime: true,
+            style,
+            sound: s,
+            sets: sets!,
+            ...(models ? { models } : {}),
+            bpm: composition.sketch.bpm,
+            variation: steering.variation,
+            seed: piece.seed,
+          }),
+        );
     // The listener's balance, on every session as it's made.
     session.setTrims(this.trims, this.ctx.currentTime);
     return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };

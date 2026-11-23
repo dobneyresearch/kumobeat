@@ -1135,3 +1135,23 @@ kbd {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The performance meter (?perf): where the time goes on this device. */
+.perf-meter {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 50;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(20, 22, 27, 0.85);
+  color: #fff;
+  font-size: 0.72rem;
+}
+.perf-meter pre {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}

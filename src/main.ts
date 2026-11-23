@@ -1,6 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { report as perfReport, watch as watchPerf } from './engine/perf.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
 import type { Composition } from './compose/compose.ts';
 import { describeRound, ordinal } from './ui/rounds.ts';
@@ -290,6 +291,7 @@ function setPlaying(on: boolean): void {
 async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
   ctx ??= new AudioContext({ latencyHint: 'interactive' });
   await ctx.resume();
+  watchPerf(ctx);
   if (!player) {
     player = new LivePlayer(ctx);
     recorder = new Recorder(ctx, player.output);
@@ -956,6 +958,24 @@ function nextFrame(loop: () => void): void {
   });
 }
 
+// ---- The performance meter (?perf in the address) ---------------------------------------------------------------
+
+if (new URLSearchParams(location.search).has('perf')) {
+  const box = document.createElement('div');
+  box.className = 'perf-meter';
+  const text = document.createElement('pre');
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Copy';
+  copy.addEventListener('click', () => {
+    const r = JSON.stringify(perfReport(ctx ?? null).data, null, 1);
+    void navigator.clipboard?.writeText(r).then(() => (copy.textContent = 'Copied'), () => (text.textContent = r));
+  });
+  box.append(text, copy);
+  document.body.append(box);
+  setInterval(() => (text.textContent = perfReport(ctx ?? null).lines.join('\n')), 500);
+}
+
 /** People react a moment after they hear something: what they react to was playing about this long ago. */
 const LAG_SECONDS = 1.5;
 const lagTicks = (bpm: number) => (LAG_SECONDS * bpm * PPQ) / 60;
@@ -1285,11 +1305,12 @@ drawIdle();
 // A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown };
+    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown; perf: () => unknown };
   }
 }
 window.kumobeat = {
   player: () => player,
+  perf: () => perfReport(ctx).data,
   road: () => ({ view, signs: roadSigns }),
   tracks: () => ({ surprise, upNext, familyId, count: tracks.length }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
