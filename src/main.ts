@@ -467,8 +467,12 @@ try {
 const SURPRISE_TITLE = 'Surprise me: each next track in a style picked for you, from what you like (the one playing carries on; Change it goes to it now)';
 
 /** What comes next: a surprise; or, in a DJ set, sometimes another style the listener likes; otherwise the same style. */
+/** The styles played lately, newest last (the one playing now included), so a surprise seldom goes back to them. */
+const recentStyles: string[] = [];
 function chooseNext(): void {
-  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles) : familyId;
+  if (recentStyles[recentStyles.length - 1] !== familyId) recentStyles.push(familyId);
+  if (recentStyles.length > 4) recentStyles.shift();
+  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1)) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */

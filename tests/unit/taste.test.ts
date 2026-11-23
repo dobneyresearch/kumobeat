@@ -124,4 +124,27 @@ describe('the taste model', () => {
     }
     expect(fifths).toBeGreaterThan(firsts * 1.3);
   });
+
+  // Surprise me with a strong favourite (23 Nov, the author: the same style came round too often): it still comes up
+  // most, but seldom again within two tracks.
+  it('a surprise seldom goes back to a style just played, even a favourite', () => {
+    const history: Response[] = Array.from({ length: 6 }, (_, i) => r('keep', 'deep-house', i + 1));
+    const taste = learn(history);
+    const rng = makeRng(7, 'surprises');
+    const random = () => rng.next();
+    const recent: string[] = [];
+    let style = 'euro-house';
+    let back = 0;
+    let favourite = 0;
+    for (let i = 0; i < 300; i++) {
+      recent.push(style);
+      if (recent.length > 4) recent.shift();
+      const next = proposeStyle(taste, style, random, 0.3, new Set(), recent.slice(0, -1));
+      if (recent.slice(-2).includes(next)) back++;
+      if (next === 'deep-house') favourite++;
+      style = next;
+    }
+    expect(back / 300).toBeLessThan(0.12);
+    expect(favourite / 300).toBeGreaterThan(1 / Object.keys(FAMILIES).length);
+  });
 });

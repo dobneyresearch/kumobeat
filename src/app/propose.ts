@@ -57,12 +57,24 @@ export function proposePiece(o: ProposeOptions): Proposal {
 }
 
 /** A style to surprise with: leaning towards the styles the listener enjoys, but often somewhere new. */
-export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3, skipped: ReadonlySet<string> = new Set()): string {
+/**
+ * How much less likely a style just played is to come round again (23 Nov, the author: Surprise me should rarely pick
+ * the same style; a liked style's weight, e^(3 × its leaning), had brought it back every other track). By how many
+ * tracks ago: the one before this, then two, then three.
+ */
+export const RECENT_WEIGHT = [0.08, 0.25, 0.5];
+
+export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3, skipped: ReadonlySet<string> = new Set(), recent: readonly string[] = []): string {
   // Never a style skipped with Change it this visit (greyed on the road, 22 Nov), unless every other one has been.
   const open = Object.keys(FAMILIES).filter((id) => id !== current && !skipped.has(id));
   const ids = open.length ? open : Object.keys(FAMILIES).filter((id) => id !== current);
   // Styles skipped with Change it come round less often, whether exploring or not (the rejection model, 20 Nov).
-  const avoided = (id: string) => rejectionWeight('style', id);
+  // And the styles just played, newest last, come round less often for a few tracks.
+  const lately = (id: string) => {
+    const ago = recent.length - 1 - recent.lastIndexOf(id);
+    return recent.includes(id) ? (RECENT_WEIGHT[ago] ?? 1) : 1;
+  };
+  const avoided = (id: string) => rejectionWeight('style', id) * lately(id);
   if (random() < explore || taste.evidence < 3) {
     const w = ids.map(avoided);
     let x = random() * w.reduce((a, b) => a + b, 0);
