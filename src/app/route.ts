@@ -58,7 +58,9 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // twangy guitar; reggae's voice and melodica-like harmonica; Britpop's voice, or the lead guitar.
   'french-chanson': ['voice', 'voice', 'clarinet', 'accordion', 'violin', 'cello'],
   'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
-  'reggae': ['voice', 'voice', 'harmonica', 'horns', 'guitar'],
+  // (23 Nov, the author: reggae "still getting an electronic sounding lead": the harmonica, "way too electric" before,
+  // out; the sax in; the lead guitar clean.)
+  'reggae': ['voice', 'voice', 'horns', 'sax', 'guitar'],
   'britpop': ['voice', 'voice', 'guitar', 'guitar'],
   'soul-ballad': ['voice', 'sax', 'piano', 'voice', 'horn'],
 };
@@ -138,7 +140,7 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
 export const STYLE_GUITAR_LEAD: Record<string, GuitarLead> = {
   'british-beat': 'blues', britpop: 'blues', grunge: 'blues', metal: 'metal', 'euro-pop': 'blues', country: 'country',
   soul: 'jazz', funk: 'jazz', 'nu-disco': 'jazz', 'lo-fi': 'jazz', chanson: 'jazz', motown: 'jazz',
-  'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', 'pub-folk': 'acoustic', reggae: 'blues',
+  'bossa-nova': 'nylon', reggaeton: 'nylon', trap: 'nylon', 'french-chanson': 'nylon', 'pub-folk': 'acoustic', reggae: 'jazz',
 };
 
 /** Styles where the bass is sometimes an acid line (one piece in five), and the synth bass otherwise. */

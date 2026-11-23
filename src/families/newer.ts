@@ -113,7 +113,7 @@ export const REGGAE: Family = {
   group: 'Pop & global',
   description:
     'Kingston, the roots sound: the one drop on three, swung hats, the skank chopped on two and four, an organ bubbling under, a deep bass carrying the tune of the groove, and echo everywhere',
-  tempo: [76, 92], // Quicker, 23 Nov (the author: reggae and ska "can be increased in tempo").
+  tempo: [82, 92], // About 87, 23 Nov (the author).
   swing: [0.12, 0.2],
   swingOn: 'eighths',
   feel: {

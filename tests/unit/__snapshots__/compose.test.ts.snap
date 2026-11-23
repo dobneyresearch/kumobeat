@@ -530,24 +530,24 @@ exports[`'Lo-fi hip-hop, seed 3' > matches its snapshot (so any change to the mu
 
 exports[`'Metal, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2422,
-  "hash": 3265874403,
+  "events": 2439,
+  "hash": 2031869732,
   "plan": "138 BPM, phrygian on 9, Am F Gm Am, intro:2 verse:8 chorus:8 verse:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Metal, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3944,
-  "hash": 2538237306,
+  "events": 4064,
+  "hash": 3673879039,
   "plan": "133 BPM, phrygian on 4, Em F, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 riff:8 chorus:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Metal, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2393,
-  "hash": 290331888,
+  "events": 2491,
+  "hash": 2532208376,
   "plan": "120 BPM, phrygian on 2, Dm Eb, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 bridge:8 chorus:8 outro:4",
 }
 `;
@@ -652,7 +652,7 @@ exports[`'Reggae, seed 1' > matches its snapshot (so any change to the music is 
 {
   "events": 1558,
   "hash": 2665042817,
-  "plan": "80 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "84 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
@@ -660,7 +660,7 @@ exports[`'Reggae, seed 2' > matches its snapshot (so any change to the music is 
 {
   "events": 1610,
   "hash": 4102160802,
-  "plan": "77 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
+  "plan": "83 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
 }
 `;
 
@@ -668,7 +668,7 @@ exports[`'Reggae, seed 3' > matches its snapshot (so any change to the music is 
 {
   "events": 1531,
   "hash": 2775797767,
-  "plan": "80 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "84 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 

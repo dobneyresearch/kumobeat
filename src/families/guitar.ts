@@ -90,6 +90,8 @@ export const METAL: Family = {
   description:
     'Heavy metal: palm-muted 16th-note chugs and ringing power chords in a dark minor or phrygian key, a double kick, the ride and crash, and a lead guitar screaming on top',
   tempo: [100, 144],
+  // Complex runs into the long notes, and pedal-point licks (23 Nov, the author).
+  shred: 0.55,
   swing: [0, 0.02],
   modes: ['aeolian', 'phrygian'],
   tonics: [4, 2, 11, 9], // E, D, B, A

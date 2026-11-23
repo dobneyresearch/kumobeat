@@ -178,6 +178,11 @@ export interface Family {
   oohs?: 'chorus';
   /** Gospel melismas: how often a long note is reached by a quick run of notes from above, 0–1 (soul, Motown). */
   melisma?: number;
+  /**
+   * Shredding: how often the lead guitar reaches a long note by a fast run up or down the scale, or turns it into a
+   * pedal-point lick, 0–1 (metal; the author, 23 Nov: "they like complex guitar runs").
+   */
+  shred?: number;
   /** 'plaintive': the tune cries out (a leap up to its long top note) and sighs back down (Motown, soul ballads). */
   melody?: 'plaintive';
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */

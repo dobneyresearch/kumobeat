@@ -1524,6 +1524,63 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
     const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
     const tick = at(ctx, n.step - push);
+    // Shredding (metal): a long note is reached by a fast run along the scale, in 16ths or 32nds, slurred (hammer-ons
+    // and pull-offs), landing on it for its last two 16ths; or turned into a pedal-point lick, the line walking down
+    // the scale against the note itself, flicked back to between each. The tune's note still sounds where it fell.
+    // (Only from a note on the beat, a chord tone: one off the beat would land on the next beat out of the chord.)
+    if (ctx.family.shred && n.length >= 4 && strong && !push && !straight && rng.chance(ctx.family.shred * (0.6 + 0.8 * ctx.intent.richness))) {
+      const scale = ctx.sketch.scale;
+      const fast = ctx.sketch.bpm <= 132 && rng.chance(0.5);
+      const each = fast ? STEP / 2 : STEP;
+      const count = Math.min(12, (n.length - 2) * (fast ? 2 : 1));
+      const walk = (from: number, steps: number, dir: 1 | -1) => {
+        let p = from;
+        for (let k = 0; k < steps; k++) {
+          p += dir;
+          while (!scale.contains(p)) p += dir;
+        }
+        return p;
+      };
+      const pedal = rng.chance(0.35);
+      const dir: 1 | -1 = n.pitch > 76 ? 1 : n.pitch < 64 ? -1 : rng.chance(0.5) ? 1 : -1;
+      const line: number[] = [];
+      for (let k = 0; k < count; k++) {
+        if (pedal) line.push(k % 2 === 0 ? n.pitch : walk(n.pitch, Math.floor(k / 2) + 1, -1));
+        // (From below, climbing: it starts `count` scale steps under and rises into the note; from above, falling.)
+        else line.push(walk(n.pitch, count - k, dir === 1 ? -1 : 1));
+      }
+      // On the beats a chord tone (the band's chord under it), between them never an avoid note: fast, but in the
+      // harmony (the first runs rubbed five times as often as the tune).
+      // (Within the tune's range, C4-A5; the chord the band plays in that bar, varied on repeats or not.)
+      const [lo, hi] = [60, 81];
+      for (let k = 0; k < line.length; k++) {
+        const at16 = tick + k * each;
+        const chord = chordAt(ctx.sketch, Math.floor(at16 / BAR));
+        const avoid = avoidNotes(chord);
+        let p = Math.max(lo, Math.min(hi, line[k]!));
+        if ((at16 % BAR) % PPQ === 0) {
+          for (let d = 0; d <= 6; d++) {
+            const q = [p - d, p + d].find((x) => x >= lo && x <= hi && isChordTone(chord, x));
+            if (q !== undefined) {
+              p = q;
+              break;
+            }
+          }
+        } else if (avoid.has(pc(p))) {
+          const q = walk(p, 1, p >= hi ? -1 : p <= lo ? 1 : dir);
+          if (q >= lo && q <= hi && !avoid.has(pc(q))) p = q;
+          else p = walk(p, 1, q > p ? -1 : 1);
+        }
+        line[k] = p;
+      }
+      line.forEach((p, k) => {
+        const fit = p;
+        out.push({ tick: tick + k * each, length: each, pitch: fit, velocity: v * (k === 0 ? 1 : 0.85), role: 'hook', voice: 'run', sing: k === 0 ? { vowel: singing[i]!.vowel } : { vowel: singing[i]!.vowel, slideFrom: line[k - 1]! - p } });
+      });
+      const land = tick + count * each;
+      out.push({ tick: land, length: Math.max(STEP, tick + (length + push) * STEP - land), pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: line[line.length - 1]! - n.pitch } });
+      return;
+    }
     // A gospel melisma (soul, Motown): a long note reached by a quick run down from two steps above, the voice
     // turning through them into it.
     if (ctx.family.melisma && n.length >= 4 && n.step >= 2 && n.pitch <= 79 && !push && !graced && !straight && rng.chance(ctx.family.melisma * (0.6 + 0.8 * ctx.intent.richness))) {
