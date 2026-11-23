@@ -26,6 +26,7 @@
     "check:hook": "bash tests/browser/run-page.sh \"lab/hook.html?auto=1\" 300",
     "check:learned": "bash tests/browser/run-page.sh \"lab/learned.html?auto=1\" 300 \"\" docs/feasibility/audio",
     "check:syllables": "bash tests/browser/run-page.sh \"lab/syllables.html?auto=1\" 120",
+    "check:track-end": "bash tests/browser/run-page.sh tests/browser/track-end.html 240",
     "check:soak": "bash tests/browser/run-page.sh tests/browser/soak.html 2000",
     "check:elements": "bash tests/browser/run-page.sh \"lab/elements.html?auto=1\" 120 \"\" docs/feasibility/audio",
     "check:vary": "bash tests/browser/run-page.sh \"lab/sound.html?auto=vary\" 150"

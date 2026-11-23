@@ -4,7 +4,7 @@
 import { setDecodeRate } from './sound/instruments/sampler.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
-import type { Composition } from './compose/compose.ts';
+import { compose, type Composition } from './compose/compose.ts';
 import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
 import { BEAT, type Phase } from './engine/build-drop.ts';
@@ -508,9 +508,19 @@ let tracks: Track[] = [];
 /** The style the next track will be in. */
 let upNext = '';
 
+/** (?tracksec=20 in the address: every track that long, so the checks can hear a track end by itself.) */
+const TRACK_SECONDS = Number(new URLSearchParams(location.search).get('tracksec')) || 0;
 function trackSeconds(id: string): number {
-  const [lo, hi] = getFamily(id).track ?? [140, 160];
-  return Math.min(LONGEST_TRACK, lo + Math.random() * (hi - lo));
+  if (TRACK_SECONDS) return TRACK_SECONDS;
+  // A form that is the piece (the crescendo) is never cut short: the track lasts as long as its piece, to the bar.
+  const family = getFamily(id);
+  if (family.fixedForm) {
+    const { sketch } = compose(family, seed);
+    return (sketch.totalBars * 4 * 60) / sketch.bpm + 2;
+  }
+  const [lo, hi] = family.track ?? [140, 160];
+  // (A style may ask for longer than the usual longest: the crescendo's build is the piece, 6-7 minutes.)
+  return Math.min(Math.max(LONGEST_TRACK, hi), lo + Math.random() * (hi - lo));
 }
 
 /**
@@ -1403,15 +1413,16 @@ drawIdle();
 // A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown; perf: () => unknown };
+    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown; chooseStyle: (id: string) => void; perf: () => unknown };
   }
 }
 window.kumobeat = {
   player: () => player,
   perf: () => perfReport(ctx, lite).data,
   road: () => ({ view, signs: roadSigns }),
-  tracks: () => ({ surprise, upNext, familyId, count: tracks.length }),
+  tracks: () => ({ surprise, upNext, familyId, count: tracks.length, list: tracks.map((t) => ({ n: t.n, familyId: t.familyId, seconds: t.seconds, since: t.since })) }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
+  chooseStyle: (id: string) => chooseStyle(id),
   state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, map: { position: map.position, target: map.target }, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
 };
 

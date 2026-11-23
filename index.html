@@ -84,6 +84,11 @@
                 </span>
               </div>
               <button id="tweak-lead" class="tweak" type="button" disabled title="The lead dial: Style (the style's own), Piano, Vocal, Guitar (electric or acoustic as the style suits), Random. Each press moves it on, from the next bar, and it stays for the pieces after">Change</button>
+              <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
+                <option value="off">Syllables</option>
+                <option value="plain">Latin, plain</option>
+                <option value="sung" selected>Latin, sung</option>
+              </select>
             </div>
             <div class="strip" data-group="drums">
               <span class="strip-name">Drums</span>
@@ -230,15 +235,6 @@
                 <option value="lite">Lite (for phones and slower computers)</option>
               </select>
               <span class="lever-help">Lite runs the sound lighter (a lower sample rate, a simpler mix, one backing singer) so slower devices keep up. Auto chooses Lite on phones, tablets and computers with few cores. A change takes effect when the page is reloaded.</span>
-            </label>
-            <label class="lever">
-              <span class="lever-name">Chorus words</span>
-              <select id="words">
-                <option value="off">Off: syllables</option>
-                <option value="plain">Latin, plain</option>
-                <option value="sung" selected>Latin, sung</option>
-              </select>
-              <span class="lever-help">Off: the choruses are sung on syllables. Latin: each piece's chorus has its own words, the same every time round; plain sings them straight, sung with the singer's slides, scoops and vibrato.</span>
             </label>
             <label class="lever">
               <span class="lever-name">Variation</span>
