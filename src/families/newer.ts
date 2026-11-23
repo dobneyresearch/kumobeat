@@ -114,7 +114,7 @@ export const REGGAE: Family = {
   description:
     'Kingston, the roots sound: the one drop on three, swung hats, the skank chopped on two and four, an organ bubbling under, a deep bass carrying the tune of the groove, and echo everywhere',
   // The Wailers (24 Nov, the author: "more of a beat and shuffle"): Jamming, Exodus, Could You Be Loved, 100-120.
-  tempo: [100, 118],
+  tempo: [96, 108], // 96-108 (24 Nov, the author: 118 too fast).
   swing: [0.18, 0.26],
   swingOn: 'sixteenths',
   feel: {
@@ -149,7 +149,7 @@ export const REGGAE: Family = {
   grammar: { kick: 'wailersKick', snare: 'wailersSnare', hats: 'wailersHats' },
   groove: 'ska',
   playing: { bass: 'riddim', chords: 'skank', perc: 'house' },
-  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, dub: 0.3, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
+  palette: { accent: 'none', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 1, warm: true, pump: false, mix: 'boombap', levels: { bass: 3, pad: -3 } },
   // Wide and echoing: the dub in it.
   intent: { mood: 0.55, order: 1, warmth: 0.6, space: 0.55 },
 };

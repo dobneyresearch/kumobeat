@@ -700,7 +700,7 @@ exports[`'Reggae, seed 1' > matches its snapshot (so any change to the music is 
 {
   "events": 1987,
   "hash": 434355939,
-  "plan": "104 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "99 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
@@ -708,7 +708,7 @@ exports[`'Reggae, seed 2' > matches its snapshot (so any change to the music is 
 {
   "events": 2084,
   "hash": 1005620531,
-  "plan": "101 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
+  "plan": "97 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
 }
 `;
 
@@ -716,7 +716,7 @@ exports[`'Reggae, seed 3' > matches its snapshot (so any change to the music is 
 {
   "events": 1947,
   "hash": 12606096,
-  "plan": "104 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "99 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
