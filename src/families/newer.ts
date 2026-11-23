@@ -113,7 +113,7 @@ export const REGGAE: Family = {
   group: 'Pop & global',
   description:
     'Kingston, the roots sound: the one drop on three, swung hats, the skank chopped on two and four, an organ bubbling under, a deep bass carrying the tune of the groove, and echo everywhere',
-  tempo: [68, 82],
+  tempo: [76, 92], // Quicker, 23 Nov (the author: reggae and ska "can be increased in tempo").
   swing: [0.12, 0.2],
   swingOn: 'eighths',
   feel: {
@@ -164,7 +164,7 @@ export const BRITPOP: Family = {
   group: 'Guitar bands',
   description:
     'Mid-90s guitar pop: big strummed guitars, a tambourine shaking through the choruses, strings swelling on the last one, a driving bass, Beatles-ish chord turns that borrow from the minor, and a chorus for a crowd to sing',
-  tempo: [100, 124],
+  tempo: [120, 128], // About 124 (23 Nov, the author).
   swing: [0, 0.04],
   modes: ['ionian', 'mixolydian'],
   tonics: [0, 7, 2, 9, 4],

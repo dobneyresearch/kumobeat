@@ -12,7 +12,7 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
-import { STYLE_HOOKS, hookFor, soundFor } from './app/route.ts';
+import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, hookFor, soundFor } from './app/route.ts';
 import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
@@ -998,7 +998,8 @@ async function react(r: Reaction): Promise<void> {
   // Ugh: another tune instrument at once, and a scene of a different colour from the next phrase.
   const family = getFamily(familyId);
   const now = steering().hook ?? hookFor(family, seed);
-  const others = HOOK_SOUNDS.filter((h) => h !== now);
+  // (A style with real players' leads only swaps to another of those.)
+  const others = HOOK_SOUNDS.filter((h) => h !== now && (!ORGANIC_ONLY(family.group, family.id) || ORGANIC_LEADS.includes(h)));
   const hook = others[Math.floor(Math.random() * others.length)]!;
   // For this piece: the listener's own choice under More controls, if any, is replaced; otherwise the next piece
   // goes back to its style's sounds.

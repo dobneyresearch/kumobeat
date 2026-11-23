@@ -100,7 +100,7 @@ exports[`'British beat, seed 1' > matches its snapshot (so any change to the mus
 {
   "events": 1927,
   "hash": 2883025828,
-  "plan": "135 BPM, mixolydian on 9, A D Em D, intro:2 chorus:8 verse:8 chorus:8 strip:8 chorus:8 chorus:8 outro:4",
+  "plan": "131 BPM, mixolydian on 9, A D Em D, intro:2 chorus:8 verse:8 chorus:8 strip:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
@@ -108,7 +108,7 @@ exports[`'British beat, seed 2' > matches its snapshot (so any change to the mus
 {
   "events": 3423,
   "hash": 2310816641,
-  "plan": "124 BPM, mixolydian on 7, G C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 strip:4 chorus:8 outro:4",
+  "plan": "126 BPM, mixolydian on 7, G C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 strip:4 chorus:8 outro:4",
 }
 `;
 
@@ -116,7 +116,7 @@ exports[`'British beat, seed 3' > matches its snapshot (so any change to the mus
 {
   "events": 3942,
   "hash": 2841539693,
-  "plan": "132 BPM, mixolydian on 7, G C, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
+  "plan": "129 BPM, mixolydian on 7, G C, intro:2 chorus:8 verse:8 chorus:8 break:4 chorus:8 chorus:8 outro:4",
 }
 `;
 
@@ -124,7 +124,7 @@ exports[`'Britpop, seed 1' > matches its snapshot (so any change to the music is
 {
   "events": 3910,
   "hash": 1998185572,
-  "plan": "116 BPM, mixolydian on 9, A Em F#m D, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 chorus:8 outro:4",
+  "plan": "125 BPM, mixolydian on 9, A Em F#m D, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 chorus:8 outro:4",
 }
 `;
 
@@ -132,7 +132,7 @@ exports[`'Britpop, seed 2' > matches its snapshot (so any change to the music is
 {
   "events": 4889,
   "hash": 3712217847,
-  "plan": "101 BPM, mixolydian on 2, D F G Am, intro:2 chorus:8 verse:8 chorus:8 middle:8 chorus:8 bridge:8 chorus:8 outro:4",
+  "plan": "120 BPM, mixolydian on 2, D F G Am, intro:2 chorus:8 verse:8 chorus:8 middle:8 chorus:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
@@ -140,7 +140,7 @@ exports[`'Britpop, seed 3' > matches its snapshot (so any change to the music is
 {
   "events": 5448,
   "hash": 432136421,
-  "plan": "111 BPM, mixolydian on 9, F#m D A Em, intro:2 chorus:8 verse:8 chorus:8 middle:8 chorus:8 chorus:8 bridge:8 chorus:8 outro:4",
+  "plan": "124 BPM, mixolydian on 9, F#m D A Em, intro:2 chorus:8 verse:8 chorus:8 middle:8 chorus:8 chorus:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
@@ -652,7 +652,7 @@ exports[`'Reggae, seed 1' > matches its snapshot (so any change to the music is 
 {
   "events": 1558,
   "hash": 2665042817,
-  "plan": "71 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "80 BPM, dorian on 0, Cm F, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
@@ -660,7 +660,7 @@ exports[`'Reggae, seed 2' > matches its snapshot (so any change to the music is 
 {
   "events": 1610,
   "hash": 4102160802,
-  "plan": "69 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
+  "plan": "77 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 drumbreak:4 verse:8 chorus:8 dub:8 chorus:8 outro:4",
 }
 `;
 
@@ -668,7 +668,7 @@ exports[`'Reggae, seed 3' > matches its snapshot (so any change to the music is 
 {
   "events": 1531,
   "hash": 2775797767,
-  "plan": "71 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "80 BPM, dorian on 2, Dm C Bb C, intro:2 chorus:8 verse:8 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
@@ -700,7 +700,7 @@ exports[`'Ska, seed 1' > matches its snapshot (so any change to the music is del
 {
   "events": 1434,
   "hash": 117229185,
-  "plan": "118 BPM, ionian on 0, C F G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
+  "plan": "128 BPM, ionian on 0, C F G F, intro:2 chorus:8 verse:8 chorus:8 strip:4 chorus:8 outro:4",
 }
 `;
 
@@ -708,7 +708,7 @@ exports[`'Ska, seed 2' > matches its snapshot (so any change to the music is del
 {
   "events": 1088,
   "hash": 904315559,
-  "plan": "119 BPM, ionian on 2, D G A G, intro:2 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "129 BPM, ionian on 2, D G A G, intro:2 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 
@@ -716,7 +716,7 @@ exports[`'Ska, seed 3' > matches its snapshot (so any change to the music is del
 {
   "events": 1094,
   "hash": 3238628879,
-  "plan": "117 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
+  "plan": "127 BPM, ionian on 2, D A, intro:2 chorus:8 verse:8 chorus:8 outro:4",
 }
 `;
 

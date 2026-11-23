@@ -72,7 +72,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
 export const ORGANIC_LEADS: SoundOptions['hook'][] = [
   'voice', 'guitar', 'piano', 'sax', 'clarinet', 'flute', 'violin', 'whistle', 'accordion', 'harmonica', 'horns', 'vibes', 'harp', 'marimba', 'kalimba', 'cello', 'oboe', 'horn',
 ];
-export const ORGANIC_ONLY = (group: string, id: string) => group === 'Folk' || group === 'Guitar bands' || (group === 'Mellow' && id !== 'lo-fi');
+// (Reggae and ska too, 23 Nov, the author: "should not have electronic instruments (horns are fine)".)
+export const ORGANIC_ONLY = (group: string, id: string) => group === 'Folk' || group === 'Guitar bands' || (group === 'Mellow' && id !== 'lo-fi') || id === 'reggae' || id === 'ska';
 
 /**
  * How often each instrument really carries a lead (LEADS.md, section 1), as a weight on its chance: the mallets,
@@ -123,6 +124,8 @@ export const STYLE_PADS: Record<string, SoundOptions['pad'][]> = {
   'pub-folk': ['accordion'],
   'french-chanson': ['accordion'],
   'reggae': ['organ'],
+  // Ska's organ (a real band's, not the synth's saws).
+  'ska': ['organ'],
   'britpop': ['strings'],
 };
 

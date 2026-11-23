@@ -88,7 +88,7 @@ export const SKA: Family = {
   name: 'Ska',
   group: 'Pop & global',
   description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, a trumpet and trombone on the tune, bright and bouncing',
-  tempo: [108, 126], // Slowed 19 Nov: the author found some styles a bit rushed.
+  tempo: [118, 136], // Slowed 19 Nov ("a bit rushed"); quicker again 23 Nov ("can be increased in tempo").
   // The shuffle (19 Nov, the author: ska "has more than just the backbeat… the whole sound swing or jump"): the hats
   // and the skank swing hardest, the bass and kick least; the skank chops sit on top of the beat, the rimshot and the
   // bass lay back, which is the jump.
@@ -124,6 +124,6 @@ export const SKA: Family = {
   grammar: { kick: 'skaKick', snare: 'skaSnare', hats: 'skaHats' },
   groove: 'ska',
   playing: { bass: 'walking', chords: 'offbeat', perc: 'none' },
-  palette: { vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.75, order: 1 },
 };
