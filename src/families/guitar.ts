@@ -131,45 +131,55 @@ export const ANTHEM: Family = {
   id: 'anthem',
   name: 'Anthem',
   group: 'Guitar bands',
+  // Rebuilt 24 Nov (the author: "very like British Beat… strong power chords and punchy da-ba-da-ba-da-ba-da-ba DAH DAH
+  // DAH DAH, bold, uplifting melodies, driving beats, and big emotional builds designed for crowd sing-alongs"; We Will
+  // Rock You, Rock and Roll Part 2, Titanium, Right Here Right Now, Get Ready for This): a stomp and a clap, power
+  // chords hit on the beat, a tune of quick notes and then big ones for a crowd to shout, builds into huge choruses.
   description:
-    'Stadium rock: a chorus for a whole stadium to sing, half-time verses, a stomp and a build into it, ringing power chords, a choir and strings swelling under the last chorus, a guitar solo',
-  tempo: [92, 124],
-  swing: [0, 0.03],
+    'Crowd anthems: a stomp-stomp-clap beat turning into the kick on every beat, power chords hit hard, a tune of quick notes and then four big ones for a crowd to shout, builds that drop into huge sing-along choruses, a choir behind the last',
+  tempo: [112, 132],
+  swing: [0, 0.02],
   modes: ['ionian', 'mixolydian', 'aeolian'],
   tonics: [4, 9, 2, 7, 0], // E, A, D, G, C
   progressions: [
     { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–V–vi–IV' },
     { degrees: [5, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'vi–IV–I–V' },
-    { degrees: [0, 3, 5, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–IV–vi–V' },
-    { degrees: [0, 6, 3, 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–♭VII–IV–I' },
-  ],
-  verseProgressions: [
-    { degrees: [5, 3, 0, 4], barsPerChord: 2, notes: 3, colour: 'simple', weight: 3, note: 'vi–IV–I–V, two bars each' },
+    { degrees: [0, 6, 3, 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–♭VII–IV–I' },
     { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'I–IV, two bars each' },
   ],
-  richness: 0.2,
-  adventure: 0.35,
+  richness: 0,
+  adventure: 0.2,
   scat: 0,
-  silence: 0.3,
+  silence: 0.2,
+  hookCells: [
+    // da-ba-da-ba-da-ba-da-ba DAH DAH DAH DAH
+    [[0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [16, 3], [20, 3], [24, 3], [28, 4]],
+    // da-ba-da-ba-da-ba-DAH, DAH DAH DAH DAH (a push into the second bar)
+    [[0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 4], [16, 3], [20, 3], [24, 3], [28, 4]],
+    // the chant: DAH DAH DAH-DAH, da-ba-da-ba DAH DAH
+    [[0, 4], [4, 4], [8, 2], [10, 6], [16, 2], [18, 2], [20, 2], [22, 2], [24, 4], [28, 4]],
+    // da-ba-da-ba DAH, da-ba-da-ba DAH, DAH DAH DAH DAH
+    [[0, 2], [2, 2], [4, 2], [6, 2], [8, 4], [12, 1], [13, 1], [14, 2], [16, 3], [20, 3], [24, 3], [28, 4]],
+  ],
   sections: {
-    intro: { bars: [2], intent: { energy: [0.5, 0.6] }, roles: ['drums', 'chords', 'hook'], kind: 'intro' },
-    verse: { bars: [8], intent: { energy: [0.5, 0.55], density: [0.4, 0.45] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'verse' },
-    pre: { bars: [4], intent: { energy: [0.6, 0.85], tension: [0.4, 0.95] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'build' },
-    chorus: { bars: [8], intent: { energy: [0.95, 0.95], density: [0.75, 0.75] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
-    solo: { bars: [8], intent: { energy: [0.8, 0.85] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
-    outro: { bars: [4], intent: { energy: [0.9, 0.6] }, roles: ['drums', 'bass', 'chords', 'hook'] },
+    intro: { bars: [4], intent: { energy: [0.6, 0.65], density: [0.4, 0.4] }, roles: ['drums', 'hook'], kind: 'intro' },
+    verse: { bars: [8], intent: { energy: [0.6, 0.65], density: [0.45, 0.5] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'verse' },
+    pre: { bars: [4], intent: { energy: [0.65, 0.95], tension: [0.5, 1] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'build' },
+    chorus: { bars: [8], intent: { energy: [1, 1], density: [0.8, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook'], kind: 'drop' },
+    // The crowd alone: the stomp and the chant, before the last build.
+    chant: { bars: [4], intent: { energy: [0.7, 0.75], density: [0.4, 0.4] }, roles: ['drums', 'hook'], kind: 'break' },
+    outro: { bars: [4], intent: { energy: [1, 0.8] }, roles: ['drums', 'bass', 'chords', 'hook'] },
   },
   forms: [
-    ['intro', 'verse', 'pre', 'chorus', 'verse', 'pre', 'chorus', 'solo', 'pre', 'chorus', 'chorus', 'outro'],
-    ['intro', 'verse', 'chorus', 'verse', 'pre', 'chorus', 'solo', 'chorus', 'outro'],
+    ['intro', 'verse', 'pre', 'chorus', 'verse', 'pre', 'chorus', 'chant', 'pre', 'chorus', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'pre', 'chorus', 'chant', 'pre', 'chorus', 'outro'],
   ],
-  grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
+  grammar: { kick: 'anthemKick', snare: 'anthemSnare', hats: 'rockHats' },
   groove: 'rock',
-  playing: { bass: 'eighths', chords: 'strum', perc: 'none' },
-  persona: { lowVerse: true },
-  palette: { accent: 'guitar', twin: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { pad: -4, hook: 3 } },
-  // Big and open, never gritty.
-  intent: { mood: 0.7, order: 1, warmth: 0.4, grit: 0, space: 0.6 },
+  playing: { bass: 'eighths', chords: 'power', perc: 'none' },
+  palette: { accent: 'guitar', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'drive', hook: 'voice', bass: 'electric', gang: true, warm: false, pump: false, mix: 'boombap', levels: { pad: -4, hook: 3, snare: 2, kick: 2 } },
+  // Big and open.
+  intent: { mood: 0.75, order: 1, warmth: 0.35, grit: 0.1, space: 0.55 },
 };
 
 /**

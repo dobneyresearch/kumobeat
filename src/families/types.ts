@@ -217,6 +217,11 @@ export interface Family {
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';
+  /**
+   * The style's own two-bar tune rhythms, [step, length] over 32 steps, used three pieces in four (Anthem's "da-ba-da-ba-
+   * da-ba-da-ba DAH DAH DAH DAH": eight quick notes, then four big ones on the beats).
+   */
+  hookCells?: [number, number][][];
   /** The form is the piece (the crescendo): never varied with bridges, strips, drum breaks or repeats. */
   fixedForm?: boolean;
   /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */

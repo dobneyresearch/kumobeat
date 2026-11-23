@@ -1236,6 +1236,7 @@ const CLOSERS: [number, number][][] = [
 
 function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
+  if (f?.hookCells?.length && rng.chance(0.75)) return f.hookCells[rng.int(0, f.hookCells.length - 1)]!;
   if (f?.rhythms === 'open' || (f?.rhythms === 'mixed' && rng.chance(0.4))) return OPEN_RHYTHMS[rng.int(0, OPEN_RHYTHMS.length - 1)]!;
   if (rng.chance(0.15)) return HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
   const busy = !!f && rhythmic(f);

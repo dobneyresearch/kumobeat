@@ -365,6 +365,17 @@ export const GRAMMARS = {
   noHats(): Pattern {
     return new Array(16).fill(0);
   },
+  /**
+   * The anthem's stomp (24 Nov, the author: We Will Rock You, Rock and Roll Part 2): boom-boom on one and its "and",
+   * on three and its "and", in the verses; the kick on every beat, the glam stomp, once it drives.
+   */
+  anthemKick(_rng: Rng, density: number): Pattern {
+    return density >= 0.6 ? pattern('X...x...X...x...', 1, 0.9) : pattern('X.x.....X.x.....', 1, 0.85);
+  },
+  /** The clap-crack on two and four, every bar, hard: the crowd's hands. */
+  anthemSnare(): Pattern {
+    return pattern('....X.......X...', 1, 1);
+  },
   /** Hats on every 8th, the off-beats leaning in with the skank. */
   skaHats(): Pattern {
     return Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 0.7 : i % 2 === 0 ? 0.4 : 0));

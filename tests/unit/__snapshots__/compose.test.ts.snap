@@ -50,25 +50,25 @@ exports[`'Amapiano, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Anthem, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3859,
-  "hash": 2063597468,
-  "plan": "121 BPM, mixolydian on 9, A Em F#m D, intro:2 verse:8 chorus:8 pre:4 chorus:8 solo:8 chorus:8 outro:4",
+  "events": 2617,
+  "hash": 1994098256,
+  "plan": "130 BPM, ionian on 9, A E F#m D, intro:4 chorus:8 verse:8 pre:4 chorus:8 chant:4 pre:4 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Anthem, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4523,
-  "hash": 1051407710,
-  "plan": "113 BPM, mixolydian on 4, E Bm C#m A, intro:2 verse:8 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 solo:8 bridge:8 chorus:8 outro:4",
+  "events": 2696,
+  "hash": 4210747466,
+  "plan": "125 BPM, ionian on 4, E B C#m A, intro:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 chant:4 pre:4 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Anthem, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 5481,
-  "hash": 3021153279,
-  "plan": "103 BPM, mixolydian on 7, G Dm Em C, intro:2 verse:8 pre:4 chorus:8 pre:4 chorus:8 solo:8 pre:4 chorus:8 bridge:8 chorus:8 outro:4",
+  "events": 3306,
+  "hash": 1376014806,
+  "plan": "119 BPM, ionian on 7, G D Em C, intro:4 verse:8 pre:4 chorus:8 pre:4 chorus:8 chant:4 pre:4 chorus:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
