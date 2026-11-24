@@ -59,6 +59,12 @@ async function toyCheck(): Promise<void> {
   const click = (sel: string) => doc.querySelector<HTMLButtonElement>(sel)!.click();
   const position = () => toy()!.player()?.position() ?? null;
 
+  // Surprise me is on from the start (24 Nov), ticked; off for the rest of these checks, which follow one style.
+  const surpriseOn = () => doc.querySelector('.turn.surprise')!.getAttribute('aria-pressed') === 'true' && !!doc.querySelector('.turn.surprise .tick');
+  const fromTheStart = surpriseOn();
+  click('.turn.surprise');
+  check('Surprise me is on from the start, and can be turned off', fromTheStart && !surpriseOn(), `${fromTheStart}, then ${surpriseOn()}`);
+
   const t0 = performance.now();
   click('#play');
   const started = await until(() => state().playing && /BPM/.test(state().now), 15000);
@@ -474,7 +480,7 @@ async function toyCheck(): Promise<void> {
     at(-85, 'pointerdown');
     for (let d = -85; d >= -215; d -= 5) at(d, 'pointermove');
     at(-215, 'pointerup');
-    check('the lead knob turns by going round it: holding it moves nothing, 125° is two places, and back over the seam', first === 'Style' && held === 'Style' && /Vocal/.test(turned) && chosen() === 'Style', `${first}, held ${held}, turned to ${turned}, back to ${chosen()}`);
+    check('the lead knob turns by going round it: holding it moves nothing, 125° is two places, and back over the seam', first === 'S' && held === 'S' && turned === 'V' && chosen() === 'S', `${first}, held ${held}, turned to ${turned}, back to ${chosen()}`);
   }
   const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
   const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
@@ -525,9 +531,9 @@ async function toyCheck(): Promise<void> {
   // (Each lands on the next bar line, which at a slow tempo is more than 3 s away: waited for, not slept.)
   await until(() => (position()?.segment.steering.hook ?? null) !== leadBefore, 10000);
   const segLead = position()!.segment;
-  const dial = doc.querySelector('#lead-what')!.textContent;
+  const dial = doc.querySelector('#lead-now')!.textContent;
   const chip = doc.querySelector('#lead-dial [aria-checked="true"]')?.textContent;
-  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
+  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'P', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
   // A chip sets it directly: Guitar.
   doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="guitar"]')!.click();
   const toGuitar = await until(() => position()?.segment.steering.hook === 'guitar', 10000);

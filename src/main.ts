@@ -171,17 +171,15 @@ const LEAD_MODE_TITLES: Record<LeadMode, string> = {
 const LEAD_SWEEP = 240;
 /** Where a mode is on the knob, degrees from the top. */
 const LEAD_AT = (m: LeadMode) => -LEAD_SWEEP / 2 + (LEAD_SWEEP * LEAD_MODES.indexOf(m)) / (LEAD_MODES.length - 1);
-const leadKnob = knobFace(62, LEAD_SWEEP, LEAD_MODES.length);
-const rangeKnob = knobFace(62, 270);
+const leadKnob = knobFace(58, LEAD_SWEEP, LEAD_MODES.length);
 function showLeadMode(): void {
   leadKnob.point(LEAD_MODES.indexOf(leadMode) / (LEAD_MODES.length - 1));
   const turnable = document.querySelector('#lead-knob');
   turnable?.setAttribute('aria-valuenow', String(LEAD_MODES.indexOf(leadMode)));
   turnable?.setAttribute('aria-valuetext', LEAD_MODE_NAMES[leadMode]);
   const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
-  // (Under its strip's name, shortened to fit if it must be.)
-  const what = document.querySelector<HTMLElement>('#lead-what');
-  if (what) what.textContent = named(leadMode);
+  const now = document.querySelector<HTMLElement>('#lead-now');
+  if (now) now.textContent = named(leadMode);
   const box = document.querySelector<HTMLElement>('#lead-dial');
   if (!box) return;
   box.innerHTML = '';
@@ -191,16 +189,13 @@ function showLeadMode(): void {
     b.className = 'knob-label';
     // (Round the knob, from the lower left over the top to the lower right.)
     const a = ((LEAD_AT(m) - 90) * Math.PI) / 180;
-    b.style.left = `${(50 + 37 * Math.cos(a)).toFixed(1)}%`;
-    b.style.top = `${(54 + 43 * Math.sin(a)).toFixed(1)}%`;
+    b.style.left = `${(50 + 42 * Math.cos(a)).toFixed(1)}%`;
+    b.style.top = `${(54 + 47 * Math.sin(a)).toFixed(1)}%`;
     b.dataset.lead = m;
-    b.textContent = LEAD_MODE_NAMES[m];
-    if (m === 'voice' && leadMode === 'voice') {
-      const who = document.createElement('small');
-      who.textContent = ` ${SINGER_NAMES[singerNow()]}`;
-      b.append(who);
-    }
-    b.title = m === 'voice' && leadMode === 'voice' ? `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer` : LEAD_MODE_TITLES[m];
+    b.textContent = LEAD_MODE_NAMES[m][0]!;
+    b.setAttribute('aria-label', named(m));
+    b.title = `${LEAD_MODE_NAMES[m]}: ${LEAD_MODE_TITLES[m]}`;
+    if (m === 'voice' && leadMode === 'voice') b.title = `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer`;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(m === leadMode));
     b.addEventListener('click', () => void setLeadMode(m));
@@ -250,9 +245,6 @@ let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = nul
 function showLeadRange(): void {
   const at = leadRange ?? leadRangeFor(getFamily(familyId));
   $<HTMLInputElement>('#lead-range').value = String(at);
-  rangeKnob.point(at);
-  rangeKnob.mark(leadRangeFor(getFamily(familyId)));
-  $('#range-knob').setAttribute('aria-valuenow', String(Math.round(100 * at)));
   $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
 }
 
@@ -285,22 +277,6 @@ async function setLeadRange(r: number | null): Promise<void> {
     },
     sweep: LEAD_SWEEP,
     step: 1 / (LEAD_MODES.length - 1),
-  });
-  // The range's: smooth, told to the music when it stops moving.
-  const rk = $('#range-knob');
-  rk.append(rangeKnob.svg);
-  let settle = 0;
-  makeTurnable(rk, {
-    get: () => Number($<HTMLInputElement>('#lead-range').value),
-    set: (v) => {
-      const input = $<HTMLInputElement>('#lead-range');
-      input.value = String(Math.round(v * 20) / 20);
-      rangeKnob.point(v);
-      clearTimeout(settle);
-      settle = window.setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250);
-    },
-    sweep: 270,
-    step: 0.05,
   });
 }
 $<HTMLInputElement>('#lead-range').addEventListener('change', (e) => void setLeadRange(Number((e.target as HTMLInputElement).value)));
@@ -713,9 +689,10 @@ function trackSeconds(id: string): number {
  * track is a style chosen from the listener's taste, shown as Up next; the track playing carries on. Choosing a style
  * turns it off.
  */
-let surprise = false;
+// (On from the start, 24 Nov, until it is turned off or a style is chosen.)
+let surprise = true;
 try {
-  surprise = localStorage.getItem('kumobeat.surprise') === 'on';
+  surprise = localStorage.getItem('kumobeat.surprise') !== 'off';
 } catch {
   // Off, then.
 }
@@ -1897,7 +1874,13 @@ function turnButton(id: string, label: string, title: string): HTMLButtonElement
   b.title = title;
   b.dataset.style = id;
   b.setAttribute('aria-pressed', String(id === 'surprise' ? surprise : id === familyId));
-  if (id === 'surprise') b.classList.add('surprise');
+  if (id === 'surprise') {
+    b.classList.add('surprise');
+    const tick = document.createElement('span');
+    tick.className = 'tick';
+    tick.setAttribute('aria-hidden', 'true');
+    b.prepend(tick);
+  }
   // Taking a turning is choosing the style (Surprise me: the next tracks picked for you).
   b.addEventListener('click', () => chooseStyle(id));
   return b;
@@ -2181,3 +2164,86 @@ showTempo();
   nextFrame(tempoLoop);
 })();
 
+// ---- The strips as dials, two rows of four: a try-out (24 Nov) ------------------------------------------------------
+
+// The author: "wondering if making the sliders into dials with two rows of four would look better than 8 sliders".
+// ?mixer=dials shows them, ?mixer=strips the strips again; remembered.
+let mixerLook = 'strips';
+try {
+  const asked = new URLSearchParams(location.search).get('mixer');
+  if (asked === 'dials' || asked === 'strips') localStorage.setItem('kumobeat.mixer', asked);
+  mixerLook = localStorage.getItem('kumobeat.mixer') ?? 'strips';
+} catch {
+  // The strips.
+}
+if (mixerLook === 'dials') {
+  const mixer = $('#dashboard');
+  mixer.classList.add('dials');
+  interface StripDial {
+    strip: string;
+    get(): number;
+    set(v: number): void;
+    /** Where its middle (or the style's own) is. */
+    mark(): number;
+    say(): string;
+    step: number;
+  }
+  const slider = (id: string, event: 'input' | 'change') => ({
+    get: () => Number($<HTMLInputElement>(id).value),
+    set: (v: number) => {
+      const el = $<HTMLInputElement>(id);
+      el.value = String(v);
+      el.dispatchEvent(new Event(event, { bubbles: true }));
+    },
+  });
+  let settle = 0;
+  let held: number | null = null;
+  const all: StripDial[] = [
+    ...(['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g): StripDial => ({ strip: `[data-group="${g}"]`, get: () => ((trims[g] ?? 0) + 12) / 18, set: (v) => setTrim(g, v * 18 - 12), mark: () => 12 / 18, say: () => `${trims[g] ?? 0} dB`, step: TRIM_STEP / 18 })),
+    { strip: '.tempo-strip', get: () => (tempoScale - 0.8) / 0.45, set: (v) => setTempoScale(0.8 + 0.45 * v), mark: () => 0.2 / 0.45, say: () => `${Math.round((tempoScale - 1) * 100)}%`, step: TEMPO_STEP / 0.45 },
+    { strip: '.variation-strip', ...slider('#variation-strip', 'input'), mark: () => 0.7, say: () => `${Math.round(100 * Number($<HTMLInputElement>('#variation-strip').value))}%`, step: 0.1 },
+    {
+      // (Told to the music when it stops moving: the range rebuilds the singer.)
+      strip: '.range-strip',
+      get: () => held ?? Number($<HTMLInputElement>('#lead-range').value),
+      set: (v) => {
+        held = v;
+        clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          slider('#lead-range', 'change').set(Math.round(v * 20) / 20);
+          held = null;
+        }, 250);
+      },
+      mark: () => leadRangeFor(getFamily(familyId)),
+      say: () => `${Math.round(100 * (held ?? Number($<HTMLInputElement>('#lead-range').value)))}%`,
+      step: 0.05,
+    },
+    { strip: '.feel-strip', ...slider('#dial', 'input'), mark: () => DIAL_REST, say: () => `${Math.round(100 * dial.level)}%`, step: 0.05 },
+  ];
+  const faces = all.map((d) => {
+    const strip = mixer.querySelector<HTMLElement>(d.strip)!;
+    const el = document.createElement('div');
+    el.className = 'knob strip-knob';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'slider');
+    el.setAttribute('aria-label', strip.querySelector('.strip-name')?.textContent ?? 'How much you love it');
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', '100');
+    const face = knobFace(66, 270);
+    el.append(face.svg);
+    (strip.querySelector('.strip-row') ?? strip.querySelector('.dial'))!.after(el);
+    // (The volumes and tempo snap to their steps: an arrow or a notch moves one.)
+    makeTurnable(el, { get: d.get, set: d.set, sweep: 270, step: d.step });
+    return { d, el, face };
+  });
+  (function stripDials() {
+    for (const { d, el, face } of faces) {
+      const v = d.get();
+      face.point(v);
+      face.mark(d.mark());
+      el.setAttribute('aria-valuenow', String(Math.round(100 * v)));
+      el.setAttribute('aria-valuetext', d.say());
+    }
+    nextFrame(stripDials);
+  })();
+}

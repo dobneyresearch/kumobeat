@@ -49,12 +49,7 @@
             <div class="drive-dials">
               <div class="drive-dial lead-panel" title="What plays the lead: turn it, or click a name (Vocal again for the other singer)">
                 <div class="lead-knob"><div id="lead-knob" class="knob" tabindex="0" role="slider" aria-label="What plays the lead" aria-valuemin="0" aria-valuemax="4"></div><div id="lead-dial" role="radiogroup" aria-label="What plays the lead"></div></div>
-                <span class="drive-dial-name">Lead</span>
-              </div>
-              <div class="drive-dial range-panel" title="Where the lead sits and how it is sung: Pop, a pop singer's range, breathier, finding each note; to Opera and instruments, the full range, trained, a full vibrato. Each style has its own place (the mark). The singer changes from the next bar; the tune's range from the next track.">
-                <div class="range-knob"><div id="range-knob" class="knob" tabindex="0" role="slider" aria-label="The lead's range, pop to opera or instrumental" aria-valuemin="0" aria-valuemax="100"></div><span class="range-end pop">Pop</span><span class="range-end opera">Opera</span></div>
-                <span class="drive-dial-name">Range <button id="lead-range-style" type="button" title="Back to each style's own range" aria-pressed="true">Style</button></span>
-                <input id="lead-range" type="range" min="0" max="1" step="0.05" hidden />
+                <span class="drive-dial-name">Lead <span id="lead-now"></span></span>
               </div>
             </div>
             <span id="countdown" class="countdown" hidden title="Time left in this track"></span>
@@ -87,7 +82,6 @@
             </div>
             <div class="strip" data-group="lead">
               <span class="strip-name">Lead</span>
-              <span class="strip-what" id="lead-what"></span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
                 <span class="strip-buttons">
@@ -130,6 +124,15 @@
                 <input id="variation-strip" type="range" min="0" max="1" step="0.1" value="0.7" orient="vertical" aria-label="Variation, exact to loose" />
                 <span class="dial-end">exact</span>
               </label>
+            </div>
+            <div class="strip range-strip">
+              <span class="strip-name">Range</span>
+              <label class="dial" title="Where the lead sits and how it is sung: Pop, a pop singer's range, breathier, finding each note; to Opera and instruments, the full range, trained, a full vibrato. The singer changes from the next bar; the tune's range from the next track.">
+                <span class="dial-end">opera</span>
+                <input id="lead-range" type="range" min="0" max="1" step="0.05" orient="vertical" aria-label="The lead's range, pop to opera or instrumental" />
+                <span class="dial-end">pop</span>
+              </label>
+              <button id="lead-range-style" type="button" class="strip-auto" title="Auto: each style sits where its own records do. Moving the slider holds your choice for every style, until you press Auto again" aria-pressed="true">Auto</button>
             </div>
             <div class="strip feel-strip dial-box">
               <button id="stay" class="respond small dial-stay" type="button" aria-pressed="false" disabled title="Stay with this: loop the section you’re in, and the track won’t end, until you press again (S)">Stay here</button>

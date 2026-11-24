@@ -774,20 +774,44 @@ kbd {
   display: grid;
   place-items: center;
 }
-.turn-tick::before {
+.turn-tick::before,
+.turn .tick {
   content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
   border: 1.5px solid var(--muted);
+  background: var(--surface);
 }
-.turn-tick[aria-checked='true']::before {
-  background: var(--like);
-  border-color: var(--like);
+.turn-tick,
+.turn .tick {
+  position: relative;
 }
-.turn-tick[aria-checked='mixed']::before {
-  background: linear-gradient(var(--like), var(--like)) center / 8px 2.5px no-repeat;
-  border-color: var(--like);
+.turn .tick {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 7px;
+}
+/* The tick itself; a dash where only some of a group are on. */
+.turn-tick[aria-checked='true']::after,
+.turn[aria-pressed='true'] .tick::after,
+.turn-tick[aria-checked='mixed']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 10px;
+  border: solid var(--like);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translate(-50%, -62%) rotate(42deg);
+}
+.turn-tick[aria-checked='mixed']::after {
+  width: 8px;
+  height: 0;
+  border-width: 0 0 2.5px;
+  transform: translate(-50%, -50%);
 }
 /* A style skipped with Change it this visit: greyed, still there to choose. */
 .turn.skipped {
@@ -1329,42 +1353,27 @@ kbd {
   font-weight: 600;
   line-height: 1.2;
 }
-.lead-knob,
-.range-knob {
+.lead-knob {
   position: relative;
   height: 80px;
 }
 .lead-knob {
-  width: 152px;
+  width: 112px;
 }
-.range-knob {
-  width: 92px;
-}
-.lead-knob .knob,
-.range-knob .knob {
+.lead-knob .knob {
   position: absolute;
   left: 50%;
   top: 56%;
   transform: translate(-50%, -50%);
 }
-.range-end {
-  position: absolute;
-  bottom: -2px;
-  font-size: 0.6875rem;
-  opacity: 0.85;
-}
-.range-end.pop {
-  left: 0;
-}
-.range-end.opera {
-  right: 0;
-}
 .knob-label {
   position: absolute;
   transform: translate(-50%, -50%);
   font: inherit;
-  font-size: 0.6875rem;
-  padding: 2px 4px;
+  font-size: 0.75rem;
+  width: 22px;
+  height: 22px;
+  padding: 0;
   border: none;
   border-radius: 6px;
   background: none;
@@ -1379,21 +1388,6 @@ kbd {
 .knob-label[aria-checked='true'] {
   color: var(--knob-lit, #ffb347);
   font-weight: 700;
-}
-#lead-range-style {
-  font: inherit;
-  font-weight: 400;
-  font-size: 0.625rem;
-  padding: 0 5px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-#lead-range-style[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: transparent;
 }
 .knob-track,
 .knob-place {
@@ -1438,46 +1432,34 @@ kbd {
 .stage-row:not(.driving) .elements {
   display: none;
 }
-.stage-row:not(.driving) .drive-dials {
+.stage-row:not(.driving) .drive:not(:fullscreen) .drive-dials {
   position: static;
   justify-content: flex-end;
   margin-top: 8px;
   --glass: rgba(20, 22, 27, 0.78);
 }
-/* What plays the lead, under its strip's name. */
 .mixer .strip {
   position: relative;
 }
-.mixer .strip-row {
-  margin-top: 12px;
-}
-.strip-what {
-  position: absolute;
-  top: 23px;
-  left: 0;
-  right: 0;
-  padding: 0 4px;
-  text-align: center;
-  color: var(--muted);
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.variation-strip .dial {
+.variation-strip .dial,
+.range-strip .dial {
   width: auto;
   height: 100%;
   gap: 2px;
+}
+.range-strip .dial input {
+  min-height: 0;
+  height: 64px;
 }
 .variation-strip .dial input {
   min-height: 0;
   height: 92px;
 }
 .stage-row.driving .mixer {
-  gap: 7px;
+  gap: 5px;
 }
 .stage-row.driving .mixer .strip {
-  width: 72px;
+  width: 64px;
 }
 .mixer .strip > .tweak {
   box-sizing: border-box;
@@ -1486,7 +1468,7 @@ kbd {
   padding-right: 2px;
 }
 .stage-row.driving .mixer .feel-strip {
-  width: 104px;
+  width: 100px;
 }
 @media (max-width: 760px) {
   .stage-row.driving .drive:not(:fullscreen) .road {
@@ -1496,11 +1478,9 @@ kbd {
     top: 186px;
     bottom: auto;
   }
-  .drive-dials {
-    position: static;
-    justify-content: center;
-    margin-top: 8px;
-    --glass: rgba(20, 22, 27, 0.78);
+  .drive:not(:fullscreen) .drive-dials {
+    top: 186px;
+    bottom: auto;
   }
 }
 .drive:fullscreen .drive-dials {
@@ -1594,4 +1574,113 @@ kbd {
   --of: #c08a5a;
   left: 1px;
   top: 39px;
+}
+
+#lead-now {
+  color: #ffb347;
+  font-weight: 600;
+}
+.strip-auto {
+  font: inherit;
+  font-size: 0.6875rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.strip-auto[aria-pressed='true'] {
+  background: var(--dot-off);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* The strips as dials, two rows of four (a try-out, 24 Nov: ?mixer=dials). */
+.stage-row .mixer.dials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stage-row .mixer.dials .strip,
+.stage-row.driving .mixer.dials .feel-strip {
+  width: auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mixer.dials .strip-knob {
+  grid-row: 2;
+  grid-column: 1;
+}
+.mixer.dials .strip-row {
+  grid-row: 2;
+  grid-column: 1;
+  width: 100%;
+  margin: 8px 0 0;
+  justify-content: flex-start;
+  padding-left: 8px;
+  pointer-events: none;
+}
+.mixer.dials .strip-buttons {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  display: block;
+}
+.mixer.dials .strip-buttons button,
+.mixer.dials .strip .dial input {
+  display: none;
+}
+.mixer.dials .strip .dial {
+  grid-row: 2;
+  grid-column: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 2px;
+  pointer-events: none;
+}
+.mixer.dials .strip-knob {
+  margin: 8px 0 2px;
+}
+.mixer.dials .knob-track {
+  stroke: var(--dot-off);
+}
+.mixer.dials .knob-lit {
+  stroke: var(--beat);
+}
+.mixer.dials .knob-mark {
+  stroke: var(--ink);
+}
+.mixer.dials .feel-strip {
+  grid-template-rows: auto 1fr auto;
+}
+@media (max-width: 760px) {
+  .mixer.dials .strip-row {
+    padding-left: 0;
+  }
+  .mixer.dials .strip-meter {
+    width: 4px;
+  }
+  .mixer.dials .strip-knob svg {
+    width: 56px;
+    height: 56px;
+  }
+  .mixer.dials .strip-buttons {
+    right: 4px;
+  }
+  .mixer.dials .strip-name {
+    justify-self: start;
+    padding-left: 4px;
+  }
+  .mixer.dials .strip .dial {
+    display: none;
+  }
+  .mixer.dials .feel-strip .respond.small {
+    font-size: 0.6875rem;
+    padding: 4px 2px;
+  }
 }
