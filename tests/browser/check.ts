@@ -422,6 +422,42 @@ async function toyCheck(): Promise<void> {
   await sleep(200);
   const turnings = doc.querySelectorAll('#turns-left .turn, #turns-right .turn').length;
   check('the styles are turnings either side of the road, the list below hidden', turnings === 45 && doc.querySelector<HTMLElement>('#styles-section')!.hidden, `${turnings} turnings`);
+  // The playlist: a style left off it, a whole group, kept; the rest on.
+  const tickOf = (id: string) => doc.querySelector<HTMLButtonElement>(`[data-playlist="${id}"]`)!;
+  tickOf('metal').click();
+  const metalOff = tickOf('metal').getAttribute('aria-checked') === 'false' && doc.querySelector('[data-group="Guitar bands"]')!.getAttribute('aria-checked') === 'mixed';
+  doc.querySelector<HTMLButtonElement>('[data-group="Folk"]')!.click();
+  const offList = JSON.parse(win.localStorage.getItem('kumobeat.offPlaylist') ?? '[]') as string[];
+  check('the playlist: a style and a whole group left off, and remembered', metalOff && offList.includes('metal') && offList.includes('country') && tickOf('country').getAttribute('aria-checked') === 'false', offList.join(', '));
+  doc.querySelector<HTMLButtonElement>('[data-group="Folk"]')!.click();
+  tickOf('metal').click();
+  check('and put back on it', win.localStorage.getItem('kumobeat.offPlaylist') === '[]', win.localStorage.getItem('kumobeat.offPlaylist'));
+  // The elements: fire takes the energy up.
+  const energyWas = position()!.composition.intent.at(position()!.pieceBar * BAR, 'energy');
+  doc.querySelector<HTMLButtonElement>('#elements [data-element="fire"]')!.click();
+  const fireTo = Number(doc.querySelector<HTMLInputElement>('#energy')!.value);
+  check('the elements on the drive steer: fire, more intense', !doc.querySelector<HTMLInputElement>('#follow')!.checked && fireTo >= 0.2, `energy was ${energyWas.toFixed(2)}, steered to ${fireTo}`);
+  doc.querySelector<HTMLInputElement>('#follow')!.click();
+  // A knob turned by going round it: the lead's, a quarter turn and more to the right from Style, through its places.
+  {
+    const knob = doc.querySelector<HTMLElement>('#lead-knob')!;
+    knob.scrollIntoView();
+    const r = knob.getBoundingClientRect();
+    const P = win as unknown as { PointerEvent: typeof PointerEvent };
+    const at = (deg: number, type: string) => knob.dispatchEvent(new P.PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: r.left + r.width / 2 + 22 * Math.cos((deg * Math.PI) / 180), clientY: r.top + r.height / 2 + 22 * Math.sin((deg * Math.PI) / 180) }));
+    const chosen = () => doc.querySelector('#lead-dial [aria-checked="true"]')!.textContent ?? '';
+    const first = chosen();
+    at(150, 'pointerdown');
+    const held = chosen();
+    for (let d = 150; d <= 275; d += 5) at(d, 'pointermove');
+    at(275, 'pointerup');
+    const turned = chosen();
+    // And back across the seam at the left (180 to −180) without a jump.
+    at(-85, 'pointerdown');
+    for (let d = -85; d >= -215; d -= 5) at(d, 'pointermove');
+    at(-215, 'pointerup');
+    check('the lead knob turns by going round it: holding it moves nothing, 125° is two places, and back over the seam', first === 'Style' && held === 'Style' && /Vocal/.test(turned) && chosen() === 'Style', `${first}, held ${held}, turned to ${turned}, back to ${chosen()}`);
+  }
   const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
   const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
   const moodGauge = gauges.find((g) => g.getAttribute('aria-label') === 'Mood')!;

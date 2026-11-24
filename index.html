@@ -45,6 +45,7 @@
               <button type="button" data-view="road" role="radio" aria-checked="true" title="Driving into the music (V to switch)">Road</button>
               <button type="button" data-view="timeline" role="radio" aria-checked="false" title="A block per beat, height for energy (V to switch)">Timeline</button>
             </div>
+            <div id="elements" class="elements" role="group" aria-label="The four elements: fire intense, water calm, air bright, earth dark"></div>
             <span id="countdown" class="countdown" hidden title="Time left in this track"></span>
             <button type="button" id="full-screen" class="full-screen" title="Full screen: the road and its dashboard (F; Esc or press again to come back)" aria-label="Full screen" aria-pressed="false">⛶</button>
           </div>
@@ -146,16 +147,17 @@
         </div>
         <div class="listen-as lead-as" role="group" aria-label="The lead">
           <span class="style-group-name">Lead</span>
-          <div id="lead-dial" class="scenery" role="radiogroup" aria-label="What plays the lead"></div>
+          <div class="lead-knob"><div id="lead-knob" class="knob" tabindex="0" role="slider" aria-label="What plays the lead" aria-valuemin="0" aria-valuemax="4"></div><div id="lead-dial" role="radiogroup" aria-label="What plays the lead"></div></div>
           <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
             <option value="off">Syllables</option>
             <option value="plain">Latin, plain</option>
             <option value="sung" selected>Latin, sung</option>
           </select>
           <span class="lead-range" title="Where the lead sits and how it is sung: towards Pop, a pop singer's range, breathier, finding each note; towards Opera / instrumental, the full range, trained, with a full vibrato. Each style has its own place. The singer changes from the next bar; the tune's range from the next track.">
-            <label for="lead-range">Range: Pop</label>
-            <input id="lead-range" type="range" min="0" max="1" step="0.05" aria-label="The lead's range, pop to opera or instrumental" />
-            <span>Opera / instrumental</span>
+            <span class="range-end">Pop</span>
+            <div id="range-knob" class="knob" tabindex="0" role="slider" aria-label="The lead's range, pop to opera or instrumental" aria-valuemin="0" aria-valuemax="100"></div>
+            <input id="lead-range" type="range" min="0" max="1" step="0.05" hidden />
+            <span class="range-end">Opera / instrumental</span>
             <button id="lead-range-style" type="button" class="chip" title="Back to each style's own range" aria-pressed="true">Style</button>
           </span>
         </div>

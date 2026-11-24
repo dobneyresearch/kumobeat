@@ -1,7 +1,9 @@
 // The dashboard (the drive centre, 20 Nov: "some dials to act as controls"): round dials under the road, each working
-// one of the levers. Drag up or down (or turn the wheel, or use the arrow keys) to turn one. A dial can also show the
+// one of the levers. Turn one by going round it (or with the wheel, or the arrow keys). A dial can also show the
 // music's own value, a needle moving by itself, as a speedometer shows the speed: the energy dial does, while the
 // piece follows its own shape.
+
+import { makeTurnable } from './turning.ts';
 
 export interface DialSpec {
   label: string;
@@ -84,38 +86,8 @@ export class Dial {
     el.append(svg, ends, name);
     this.element = el;
 
-    // Turning it: drag up or down, the wheel, the arrow keys.
-    let drag: { y: number; v: number } | null = null;
-    el.addEventListener('pointerdown', (e) => {
-      drag = { y: e.clientY, v: this.spec.get() };
-      try {
-        el.setPointerCapture(e.pointerId);
-      } catch {
-        // (Turned without capture.)
-      }
-      e.preventDefault();
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (drag) this.turn(drag.v + (drag.y - e.clientY) / 140);
-    });
-    const end = () => (drag = null);
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        this.turn(this.spec.get() - Math.sign(e.deltaY) * 0.05);
-      },
-      { passive: false },
-    );
-    el.addEventListener('keydown', (e) => {
-      const step = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -0.05 : 0;
-      if (!step) return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.turn(this.spec.get() + step);
-    });
+    // Turned by going round it, the wheel, or the arrow keys.
+    makeTurnable(el, { get: () => this.spec.get(), set: (v) => this.turn(v), sweep: SWEEP, step: 0.05, centre: [0.5, 0.38] });
   }
 
   private turn(v: number): void {

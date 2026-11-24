@@ -149,6 +149,9 @@ first sketch.
 | 57 | **The rhythm hand.** | Seldom the same bar twice running, the strings varied (`hand.test.ts`); as loud as the strums before (`check:guitar`) | ◐ 24 Nov; not yet heard |
 | 58 | **The guitar listening page** and the spoken pluck | Every version renders, differs and is level (`check:guitar-listen`); the author's choices | ◐ 24 Nov; waiting for the author |
 | 59 | **No key changes, outright.** | One key through every scene, chapter and mood (`key.test.ts`) | ☑ 24 Nov |
+| 60 | **A choir in parts** | Ranges, no parallels, smooth, held back then opening out (`choir.test.ts`); loudness and tuning (`check:voices`) | ◐ 24 Nov; not yet heard |
+| 61 | **The playlist, folding style lists, the elements on the drive, dials turned by going round** | `turning.test.ts`, `check:browser` | ◐ 24 Nov; the author's test |
+| 62 | **Lite lighter; the next track readied** | `check:lite-cost` | ◐ 24 Nov; the slow laptop to be measured again |
 | 51 | **Singing as people do.** Each note found and settled, strain at the top of the range, a wobble at the bottom; trained singers for the classical styles | `check:voices`: finds the note, strains flat at the top, a trained singer surer | ◐ 24 Nov; "definitely getting better" |
 | 52 | **Harmonies from different singers.** Backing pairs of two people; the choir by voice part; guitar bands harmonising in the choruses; next, chord-written choir parts | No rubs (`arrange.test.ts`) | ◐ 24 Nov |
 | 53 | **An orchestra's percussion.** Timpani tuned to the bass and a side drum (Crescendo) | As loud as a kick and a kit snare, timpani in tune (`check:voices`) | ☑ 24 Nov; not yet heard |

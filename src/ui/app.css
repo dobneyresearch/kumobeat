@@ -685,42 +685,113 @@ kbd {
 .turns {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.75rem;
+  gap: 4px;
+  font-size: 0.8rem;
 }
-.turns-left {
-  align-items: flex-end;
-  text-align: right;
-}
-.turn-group {
+.turn-head,
+.turn-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  align-items: center;
+  gap: 2px;
 }
-.turns-left .turn-group {
-  justify-content: flex-end;
+.turns-left .turn-head,
+.turns-left .turn-row {
+  flex-direction: row-reverse;
 }
 .turn-group-name {
-  flex-basis: 100%;
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.turn {
+  flex: 1;
   font: inherit;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  text-align: left;
   color: var(--ink);
+  font-weight: 600;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  padding: 4px;
   cursor: pointer;
 }
+.turns-left .turn-group-name {
+  text-align: right;
+}
+.turn-group-name:hover {
+  background: var(--dot-off);
+}
+.turn-fold,
+.turn-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.turn-list {
+  display: none;
+}
+.turn-group.open .turn-list {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+.turn {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  text-align: left;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turns-left .turn {
+  text-align: right;
+}
 .turn:hover {
-  border-color: var(--accent);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.turn.surprise {
+  border-color: var(--line);
+  background: var(--surface);
+  text-align: center;
+  margin-top: 6px;
+  width: 100%;
+}
+/* Off the playlist: quieter, still there to play. */
+.turn-row.off .turn {
+  color: var(--muted);
+}
+/* On the playlist, or not (a group's: all, some, none). */
+.turn-tick {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.turn-tick::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1.5px solid var(--muted);
+}
+.turn-tick[aria-checked='true']::before {
+  background: var(--like);
+  border-color: var(--like);
+}
+.turn-tick[aria-checked='mixed']::before {
+  background: linear-gradient(var(--like), var(--like)) center / 8px 2.5px no-repeat;
+  border-color: var(--like);
 }
 /* A style skipped with Change it this visit: greyed, still there to choose. */
 .turn.skipped {
-  opacity: 0.38;
+  opacity: 0.45;
   text-decoration: line-through;
   text-decoration-color: var(--muted);
 }
@@ -742,8 +813,21 @@ kbd {
     align-items: flex-start;
     text-align: left;
   }
-  .stage-row.driving .turns-left .turn-group {
-    justify-content: flex-start;
+  .stage-row.driving .turns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .lead-knob {
+    margin: 0 auto;
+  }
+  .stage-row.driving .turns-left .turn-head,
+  .stage-row.driving .turns-left .turn-row {
+    flex-direction: row;
+  }
+  .stage-row.driving .turns-left .turn,
+  .stage-row.driving .turns-left .turn-group-name {
+    text-align: left;
   }
 }
 
@@ -759,7 +843,7 @@ kbd {
   display: grid;
   justify-items: center;
   color: var(--ink);
-  cursor: ns-resize;
+  cursor: grab;
   touch-action: none;
   user-select: none;
   border-radius: 10px;
@@ -1188,4 +1272,143 @@ kbd {
    which a laptop drawing in software can't afford (23 Nov). */
 .lite * {
   backdrop-filter: none !important;
+}
+
+/* Knobs, turned by going round them (24 Nov). */
+.knob {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.knob:active,
+.gauge:active {
+  cursor: grabbing;
+}
+.knob:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.knob-edge {
+  fill: var(--ink);
+}
+.knob-cap {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.knob-dot {
+  fill: var(--accent);
+}
+.lead-knob {
+  position: relative;
+  width: 236px;
+  height: 108px;
+}
+.lead-knob .knob {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+}
+.knob-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.knob-label:hover {
+  color: var(--ink);
+}
+.knob-label[aria-checked='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.range-end {
+  color: var(--muted);
+}
+
+/* The four elements, in the road's corner (24 Nov). */
+.elements {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgba(20, 22, 27, 0.5);
+  backdrop-filter: blur(4px);
+}
+.elements-pad {
+  position: absolute;
+  inset: 27px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: crosshair;
+  touch-action: none;
+}
+.elements-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(20, 22, 27, 0.5);
+  pointer-events: none;
+}
+.elements.idle .elements-dot {
+  opacity: 0.4;
+}
+.element {
+  --lit: 0;
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.element svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  fill: color-mix(in srgb, var(--of) calc(var(--lit) * 100%), transparent);
+  stroke: color-mix(in srgb, var(--of) calc(75% + var(--lit) * 25%), #fff);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.element:hover,
+.element:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+}
+.element-fire {
+  --of: #ff7a45;
+  left: 39px;
+  top: 1px;
+}
+.element-air {
+  --of: #ffe08a;
+  right: 1px;
+  top: 39px;
+}
+.element-water {
+  --of: #5aa9ff;
+  left: 39px;
+  bottom: 1px;
+}
+.element-earth {
+  --of: #c08a5a;
+  left: 1px;
+  top: 39px;
 }

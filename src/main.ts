@@ -15,6 +15,8 @@ import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
 import type { Mode as ScaleMode } from './theory/scales.ts';
+import { Elements } from './ui/elements.ts';
+import { knobFace, makeTurnable } from './ui/turning.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
@@ -78,6 +80,23 @@ let recordingSince = 0;
 const recordings: Recording[] = [];
 /** The styles skipped with Change it this visit: greyed on the road; Surprise me won't pick them. */
 const skippedStyles = new Set<string>();
+/**
+ * The playlist (24 Nov, the author: "select/deselect the styles they want on their 'playlist'"): the styles left off it,
+ * which Surprise me and the DJ set never choose (they can still be played by choosing them). Kept.
+ */
+const offPlaylist = new Set<string>();
+try {
+  for (const id of JSON.parse(localStorage.getItem('kumobeat.offPlaylist') ?? '[]') as string[]) offPlaylist.add(id);
+} catch {
+  // All of them, then.
+}
+/** The style groups folded open on the drive (the one playing always is). */
+const openGroups = new Set<string>();
+/** The styles on it (null: all of them, or none, which is taken as all). */
+const playlistNow = (): Set<string> | null => {
+  const on = Object.keys(FAMILIES).filter((id) => !offPlaylist.has(id));
+  return on.length === 0 || on.length === Object.keys(FAMILIES).length ? null : new Set(on);
+};
 let familyId = 'euro-pop';
 let seed = newSeed();
 /** Changes asked for and not yet reached, shown on the timeline. */
@@ -149,7 +168,16 @@ const LEAD_MODE_TITLES: Record<LeadMode, string> = {
   guitar: "The guitar plays the tune: the style's guitarist, electric, acoustic or nylon as it suits",
   random: 'Something different each piece',
 };
+const LEAD_SWEEP = 240;
+/** Where a mode is on the knob, degrees from the top. */
+const LEAD_AT = (m: LeadMode) => -LEAD_SWEEP / 2 + (LEAD_SWEEP * LEAD_MODES.indexOf(m)) / (LEAD_MODES.length - 1);
+const leadKnob = knobFace(56);
+const rangeKnob = knobFace(44);
 function showLeadMode(): void {
+  leadKnob.point(LEAD_AT(leadMode));
+  const turnable = document.querySelector('#lead-knob');
+  turnable?.setAttribute('aria-valuenow', String(LEAD_MODES.indexOf(leadMode)));
+  turnable?.setAttribute('aria-valuetext', LEAD_MODE_NAMES[leadMode]);
   const name = document.querySelector<HTMLElement>('.strip[data-group="lead"] .strip-name');
   const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
   if (name) name.textContent = `Lead: ${named(leadMode)}`;
@@ -159,7 +187,11 @@ function showLeadMode(): void {
   for (const m of LEAD_MODES) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chip';
+    b.className = 'knob-label';
+    // (Round the knob, from the lower left over the top to the lower right.)
+    const a = ((LEAD_AT(m) - 90) * Math.PI) / 180;
+    b.style.left = `${(50 + 41 * Math.cos(a)).toFixed(1)}%`;
+    b.style.top = `${(52 + 40 * Math.sin(a)).toFixed(1)}%`;
     b.dataset.lead = m;
     b.textContent = named(m);
     b.title = m === 'voice' && leadMode === 'voice' ? `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer` : LEAD_MODE_TITLES[m];
@@ -210,7 +242,10 @@ try {
 let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = null;
 
 function showLeadRange(): void {
-  $<HTMLInputElement>('#lead-range').value = String(leadRange ?? leadRangeFor(getFamily(familyId)));
+  const at = leadRange ?? leadRangeFor(getFamily(familyId));
+  $<HTMLInputElement>('#lead-range').value = String(at);
+  rangeKnob.point(-135 + 270 * at);
+  $('#range-knob').setAttribute('aria-valuenow', String(Math.round(100 * at)));
   $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
 }
 
@@ -228,6 +263,38 @@ async function setLeadRange(r: number | null): Promise<void> {
   const sung = (steering().hook ?? hookFor(getFamily(familyId), seed)) === 'voice';
   await player.steer(steering());
   say(`The lead's range: ${where}. ${sung ? 'The singer changes from the next bar, the tune' : 'The tune changes'} from the next track.`, 5000);
+}
+{
+  // The lead's knob: five places, clicking from one to the next as it is turned.
+  const el = $('#lead-knob');
+  el.append(leadKnob.svg);
+  let turning = LEAD_MODES.indexOf(leadMode) / (LEAD_MODES.length - 1);
+  makeTurnable(el, {
+    get: () => LEAD_MODES.indexOf(leadMode) / (LEAD_MODES.length - 1),
+    set: (v) => {
+      turning = v;
+      const m = LEAD_MODES[Math.round(turning * (LEAD_MODES.length - 1))]!;
+      if (m !== leadMode) void setLeadMode(m);
+    },
+    sweep: LEAD_SWEEP,
+    step: 1 / (LEAD_MODES.length - 1),
+  });
+  // The range's: smooth, told to the music when it stops moving.
+  const rk = $('#range-knob');
+  rk.append(rangeKnob.svg);
+  let settle = 0;
+  makeTurnable(rk, {
+    get: () => Number($<HTMLInputElement>('#lead-range').value),
+    set: (v) => {
+      const input = $<HTMLInputElement>('#lead-range');
+      input.value = String(Math.round(v * 20) / 20);
+      rangeKnob.point(-135 + 270 * v);
+      clearTimeout(settle);
+      settle = window.setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250);
+    },
+    sweep: 270,
+    step: 0.05,
+  });
 }
 $<HTMLInputElement>('#lead-range').addEventListener('change', (e) => void setLeadRange(Number((e.target as HTMLInputElement).value)));
 $<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => void setLeadRange(null));
@@ -474,7 +541,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   $('#now').textContent = 'Composing…';
   // With Surprise me on, a fresh start is a surprise too (not when carrying on from a kept place).
   if (surprise && !at) {
-    familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles);
+    familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, [], playlistNow());
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
   }
@@ -517,21 +584,7 @@ const colourMap = new ColourMap($<HTMLCanvasElement>('#colour-map'), {
   onAim: (at) => {
     map.target = at;
   },
-  onSteer: (at) => {
-    map.target = at;
-    $<HTMLInputElement>('#mood').value = String(Math.round(at.x * 20) / 20);
-    $<HTMLInputElement>('#follow').checked = false;
-    $<HTMLInputElement>('#energy').disabled = false;
-    $<HTMLInputElement>('#energy').value = String(Math.round(at.y * 20) / 20);
-    if (!player?.playing) {
-      say('Press Play, then steer.');
-      return;
-    }
-    respond({ kind: 'scenery', familyId, seed, steering: steering(), section: `map ${at.x.toFixed(2)},${at.y.toFixed(2)}` });
-    steerSoon('STEERING');
-    const words = `${at.x < 0.35 ? 'darker' : at.x > 0.65 ? 'brighter' : 'the same light'} and ${at.y < 0.35 ? 'calmer' : at.y > 0.65 ? 'more intense' : 'steady'}`;
-    say(`Steering: ${words}. From the next bar; the key stays (the next track takes the new mood’s).`, 4500);
-  },
+  onSteer: (at) => steerTo(at),
   onPlace: (id) => {
     map.target = null;
     if (!player?.playing) {
@@ -542,8 +595,28 @@ const colourMap = new ColourMap($<HTMLCanvasElement>('#colour-map'), {
   },
 });
 
+/** Steer to a place on the map (the map's drag, or the elements on the drive). */
+function steerTo(at: { x: number; y: number }): void {
+  map.target = at;
+  $<HTMLInputElement>('#mood').value = String(Math.round(at.x * 20) / 20);
+  $<HTMLInputElement>('#follow').checked = false;
+  $<HTMLInputElement>('#energy').disabled = false;
+  $<HTMLInputElement>('#energy').value = String(Math.round(at.y * 20) / 20);
+  if (!player?.playing) {
+    say('Press Play, then steer.');
+    return;
+  }
+  respond({ kind: 'scenery', familyId, seed, steering: steering(), section: `map ${at.x.toFixed(2)},${at.y.toFixed(2)}` });
+  steerSoon('STEERING');
+  const words = `${at.x < 0.35 ? 'darker' : at.x > 0.65 ? 'brighter' : 'the same light'} and ${at.y < 0.35 ? 'calmer' : at.y > 0.65 ? 'more intense' : 'steady'}`;
+  say(`Steering: ${words}. From the next bar; the key stays (the next track takes the new mood’s).`, 4500);
+  }
+
+const elements = new Elements($('#elements'), { steer: steerTo, now: () => (player?.playing ? map.position : null) });
+
 /** The music's place on the map: its mood (and the scenery's) across, its energy now up; gliding, with a trail. */
 function drawMap(pos: ReturnType<LivePlayer['position']> | null): void {
+  elements.draw();
   if (pos) {
     const scene = pos.composition.sketch.scene;
     const want = {
@@ -647,7 +720,7 @@ const recentStyles: string[] = [];
 function chooseNext(): void {
   if (recentStyles[recentStyles.length - 1] !== familyId) recentStyles.push(familyId);
   if (recentStyles.length > 4) recentStyles.shift();
-  upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1)) : familyId;
+  upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1), playlistNow()) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
@@ -1699,6 +1772,29 @@ new ResizeObserver(() => {
 
 // ---- The drive centre: turnings and the dashboard ------------------------------------------------------------------
 
+/** Styles put on the playlist, or taken off it. */
+function setPlaylist(ids: string[], on: boolean): void {
+  for (const id of ids) {
+    if (on) offPlaylist.delete(id);
+    else offPlaylist.add(id);
+  }
+  try {
+    localStorage.setItem('kumobeat.offPlaylist', JSON.stringify([...offPlaylist]));
+  } catch {
+    // For this visit only.
+  }
+  renderTurns();
+  // What's next, if it has just come off.
+  if (offPlaylist.has(upNext) && upNext !== familyId) {
+    chooseNext();
+    readyNext();
+    renderTracks(true);
+  }
+  const n = playlistNow()?.size ?? Object.keys(FAMILIES).length;
+  const none = Object.keys(FAMILIES).every((id) => offPlaylist.has(id));
+  say(none ? 'Nothing is on your playlist, so Surprise me plays anything.' : `Your playlist: ${n} of ${Object.keys(FAMILIES).length} styles${surprise ? '' : ' (Surprise me plays from it)'}.`, 4000);
+}
+
 function renderTurns(): void {
   // The style groups either side of the road: darker and earthier to the left, brighter to the right. (Here, not at
   // the top level: the styles are first drawn before the end of this file has run.)
@@ -1710,22 +1806,65 @@ function renderTurns(): void {
     const box = $(`#turns-${side}`);
     box.innerHTML = '';
     for (const group of groups) {
+      const mine = Object.values(FAMILIES).filter((f) => f.group === group);
       const g = document.createElement('div');
       g.className = 'turn-group';
-      const name = document.createElement('span');
+      const open = openGroups.has(group) || mine.some((f) => f.id === familyId);
+      g.classList.toggle('open', open);
+      const head = document.createElement('div');
+      head.className = 'turn-head';
+      const name = document.createElement('button');
+      name.type = 'button';
       name.className = 'turn-group-name';
-      name.textContent = side === 'left' ? `◂ ${group}` : `${group} ▸`;
-      g.append(name);
-      for (const f of Object.values(FAMILIES)) {
-        if (f.group !== group) continue;
-        g.append(turnButton(f.id, f.name, f.description));
+      const on = mine.filter((f) => !offPlaylist.has(f.id)).length;
+      name.innerHTML = `<span class="turn-fold" aria-hidden="true">${open ? '▾' : '▸'}</span> ${group} <span class="turn-count">${on === mine.length ? mine.length : `${on}/${mine.length}`}</span>`;
+      name.setAttribute('aria-expanded', String(open));
+      name.title = open ? 'Fold this group away' : 'Show this group’s styles';
+      name.addEventListener('click', () => {
+        if (openGroups.has(group)) openGroups.delete(group);
+        else openGroups.add(group);
+        // (The group of the style playing stays open.)
+        renderTurns();
+      });
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'turn-tick';
+      all.dataset.group = group;
+      const state = on === mine.length ? 'true' : on ? 'mixed' : 'false';
+      all.setAttribute('role', 'checkbox');
+      all.setAttribute('aria-checked', state);
+      all.setAttribute('aria-label', `${group}: all on your playlist`);
+      all.title = state === 'true' ? `Take all of ${group} off your playlist` : `Put all of ${group} on your playlist`;
+      all.addEventListener('click', () => setPlaylist(mine.map((f) => f.id), state !== 'true'));
+      head.append(all, name);
+      g.append(head);
+      const list = document.createElement('div');
+      list.className = 'turn-list';
+      for (const f of mine) {
+        const row = document.createElement('div');
+        row.className = 'turn-row';
+        const tick = document.createElement('button');
+        tick.type = 'button';
+        tick.className = 'turn-tick';
+        tick.dataset.playlist = f.id;
+        const listed = !offPlaylist.has(f.id);
+        tick.setAttribute('role', 'checkbox');
+        tick.setAttribute('aria-checked', String(listed));
+        tick.setAttribute('aria-label', `${f.name}: on your playlist`);
+        tick.title = listed ? `${f.name} is on your playlist: press to leave it off (Surprise me and the DJ set won't choose it)` : `${f.name} is off your playlist: press to put it on`;
+        tick.addEventListener('click', () => setPlaylist([f.id], !listed));
+        row.classList.toggle('off', !listed);
+        row.append(tick, turnButton(f.id, f.name, f.description));
+        list.append(row);
       }
+      g.append(list);
       box.append(g);
     }
     if (side === 'right') {
       const g = document.createElement('div');
       g.className = 'turn-group';
-      g.append(turnButton('surprise', 'Surprise me ✦', SURPRISE_TITLE));
+      const on = playlistNow()?.size ?? Object.keys(FAMILIES).length;
+      g.append(turnButton('surprise', on === Object.keys(FAMILIES).length ? 'Surprise me ✦' : `Surprise me ✦ ${on} styles`, SURPRISE_TITLE));
       box.append(g);
     }
   }
