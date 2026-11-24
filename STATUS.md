@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 24 November 2026 (sixth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 24 November 2026 (the end of the sixth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
@@ -8,18 +8,18 @@ ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS
 ## In one paragraph
 
 Kumobeat composes music live in forty-four styles (eight groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
-Soul & funk, Folk, Classical), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives through
-the tracks: each about two and a half minutes (house and furniture music longer, never past 400 seconds unless you
-stay), blending one into the next, the next one shown as Up next;
-Surprise me picks the next tracks' styles for you. Under the road a dashboard: your mix of the rhythm, bass, lead and drums (each with a meter, ▲ ▼, and Change to
-play it another way), the tempo, and the love-it ↔ change-it slider; a rejection model makes what you turn away from
-come up less often. Each song is a story: a close first verse, open choruses, a half-time turn, a biggest last
-chorus, its own signature moment, harmony that now and then surprises, and no cheap key change. The screen is a drive centre: the road runs into the music (posts on the beat, signposts for what's
-coming, each style's own country on the horizon), the styles are turnings either side, and a slider runs from love it
-to change it, with Stay here above and Change it below. Play, Keep, Record, Keep that and Listen as sit together;
-everything for driving the music yourself (dials, reactions, scenery, the colour map, every setting, the noise map)
-is under Advanced. In the author's words it has gone from "telephone music" to "starting to sound like real music",
-the music side "completing a stack". This is the toy, Phase 1 of the plan.
+Soul & funk, Folk, Classical), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives
+through the tracks, each about two and a half minutes (house, furniture music and the crescendo longer), blending one
+into the next. Surprise me is on from the start and picks from your playlist (styles and groups ticked on or off).
+The screen is a drive centre: the road runs into the music, with the four elements in its left corner (a compass that
+steers as the colour map does) and the Lead dial in its right (Auto, Piano, Vocal, Guitar, Random; Vocal again goes
+round the low singer, the high and the pair). Under it, two rows of four dials on dark grey: rhythm, bass, lead and
+drums (starting where each style's own mix has them, each with a pause, a meter and Change); tempo, variation (with how
+a voice sings: ooh aah, la-la, scat, words plain or sung), range (pop to opera; Auto is each style's own) and love it /
+change it. The style lists fold either side. Each song is a story: a close first verse, choruses that open out (a choir
+in parts in eleven styles), its own signature moment, harmony that now and then surprises, and never a change of key.
+Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
+Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat.
 
 ## The logo
 
@@ -76,11 +76,12 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 
 ## What exists
 
-- **Twenty-nine styles, in seven groups** (the full list is in `src/families/`; the history of each is in the table
-  under Known gaps): Dance (Euro house, deep house, Afro house, nu-disco, UK garage, drum & bass, disco), Hip-hop
-  (boom-bap, trap), Mellow (lo-fi hip-hop, bossa nova, café jazz, furniture music, Celtic air, swing crooner), Pop &
-  global (Euro pop, amapiano, reggaeton, ska, Euro-disco pop), Guitar bands (British beat, grunge, metal), Soul & funk
-  (Motown, funky soul, funk, soul ballad), Folk (pub folk, Irish jig in 6/8, musette waltz in 3/4).
+- **Forty-four styles, in eight groups** (the list is in `src/families/`; the history of each is in the table under
+  Known gaps): Dance (Euro house, deep house, Afro house, nu-disco, UK garage, drum & bass, disco, disco funk, dance
+  anthem), Hip-hop (boom-bap, trap, Dilla swing, G-funk), Mellow (lo-fi hip-hop, bossa nova, café jazz, Celtic air, swing
+  crooner), Pop & global (Euro pop, amapiano, reggaeton, ska, Euro-disco pop, reggae), Guitar bands (British beat, grunge,
+  anthem, metal, Britpop), Soul & funk (Motown, Wall of sound, funky soul, funk, soul ballad, pop funk), Folk (French
+  chanson, classic chanson, country, Irish jig, musette waltz), Classical (furniture music, crescendo, minimal, nocturne).
 - **A composer:** a planner (key, mode from mood, tempo, progression, form) and five players (drums, bass, chords,
   hook, texture), built on a theory library (modes ordered by brightness, voice-leading proven smoothest, rhythm
   grammars, galant schemata). Hit craft built in: a taste of the hook in the first second, the full hook within 40
@@ -91,12 +92,12 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
   offline mastering to −14 LUFS, and analysis tools (`tools/analyse-audio.py`, `tools/squash.py`).
 - **The order map in sound:** every hit and note drifts in tone, length, level and (lightly) timing, smoothly per
   player.
-- **Scenery** (19 Nov, `src/compose/scenery.ts`): each chapter is the motorway or a short detour that changes mood,
-  harmony, tempo (glided) and sometimes the drum pattern; how often depends on the dial, and any can be asked for.
+- **Scenery** (19 Nov, `src/compose/scenery.ts`): each chapter is the motorway or a short detour that changes the sound's
+  mood, the chords and sometimes the drum pattern (never the key or the tempo); how often depends on the dial, and any can be asked for.
 - **The tune, played:** straight the first time, then with accents, pushed notes, grace notes, looser or tighter
   phrasing and the odd note left out; each note's tone follows its touch.
 - **Evolution:** each time round a piece becomes a new chapter: maybe another progression, other section lengths and
-  shape, a developed hook (same rhythm, new contour), or a key lift. The "Each time round" lever sets how much, and each new round says what changed.
+  shape, a developed hook (same rhythm, new contour); never another key. The "Each time round" lever sets how much, and each new round says what changed.
 - **Shapes:** each style's form varied by moves: a middle eight with its own chords, a breakdown to chords and hook, a
   drum break, a doubled last chorus, a shorter road. The first hook still comes within 40 seconds.
 - **Harmony guards:** no accidental diminished chords, no held or on-beat avoid notes in the hook, no semitone rubs in
@@ -136,13 +137,15 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): about 1,865 unit tests and the browser checks in headless
-Firefox, including one that plays the toy end to end (70 checks: changes of track and style and the blend, the tabs,
+`npm run check:all` runs everything (about 45 minutes): 2,526 unit tests (24 Nov) and the browser checks in headless
+Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
-check:sketch` renders all thirty-three styles to −14 LUFS (about 11 minutes); `check:voices` (74), `check:guitar` (29)
+check:sketch` renders all forty-four styles to −14 LUFS (**not run in the sixth session**: run it before the next release, as many
+mixes have changed); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `npm run check:soak` plays each listening mode for ten minutes in the real
+`check:sounds` plays every recorded set. `check:session-cost` and `check:lite-cost` time the audio work;
+`measure:balance` writes the dials' starting places. `npm run check:soak` plays each listening mode for ten minutes in the real
 app (`?modes=album` for one; `?minutes=` to change the time): no stalls, no gap of silence, the audio clock keeping
 up, tracks moving on, none past about 400 s. The browser checks can run side by side on other ports (`APP_PORT=5193
 REPORT_PORT=8793 npm run check:sketch`), but anything heavy alongside the soak makes its clock lag. Don't edit source
@@ -211,52 +214,63 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (24 Nov, sixth session).** To hear: the lead's range slider, the lead guitar's picking, and the list
-below. From the author: the slow laptop again with ?perf (first measured before the leak was fixed: 62 s of 192 behind,
-16.7 s lost), Android Firefox's message, the credits wording, the syllable recordings for the consonants round. Next:
-chord-written choir parts placed by the song's structure; realism of the leads in the organic styles. If needed: phone
-pre-rendering, the learned-sax check's flakiness (and `arrange.test.ts`, which once ran past its
-5 s under load).
+**Where we are (the end of 24 Nov).** The last build was made for uploading (`549453b`; checked as the site serves it:
+starts and plays, every file found). The author approved the credits wording ("nice and open about who, what and why").
 
-**Built in the sixth session (24 Nov), not yet heard:**
-- **The stuck 0:00 timer found and fixed**: a change was marked at a bar of the track before and held the next one back until the new track had played as many bars (a slow track after a quick one, in the drive); `check:track-end` has it now. **The singer's label** follows what is heard, and a singer keeps their own octave (`atHome`; the octave moves are gone). **A paired vocal** (`Duet`): Vocal goes low, high, pair.
-- **The playlist and the interface**: each style ticked on or off the playlist (`offPlaylist`), or a whole group; Surprise me and the DJ set choose only from it. The style lists fold by group. The four elements in the road's corner (`src/ui/elements.ts`, steering as the colour map does). Dials turn by going round them (`src/ui/turning.ts`, from the author's own dial code): the lead's five places and the range, in the road's right corner across from the elements, each with a ring that lights; and the dashboard's. The mix stays as buttons. Variation and Range are sliders by the tempo too; the Lead dial alone is on the road, its places by letter. Surprise me is on from the start. Singing is under Variation (ooh aah, la-la, scat, words plain or sung); each part has a pause. The strips are two rows of four dials on dark grey; the volumes start at each style's measured balance (`src/app/balance.ts`, `npm run measure:balance`, to be run again when mixes change). Measured with it: the lead is 15 dB under the whole in metal and dance anthem, 13–17 in trap, reggae, reggaeton, disco, grunge, ska and afro-house (3–10 elsewhere or so): to be judged by ear.
-- **A choir in parts** (`src/compose/choir.ts`): eleven styles (the soul ballad is in six-eight, not yet); none in the first chorus, the inner parts, then all four. **The jig reworked** (three gears, a moving bass, a lilt).
-- **Soaks (24 Nov)**: on a quiet machine, 24 minutes of Lite on two cores and of Full, no audio lost, no late notes, one session alive; 90 and 62 minutes on a busy one kept playing with no late notes, but lost 34 s and 23 s of audio (and one 4.5 s gap in Lite).
-- **Lite**: 4–27% less audio work (`check:lite-cost`); the next track's recordings fetched early. A chord struck twice at once after a pause, in every style, struck once.
-- **The rhythm hand** (`src/compose/hand.ts`, `hand.test.ts`): a stroke language in four-bar phrases placed by the song, for British beat, Britpop, anthem, grunge, country (with three-string arpeggios), the jig and the musette. Bars the same as the one before: British beat 54% to 8%, country 79% to 18%, the jig 36% to 1%, the musette 91% to 16%.
-- **The first guitar listening round** (24 Nov, `docs/feasibility/listening/guitar-listen.json`): rhythm, the plain strum chosen in 9 of 12, the hand in 2 (country's three-string arpeggios, the musette), neither for the jig ("very boring and lack liveliness"): the hand is now an ornament (`Hand.dose`, 10–36% of bars; the musette 89%, the jig 57%, with a lilt). Pluck: 'before' 3 of 7, 'spoken, light' 1, 'picked' 1, none 2 (country's open sound "plasticky", jazz "electronic"); connection mattered most. The app now plays 'played': connected, lightly spoken, rakes and squeals placed like throws, a box and sympathetic strings on the wooden guitars, pickups for country and jazz. **A second round waits for the author** on the same page (`guitar-listen-2.json`).
-- **Guitar listening page** (`lab/guitar-listen.html`, `npm run check:guitar-listen`): the pluck blind (before, picked, spoken light and strong), single plucks, the rhythm hand, the string, real players, and recording their own guitar (`private/guitar/`).
-- **Key changes banned outright** (the author): a piece's home note and mode are fixed when it starts (`keyFor`, `Journey.key`). The scenery's mood had picked the mode too (the lake, clouds and castle turned 97 of 880 chapters major or minor, in 17 styles), as had the mood dial mid-piece; both now only brighten or darken the sound (`key.test.ts`). Chords borrowed from outside the key, a bar at a time (`surprises`), are still there.
-- **The lead's range** (slider by the lead dial; `src/compose/range.ts`, `leadRangeFor`, `singerFor`): 0 pop (G3–C5) to
-  1 opera / instrumental (D4–A5, as written). Each style has its own place; it holds for lead instruments too (a flute
-  keeps its floor). The tune's range is decided when a piece starts; the singer's manner changes at once. The keys and
-  pad make room under a lowered tune (`underTheTune`): without it a third of the tune's notes had the accompaniment
-  over them. A voice chosen mid-piece takes the octave that strains least (`octaveFor`). Replaces the fixed four
-  semitones of the day before. Kept pieces come back with the tune as kept (older ones as then written).
-- **Lead guitar picking** (`guitar.ts`; LEADS section 12).
-- **The session leak**: every finished track's whole sound kept running for good (the meters' silent path to the
-  output, and the rider's worklet); now let go of. **Lite is always an album**, one track's sound at a time, 12 frames a
-  second.
-- **Fixed**: the timpani (the chord's root; they played the chord before's), the man among the backing singers (held
-  flat), the dub's throws and the Wall of Sound's doubling (in the wrong sections after a blend or a steer).
+*Waiting for the author:*
+1. Device tests of that build: the slow laptop with `?perf` (two or three tracks; `sessionsAlive` is 1, or 2 around a
+   change. Before the fixes: 62 s of 192 behind, 16.7 s lost), Android Firefox's message, the dials under a thumb, full
+   screen on a phone.
+2. The second guitar round (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and their own
+   guitar (section 6 of it; saved only in `private/guitar/`).
+3. Syllable recordings, for the consonants round (with opera's lessons).
+4. An ear on what is marked not heard, below.
 
-**Built on 24 Nov, to hear** (all tested, none heard unless said):
-- **Singers.** The low (male) singer, heard: "The new 'male' voice really improves the guitar bands".
-  An octave down, a mouth 16% bigger, less breath, a narrower vibrato; the style's own where records are mostly sung
-  by men (`LOW_SINGER` in `src/app/route.ts`); Vocal clicked again swaps singer, kept. **The sung range**: a piece
-  whose lead is the voice when it starts is written four semitones lower, B♭3–F5 (`src/compose/range.ts`; the middle
-  now A4, over E5 5% of the time; the low singer an octave under); Vocal chosen mid-piece sings the tune where it is.
-  **Human pitch**: each note found from a little off and settling, flat when straining above the easy range (G3–C5,
-  G2–C4), wobbling under it; trained, steadier singers in Classical and the Celtic air. Backing singers two
-  different people; guitar bands harmonise in every chorus; the choir's low notes sung by men. Metal's vocal rasp
-  capped (the author: "a bit too much overdrive").
-- **Styles.** Classical, a new group: Minimal and Nocturne (heard: "really like", especially with the Vocal lead),
-  Crescendo (its tune passed between soloists; timpani and a side drum now, not a kit), Furniture music moved here.
-  The two chansons moved to Folk. Dance anthem; Anthem's Burundi toms; dub placed in reggae's dub section only; the
-  hiss down in Latin sung. Dropped: skiffle, pub folk.
+*Next, none of it needing an ear first:* projects (step 16: save, open, autosave, undo) and export (15: stems, loudness
+targets), the two biggest gaps before release; the step grid (14); player lanes (10); the slip road (21); the driving
+controls (26); the dial as a search (27); a photo to a style (34).
 
-**Done (24 Nov): the lead "Change" button as a five-way dial**: Style (the style's own choice), Piano,
+*Next, with an ear:* the leads' levels (measured: metal and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
+reggaeton and disco 14, grunge and afro-house 13.5, ska 13; most others 5–10); the organic leads' realism, still the
+hardest (country "plasticky" and jazz "electronic" have had a first fix); a higher range for Euro-disco if its lift feels
+flat (its minor verses and major choruses are untouched by the key ban: the relative minor, the same notes); a choir in
+six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering only if needed.
+
+*Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
+on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
+quiet).
+
+**Built in the sixth session (24 Nov).** Heard: the rhythm guitar ("definitely better"), the interface as it went. Not
+heard unless said:
+- **The screen.** The playlist (`offPlaylist`), folding lists, ticks; Surprise me on from the start; the elements
+  (`src/ui/elements.ts`); dials turned by going round them (`src/ui/turning.ts`, from the author's own dial code); two
+  rows of four on dark grey, the volumes starting at each style's measured balance (`src/app/balance.ts`, `npm run
+  measure:balance`, again when mixes change); pauses; singing under Variation; full screen tight in the middle, the top
+  four where there is no room, the style by the timer.
+- **Singing.** The lead's range (`src/compose/range.ts`, `leadRangeFor`, `singerFor`), for instruments too; the keys and
+  pad making room under a lowered tune (`underTheTune`); singers at home in their own octave (`atHome`); the pair
+  (`Duet`); oohs alone and scat; the label by what is heard. A tune's range and key are decided when its piece starts.
+- **The choir in parts** (`src/compose/choir.ts`): eleven styles; none in the first chorus, the inner parts, then all.
+- **Guitars.** The rhythm hand (`src/compose/hand.ts`) as an ornament over the plain strum, after the first blind round
+  (plain chosen 9 of 12; `docs/feasibility/listening/guitar-listen.json`); the lead 'played' (`Touch` in `guitar.ts`):
+  connected, lightly spoken, rakes and squeals placed by the song; a box and sympathetic strings on the wooden ones;
+  pickups for country and jazz. LEADS sections 12 and 13.
+- **The jig** reworked after "very boring and lacks liveliness": three gears, a moving bass, a lilt.
+- **Key changes banned outright** (`keyFor`, `Journey.key`, `key.test.ts`): scenery and the mood dial had turned pieces
+  major or minor.
+- **Dependability.** Finished tracks' sounds let go of (each had run on for good); the 0:00 timer (a change marked in the
+  last track's bars held the next one back); Lite always an album and 4–27% lighter (`check:lite-cost`); the next track's
+  recordings fetched early; soaks on a quiet machine with no audio lost and no late notes. The timpani's note, the
+  backing man's tuning, dub and the Wall of Sound placed by the piece's own bar; a chord struck twice after a pause.
+
+**Built in the fifth session (23–24 Nov):**
+- **Singers.** The low (male) singer (heard: "really improves the guitar bands"), each style its own (`LOW_SINGER`);
+  human pitch; backing singers two different people; guitar bands harmonising in the choruses; metal's vocal rasp capped.
+- **Styles.** Classical: Minimal and Nocturne (heard: "really like", especially with the Vocal lead), Crescendo (its tune
+  passed between soloists; timpani and a side drum), furniture music. The chansons to Folk. Dance anthem; Anthem's
+  Burundi toms; dub placed in reggae's dub section; the hiss down. Dropped: skiffle, pub folk.
+
+**Done (24 Nov): the lead "Change" button as a five-way dial** (Style is now called Auto): the style's own choice, Piano,
 Vocal, Guitar (electric or acoustic as the style suits), Random; each press of Change moves to the next, kept for the
 pieces after (shown on the strip: "Lead: Piano"). And the vocal style (Syllables, Latin plain, Latin sung) on the front
 page, under the lead strip.
@@ -385,8 +399,9 @@ except the early drive centre, the tracks and the mixer.
 src/core/       time, seeded randomness, noise, the order field and its settings under the lid (noisemap.ts), curves, the
                 intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
-src/families/   the twenty-nine style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
-src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), chords varied
+src/families/   the forty-four style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
+src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), the choir (choir.ts), the rhythm hand
+                (hand.ts), the tune's range (range.ts), chords varied
                 on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
                 players (triple.ts) and the hit-craft critic
 src/engine/     scheduler, timers, build and drop, the live player

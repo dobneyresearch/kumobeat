@@ -323,3 +323,10 @@ Connection first: "B is better… more connected"; the pick's landing (−18 dB 
 (`Touch`), places its rakes and squeals by the song (`flourishAt`). Acoustic: "the bigger reverb sound from the guitar
 box and co-vibrating strings" (`boxBuffer`). Country "plasticky", jazz "electronic": a pickup at a place on the string.
 The string question went unanswered.
+
+## 14. Singers in their own register, the pair, and how they sing (24 Nov)
+
+A singer is never moved an octave to fit a tune (the high one, put down, sounded like the low): their easy range is
+widened to it instead (`atHome`). The pair (`Duet`) sings an octave apart. A voice sings oohs and aahs alone, la-la,
+scat, or Latin-like words, plain or sung (the menu under Variation). Tried by measurement and waiting for an ear: how
+far under the mix the leads sit (STATUS).

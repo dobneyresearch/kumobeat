@@ -4,6 +4,12 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 24 Nov 2026 | **No change of key inside a piece, of any kind** | The author: cheesy. Home note and mode are fixed when a piece starts. (A minor verse on the relative minor is the same key, and stays) |
+| 24 Nov 2026 | **Plain is the ground, ornament the spice** | Blind, the plain strum beat the ornate one nine times of twelve: "a little bit of ornamentation is good at times (like a throw)". Ornaments are placed by the song, never by chance |
+| 24 Nov 2026 | **Lite is always an album** | A blend plays two tracks at once, too much for a slow device |
+| 24 Nov 2026 | **A singer keeps their own octave** | Moved to fit, the high singer sounded like the low |
+| 24 Nov 2026 | **Dials are turned by going round them** | From the author's own dial code; by how far they are turned, so taking hold of one moves nothing |
+| 24 Nov 2026 | **The credits wording is agreed** | The author: "nice and open about who, what and why" |
 | 20 Nov 2026 | **No lift in key, ever, between times round or into a scene** | The author: "ban cliched key-changing (it's a horrible nasty cheap trick)" |
 | 20 Nov 2026 | **Each section dressed for its part in the song; a signature moment per piece; a weave and a unison by adventure** (`story.ts`) | "It becomes one dimensional… particularly in the rhythm section"; a producer gives each section its own character |
 | 20 Nov 2026 | **Harmonic surprises by each style's adventure, only where the tune fits; the chords hold and the bass fits around them** | "Something interesting to the music" (Bacharach, Bowie, Weill) without rubs |
