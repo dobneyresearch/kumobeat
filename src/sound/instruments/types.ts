@@ -22,6 +22,8 @@ export interface Note {
   sing?: Inflection;
   /** For a strummed chord's notes: the stroke (direction, place in the sweep, muting). */
   stroke?: Stroke;
+  /** Sung by one section of a choir (the backing singers'): which. */
+  choir?: 'soprano' | 'alto' | 'tenor' | 'choirbass';
   /** An ornament placed on this note by the song's structure (a lead guitar's rake into a phrase, a squeal at its top). */
   flourish?: 'rake' | 'squeal';
 }

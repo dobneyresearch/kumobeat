@@ -996,7 +996,12 @@ export class Backing implements Instrument {
   readonly output: GainNode;
   private readonly singers: { voice: Voice; cents: number; delay: number }[];
 
-  constructor(ctx: BaseAudioContext, colour: Colour = neutralColour(), lite = false, lead: Singer = 'high') {
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly colour: Colour = neutralColour(),
+    private readonly lite = false,
+    lead: Singer = 'high',
+  ) {
     this.output = ctx.createGain();
     // Lite (slower devices): one singer in the middle, without the breath, at the pair's loudness (two voices that
     // don't line up sum about 3 dB above one).
@@ -1018,7 +1023,36 @@ export class Backing implements Instrument {
     });
   }
 
+  /** A choir's sections, made when first sung: two or three people each (one in Lite), across the stage. */
+  private sections: Partial<Record<NonNullable<Note['choir']>, { voice: Voice; cents: number; delay: number }[]>> = {};
+  private section(part: NonNullable<Note['choir']>): { voice: Voice; cents: number; delay: number }[] {
+    let s = this.sections[part];
+    if (s) return s;
+    const where = { soprano: -0.5, alto: 0.4, tenor: -0.25, choirbass: 0.15 }[part];
+    const body = part === 'soprano' || part === 'alto' ? BODIES.high : BODIES.low;
+    const size = { soprano: 0.04, alto: -0.05, tenor: 0.05, choirbass: -0.06 }[part];
+    const people = this.lite ? [[0, 0, 0]] : [[-0.03, -9, 0.004], [0.02, 6, 0.021], [0.05, 1, 0.034]];
+    s = people.map(([by, cents, delay], i) => {
+      // (Choristers: steady, and at home in their range.)
+      const voice = new Voice(this.ctx, this.colour, !this.lite && i === 0, { ...varied(body, size + by!), shift: 0, easy: [36, 84], trained: 0.8 });
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, where + 0.18 * (i - 1)));
+      const g = this.ctx.createGain();
+      // (Three who don't line up sum to about 5 dB over one.)
+      g.gain.value = this.lite ? 0.95 : 0.68;
+      voice.output.connect(g).connect(p).connect(this.output);
+      return { voice, cents: cents!, delay: delay! };
+    });
+    return (this.sections[part] = s);
+  }
+
   play(note: Note): void {
+    if (note.choir) {
+      // (Lite: the inner parts only, one singer each.)
+      if (this.lite && (note.choir === 'soprano' || note.choir === 'choirbass')) return;
+      for (const s of this.section(note.choir)) s.voice.play({ ...note, time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents });
+      return;
+    }
     for (const s of this.singers) s.voice.play({ ...note, time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents, velocity: note.velocity * 0.9 });
   }
 }

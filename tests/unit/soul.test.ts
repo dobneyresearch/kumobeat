@@ -35,7 +35,7 @@ describe('soul and funk', () => {
     for (const c of cs) {
       for (const sec of c.sketch.sections.filter((x) => x.template === 'chorus')) {
         const bars = Array.from({ length: sec.bars }, (_, k) => sec.startBar + k);
-        const withOohs = bars.filter((b) => c.bar(b).some((x) => x.voice === 'ooh')).length;
+        const withOohs = bars.filter((b) => c.bar(b).some((x) => x.voice === 'ooh' || x.voice === 'alto' || x.voice === 'tenor')).length;
         expect(withOohs / bars.length).toBeGreaterThan(0.6);
       }
     }

@@ -17,6 +17,7 @@ import type { Inflection, Vowel } from '../core/inflection.ts';
 import { avoidNotes, isChordTone } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { brightness } from '../theory/scales.ts';
+import { choir } from './choir.ts';
 import { firstStatement, fullHook, type BarContext, type Motif } from './players.ts';
 import type { NoteEvent } from './types.ts';
 
@@ -247,6 +248,11 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const plan = planFor(ctx);
   const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
   const out: NoteEvent[] = [];
+  // The choir, where the style has one and the song has come to it: in place of the oohs and the counter-melody (one
+  // set of singers at a time), under the harmony.
+  const singing = choir(ctx);
+  out.push(...singing);
+  if (singing.length) plan.oohs = plan.counter = false;
   // Call and response (crooners, harmony groups): where the tune's line ends early in a bar (its held note done), the
   // answer comes, from the group or the band, by turns.
   const end = tune.length ? Math.max(...tune.map((n) => (n.tick + n.length - ctx.bar * BAR) / STEP)) : 0;
@@ -279,5 +285,9 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   for (const e of out) e.length = Math.min(e.length, (ctx.bar + 1) * BAR - e.tick - STEP / 8);
   // Nothing a semitone or tone from a tune note sounding with it, except the harmony and counter, already chosen.
   const sounding = (e: NoteEvent) => tune.filter((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length);
-  return out.filter((e) => e.voice === 'harmony' || e.voice === 'counter' || !sounding(e).some((t) => interval(t.pitch, e.pitch) === 1 || interval(t.pitch, e.pitch) === 11));
+  // (The choir keeps clear of the harmony and the accents too, which follow the tune.)
+  const choirNotes = new Set(singing);
+  const others = out.filter((e) => !choirNotes.has(e));
+  const clear = (e: NoteEvent) => !choirNotes.has(e) || !others.some((x) => Math.min(x.tick + x.length, e.tick + e.length) - Math.max(x.tick, e.tick) >= STEP / 2 && [1, 11].includes(Math.abs(x.pitch - e.pitch) % 12));
+  return out.filter((e) => clear(e) && (e.voice === 'harmony' || e.voice === 'counter' || !sounding(e).some((t) => interval(t.pitch, e.pitch) === 1 || interval(t.pitch, e.pitch) === 11)));
 }

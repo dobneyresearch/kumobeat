@@ -15,6 +15,7 @@ import { octaveFor, singerFor } from '../sound/instruments/voice.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
+import { PARTS as CHOIR_PARTS, type ChoirPart } from '../compose/choir.ts';
 import { chordAt, planSketch } from '../compose/plan.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { Mode } from '../theory/scales.ts';
@@ -457,6 +458,9 @@ export function grooveOffset(family: Family, sketch: Sketch, e: NoteEvent, bpm: 
   return swing + (key(family.feel?.push) ?? 0) / 1000;
 }
 
+/** A choir's note, by its part. */
+export const choirOf = (e: NoteEvent): { choir?: ChoirPart } => (e.role === 'backing' && (CHOIR_PARTS as readonly string[]).includes(e.voice ?? '') ? { choir: e.voice as ChoirPart } : {});
+
 function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   const target = partOf(e, seg.style, seg.piece.family.palette.chords === 'pad');
   if (!target) return;
@@ -480,6 +484,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
     duration: (e.length / STEP) * sixteenth * 0.95,
     sing: e.sing,
     ...(e.stroke ? { stroke: e.stroke } : {}),
+    ...choirOf(e),
   }, where);
 }
 

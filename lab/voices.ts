@@ -8,7 +8,7 @@ import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, T
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
-import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
+import { neutralColour, type Colour, type Instrument, type Note } from '../src/sound/instruments/types.ts';
 import { Backing, BODIES, Choir, singerFor, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
@@ -330,6 +330,36 @@ async function check(port: string): Promise<void> {
       add('Voice: finds each note (starts off, settles)', mid.early > 5 && Math.abs(mid.held) < 6, `${mid.early.toFixed(1)} cents off at 20 ms, ${mid.held.toFixed(1)} held`);
       add('Voice: strains flat at the top of the range', top.held < mid.held - 5, `held ${top.held.toFixed(1)} cents on F5, ${mid.held.toFixed(1)} on G4`);
       add('Voice: a trained singer finds the note surer', chorister.early < mid.early * 0.5, `${chorister.early.toFixed(1)} cents off at 20 ms, against ${mid.early.toFixed(1)}`);
+    }
+
+    // The choir (24 Nov): four parts together a little over the backing singers' three oohs, each part in tune and the
+    // sections across the stage.
+    {
+      const sung = async (notes: { pitch: number; choir?: Note['choir'] }[], lite = false) => {
+        const off = new OfflineAudioContext(2, 3 * FS, FS);
+        const b = new Backing(off, neutralColour(), lite, 'high');
+        b.output.connect(off.destination);
+        for (const n of notes) b.play({ time: 0.1, pitch: n.pitch, velocity: 0.42, duration: 2, sing: { vowel: 'ah', swell: 0.35, vibrato: 0.5 }, ...(n.choir ? { choir: n.choir } : {}) });
+        const r = await off.startRendering();
+        return [r.getChannelData(0), r.getChannelData(1)];
+      };
+      const oohs = loudness(await sung([{ pitch: 57 }, { pitch: 64 }, { pitch: 69 }]), FS).integrated;
+      const four = [{ pitch: 45, choir: 'choirbass' as const }, { pitch: 52, choir: 'tenor' as const }, { pitch: 61, choir: 'alto' as const }, { pitch: 69, choir: 'soprano' as const }];
+      const all = await sung(four);
+      const lu = loudness(all, FS).integrated - oohs;
+      const inner = loudness(await sung(four.slice(1, 3)), FS).integrated - oohs;
+      add('Choir of sections: four parts about as loud as three oohs, two parts under them', lu > -2 && lu < 4 && inner < lu, `${lu.toFixed(1)} LU, the inner two ${inner.toFixed(1)}`);
+      const off: string[] = [];
+      let worst = 0;
+      for (const n of four) {
+        const x = (await sung([n], true))[0]!;
+        const full = await sung([n]);
+        const y = full[0]!.map((v, i) => v + full[1]![i]!);
+        const c = cents(pitchAt(n.choir === 'tenor' || n.choir === 'alto' ? x : y, 1, 0.2), n.pitch);
+        off.push(c.toFixed(0));
+        worst = Math.max(worst, Math.abs(c));
+      }
+      add('Choir of sections: each part in tune', worst < 15, `${off.join(', ')} cents (bass, tenor, alto, soprano)`);
     }
 
     // The lead's range (24 Nov): towards opera, trained, a wide vibrato and the singer's ring; towards pop the opposite.
