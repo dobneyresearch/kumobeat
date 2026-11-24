@@ -429,6 +429,10 @@ async function toyCheck(): Promise<void> {
   for (let i = 0; i < 4; i++) moodGauge.dispatchEvent(new KeyboardEvent('keydown', { key: moodBefore > 0.5 ? 'ArrowDown' : 'ArrowUp', bubbles: true }));
   const moodAfter = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
   check('six dials on the dashboard; turning one moves its lever', gauges.length === 6 && Math.abs(moodAfter - moodBefore) >= 0.15, `mood ${moodBefore.toFixed(2)} → ${moodAfter.toFixed(2)}`);
+  const keyNow = () => { const k = position()!.composition.sketch.scale; return `${k.tonic} ${k.mode}`; };
+  const keyWas = keyNow();
+  await sleep(6000);
+  check('a change of mood never changes the key playing', keyNow() === keyWas, `${keyWas} → ${keyNow()}`);
   doc.querySelector<HTMLButtonElement>('#turns-left .turn[data-style="bossa-nova"]')?.click();
   const turnedOff = await until(() => position()?.segment.piece.family.id === 'bossa-nova' && toy()!.player()!.runCount === 1, 25000);
   check('taking a turning changes the style', turnedOff && doc.querySelector('#turns-left .turn[data-style="bossa-nova"]')?.getAttribute('aria-pressed') === 'true', state().now);

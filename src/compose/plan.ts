@@ -17,6 +17,8 @@ const BAR = 4 * PPQ;
 export interface PlanOptions {
   /** 0 dark – 1 bright; defaults to the family's mood. */
   mood?: number;
+  /** The mode, fixed for the whole piece when it started (the live player's); otherwise the mood picks it. */
+  mode?: Mode;
   /** Prefer simple progressions (default) or allow rich ones as often as their weights say. */
   colour?: 'simple' | 'any';
   /** A short intro (the default: get to the music quickly) or the longest the family allows. */
@@ -68,10 +70,11 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const crng = makeRng(seed, `plan/${family.id}/chapter/${chapter}`);
   const scene = SCENES[options.scene ?? 'motorway'];
   const detour = (options.scene ?? 'motorway') !== 'motorway';
-  const mood = Math.max(0, Math.min(1, (options.mood ?? family.intent.mood ?? 0.5) + scene.mood));
-  const mode = modeForMood(mood, family.modes);
+  // No change of key inside a piece, of any kind (24 Nov, the author: "I'd like it banned outright"): the scenery's mood
+  // used to pick the mode too, so the lake, the clouds and the castle turned a minor piece major, or back.
+  const mode = options.mode ?? modeForMood(Math.max(0, Math.min(1, options.mood ?? family.intent.mood ?? 0.5)), family.modes);
   // No lift in key between times round (20 Nov, the author: "ban cliched key-changing (it's a horrible nasty cheap
-  // trick)"). A change of key now comes only inside a piece, prepared, in a middle eight, and back (harmony.ts). (The
+  // trick)"), nor anywhere inside a piece. (The
   // toss that used to decide the lift is still drawn, so everything else a seed plays stays as it was.)
   crng.chance(0.35 * evolve);
   const lift = 0;
@@ -244,7 +247,7 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
   const start = (sketch.sections[1]?.startBar ?? 0) * BAR;
   const bars = slideBars(sketch.fromScene, sketch.scene);
   const slide = (a: number, b: number) => (a === b ? constant(b) : [{ tick: 0, value: a }, { tick: start, value: a }, { tick: start + bars * BAR, value: b }]);
-  const dims = ['energy', 'density', 'richness', 'feel', 'warmth', 'space', 'grit'] as const;
+  const dims = ['energy', 'density', 'richness', 'feel', 'warmth', 'space', 'grit', 'mood'] as const;
   if (dims.some((d) => to[d] || from[d])) {
     bus.set({ id: 'scene', source: 'scene', blend: 'add', curves: Object.fromEntries(dims.map((d) => [d, slide(from[d], to[d])])) });
   }

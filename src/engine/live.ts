@@ -15,7 +15,9 @@ import { octaveFor, singerFor } from '../sound/instruments/voice.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
-import { chordAt } from '../compose/plan.ts';
+import { chordAt, planSketch } from '../compose/plan.ts';
+import { FAMILIES } from '../families/index.ts';
+import type { Mode } from '../theory/scales.ts';
 import { contrastWith, detourFrom, nextScene, type Scene } from '../compose/scenery.ts';
 import type { NoteEvent, PlannedSection, Sketch } from '../compose/types.ts';
 import type { Role } from '../core/project.ts';
@@ -69,6 +71,8 @@ export interface Steering {
   leadRange?: number;
   /** Where a kept piece's tune sat (so it comes back as it was kept). */
   tune?: TuneBounds;
+  /** A kept piece's mode. */
+  mode?: Mode;
   /** Who sings when the voice leads, instead of the style's own singer (24 Nov). */
   singer?: 'high' | 'low';
   /** What plays the bass, the rhythm and the drums, instead of the style's own (the tweakers, 20 Nov). */
@@ -125,7 +129,15 @@ export interface Journey {
    * the octave that fits (octaveFor).
    */
   tune: TuneBounds | undefined;
+  /** The piece's key, decided when it starts and never changed (24 Nov, the author: key changes "banned outright"). */
+  key: { tonic: number; mode: Mode };
   scenes: Map<number, Scene>;
+}
+
+/** A piece's key: as it was kept, or by the mood it starts in and the key it blends with. */
+export function keyFor(piece: Piece, steering: Steering): { tonic: number; mode: Mode } {
+  const { scale } = planSketch(piece.family, piece.seed, { mood: steering.mood, ...(steering.tonic !== undefined ? { tonic: steering.tonic } : {}), ...(steering.mode ? { mode: steering.mode } : {}) });
+  return { tonic: scale.tonic, mode: scale.mode };
 }
 
 /** Where a piece's tune sits: as it was kept, or by the lead's range and the lowest note of what plays it. */
@@ -183,7 +195,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
+    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, ...seg.journey.key, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), words: seg.steering.words || false, ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -389,7 +401,7 @@ class Run {
         const after = this.segmentAt(bar + 1);
         if (after.piece === segment.piece && !after.build) {
           const n = pieceBarOf(after, bar + 1);
-          // A new chapter, or the same piece recomposed on other chords (a new mood) from the next bar.
+          // A new chapter, or the same piece recomposed on other chords from the next bar.
           const next = chapterOf(after, n.chapter);
           const into = chordAt(next.sketch, n.pieceBar);
           const expected = n.chapter === chapter ? chordAt(c.sketch, n.pieceBar) : null;
@@ -718,24 +730,21 @@ export class LivePlayer {
     const current = run.segmentAt(bar);
     const { pieceBar, chapter } = pieceBarOf(current, bar);
     const was = current.steering;
-    // Energy and richness only move the intent: no new composition or sound needed.
-    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && was.leadRange === steering.leadRange && sameParts(was, steering);
+    // Energy, mood and richness only move the intent: no new composition or sound needed. (Nor ever a new key: the mood
+    // picks the mode of the pieces to come.)
+    const onlyLevers = was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && was.leadRange === steering.leadRange && sameParts(was, steering);
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
-        sg.steering = { ...sg.steering, energy: steering.energy, richness: steering.richness, element: steering.element };
+        sg.steering = { ...sg.steering, energy: steering.energy, mood: steering.mood, richness: steering.richness, element: steering.element };
         applyLevers(sg.composition, sg.steering);
         for (const c of sg.chapters.values()) applyLevers(c, sg.steering);
       }
       run.forget(bar);
       return bar * BAR;
     }
-    // A new mood changes the mode: it waits for a phrase line, and the bar before turns towards it.
-    const moodChange = was.mood !== steering.mood;
-    const from = moodChange ? this.phraseBar(run) : bar;
-    const place = moodChange ? pieceBarOf(current, from) : { pieceBar, chapter };
-    const planned = this.plannedDetour(run, from);
-    const seg = await this.makeSegment(from, current.piece, steering, place.pieceBar, run.bus, current, place.chapter);
+    const planned = this.plannedDetour(run, bar);
+    const seg = await this.makeSegment(bar, current.piece, steering, pieceBar, run.bus, current, chapter);
     const at = run.commit({ ...seg, hold: current.hold });
     if (planned) this.commitDetour(run, planned.land, planned.scene);
     return at * BAR;
@@ -856,9 +865,9 @@ export class LivePlayer {
   }
 
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), tune: tuneFor(piece, steering) };
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
+    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, ...journey.key, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, words: steering.words || false, ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
     const sung = s.hook === 'voice';
@@ -934,6 +943,10 @@ function applyLevers(c: Composition, steering: Steering): void {
   else c.intent.set({ id: 'lever/richness', source: 'lever', blend: 'add', curves: { richness: constant(r - 0.5) } });
   // The map's left and right are earth and air too (the elements on the map, 20 Nov): darker music a little grittier
   // and closer, brighter a little more open. The lever pushes further either way.
+  // The mood's own brightness: how far the lever is from the style's.
+  const own = FAMILIES[c.sketch.familyId]!.intent.mood ?? 0.5;
+  if (steering.mood === own) c.intent.remove('lever/mood');
+  else c.intent.set({ id: 'lever/mood', source: 'lever', blend: 'add', curves: { mood: constant(steering.mood - own) } });
   const m = steering.mood - 0.5;
   c.intent.set({ id: 'map/elements', source: 'lever', blend: 'add', curves: { space: constant(0.35 * m), grit: constant(m < 0 ? -0.5 * m : 0) } });
   // Earth ↔ air: towards earth the grit rises and the space closes in; towards air the space opens and grit falls

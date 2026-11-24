@@ -14,6 +14,7 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
+import type { Mode as ScaleMode } from './theory/scales.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, hookFor, soundFor } from './app/route.ts';
@@ -206,7 +207,7 @@ try {
   // Each style's own, then.
 }
 /** Where a kept piece's tune sits, for that piece only. */
-let pieceTune: { seed: number; tune: TuneBounds } | null = null;
+let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = null;
 
 function showLeadRange(): void {
   $<HTMLInputElement>('#lead-range').value = String(leadRange ?? leadRangeFor(getFamily(familyId)));
@@ -260,7 +261,7 @@ function steering(): Steering {
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
     ...(singerChoice ? { singer: singerChoice } : {}),
     ...(leadRange !== null ? { leadRange } : {}),
-    ...(pieceTune?.seed === seed ? { tune: pieceTune.tune } : {}),
+    ...(pieceTune?.seed === seed ? { tune: pieceTune.tune, ...(pieceTune.mode ? { mode: pieceTune.mode } : {}) } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };
@@ -529,7 +530,7 @@ const colourMap = new ColourMap($<HTMLCanvasElement>('#colour-map'), {
     respond({ kind: 'scenery', familyId, seed, steering: steering(), section: `map ${at.x.toFixed(2)},${at.y.toFixed(2)}` });
     steerSoon('STEERING');
     const words = `${at.x < 0.35 ? 'darker' : at.x > 0.65 ? 'brighter' : 'the same light'} and ${at.y < 0.35 ? 'calmer' : at.y > 0.65 ? 'more intense' : 'steady'}`;
-    say(`Steering: ${words}. The energy moves from the next bar; a change of mood waits for the next phrase.`, 4500);
+    say(`Steering: ${words}. From the next bar; the key stays (the next track takes the new mood’s).`, 4500);
   },
   onPlace: (id) => {
     map.target = null;
@@ -876,11 +877,10 @@ function draw(): void {
     const name = SECTION_NAMES[p.section.template] ?? p.section.template;
     const samePiece = prev && prev.segment.piece === p.segment.piece;
     if (!prev || bar === 0 || p.chapter !== prev.chapter) {
-      // A new time round of the same piece is named, and so is a change of key.
-      const lifted = samePiece && p.composition.sketch.scale.tonic !== prev!.composition.sketch.scale.tonic;
+      // A new time round of the same piece is named.
       const scene = p.composition.sketch.scene;
       const where = scene ? `${SCENES[scene].name} · ` : prev?.composition.sketch.scene && samePiece ? 'Motorway · ' : '';
-      labels.push({ tick: bar * BAR, text: samePiece && bar > 0 ? `${where}${name} · round ${p.chapter + 1}${lifted ? ' · new key' : ''}` : name });
+      labels.push({ tick: bar * BAR, text: samePiece && bar > 0 ? `${where}${name} · round ${p.chapter + 1}` : name });
     } else if (p.section.id !== prev.section.id) {
       labels.push({ tick: bar * BAR, text: name });
     }
@@ -1010,7 +1010,7 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLInputElement>('#element').value = String(k.steering.element ?? 0.5);
   $<HTMLSelectElement>('#words').value = k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off';
   // (Kept before the range slider: its tune as tunes were then written.)
-  pieceTune = { seed: k.seed, tune: k.steering.tune ?? WRITTEN };
+  pieceTune = { seed: k.seed, tune: k.steering.tune ?? WRITTEN, ...(k.steering.mode ? { mode: k.steering.mode } : {}) };
   pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
   renderStyles();
   const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
@@ -1424,7 +1424,7 @@ showLeadMode();
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
   const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
-  keep(familyId, seed, { ...steering(), tune: (pos?.segment.piece.seed === seed ? pos.segment.journey.tune : undefined) ?? WRITTEN }, place);
+  keep(familyId, seed, { ...steering(), ...(pos?.segment.piece.seed === seed ? pos.segment.journey.key : {}), tune: (pos?.segment.piece.seed === seed ? pos.segment.journey.tune : undefined) ?? WRITTEN }, place);
   log('keep');
   flash('#keep');
   renderLibrary();

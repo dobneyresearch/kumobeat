@@ -219,6 +219,7 @@ pre-rendering, the stuck 0:00 timer, the learned-sax check's flakiness (and `arr
 5 s under load).
 
 **Built in the sixth session (24 Nov), not yet heard:**
+- **Key changes banned outright** (the author): a piece's home note and mode are fixed when it starts (`keyFor`, `Journey.key`). The scenery's mood had picked the mode too (the lake, clouds and castle turned 97 of 880 chapters major or minor, in 17 styles), as had the mood dial mid-piece; both now only brighten or darken the sound (`key.test.ts`). Chords borrowed from outside the key, a bar at a time (`surprises`), are still there.
 - **The lead's range** (slider by the lead dial; `src/compose/range.ts`, `leadRangeFor`, `singerFor`): 0 pop (G3–C5) to
   1 opera / instrumental (D4–A5, as written). Each style has its own place; it holds for lead instruments too (a flute
   keeps its floor). The tune's range is decided when a piece starts; the singer's manner changes at once. The keys and

@@ -31,10 +31,8 @@ export interface SceneInfo {
   /** Added to the piece's energy and density. */
   energy: number;
   density: number;
-  /** Added to the mood (dark 0 – bright 1), which picks the mode. */
+  /** Added to the mood (dark 0 – bright 1): the sound's brightness, never the key (24 Nov). */
   mood: number;
-  /** Semitones up. */
-  lift: number;
   /**
    * Where the place sits in the rest of the colour space: added to the piece's richness (stripped ↔ rich) and warmth,
    * and the feel of the pattern (0 straight, 0.5 broken, 1 half time).
@@ -64,40 +62,40 @@ export interface SceneInfo {
 export const SCENES: Record<Scene, SceneInfo> = {
   motorway: {
     name: 'Motorway', words: 'back on the motorway, the piece’s own groove',
-    tempo: 1, energy: 0, density: 0, mood: 0, lift: 0, richness: 0, feel: 0, warmth: 0, space: 0, grit: 0, slide: 4, drums: 'own', hook: 'own', colour: '#868e96',
+    tempo: 1, energy: 0, density: 0, mood: 0, richness: 0, feel: 0, warmth: 0, space: 0, grit: 0, slide: 4, drums: 'own', hook: 'own', colour: '#868e96',
   },
   backroad: {
     name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
-    tempo: 1, energy: -0.05, density: -0.15, mood: 0, lift: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
+    tempo: 1, energy: -0.05, density: -0.15, mood: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
     name: 'Hills', words: 'into the hills, busier and climbing',
-    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, lift: 0, richness: 0.1, feel: 0, warmth: -0.1, space: 0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
+    tempo: 1, energy: 0.2, density: 0.2, mood: 0.1, richness: 0.1, feel: 0, warmth: -0.1, space: 0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#40c057',
   },
   lake: {
     name: 'Lake', words: 'by a lake, still, open and brighter, the drums down to a whisper, the tune softer',
-    tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, lift: 0, richness: 0.25, feel: 0, warmth: 0.25, space: 0.2, grit: 0, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
+    tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, richness: 0.25, feel: 0, warmth: 0.25, space: 0.2, grit: 0, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',
-    tempo: 1, energy: 0.1, density: 0, mood: -0.25, lift: 0, richness: 0.2, feel: 1, warmth: -0.05, space: 0.15, grit: 0.15, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
+    tempo: 1, energy: 0.1, density: 0, mood: -0.25, richness: 0.2, feel: 1, warmth: -0.05, space: 0.15, grit: 0.15, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
   },
   // The elements (19 Nov): air and earth, the two ends of the palette.
   clouds: {
     name: 'Clouds', words: 'up in the clouds: airy, wide and floating, long echoes, the beat broken and light',
-    tempo: 1, energy: -0.15, density: -0.25, mood: 0.15, lift: 0, richness: 0.2, feel: 0.5, warmth: 0, space: 0.45, grit: -0.3, slide: 8, drums: 'light', hook: 'own', pad: true, colour: '#a5d8ff',
+    tempo: 1, energy: -0.15, density: -0.25, mood: 0.15, richness: 0.2, feel: 0.5, warmth: 0, space: 0.45, grit: -0.3, slide: 8, drums: 'light', hook: 'own', pad: true, colour: '#a5d8ff',
   },
   quarry: {
     name: 'Quarry', words: 'down in the quarry: earthy and gritty, driven and close, stripped to the riff',
     // Much gentler (20 Nov: "overdriving unpleasantly… really jars"): a little grit and closeness, slid into slowly.
-    tempo: 1, energy: 0.05, density: 0.05, mood: -0.08, lift: 0, richness: -0.12, feel: 0, warmth: 0.15, space: -0.12, grit: 0.28, slide: 8, drums: 'own', hook: 'own', colour: '#a0785a',
+    tempo: 1, energy: 0.05, density: 0.05, mood: -0.08, richness: -0.12, feel: 0, warmth: 0.15, space: -0.12, grit: 0.28, slide: 8, drums: 'own', hook: 'own', colour: '#a0785a',
   },
   // Fire, the fourth element (20 Nov): at the top of the map.
   forge: {
     // Intense, not grungy (23 Nov, the author): the heat from energy, density and busier drums, not from drive (it had
     // the quarry's grit). (No key change: banned, 20 Nov.)
     name: 'Forge', words: 'into the forge: hot and driving, the drums busier and everything pushing',
-    tempo: 1, energy: 0.35, density: 0.25, mood: 0.05, lift: 0, richness: 0, feel: 0, warmth: 0, space: -0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#e8590c',
+    tempo: 1, energy: 0.35, density: 0.25, mood: 0.05, richness: 0, feel: 0, warmth: 0, space: -0.05, grit: 0, slide: 4, drums: 'busy', hook: 'own', colour: '#e8590c',
   },
 };
 

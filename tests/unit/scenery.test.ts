@@ -46,10 +46,10 @@ describe('scenery', () => {
     expect(at('hills').sketch.scale.tonic).toBe(own.sketch.scale.tonic);
     expect(at('lake').sketch.progression.barsPerChord).toBeGreaterThan(own.sketch.progression.barsPerChord);
     expect(at('backroad').sketch.motifVariant).toBe(1);
-    // The lake is brighter and the castle darker, by mode.
-    const bright = (m: string) => ['phrygian', 'aeolian', 'dorian', 'mixolydian', 'ionian', 'lydian'].indexOf(m);
-    expect(bright(at('lake', 3).sketch.scale.mode)).toBeGreaterThanOrEqual(bright(own.sketch.scale.mode));
-    expect(bright(at('castle', 3).sketch.scale.mode)).toBeLessThanOrEqual(bright(own.sketch.scale.mode));
+    // The lake is brighter and the castle darker, in the sound; never in the key.
+    const mood = (c: typeof own) => c.intent.at((c.sketch.totalBars - 1) * 4 * PPQ, 'mood');
+    expect(mood(at('lake', 3))).toBeGreaterThan(mood(own));
+    expect(mood(at('castle', 3))).toBeLessThan(mood(own));
   });
 
   it('reshapes the pattern: half time at the castle, a whisper at the lake, busier in the hills', () => {
