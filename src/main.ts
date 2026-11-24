@@ -144,15 +144,19 @@ try {
  * Who sings (24 Nov): the style's own singer (low for the styles mostly sung by men) until Vocal is clicked again,
  * which swaps to the other and is kept.
  */
-let singerChoice: 'high' | 'low' | null = null;
+type Singers = 'high' | 'low' | 'both';
+let singerChoice: Singers | null = null;
 try {
   const saved = localStorage.getItem('kumobeat.singer');
-  if (saved === 'high' || saved === 'low') singerChoice = saved;
+  if (saved === 'high' || saved === 'low' || saved === 'both') singerChoice = saved;
 } catch {
   // The style's own, then.
 }
-const singerNow = (): 'high' | 'low' => singerChoice ?? (LOW_SINGER.includes(familyId) ? 'low' : 'high');
-const SINGER_NAMES = { high: 'high', low: 'low' } as const;
+/** Who sings what is heard (not the style coming next, which the label had shown through a blend). */
+const singerNow = (): Singers => singerChoice ?? (LOW_SINGER.includes((player?.playing ? player.position()?.segment.piece.family.id : undefined) ?? familyId) ? 'low' : 'high');
+const SINGER_NAMES = { high: 'high', low: 'low', both: 'pair' } as const;
+/** Vocal clicked again goes round them. */
+const SINGER_AFTER = { low: 'high', high: 'both', both: 'low' } as const;
 
 /** The lead the dial asks for in this piece (undefined: the style's own). Random is one pick a piece, held. */
 function leadFromDial(): SoundOptions['hook'] | undefined {
@@ -198,7 +202,7 @@ function showLeadMode(): void {
     b.textContent = LEAD_MODE_NAMES[m][0]!;
     b.setAttribute('aria-label', named(m));
     b.title = `${LEAD_MODE_NAMES[m]}: ${LEAD_MODE_TITLES[m]}`;
-    if (m === 'voice' && leadMode === 'voice') b.title = `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer`;
+    if (m === 'voice' && leadMode === 'voice') b.title = `${LEAD_MODE_TITLES[m]}. Click again for ${SINGER_AFTER[singerNow()] === 'both' ? 'the two together' : `the ${SINGER_AFTER[singerNow()]} singer`}`;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(m === leadMode));
     b.addEventListener('click', () => void setLeadMode(m));
@@ -287,7 +291,7 @@ $<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => void s
 
 /** Vocal clicked again: the other singer, kept for the pieces after. */
 async function swapSinger(): Promise<void> {
-  singerChoice = singerNow() === 'low' ? 'high' : 'low';
+  singerChoice = SINGER_AFTER[singerNow()];
   try {
     localStorage.setItem('kumobeat.singer', singerChoice);
   } catch {
@@ -297,7 +301,7 @@ async function swapSinger(): Promise<void> {
   if (!player?.playing) return;
   const tick = await player.steer(steering());
   mark(tick, 'SINGER');
-  say(`The ${singerChoice} singer, from the next bar and for the pieces after.`, 5000);
+  say(`${singerChoice === 'both' ? 'The two singers together' : `The ${singerChoice} singer`}, from the next bar and for the pieces after.`, 5000);
 }
 
 function steering(): Steering {
@@ -827,9 +831,11 @@ function autoNext(): void {
   // (Not while a change is being prepared or is on its way: the next track is composed before it's scheduled, and a
   // change into another style is marked with the style's name, so asking again then stacked tracks on top of each
   // other: "two tracks playing on top of each other", 20 Nov.)
-  if (!player?.playing || player.staying || switching || pending.length) return;
+  if (!player?.playing || player.staying || switching) return;
   const now = tracks[tracks.length - 1];
   if (!now || performance.now() - now.since < now.seconds * 1000) return;
+  // (Nor with something marked and still to come; but never past half a minute over.)
+  if (pending.length && performance.now() - now.since < (now.seconds + 30) * 1000) return;
   void nextTrack(null, true);
 }
 
@@ -923,6 +929,7 @@ function describeNow(): string {
 
 
 /** The last bar heard, to notice a new time round as it starts. */
+let heardStart = -1;
 let heard: { piece: Piece; chapter: number; section: string; composition: Composition } | null = null;
 
 function draw(): void {
@@ -932,6 +939,13 @@ function draw(): void {
     nextFrame(draw);
     return;
   }
+  // Another run heard (the next track): its bars count from the start again, so what was marked in the last one's is
+  // past. (Left pending, it kept the next track from coming until this one had played as many bars: a slow track after a
+  // quick one stayed at 0:00 for minutes, 24 Nov.)
+  if (pos.run.startTime !== heardStart) {
+    if (heardStart >= 0) pending = [];
+    heardStart = pos.run.startTime;
+  }
   if (heard && heard.piece === pos.segment.piece && pos.chapter > heard.chapter) say(describeRound(heard.composition.sketch, pos.composition.sketch), 6000);
   driftDial();
   autoNext();
@@ -939,6 +953,7 @@ function draw(): void {
   if (heard && heard.piece === pos.segment.piece && heard.section !== pos.section.id) lowDialDetour();
   showScenery(pos.composition.sketch.scene ?? 'motorway', pos.tick);
   drawMap(pos);
+  if (heard && heard.piece.family.id !== pos.segment.piece.family.id) showLeadMode();
   heard = { piece: pos.segment.piece, chapter: pos.chapter, section: pos.section.id, composition: pos.composition };
   const tick = pos.tick;
   pending = pending.filter((p) => p.tick > tick - BEAT);
@@ -1976,7 +1991,12 @@ function renderTracks(force = false): void {
     // And on the road: the time left in this track.
     const countdown = $('#countdown');
     countdown.hidden = !playing;
-    if (playing) countdown.textContent = staying ? 'staying' : `−${clock(Math.max(0, now.seconds - secs))}`;
+    if (playing) {
+      // (In full screen the style playing beside it.)
+      const id = player?.position()?.segment.piece.family.id ?? familyId;
+      $('#countdown .now-style').textContent = getFamily(id).name;
+      $('#countdown .now-left').textContent = staying ? 'staying' : `−${clock(Math.max(0, now.seconds - secs))}`;
+    }
     if (playing) {
       li.setAttribute('aria-current', 'true');
       const bar = document.createElement('span');

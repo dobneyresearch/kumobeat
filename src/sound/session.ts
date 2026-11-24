@@ -9,7 +9,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { Backing, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
+import { atHome, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -75,11 +75,11 @@ export interface SoundOptions {
   /** How the lead guitar plays, and so its tone (the style's; from the rhythm's amp if not set). */
   guitarLead?: GuitarLead;
   /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
-  singer?: Singer;
+  singer?: Singer | 'both';
   /** The lead's range, 0 (pop) to 1 (opera): how the voice sings (singerFor; 24 Nov). */
   leadRange?: number;
-  /** The octave the singer takes the tune in, semitones (octaveFor), if not their own. */
-  singerShift?: number;
+  /** The tune's notes, for a singer to be at home in (atHome). */
+  sings?: number[];
   /** An orchestra's percussion (Crescendo, 24 Nov): timpani for the kick, a side drum for the snare and clap. */
   orchestral?: boolean;
   /** What plays the hook. */
@@ -520,7 +520,10 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'voice':
-        return new Voice(ctx, colour, true, singerFor(sound.singer ?? 'high', sound.leadRange ?? 0.4, sound.singerShift));
+        {
+          const body = (w: Singer) => atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []);
+          return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')]) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'));
+        }
       case 'talkbox':
         return new TalkBox(ctx, colour);
       case 'bells':
@@ -573,7 +576,7 @@ export function buildSession(
     }
   };
   const instruments: Record<Part, Instrument> = {
-    backing: new Backing(ctx, colour, !!options.lite, sound.hook === 'voice' ? (sound.singer ?? 'high') : 'high'),
+    backing: new Backing(ctx, colour, !!options.lite, sound.hook === 'voice' && sound.singer !== undefined && sound.singer !== 'high' ? 'low' : 'high'),
     accents: accent(),
     // The recorded kick's boom sits at 43 Hz, under the bass and down where headphones distort: tuned up three
     // semitones (to about 52 Hz), as producers tune sampled kicks.

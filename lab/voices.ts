@@ -9,7 +9,7 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from '../src/sound/instruments/types.ts';
-import { Backing, BODIES, Choir, singerFor, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
+import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -390,6 +390,9 @@ async function check(port: string): Promise<void> {
       add('Voice: the operatic end rings (the singer’s formant), and shakes wider', ringOf(opera) > ringOf(pop) + 3 && wide(opera) > wide(pop) * 1.3, `ring ${ringOf(pop).toFixed(1)} dB pop, ${ringOf(opera).toFixed(1)} opera; vibrato ${wide(pop).toFixed(0)} and ${wide(opera).toFixed(0)} cents across`);
       const lus = [loudness(await render((c, k) => new Voice(c, k, true, singerFor('high', 0)), PHRASES.tune), FS).integrated, loudness(await render((c, k) => new Voice(c, k, true, singerFor('high', 1)), PHRASES.tune), FS).integrated];
       add('Voice: as loud from pop to opera', Math.abs(lus[0]! - lus[1]!) <= 1.5, `${(lus[1]! - lus[0]!).toFixed(1)} LU`);
+      const duo = await render((c, k) => new Duet(c, k, [singerFor('high', 0.4), singerFor('low', 0.4)]), PHRASES.tune);
+      const one = loudness(await render((c, k) => new Voice(c, k, true, singerFor('high', 0.4)), PHRASES.tune), FS).integrated;
+      add('Voice: the pair about as loud as one', Math.abs(loudness(duo, FS).integrated - one) <= 1.5 && duo[0]!.every(Number.isFinite), `${(loudness(duo, FS).integrated - one).toFixed(1)} LU`);
       // The backing singers (a man under a high lead): in tune up where the harmonies are written.
       for (const lead of ['high', 'low'] as const) {
         const off: string[] = [];

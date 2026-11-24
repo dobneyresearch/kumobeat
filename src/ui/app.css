@@ -1831,3 +1831,13 @@ kbd {
     bottom: 176px;
   }
 }
+
+/* The style playing, by the timer, in full screen (24 Nov). */
+.now-style {
+  display: none;
+}
+.drive:fullscreen .now-style {
+  display: inline;
+  font-weight: 600;
+  margin-right: 8px;
+}

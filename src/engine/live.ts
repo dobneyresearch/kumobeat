@@ -11,7 +11,6 @@ import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { HOOK_RANGE, isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
 import { boundsFor, WRITTEN, type TuneBounds } from '../compose/range.ts';
-import { octaveFor, singerFor } from '../sound/instruments/voice.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
@@ -78,7 +77,7 @@ export interface Steering {
   /** A kept piece's mode. */
   mode?: Mode;
   /** Who sings when the voice leads, instead of the style's own singer (24 Nov). */
-  singer?: 'high' | 'low';
+  singer?: 'high' | 'low' | 'both';
   /** What plays the bass, the rhythm and the drums, instead of the style's own (the tweakers, 20 Nov). */
   parts?: { bass?: SoundOptions['bass']; keys?: SoundOptions['keys']; drums?: SoundOptions['drums'] };
   /** A new variation of a part's pattern: a different number gives the drums, bass or rhythm another take. */
@@ -889,7 +888,7 @@ export class LivePlayer {
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
     const sung = s.hook === 'voice';
-    if (sung) s.singerShift = octaveFor(composition.motif.segments.flat().map((n) => n.pitch), singerFor(s.singer ?? 'high', s.leadRange ?? 0.4));
+    if (sung) s.sings = composition.motif.segments.flat().map((n) => n.pitch);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';

@@ -709,21 +709,21 @@ const OPERA_EASY: Record<Singer, [number, number]> = { high: [60, 81], low: [47,
  * smaller easy range, breathier, a light vibrato and a pitch that is found; towards opera, a wide easy range, trained,
  * a full vibrato and the singer's formant (the ring near 2.9 kHz that carries over an orchestra).
  */
-export function singerFor(singer: Singer, range: number, shift?: number): Body {
+export function singerFor(singer: Singer, range: number): Body {
   const b = BODIES[singer];
   const r = Math.max(0, Math.min(1, range));
   const mix = (i: 0 | 1) => b.easy[i] + (OPERA_EASY[singer][i] - b.easy[i]) * r;
-  return { ...b, shift: shift ?? b.shift, easy: [mix(0), mix(1)], trained: 0.1 + 0.8 * r, vibrato: b.vibrato * (0.7 + 0.7 * r), breath: b.breath * (1.25 - 0.5 * r), ring: 9 * Math.max(0, 2 * r - 1) };
+  return { ...b, easy: [mix(0), mix(1)], trained: 0.1 + 0.8 * r, vibrato: b.vibrato * (0.7 + 0.7 * r), breath: b.breath * (1.25 - 0.5 * r), ring: 9 * Math.max(0, 2 * r - 1) };
 }
 
 /**
- * The octave a singer takes a tune in: the one that strains least (their own unless another is clearly easier). The
- * voice chosen in the middle of a piece written for an instrument so finds "a range that still fits the song".
+ * A singer at home in a tune as it is written: their easy range widened to it, so a voice chosen in the middle of a
+ * piece written for something else sings it in their own register without straining. (They had been moved an octave
+ * where that was easier, 24 Nov: the high singer, put down one, sounded like the low.)
  */
-export function octaveFor(pitches: number[], body: Body): number {
-  if (!pitches.length) return body.shift;
-  const strain = (shift: number) => pitches.reduce((a, p) => a + Math.max(0, p + shift - body.easy[1]) + Math.max(0, body.easy[0] - p - shift), 0) / pitches.length;
-  return [body.shift - 12, body.shift + 12].reduce((best, s) => (strain(s) < strain(best) - 0.5 ? s : best), body.shift);
+export function atHome(b: Body, pitches: number[]): Body {
+  if (!pitches.length) return b;
+  return { ...b, easy: [Math.min(b.easy[0], Math.min(...pitches) + b.shift), Math.max(b.easy[1], Math.max(...pitches) + b.shift - 2)] };
 }
 export function varied(b: Body, by: number): Body {
   return { ...b, size: b.size * (1 + by), breath: b.breath * (1 - 2 * by), vibrato: b.vibrato * (1 + 3 * by) };
@@ -960,6 +960,32 @@ export class Voice implements Instrument {
     for (const d of detunes) by.connect(d);
     by.start(t);
     by.stop(end);
+  }
+}
+
+/**
+ * A paired vocal (24 Nov, the author: "both high and low together"): the two singers on the tune, an octave apart, a
+ * little to either side and a breath apart in time, as a record's male and female leads sing a chorus together.
+ */
+export class Duet implements Instrument {
+  readonly output: GainNode;
+  private readonly singers: { voice: Voice; delay: number }[];
+
+  constructor(ctx: BaseAudioContext, colour: Colour, bodies: [Body, Body]) {
+    this.output = ctx.createGain();
+    // (Level with one singer: check:voices.)
+    this.output.gain.value = 1.04;
+    this.singers = bodies.map((body, i) => {
+      const voice = new Voice(ctx, colour, true, body);
+      const p = ctx.createStereoPanner();
+      p.pan.value = i ? 0.22 : -0.22;
+      voice.output.connect(p).connect(this.output);
+      return { voice, delay: i ? 0.014 : 0 };
+    });
+  }
+
+  play(note: Note): void {
+    for (const s of this.singers) s.voice.play({ ...note, time: note.time + s.delay });
   }
 }
 

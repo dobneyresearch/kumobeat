@@ -553,6 +553,17 @@ async function toyCheck(): Promise<void> {
   const dial = doc.querySelector('#lead-now')!.textContent;
   const chip = doc.querySelector('#lead-dial [aria-checked="true"]')?.textContent;
   check('Lead: the dial moves from Auto to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'P', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
+  // Vocal, and Vocal again: round the singers, the pair among them, the label saying who.
+  const vocal = () => doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="voice"]')!;
+  const said: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    vocal().click();
+    await until(() => position()?.segment.steering.hook === 'voice', 10000);
+    said.push(doc.querySelector('#lead-now')!.textContent!.replace('Vocal · ', ''));
+    await sleep(300);
+  }
+  const pairPlays = await until(() => (position()?.segment.steering as { singer?: string }).singer === (said[3] === 'pair' ? 'both' : said[3]), 10000);
+  check('Vocal goes round the high singer, the pair and the low', new Set(said).size === 3 && said.includes('pair') && said[3] === said[0] && pairPlays, said.join(', '));
   // A chip sets it directly: Guitar.
   doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="guitar"]')!.click();
   const toGuitar = await until(() => position()?.segment.steering.hook === 'guitar', 10000);

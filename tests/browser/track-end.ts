@@ -42,7 +42,29 @@ async function run(style: string, lite = false): Promise<void> {
   }
   frame.remove();
 }
+// A slow track after a quick one (24 Nov): the change marked at a bar of the quick one's kept the next from coming until
+// the slow one had played as many bars.
+async function slowAfterQuick(): Promise<void> {
+  const frame = document.createElement('iframe');
+  frame.src = '/index.html?tracksec=25';
+  frame.style.width = '1200px';
+  frame.style.height = '900px';
+  document.body.append(frame);
+  const toy = () => (frame.contentWindow as unknown as { kumobeat?: Toy }).kumobeat;
+  await until(() => !!toy(), 15000);
+  toy()!.chooseStyle('liquid-dnb');
+  frame.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+  await until(() => toy()!.state().playing && /BPM/.test(toy()!.state().now), 20000);
+  await sleep(18000);
+  toy()!.chooseStyle('minimal');
+  await until(() => toy()!.tracks().count >= 2, 30000);
+  const t0 = performance.now();
+  const ended = await until(() => toy()!.tracks().count >= 3, 31000);
+  results.push({ name: 'a slow track after a quick one ends on time too', ok: ended, detail: ended ? `${((performance.now() - t0) / 1000).toFixed(0)} s after it was chosen (25 s tracks)` : `still playing 31 s on; pending ${JSON.stringify(toy()!.state().pending)}` });
+  frame.remove();
+}
 void (async () => {
+  await slowAfterQuick();
   for (const style of ['crescendo', 'euro-pop']) await run(style);
   await run('euro-pop', true);
   if (port) await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });

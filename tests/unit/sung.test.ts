@@ -6,7 +6,7 @@ import { boundsFor, tuneBounds, WRITTEN } from '../../src/compose/range.ts';
 import type { NoteEvent } from '../../src/compose/types.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
-import { BODIES, octaveFor, singerFor } from '../../src/sound/instruments/voice.ts';
+import { atHome, singerFor } from '../../src/sound/instruments/voice.ts';
 import { isChordTone } from '../../src/theory/chords.ts';
 
 const BAR = 4 * PPQ;
@@ -79,13 +79,14 @@ describe("the lead's range (24 Nov)", () => {
     expect(b.over).toBeLessThanOrEqual(a.over + 3);
   });
 
-  it('a singer keeps their own octave unless another is clearly easier', () => {
-    const tune = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-    expect(octaveFor(tune(57, 72), singerFor('high', 0.4))).toBe(0);
-    expect(octaveFor(tune(57, 72), singerFor('low', 0.4))).toBe(-12);
-    // Vocal chosen over a tune written high for an instrument: the pop singer takes it an octave down, the soprano not.
-    expect(octaveFor(tune(70, 81), singerFor('high', 0))).toBe(-12);
-    expect(octaveFor(tune(70, 81), singerFor('high', 1))).toBe(0);
-    expect(octaveFor([], BODIES.low)).toBe(-12);
+  it('a singer keeps their own octave, at home in whatever tune they are given', () => {
+    const tune = [70, 74, 81];
+    const pop = singerFor('high', 0);
+    expect(pop.easy[1]).toBeLessThan(81);
+    const b = atHome(pop, tune);
+    expect(b.shift).toBe(0);
+    expect(b.easy[1]).toBeGreaterThanOrEqual(79);
+    expect(atHome(singerFor('low', 0), tune).shift).toBe(-12);
+    expect(atHome(pop, [])).toEqual(pop);
   });
 });
