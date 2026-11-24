@@ -2,6 +2,7 @@
 // bars that last the right time.
 
 import { describe, expect, it } from 'vitest';
+import { lilted } from '../../src/compose/triple.ts';
 import { compose } from '../../src/compose/compose.ts';
 import { tickBpm } from '../../src/compose/triple.ts';
 import { PPQ } from '../../src/core/time.ts';
@@ -43,9 +44,12 @@ describe('three-four and six-eight', () => {
     expect(e.some((x) => x.voice === 'kick')).toBe(false);
     const ups = e.filter((x) => x.role === 'chords' && x.stroke?.dir === 'up');
     expect(ups.length).toBeGreaterThan(0);
-    // Every tune note starts on an eighth of the six-eight bar.
-    const eighth = BAR / 6;
-    expect(e.filter((x) => x.role === 'hook').every((x) => (x.tick % BAR) % eighth === 0)).toBe(true);
+    // Every tune note starts on an eighth of the six-eight bar, as the jig lilts them (24 Nov): the second late, the
+    // third a little after its place, the beats where they were.
+    const places = new Set([0, 1, 2, 3, 4, 5].map((k) => lilted((k * BAR) / 6, 0)));
+    expect(e.filter((x) => x.role === 'hook').every((x) => places.has(x.tick % BAR))).toBe(true);
+    expect(lilted(BAR / 2, 0)).toBe(BAR / 2);
+    expect(lilted(BAR / 6, 0)).toBeGreaterThan(BAR / 6);
   });
 });
 

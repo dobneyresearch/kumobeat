@@ -198,7 +198,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['P-3-2-P-321-321-'],
   },
   'irish-jig/strum': {
-    dose: { first: [1, 3, 5, 7], later: [1, 2, 3, 5, 7] },
+    dose: { first: [], later: [5] },
     level: 0.04,
     full: -0.14,
     verse: [

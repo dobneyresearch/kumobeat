@@ -650,24 +650,24 @@ exports[`'Grunge, seed 3' > matches its snapshot (so any change to the music is 
 
 exports[`'Irish jig, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1633,
-  "hash": 988901580,
+  "events": 1684,
+  "hash": 4156332224,
   "plan": "220 BPM, mixolydian on 4, E A E Bm, intro:2 a:8 hook:8 a:8 hook:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Irish jig, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1957,
-  "hash": 2352797047,
+  "events": 1976,
+  "hash": 1781166298,
   "plan": "220 BPM, mixolydian on 2, D C, intro:2 a:8 hook:8 a:8 hook:8 hook:8 hook:8 outro:4",
 }
 `;
 
 exports[`'Irish jig, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 1750,
-  "hash": 1721549458,
+  "events": 1719,
+  "hash": 1286177662,
   "plan": "236 BPM, mixolydian on 2, D Am, intro:2 a:8 hook:8 a:8 hook:8 hook:8 outro:4",
 }
 `;

@@ -49,7 +49,7 @@ describe('the rhythm hand (24 Nov)', () => {
     }
     const share = hand / bars;
     console.log(`DOSE ${key}: ${(100 * share).toFixed(0)}% of bars`);
-    const [lo, hi] = key === 'chanson/strum' ? [0.6, 1] : id === 'irish-jig' ? [0.4, 0.75] : id === 'anthem' ? [0.02, 0.25] : [0.1, 0.5];
+    const [lo, hi] = key === 'chanson/strum' ? [0.6, 1] : id === 'irish-jig' ? [0.05, 0.25] : id === 'anthem' ? [0.02, 0.25] : [0.1, 0.5];
     expect(share).toBeGreaterThan(lo);
     expect(share).toBeLessThan(hi);
   });

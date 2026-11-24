@@ -170,21 +170,6 @@ function tripleHook(ctx: BarContext, motif: Motif, meter: Meter): NoteEvent[] {
 /** The soul ballad's six-eight (a slow twelve-eight): its own drums, piano and bass. */
 const ballad = (ctx: BarContext) => ctx.family.groove === 'ballad';
 
-/**
- * The jig's strumming vocabulary, a bar of 16ths (eighths on the even steps): D a down stroke, U an up, x a dead
- * chop, . nothing. A driving session player doesn't strum down-up-down on every beat (the author, 20 Nov: "like a
- * beginner guitarist, not a driving folk guitarist"): chops between the chords, pushes across the beat, and the
- * three-against-two (accents every two eighths) turning the phrase round.
- */
-const JIG_STRUMS = {
-  chop: 'D.x.U.D.x.U.',
-  push: 'D..UD.D..UD.',
-  dig: 'D.x.D.D.x.D.',
-  plain: 'D.U.D.D.U.D.',
-  /** The hemiola: two-eighth groups across the bar's two beats. */
-  across: 'D.U.D.U.D.U.',
-};
-
 function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('drums')) return [];
   const out: NoteEvent[] = [];
@@ -268,6 +253,19 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
   return out;
 }
 
+/**
+ * The jig's lilt (24 Nov): its threes are not even. The first eighth leans, the second comes late and light, the third
+ * just after its place: long, short, middling, as a fiddler bows "diddly".
+ */
+export function lilted(tick: number, bar: number): number {
+  const group = BAR / 2;
+  const into = tick - bar * BAR;
+  const g = Math.floor(into / group);
+  const p = (into - g * group) / group;
+  const to = p <= 1 / 3 ? p * 1.12 : p <= 2 / 3 ? 0.3733 + (p - 1 / 3) * 0.95 : 0.69 + (p - 2 / 3) * 0.93;
+  return bar * BAR + Math.round((g + to) * group);
+}
+
 function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const hand = handFor(ctx.family.id, rhythmFor(ctx.family, ctx.sketch.seed).playing);
@@ -306,22 +304,60 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
     }
     return out;
   }
-  // The jig: the piece's own pattern, another now and then (more in a bold stretch), across the beat at a phrase's end.
+  // The jig, reworked (24 Nov, the author heard both ways of strumming it: "very boring and lacks liveliness"). A session
+  // guitarist drives: down-up-down, down-up-down, the first of each three dug in and the rest brushed, the bass moving
+  // under the chord (its third, its fifth) so a held chord still goes somewhere, and it builds: the first time round
+  // bass notes and the chord rung under the tune, then the drive, then the drive with chops and pushes across the beat.
   const rng = ctx.rng('triple/strum');
-  const own = makeRng(ctx.sketch.seed, 'triple/strum').pick([JIG_STRUMS.chop, JIG_STRUMS.push, JIG_STRUMS.dig]);
-  const pattern = ctx.inSection % 4 === 3 ? JIG_STRUMS.across : rng.chance(0.3 * (1 + ctx.lean('strum'))) ? rng.pick(Object.values(JIG_STRUMS)) : own;
-  const across = pattern === JIG_STRUMS.across;
-  for (let st = 0; st < 12; st++) {
-    const c = pattern[st]!;
-    if (c === '.') continue;
-    const accent = across ? st % 4 === 0 : st % 6 === 0;
-    // ("Very boring and lacks liveliness", 24 Nov: the lilt, the first of each three leaned on, the middle one hardly there.)
-    const v = (accent ? 0.74 : st % 6 === 2 || st % 6 === 8 ? 0.3 : 0.46) + 0.12 * e + 0.05 * (rng.next() - 0.5);
-    if (r < 0.25 && !accent && c !== 'x') continue;
-    if (c === 'x') stroke(st, 'down', v * 0.8, 0.8, 'dead');
-    else stroke(st, c === 'U' ? 'up' : 'down', v, c === 'U' ? 1.2 : 1.6);
+  const at0 = ctx.sketch.sections.findIndex((x) => x.id === ctx.section.id);
+  const nth = (ctx.sketch.chapter ?? 0) * 2 + ctx.sketch.sections.slice(0, Math.max(0, at0)).filter((x) => x.roles.includes('drums')).length;
+  const gear = ctx.section.kind === 'intro' ? 0 : Math.min(2, nth + (fullHook(ctx.section) ? 1 : 0));
+  const held = chordAt(ctx.sketch, Math.max(0, ctx.bar - 1)).symbol === ctx.chord.symbol && ctx.inSection % 2 === 1;
+  const all = guitarVoicing(ctx.chord);
+  // The bass under the second bar of a held chord: its third, or its fifth, below the rest.
+  const turned = (k: 1 | 2) => {
+    const want = ctx.chord.tones[k];
+    const p = want === undefined ? undefined : [0, 1, 2, 3, 4, 5, 6, 7, 8].map((d) => all[0]! + d - 4).find((x) => x >= 40 && pc(x) === pc(want));
+    return p ?? all[0]!;
+  };
+  const low = held ? turned(makeRng(ctx.sketch.seed, 'triple/bassline').chance(0.6) ? 1 : 2) : all[0]!;
+  const pick = (st: number, pitch: number, v: number, length: number) => out.push({ tick: at(ctx.bar, st), length: length * STEP, pitch, velocity: Math.min(1, v), role: 'chords', voice: 'guitar', stroke: { dir: 'down', order: 0, finger: true } });
+  const strum = (st: number, dir: 'down' | 'up', strings: number, v: number, length: number, mute?: 'dead') => {
+    const top = all.slice(-strings);
+    (dir === 'up' ? [...top].reverse() : top).forEach((pitch, order) => out.push({ tick: at(ctx.bar, st), length: length * STEP, pitch, velocity: Math.max(0.2, Math.min(1, v + 0.04 * (rng.next() - 0.5))), role: 'chords', voice: 'guitar', stroke: { dir, order, spread: dir === 'up' ? 0.7 : 0.85, ...(mute ? { mute } : {}) } }));
+  };
+  const v = 0.42 + 0.16 * e;
+  if (gear === 0) {
+    // Rung under the tune: the bass, the chord answering it.
+    pick(0, low, v + 0.24, 6);
+    strum(2, 'down', 3, v, 4);
+    pick(6, all[1] ?? low, v + 0.12, 6);
+    strum(8, 'up', 3, v - 0.04, 4);
+    return out;
   }
-  if (r > 0.7 && !across) stroke(11, 'up', 0.38, 0.9);
+  const turn = ctx.inSection % 4 === 3;
+  if (turn) {
+    // Across the beat: threes against twos, digging in towards the next phrase.
+    for (let k = 0; k < 6; k++) strum(2 * k, k % 2 ? 'up' : 'down', k % 2 ? 3 : 5, v + (k % 2 ? -0.06 : 0.2) + 0.015 * k, 1.7);
+    if (gear === 2) strum(11, 'up', 3, v, 0.9);
+    return out;
+  }
+  for (const half of [0, 6]) {
+    // Down-up-down, the first on the bass strings.
+    if (half === 0 || !held) pick(half, half ? (all[1] ?? low) : low, v + 0.22, 2);
+    strum(half, 'down', half ? 4 : 5, v + (half ? 0.16 : 0.26), 1.8);
+    if (gear === 2 && half === 6 && ctx.inSection % 2 === 1) {
+      // A chop in place of the up, and the push: the last chord early, held over.
+      strum(half + 2, 'down', 4, v, 0.8, 'dead');
+      strum(half + 3, 'up', 3, v + 0.08, 0.9);
+      strum(half + 4, 'down', 4, v + 0.2, 2);
+    } else {
+      strum(half + 2, 'up', 3, v - 0.14, 1.6);
+      strum(half + 4, 'down', 3, v + 0.02, 1.6);
+      if (gear === 2) strum(half + 5, 'up', 2, v - 0.12, 0.9);
+    }
+  }
+  if (r < 0.25) return out.filter((x) => x.stroke!.dir === 'down' && !x.stroke!.mute);
   return out;
 }
 
@@ -384,6 +420,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   Object.assign(sketch, varied, { silences: planSilence(varied, family) });
   const motif = motif0;
   const intent = sketchIntent(family, sketch);
+  const jig = meter === '6/8' && family.groove !== 'ballad';
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * BAR), section);
@@ -392,7 +429,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
     const events = [...tripleDrums(ctx, meter), ...band, ...tune, ...tripleBacking(ctx, motif, meter, tune, band)];
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
-    const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);
+    const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick).map((e) => (jig ? { ...e, tick: lilted(e.tick, b), length: Math.max(STEP / 4, Math.min(e.length, (b + 1) * BAR - lilted(e.tick, b))) } : e));
     return applySilence(bassUnderSurprises(handed ? clearHand(kept, ctx.chord.tones) : kept, sketch, b), section ? undefined : sketch.silences?.[b], b, meter);
   };
   return {
