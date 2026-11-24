@@ -1675,8 +1675,47 @@ kbd {
   padding: 0;
   pointer-events: none;
 }
-.mixer.dials .variation-strip .dial {
-  grid-row: 2 / 4;
+.mixer.dials .variation-strip select {
+  grid-row: 3;
+  width: 100%;
+  align-self: stretch;
+  margin: 0;
+  background: #3a3e48;
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 999px;
+  padding: 0 4px;
+  text-align: center;
+}
+.strip-pause {
+  position: absolute;
+  z-index: 1;
+  left: 4px;
+  top: 4px;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.strip-pause:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.strip-pause[aria-pressed='true'] {
+  background: var(--beat);
+  color: #15171c;
+}
+.strip.paused .strip-knob,
+.strip.paused .strip-name,
+.strip.paused .strip-meter {
+  opacity: 0.35;
 }
 .mixer.dials .feel-strip .dial-end {
   white-space: nowrap;
@@ -1736,6 +1775,17 @@ kbd {
   .mixer.dials .strip-name {
     justify-self: start;
     padding-left: 2px;
+    font-size: 0.6875rem;
+  }
+  .mixer.dials .strip[data-group] .strip-name {
+    padding-left: 16px;
+  }
+  .mixer.dials .strip-pause {
+    left: -1px;
+  }
+  /* (The dial and its mark say it; there is no room for the number.) */
+  .mixer.dials .strip[data-group] .strip-db {
+    display: none;
   }
   .mixer.dials .strip .dial {
     display: none;

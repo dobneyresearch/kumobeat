@@ -81,6 +81,8 @@ let recordingSince = 0;
 const recordings: Recording[] = [];
 /** The styles skipped with Change it this visit: greyed on the road; Surprise me won't pick them. */
 const skippedStyles = new Set<string>();
+/** The parts paused (see pausePart). */
+const pausedParts = new Set<Group>();
 /**
  * The playlist (24 Nov, the author: "select/deselect the styles they want on their 'playlist'"): the styles left off it,
  * which Surprise me and the DJ set never choose (they can still be played by choosing them). Kept.
@@ -309,6 +311,7 @@ function steering(): Steering {
     richness: Number($<HTMLInputElement>('#richness').value),
     element: Number($<HTMLInputElement>('#element').value),
     words: wordsSetting(),
+    ...singingSetting(),
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
     ...(singerChoice ? { singer: singerChoice } : {}),
     ...(leadRange !== null ? { leadRange } : {}),
@@ -316,6 +319,12 @@ function steering(): Steering {
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };
+}
+
+/** Singing without words, where that is chosen: oohs and aahs alone, or scat. */
+function singingSetting(): Pick<Steering, 'singing'> {
+  const v = $<HTMLSelectElement>('#words').value;
+  return v === 'none' || v === 'scat' ? { singing: v } : {};
 }
 
 /** The chorus words: off, Latin plain (without the singer's bends), or Latin sung (22 Nov). */
@@ -500,7 +509,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     recorder = new Recorder(ctx, player.output);
     player.onPlay = (n) => recorder!.played(n);
     // Your mix, as you left it.
-    player.setTrims(trims);
+    player.setTrims(heardTrims());
     player.setTempoScale(tempoScale);
     setDial(dial.level);
   }
@@ -1081,7 +1090,7 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
   $<HTMLInputElement>('#richness').value = String(k.steering.richness ?? 0.5);
   $<HTMLInputElement>('#element').value = String(k.steering.element ?? 0.5);
-  $<HTMLSelectElement>('#words').value = k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off';
+  $<HTMLSelectElement>('#words').value = k.steering.singing ?? (k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off');
   // (Kept before the range slider: its tune as tunes were then written.)
   pieceTune = { seed: k.seed, tune: k.steering.tune ?? WRITTEN, ...(k.steering.mode ? { mode: k.steering.mode } : {}) };
   pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
@@ -2048,13 +2057,34 @@ function setTrim(g: Group, db: number): void {
   } catch {
     // Not remembered.
   }
-  player?.setTrims(trims);
+  player?.setTrims(heardTrims());
   showTrims();
+}
+
+/** The listener's balance as it is heard: a paused part silent. */
+function heardTrims(): Trims {
+  return Object.fromEntries((['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g) => [g, pausedParts.has(g) ? -100 : (trims[g] ?? 0)])) as Trims;
+}
+
+/** A part paused (24 Nov): silent until pressed again, whatever is playing; its dial keeps its place. For this visit. */
+function pausePart(g: Group): void {
+  if (pausedParts.has(g)) pausedParts.delete(g);
+  else pausedParts.add(g);
+  player?.setTrims(heardTrims());
+  showTrims();
+  say(pausedParts.has(g) ? `Without the ${g}: press ▶ to bring it back.` : `The ${g} is back.`, 3000);
 }
 
 function showTrims(): void {
   for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')) {
-    const db = trims[strip.dataset.group as Group] ?? 0;
+    const g = strip.dataset.group as Group;
+    const off = pausedParts.has(g);
+    strip.classList.toggle('paused', off);
+    const b = strip.querySelector<HTMLButtonElement>('.strip-pause')!;
+    b.textContent = off ? '▶' : '‖';
+    b.setAttribute('aria-pressed', String(off));
+    b.title = off ? `Bring the ${g} back` : `Pause the ${g}: hear the music without it`;
+    const db = trims[g] ?? 0;
     strip.querySelector('.strip-db')!.textContent = db === 0 ? '0' : `${db > 0 ? '+' : '−'}${Math.abs(db)}`;
     strip.querySelector<HTMLButtonElement>('.trim-up')!.disabled = db >= 6;
     strip.querySelector<HTMLButtonElement>('.trim-down')!.disabled = db <= -12;
@@ -2063,6 +2093,7 @@ function showTrims(): void {
 
 for (const strip of document.querySelectorAll<HTMLElement>('.mixer .strip[data-group]')) {
   const g = strip.dataset.group as Group;
+  strip.querySelector('.strip-pause')!.addEventListener('click', () => pausePart(g));
   strip.querySelector('.trim-up')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) + TRIM_STEP));
   strip.querySelector('.trim-down')!.addEventListener('click', () => setTrim(g, (trims[g] ?? 0) - TRIM_STEP));
 }

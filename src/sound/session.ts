@@ -52,7 +52,7 @@ export type Group = 'rhythm' | 'bass' | 'lead' | 'drums';
 export type Trims = Partial<Record<Group, number>>;
 export const GROUP_OF: Partial<Record<Part, Group>> = {
   kick: 'drums', clap: 'drums', snare: 'drums', hat: 'drums', shaker: 'drums', conga: 'drums', perc: 'drums', crash: 'drums',
-  bass: 'bass', keys: 'rhythm', pad: 'rhythm', hook: 'lead', backing: 'lead',
+  bass: 'bass', keys: 'rhythm', pad: 'rhythm', hook: 'lead', backing: 'lead', accents: 'lead',
 };
 export const GROUPS: Group[] = ['rhythm', 'bass', 'lead', 'drums'];
 
@@ -734,7 +734,8 @@ export function buildSession(
       mixer.dispose();
     },
     playNote(part, note, where) {
-      if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
+      // (Not while the drums are paused: the music would pump to nothing.)
+      if (part === 'kick' && style === 'house' && sound.pump && (levels.drums ?? 0) > -60) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time, where);
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;

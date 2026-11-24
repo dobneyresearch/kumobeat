@@ -18,6 +18,7 @@ import { bridgeInto } from '../compose/bridge.ts';
 import { PARTS as CHOIR_PARTS, type ChoirPart } from '../compose/choir.ts';
 import { chordAt, planSketch } from '../compose/plan.ts';
 import { FAMILIES } from '../families/index.ts';
+import type { Inflection } from '../core/inflection.ts';
 import type { Mode } from '../theory/scales.ts';
 import { contrastWith, detourFrom, nextScene, type Scene } from '../compose/scenery.ts';
 import type { NoteEvent, PlannedSection, Sketch } from '../compose/types.ts';
@@ -66,6 +67,8 @@ export interface Steering {
   element?: number;
   /** The chorus sings Latin-like words (off by default); 'plain' without the singer's bends. */
   words?: boolean | 'plain';
+  /** Sung without words: 'none', oohs and aahs alone, no consonants; 'scat', scatted throughout (24 Nov). */
+  singing?: 'none' | 'scat';
   /** The tune played by its learned instrument where it has one (DDSP-lite, 22 Nov): off by default. */
   learned?: boolean;
   /** The lead's range, 0 (pop) to 1 (opera, instrumental), instead of the style's own: the tune's from the next piece, the singer's manner at once. */
@@ -135,6 +138,10 @@ export interface Journey {
   scenes: Map<number, Scene>;
 }
 
+/** Whether a voice leads a piece, and whether it scats it. */
+const voiceLeads = (piece: Piece, steering: Steering) => (steering.hook ?? hookFor(piece.family, piece.seed)) === 'voice';
+const scats = (piece: Piece, steering: Steering) => steering.singing === 'scat' && voiceLeads(piece, steering);
+
 /** A piece's key: as it was kept, or by the mood it starts in and the key it blends with. */
 export function keyFor(piece: Piece, steering: Steering): { tonic: number; mode: Mode } {
   const { scale } = planSketch(piece.family, piece.seed, { mood: steering.mood, ...(steering.tonic !== undefined ? { tonic: steering.tonic } : {}), ...(steering.mode ? { mode: steering.mode } : {}) });
@@ -196,7 +203,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, ...seg.journey.key, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), words: seg.steering.words || false, ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
+    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, ...seg.journey.key, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), words: seg.steering.words || false, ...(scats(seg.piece, seg.steering) ? { scatted: true } : {}), ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -458,6 +465,12 @@ export function grooveOffset(family: Family, sketch: Sketch, e: NoteEvent, bpm: 
   return swing + (key(family.feel?.push) ?? 0) / 1000;
 }
 
+/** Sung on the vowel alone: no consonants, nothing closed (the hums opened). */
+export function bare(s: Inflection): Inflection {
+  const { consonant: _c, stop: _s, lead: _l, text: _t, ...rest } = s;
+  return { ...rest, vowel: s.vowel === 'mm' ? 'oo' : s.vowel };
+}
+
 /** A choir's note, by its part. */
 export const choirOf = (e: NoteEvent): { choir?: ChoirPart } => (e.role === 'backing' && (CHOIR_PARTS as readonly string[]).includes(e.voice ?? '') ? { choir: e.voice as ChoirPart } : {});
 
@@ -482,7 +495,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
     pitch: target.pitch,
     velocity: e.velocity,
     duration: (e.length / STEP) * sixteenth * 0.95,
-    sing: e.sing,
+    sing: seg.steering.singing === 'none' && e.sing && (e.role === 'backing' || (e.role === 'hook' && voiceLeads(seg.piece, seg.steering))) ? bare(e.sing) : e.sing,
     ...(e.stroke ? { stroke: e.stroke } : {}),
     ...choirOf(e),
   }, where);
@@ -737,7 +750,7 @@ export class LivePlayer {
     const was = current.steering;
     // Energy, mood and richness only move the intent: no new composition or sound needed. (Nor ever a new key: the mood
     // picks the mode of the pieces to come.)
-    const onlyLevers = was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && was.leadRange === steering.leadRange && sameParts(was, steering);
+    const onlyLevers = was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singing === steering.singing && was.singer === steering.singer && was.leadRange === steering.leadRange && sameParts(was, steering);
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
@@ -872,7 +885,7 @@ export class LivePlayer {
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
     const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, ...journey.key, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, words: steering.words || false, ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
+    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, ...journey.key, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
     const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
     const sung = s.hook === 'voice';

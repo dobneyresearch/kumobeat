@@ -453,6 +453,17 @@ async function toyCheck(): Promise<void> {
   const louder = Number(volume('lead').getAttribute('aria-valuenow'));
   doc.querySelector<HTMLButtonElement>('.strip[data-group="lead"] .trim-down')!.click();
   check('the volume dials start at the style’s own mix, not all in one place, and turn with it', new Set(starts).size >= 3 && louder > starts[2]!, `${starts.join(', ')}; lead up: ${louder}`);
+  // A part paused: silent (its meter falls), and back.
+  const bassMeter = () => parseFloat(doc.querySelector<HTMLElement>('.strip[data-group="bass"] .strip-meter > span')!.style.height || '0');
+  const pauseBass = () => doc.querySelector<HTMLButtonElement>('.strip[data-group="bass"] .strip-pause')!;
+  const bassHeard = await until(() => bassMeter() > 15, 20000);
+  pauseBass().click();
+  const bassGone = await until(() => bassMeter() < 1, 6000);
+  await sleep(1500);
+  const stillGone = bassMeter() < 1;
+  pauseBass().click();
+  const bassBack = await until(() => bassMeter() > 15, 20000);
+  check('a part paused goes silent, and comes back', bassHeard && bassGone && stillGone && bassBack, `${bassHeard} ${bassGone} ${stillGone} ${bassBack}`);
   // The variation by the tempo is the lever under Advanced.
   const strip = doc.querySelector<HTMLInputElement>('#variation-strip')!;
   const lever = doc.querySelector<HTMLInputElement>('#variation')!;

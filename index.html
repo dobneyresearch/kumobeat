@@ -57,6 +57,7 @@
           </div>
           <div id="dashboard" class="mixer dials" role="group" aria-label="Your mix: the balance of the rhythm, bass, lead and drums, and Change to swap a part you're not keen on">
             <div class="strip" data-group="rhythm">
+              <button type="button" class="strip-pause" aria-pressed="false" aria-label="Pause the rhythm" title="Pause the rhythm: hear the music without it">‖</button>
               <span class="strip-name">Rhythm</span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
@@ -69,6 +70,7 @@
               <button id="tweak-rhythm" class="tweak" type="button" disabled title="Not keen on the rhythm: another instrument or another way of playing it, from the next bar; it comes up less often">Change</button>
             </div>
             <div class="strip" data-group="bass">
+              <button type="button" class="strip-pause" aria-pressed="false" aria-label="Pause the bass" title="Pause the bass: hear the music without it">‖</button>
               <span class="strip-name">Bass</span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
@@ -81,6 +83,7 @@
               <button id="tweak-bass" class="tweak" type="button" disabled title="Not keen on the bass: another instrument or another line, from the next bar; it comes up less often">Change</button>
             </div>
             <div class="strip" data-group="lead">
+              <button type="button" class="strip-pause" aria-pressed="false" aria-label="Pause the lead" title="Pause the lead: hear the music without it">‖</button>
               <span class="strip-name">Lead</span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
@@ -94,6 +97,7 @@
 
             </div>
             <div class="strip" data-group="drums">
+              <button type="button" class="strip-pause" aria-pressed="false" aria-label="Pause the drums" title="Pause the drums: hear the music without it">‖</button>
               <span class="strip-name">Drums</span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
@@ -124,6 +128,13 @@
                 <input id="variation-strip" type="range" min="0" max="1" step="0.1" value="0.7" orient="vertical" aria-label="Variation, exact to loose" />
                 <span class="dial-end">exact</span>
               </label>
+              <select id="words" class="vocal-style" aria-label="Singing" title="How a voice sings: No words, oohs and aahs alone; Syllables, la-la and doo-doo; Scat, doo-bee-dat, the tune broken up as jazz singers do; Latin-like words in the choruses, plain, or sung with slides, scoops and vibrato">
+                <option value="none">Ooh, aah</option>
+                <option value="off">La-la</option>
+                <option value="scat">Scat</option>
+                <option value="plain">Words, plain</option>
+                <option value="sung" selected>Words, sung</option>
+              </select>
             </div>
             <div class="strip range-strip">
               <span class="strip-name">Range</span>
@@ -167,14 +178,6 @@
         <div class="listen-as" role="group" aria-label="Listen as">
           <span class="style-group-name">Listen as</span>
         <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
-        </div>
-        <div class="listen-as lead-as" role="group" aria-label="Singing">
-          <span class="style-group-name">Singing</span>
-          <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
-            <option value="off">Syllables</option>
-            <option value="plain">Latin, plain</option>
-            <option value="sung" selected>Latin, sung</option>
-          </select>
         </div>
       </section>
       <section class="tracks-box" aria-label="Tracks">

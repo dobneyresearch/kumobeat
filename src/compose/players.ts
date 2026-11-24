@@ -1916,7 +1916,7 @@ export function mannerOf(ctx: BarContext, straight: boolean): Manner {
   const r = makeRng(ctx.sketch.seed, `${ctx.section.id}/manner`).next();
   // Weighted by the noise map at the section's start, so scat comes in stretches.
   const lean = phraseLean(ctx.sketch.seed + 7919 * (ctx.sketch.chapter ?? 0), ctx.section.startBar * BAR, 'scat');
-  const scat = straight ? 0 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness) * (1 + 0.6 * lean));
+  const scat = straight ? 0 : ctx.sketch.scatted ? 1 : Math.min(0.9, (ctx.family.scat ?? 0.2) * (0.6 + 0.8 * ctx.intent.richness) * (1 + 0.6 * lean));
   if (r < scat) return 'scat';
   // With a sharp beat, a syllable on every note: the consonants are the rhythm. A crooner sings words too.
   if (rhythmic(ctx.family) || ctx.family.phrasing === 'crooner') return 'syllables';
