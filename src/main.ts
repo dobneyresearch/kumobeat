@@ -2081,7 +2081,9 @@ function showTrims(): void {
     const off = pausedParts.has(g);
     strip.classList.toggle('paused', off);
     const b = strip.querySelector<HTMLButtonElement>('.strip-pause')!;
-    b.textContent = off ? '▶' : '‖';
+    // (Drawn: the pause and play characters come out as colour emoji on some devices.)
+    b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${off ? 'M4 2.5 V13.5 L13.5 8 Z' : 'M3.5 2.5 H6.75 V13.5 H3.5 Z M9.25 2.5 H12.5 V13.5 H9.25 Z'}"/></svg>`;
+    b.setAttribute('aria-label', off ? `Bring the ${g} back` : `Pause the ${g}`);
     b.setAttribute('aria-pressed', String(off));
     b.title = off ? `Bring the ${g} back` : `Pause the ${g}: hear the music without it`;
     const db = trims[g] ?? 0;

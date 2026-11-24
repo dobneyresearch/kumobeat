@@ -1704,6 +1704,13 @@ kbd {
   font-weight: 700;
   cursor: pointer;
 }
+.strip-pause svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  margin: auto;
+  fill: currentColor;
+}
 .strip-pause:hover {
   background: var(--bg);
   color: var(--ink);
