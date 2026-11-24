@@ -303,3 +303,14 @@ around the pitch or struggle at the ends of their ranges".
   sharp by some 14 cents, settling in a tenth of a second; a hammer-on unpicked and duller, a pull-off in between; the
   string's second swing 1–2 cents apart; an electric's pick noise. Not yet: fret and position noises, the hand's damping
   of the other strings, rhythm guitars.
+
+## 13. The spoken pluck, to be chosen by ear (24 Nov)
+
+The author on the metal lead: "not an amp problem, but a 'plucking' problem - the pluck itself lacks nuance or feel which
+would give it a more vocal feel by varying the attack". Measured (`check:guitar-listen`): one note struck eight ways
+(t, l, b, d, soft and hard) through the metal amp differed by 1.4 dB in the brightness of its first 60 ms: the composer's
+consonants never reached the guitar, and the compressor before the amp held in what difference there was. The candidate,
+'spoken' (`Touch`): the consonant is how the string is struck (dug: choked, bright, spiking; touched: dark, late,
+blooming; struck), the vowel where the tone opens to (the pickup's filter moves as a mouth does), rakes into phrase
+starts, squeals on long hard notes in metal, less compression; 3.1 dB (light) and 6.7 (strong). Not in the app until the
+author has listened.

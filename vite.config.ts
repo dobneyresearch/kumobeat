@@ -38,14 +38,15 @@ function labSave(): Plugin {
 }
 
 /**
- * Development only: the syllable bench's recordings of the author's own voice, saved into private/voice/ (ignored by
- * git: they stay on this computer and are never committed).
+ * Development only: the author's own recordings, of their voice (the syllable bench) into private/voice/ and of their
+ * guitar (the guitar listening page) into private/guitar/ (ignored by git: they stay on this computer and are never
+ * committed).
  */
-function voiceSave(): Plugin {
+function ownSave(what: 'voice' | 'guitar'): Plugin {
   return {
-    name: 'kumobeat-voice-save',
+    name: `kumobeat-${what}-save`,
     configureServer(server) {
-      server.middlewares.use('/__lab/voice/', (req, res) => {
+      server.middlewares.use(`/__lab/${what}/`, (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;
           res.end();
@@ -60,7 +61,7 @@ function voiceSave(): Plugin {
         const chunks: Buffer[] = [];
         req.on('data', (c: Buffer) => chunks.push(c));
         req.on('end', () => {
-          const dir = join(process.cwd(), 'private/voice');
+          const dir = join(process.cwd(), 'private', what);
           mkdirSync(dir, { recursive: true });
           writeFileSync(join(dir, name), Buffer.concat(chunks));
           res.statusCode = 200;
@@ -74,7 +75,7 @@ function voiceSave(): Plugin {
 export default defineConfig(({ command }) => ({
   // Shared from https://dobneyresearch.com/kumobeat/ (22 Nov): the build lives under that path; development at the root.
   base: command === 'build' ? '/kumobeat/' : '/',
-  plugins: [labSave(), voiceSave()],
+  plugins: [labSave(), ownSave('voice'), ownSave('guitar')],
   server: { port: 5180, strictPort: true },
   build: { target: 'es2022' },
   test: {

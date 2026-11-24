@@ -219,6 +219,8 @@ pre-rendering, the stuck 0:00 timer, the learned-sax check's flakiness (and `arr
 5 s under load).
 
 **Built in the sixth session (24 Nov), not yet heard:**
+- **The rhythm hand** (`src/compose/hand.ts`, `hand.test.ts`): a stroke language in four-bar phrases placed by the song, for British beat, Britpop, anthem, grunge, country (with three-string arpeggios), the jig and the musette. Bars the same as the one before: British beat 54% to 8%, country 79% to 18%, the jig 36% to 1%, the musette 91% to 16%.
+- **Guitar listening page** (`lab/guitar-listen.html`, `npm run check:guitar-listen`), **waiting for the author**: the pluck blind (before, picked, spoken light and strong), single plucks, the rhythm hand, the string, real players, and recording their own guitar (`private/guitar/`). The app plays 'picked' until chosen (`Touch` in `guitar.ts`).
 - **Key changes banned outright** (the author): a piece's home note and mode are fixed when it starts (`keyFor`, `Journey.key`). The scenery's mood had picked the mode too (the lake, clouds and castle turned 97 of 880 chapters major or minor, in 17 styles), as had the mood dial mid-piece; both now only brighten or darken the sound (`key.test.ts`). Chords borrowed from outside the key, a bar at a time (`surprises`), are still there.
 - **The lead's range** (slider by the lead dial; `src/compose/range.ts`, `leadRangeFor`, `singerFor`): 0 pop (G3–C5) to
   1 opera / instrumental (D4–A5, as written). Each style has its own place; it holds for lead instruments too (a flute

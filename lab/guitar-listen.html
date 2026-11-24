@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guitar Listening</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      section { margin: 28px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+      .trial { margin: 14px 0 22px; }
+      .trial h3 { margin: 0 0 8px; font-size: 1rem; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+      .row button, .row select, .row input[type='text'] { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+      .row button { cursor: pointer; }
+      .row button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .row input[type='text'] { flex: 1 1 260px; }
+      .ask { font-size: 0.9rem; color: var(--muted); min-width: 11em; }
+      .now { outline: 2px solid var(--accent); }
+      .done { color: var(--muted); font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Guitar listening</h1>
+        <p class="tagline">Kumobeat · the pluck, the rhythm hand and the string, blind</p>
+      </header>
+      <p class="lever-help">
+        The versions are in a new order for each phrase, at the same loudness. Play them as often as you like, choose, and
+        add a word or two if something is wrong with the one you chose. It saves as you go (on this computer), so stop
+        and come back whenever you like. Headphones help.
+      </p>
+      <p id="status">Loading…</p>
+      <section><h2>1. The pluck</h2><div id="pluck"></div></section>
+      <section>
+        <h2>2. One pluck at a time</h2>
+        <p class="lever-help">The ways of starting a note in the "spoken" version, on their own through the metal and blues amps. Not blind: say which are right, too much, too little or wrong.</p>
+        <div id="single"></div>
+      </section>
+      <section><h2>3. The rhythm hand</h2><div id="rhythm"></div></section>
+      <section><h2>4. The string</h2><p class="lever-help">A real classical guitar (University of Iowa) and our string playing the same notes.</p><div id="string"></div></section>
+      <section><h2>5. Real players, to compare</h2><p class="lever-help">Recordings kept on this computer for comparison only, never shipped.</p><div id="real" class="row"></div></section>
+      <section>
+        <h2>6. Your guitar</h2>
+        <p class="lever-help">
+          No playing skill needed: each is one note, or the same note a few times, left to ring. An electric, plugged
+          straight into the computer if you can (no amp or effects), or an acoustic a hand's width from the microphone.
+          Each records 6 seconds and is saved only in <code>private/guitar/</code>, which is never committed.
+        </p>
+        <div id="record"></div>
+      </section>
+    </main>
+    <script type="module" src="./guitar-listen.ts"></script>
+  </body>
+</html>
