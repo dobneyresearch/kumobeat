@@ -9,7 +9,9 @@
 import { notePlayed, perf, timed } from './perf.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
-import { isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
+import { HOOK_RANGE, isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
+import { boundsFor, WRITTEN, type TuneBounds } from '../compose/range.ts';
+import { octaveFor, singerFor } from '../sound/instruments/voice.ts';
 import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
@@ -21,7 +23,7 @@ import { constant } from '../core/curves.ts';
 import { phraseLean } from '../core/order.ts';
 import { PPQ, TempoMap } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { hookFor, loadSetsFor, partOf, soundFor } from '../app/route.ts';
+import { hookFor, leadRangeFor, loadSetsFor, partOf, soundFor } from '../app/route.ts';
 import { swingAt } from '../theory/rhythm.ts';
 import { type Group, type Trims, buildSession, prepareSessions, type Session, type SoundOptions, type Style } from '../sound/session.ts';
 import { makeRng } from '../core/rng.ts';
@@ -63,6 +65,10 @@ export interface Steering {
   words?: boolean | 'plain';
   /** The tune played by its learned instrument where it has one (DDSP-lite, 22 Nov): off by default. */
   learned?: boolean;
+  /** The lead's range, 0 (pop) to 1 (opera, instrumental), instead of the style's own: the tune's from the next piece, the singer's manner at once. */
+  leadRange?: number;
+  /** Where a kept piece's tune sat (so it comes back as it was kept). */
+  tune?: TuneBounds;
   /** Who sings when the voice leads, instead of the style's own singer (24 Nov). */
   singer?: 'high' | 'low';
   /** What plays the bass, the rhythm and the drums, instead of the style's own (the tweakers, 20 Nov). */
@@ -114,12 +120,19 @@ export interface Segment {
 export interface Journey {
   wander: number;
   /**
-   * The piece is sung: its lead was the voice when it started, so the tune is written in a singer's range for the
-   * whole piece (24 Nov, the author). The voice chosen mid-piece sings the tune where it is (the singer's octave as it
-   * fits); the next piece is written for it.
+   * Where the tune sits, decided when the piece starts (by the lead's range, and by what leads) and kept to its end
+   * (24 Nov, the author: "when a new song starts the range can be adjusted"). The voice chosen mid-piece sings it in
+   * the octave that fits (octaveFor).
    */
-  sung: boolean;
+  tune: TuneBounds | undefined;
   scenes: Map<number, Scene>;
+}
+
+/** Where a piece's tune sits: as it was kept, or by the lead's range and the lowest note of what plays it. */
+export function tuneFor(piece: Piece, steering: Steering): TuneBounds | undefined {
+  if (steering.tune) return steering.tune[0] === WRITTEN[0] && steering.tune[1] === WRITTEN[1] ? undefined : steering.tune;
+  const hook = steering.hook ?? hookFor(piece.family, piece.seed);
+  return boundsFor(steering.leadRange ?? leadRangeFor(piece.family), HOOK_RANGE[hook]?.[0]);
 }
 
 /** The scenery of a chapter: as asked for, or chosen from the one before and how restless the journey is. */
@@ -170,7 +183,7 @@ export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, sung: seg.journey.sung, ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
+    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), tonic: seg.steering.tonic, words: seg.steering.words || false, ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -300,10 +313,35 @@ class Run {
     return this.silences.some((x) => bar >= x.from && bar < x.to && x.roles.includes(note.role));
   }
 
-  stop(): void {
+  /** Over: its sounds ring out for `tail` ms, then everything of it is let go. */
+  stop(tail = 3000): void {
     this.scheduler.stop();
     this.timer.dispose();
-    setTimeout(() => this.bus.fader.disconnect(), 3000);
+    setTimeout(() => {
+      this.bus.fader.disconnect();
+      for (const s of this.segments) this.sessions.add(s.session);
+      for (const s of this.sessions) s.dispose();
+      this.sessions.clear();
+    }, tail);
+  }
+
+  /** The sounds built for this run, to let go of once nothing plays through them (a lead changed mid-piece). */
+  private readonly sessions = new Set<Session>();
+  private readonly gone = new WeakSet<Session>();
+  private letGo(bar: number): void {
+    for (const s of this.segments) if (!this.gone.has(s.session)) this.sessions.add(s.session);
+    const using = new Set([bar - 2, bar - 1, bar].map((b) => this.segmentAt(b).session));
+    for (const s of this.segments) if (s.fromBar > bar) using.add(s.session);
+    for (const s of this.sessions) {
+      if (using.has(s)) continue;
+      this.sessions.delete(s);
+      this.gone.add(s);
+      setTimeout(() => {
+        // (Unless it has come back into use.)
+        if (this.segments.some((x) => x.session === s && x.fromBar >= this.segmentAt(this.nextBar()).fromBar)) this.gone.delete(s);
+        else s.dispose();
+      }, 8000);
+    }
   }
 
   nextBar(): number {
@@ -317,6 +355,7 @@ class Run {
   }
 
   commit(seg: Segment): number {
+    for (const s of this.segments) this.sessions.add(s.session);
     this.segments = [...this.segments.filter((s) => s.fromBar < seg.fromBar), seg];
     this.forget(seg.fromBar);
     return seg.fromBar;
@@ -377,6 +416,7 @@ class Run {
       const shift = (bar - pieceBar) * BAR;
       hit = { segment, events: events.map((e) => ({ ...e, tick: e.tick + shift })) };
       this.composed.set(bar, hit);
+      this.letGo(bar);
       for (const b of this.composed.keys()) if (b < bar - 4) this.composed.delete(b);
     }
     return hit;
@@ -414,11 +454,13 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   // A strummed chord's strings sound one after another, low to high on a down stroke (a dead "chk" is quicker).
   const sweep = e.stroke ? strumDelay(e.stroke) : 0;
   // Where in the piece, for the noise map.
-  const { pieceBar } = pieceBarOf(seg, Math.floor(e.tick / BAR));
-  const local = Math.floor(e.tick / BAR);
-  const section = sketch.sections.find((s) => local >= s.startBar && local < s.startBar + s.bars);
-  // (phrase: the bar within its section, for the dub's throws at phrase ends.)
-  const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR), phrase: local - (section?.startBar ?? 0), kind: section?.kind };
+  const { pieceBar, building, chapter } = pieceBarOf(seg, Math.floor(e.tick / BAR));
+  // (By the piece's own bar, in the chapter playing: by the run's bar, after a blend or a steer, the dub's throws and
+  // the Wall of Sound's doubling fell in the wrong sections, 24 Nov.)
+  const here = chapterOf(seg, chapter).sketch;
+  const section = here.sections.find((s) => pieceBar >= s.startBar && pieceBar < s.startBar + s.bars);
+  // (phrase: the bar within its section, for the dub's throws at phrase ends; root: the chord's, for the timpani.)
+  const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR), phrase: pieceBar - (section?.startBar ?? 0), kind: building ? 'build' : section?.kind, root: chordAt(here, pieceBar).root };
   seg.session.playNote(target.part, {
     time: time + swing + sweep,
     pitch: target.pitch,
@@ -564,9 +606,10 @@ export class LivePlayer {
     const retire = (when: number) => {
       const old = run;
       setTimeout(() => {
-        old.stop();
+        // (Lite: let go at once, so two tracks' sounds never run together.)
+        old.stop(this.lite ? 50 : 3000);
         this.runs = this.runs.filter((r) => r !== old);
-      }, Math.max(0, (when - this.ctx.currentTime) * 1000) + 1500);
+      }, Math.max(0, (when - this.ctx.currentTime) * 1000) + (this.lite ? 0 : 1500));
     };
     this.lastSwitch = { how, at: 0, start: 0 };
 
@@ -643,7 +686,7 @@ export class LivePlayer {
     }
     const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(toBpm), this.tell);
     this.runs.push(next);
-    retire(end + 2);
+    retire(this.lite ? startTime - 0.1 : end + 2);
     this.lastSwitch = { how, at: end, start: startTime };
     return boundary;
   }
@@ -676,7 +719,7 @@ export class LivePlayer {
     const { pieceBar, chapter } = pieceBarOf(current, bar);
     const was = current.steering;
     // Energy and richness only move the intent: no new composition or sound needed.
-    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && sameParts(was, steering);
+    const onlyLevers = was.mood === steering.mood && was.hook === steering.hook && was.variation === steering.variation && (was.evolve ?? 0.5) === (steering.evolve ?? 0.5) && was.tonic === steering.tonic && (was.words || false) === (steering.words || false) && !!was.learned === !!steering.learned && was.singer === steering.singer && was.leadRange === steering.leadRange && sameParts(was, steering);
     if (onlyLevers) {
       // This segment and any planned after it (a change of scenery on the way).
       for (const sg of run.segments.filter((x) => x === current || x.fromBar > bar)) {
@@ -813,13 +856,15 @@ export class LivePlayer {
   }
 
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), sung: (steering.hook ?? hookFor(piece.family, piece.seed)) === 'voice' };
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), tune: tuneFor(piece, steering) };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, sung: journey.sung, ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
+    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, tonic: steering.tonic, words: steering.words || false, ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
     applyLevers(composition, steering);
-    const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}) }, piece.seed);
+    const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
+    const sung = s.hook === 'voice';
+    if (sung) s.singerShift = octaveFor(composition.motif.segments.flat().map((n) => n.pitch), singerFor(s.singer ?? 'high', s.leadRange ?? 0.4));
     const sameSound =
-      reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && reuse.steering.singer === steering.singer && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
+      reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
     if (!sameSound) await prepareSessions(this.ctx);
     // The wooden guitars' real plucks, in the background (they play once they've arrived).

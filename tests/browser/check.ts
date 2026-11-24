@@ -395,6 +395,28 @@ async function toyCheck(): Promise<void> {
   check('and the next starts afresh', faded, state().now);
   click('#modes [data-mode="drive"]');
 
+  // Finished tracks are let go of (24 Nov: each kept its whole sound running for good, and the slow laptop glitched
+  // more at each transition).
+  type Perf = { sessionsAlive: number; sessionMs: { n: number } };
+  const perfNow = () => (toy() as unknown as { perf: () => Perf }).perf();
+  const freed = await until(() => perfNow().sessionsAlive <= 2, 20000);
+  check('finished tracks’ sounds are let go of', freed && perfNow().sessionMs.n >= 5, `${perfNow().sessionsAlive} alive of ${perfNow().sessionMs.n} built`);
+
+  // The lead's range: at the style's own until moved, kept, and back with Style.
+  const range = doc.querySelector<HTMLInputElement>('#lead-range')!;
+  const ownRange = range.value;
+  const journey = () => (position()!.segment as unknown as { journey: { tune?: [number, number] } }).journey;
+  const tuneWas = JSON.stringify(journey().tune);
+  range.value = '0';
+  range.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(1500);
+  check('the range slider: the tune playing stays where it is', JSON.stringify(journey().tune) === tuneWas, `${tuneWas}`);
+  click('#next');
+  const popTune = await until(() => toy()!.player()!.runCount === 1 && (journey().tune?.[1] ?? 99) <= 75, 40000);
+  check('and the next track is written for it', popTune, JSON.stringify(journey().tune));
+  click('#lead-range-style');
+  check('Style puts it back to the style’s own', range.value === ownRange && frame.contentWindow!.localStorage.getItem('kumobeat.leadRange') === null, `${range.value}, was ${ownRange}`);
+
   // The drive centre: the styles as turnings either side of the road, the dashboard's dials working the levers.
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();
   await sleep(200);

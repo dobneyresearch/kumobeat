@@ -14,7 +14,9 @@ import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
 import { PPQ } from './core/time.ts';
-import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, hookFor, soundFor } from './app/route.ts';
+import { sessionsAlive } from './sound/session.ts';
+import { WRITTEN, type TuneBounds } from './compose/range.ts';
+import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, hookFor, soundFor } from './app/route.ts';
 import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
@@ -192,6 +194,43 @@ async function setLeadMode(m: LeadMode): Promise<void> {
   showTaste();
 }
 
+/**
+ * The lead's range (24 Nov, the author: "a slider for lead 'range' from 'pop' to 'opera/instrumental'"): null is each
+ * style's own, shown on the slider; moved, it stays where it's put until Style is pressed.
+ */
+let leadRange: number | null = null;
+try {
+  const saved = localStorage.getItem('kumobeat.leadRange');
+  if (saved !== null && saved !== '' && Number.isFinite(Number(saved))) leadRange = Math.max(0, Math.min(1, Number(saved)));
+} catch {
+  // Each style's own, then.
+}
+/** Where a kept piece's tune sits, for that piece only. */
+let pieceTune: { seed: number; tune: TuneBounds } | null = null;
+
+function showLeadRange(): void {
+  $<HTMLInputElement>('#lead-range').value = String(leadRange ?? leadRangeFor(getFamily(familyId)));
+  $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
+}
+
+async function setLeadRange(r: number | null): Promise<void> {
+  leadRange = r;
+  try {
+    if (r === null) localStorage.removeItem('kumobeat.leadRange');
+    else localStorage.setItem('kumobeat.leadRange', String(r));
+  } catch {
+    // Remembered for this visit only.
+  }
+  showLeadRange();
+  const where = r === null ? "each style's own" : r < 0.3 ? 'pop' : r < 0.7 ? 'in between' : 'opera / instrumental';
+  if (!player?.playing) return say(`The lead's range: ${where}.`, 4000);
+  const sung = (steering().hook ?? hookFor(getFamily(familyId), seed)) === 'voice';
+  await player.steer(steering());
+  say(`The lead's range: ${where}. ${sung ? 'The singer changes from the next bar, the tune' : 'The tune changes'} from the next track.`, 5000);
+}
+$<HTMLInputElement>('#lead-range').addEventListener('change', (e) => void setLeadRange(Number((e.target as HTMLInputElement).value)));
+$<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => void setLeadRange(null));
+
 /** Vocal clicked again: the other singer, kept for the pieces after. */
 async function swapSinger(): Promise<void> {
   singerChoice = singerNow() === 'low' ? 'high' : 'low';
@@ -220,6 +259,8 @@ function steering(): Steering {
     words: wordsSetting(),
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
     ...(singerChoice ? { singer: singerChoice } : {}),
+    ...(leadRange !== null ? { leadRange } : {}),
+    ...(pieceTune?.seed === seed ? { tune: pieceTune.tune } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
   };
@@ -605,7 +646,7 @@ const recentStyles: string[] = [];
 function chooseNext(): void {
   if (recentStyles[recentStyles.length - 1] !== familyId) recentStyles.push(familyId);
   if (recentStyles.length > 4) recentStyles.shift();
-  upNext = surprise || (mode === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1)) : familyId;
+  upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1)) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
@@ -637,6 +678,12 @@ function chooseStyle(id: string): void {
   void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
 }
 
+/**
+ * How it is listened to: as chosen, but always an album in Lite (24 Nov, the author, from the slow laptop: "a lot of
+ * glitching during the transition - probably limit it to 'album' style"): a blend plays two tracks at once.
+ */
+const listening = (): Mode => (lite ? 'album' : mode);
+
 function renderModes(): void {
   const box = $('#modes');
   box.innerHTML = '';
@@ -646,9 +693,10 @@ function renderModes(): void {
     b.className = 'chip';
     b.dataset.mode = m;
     b.textContent = MODES[m].name;
-    b.title = MODES[m].title;
+    b.disabled = lite && m !== 'album';
+    b.title = b.disabled ? `${MODES[m].title}. Not in Lite: a blend plays two tracks at once, too much for a slower device (Sound quality, under Advanced)` : MODES[m].title;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(m === mode));
+    b.setAttribute('aria-checked', String(m === listening()));
     b.addEventListener('click', () => {
       mode = m;
       try {
@@ -677,7 +725,7 @@ function newPieceClock(): void {
 
 /** How a new piece arrives in this mode: a style change travels further than another piece in the same style. */
 function manoeuvreFor(styleChange: boolean, ending = false): Manoeuvre {
-  if (mode === 'album') return ending ? 'fade' : 'turn';
+  if (listening() === 'album') return ending ? 'fade' : 'turn';
   if (mode === 'set') return styleChange ? 'tunnel' : 'lane';
   // The drive blends one track into the next (the author, 20 Nov: "keep the 'drive' interpolated transition"; the
   // overlaps heard were tracks stacked by a bug, now fixed).
@@ -710,7 +758,7 @@ async function nextTrack(kind: ResponseKind | null, ending = false): Promise<voi
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
   }
-  await switchPiece(kind, mode === 'album' ? 'NEXT TRACK' : styleChange ? getFamily(familyId).name.toUpperCase() : 'NEXT PIECE', manoeuvreFor(styleChange, ending));
+  await switchPiece(kind, listening() === 'album' ? 'NEXT TRACK' : styleChange ? getFamily(familyId).name.toUpperCase() : 'NEXT PIECE', manoeuvreFor(styleChange, ending));
 }
 
 /** A new piece (a new seed, or a new style) from the next phrase line, by the mode's manoeuvre. */
@@ -888,6 +936,9 @@ function draw(): void {
 const GROUPS = ['Dance', 'Hip-hop', 'Mellow', 'Pop & global', 'Guitar bands', 'Soul & funk', 'Folk', 'Classical'] as const;
 
 function renderStyles(): void {
+  // (The lead's singer and range are the style's, unless chosen.)
+  showLeadMode();
+  showLeadRange();
   const box = $('#styles');
   box.innerHTML = '';
   let row = box;
@@ -958,11 +1009,13 @@ async function playKept(k: Kept): Promise<void> {
   $<HTMLInputElement>('#richness').value = String(k.steering.richness ?? 0.5);
   $<HTMLInputElement>('#element').value = String(k.steering.element ?? 0.5);
   $<HTMLSelectElement>('#words').value = k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off';
+  // (Kept before the range slider: its tune as tunes were then written.)
+  pieceTune = { seed: k.seed, tune: k.steering.tune ?? WRITTEN };
   pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
   renderStyles();
   const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
   if (player?.playing) {
-    const tick = await player.switchTo(piece(), steering(), at);
+    const tick = await player.switchTo(piece(), steering(), at, manoeuvreFor(true));
     pending = [];
     marks = [];
     setStaying(false);
@@ -1082,9 +1135,9 @@ const FRAME_MS = 1000 / 30;
 const lastFrame = new Map<() => void, number>();
 function nextFrame(loop: () => void): void {
   requestAnimationFrame(function wait(now) {
-    // Lite draws at 20 a second; and for half a minute after the audio last fell behind, at 8, so the sound gets the
+    // Lite draws at 12 a second; and for half a minute after the audio last fell behind, at 8, so the sound gets the
     // processor (an old two-core laptop stuttered, 23 Nov: the page's drawing starved the audio thread).
-    const frame = now - perf.audioSlowAt < 30000 ? 125 : lite ? 50 : FRAME_MS;
+    const frame = now - perf.audioSlowAt < 30000 ? 125 : lite ? 83 : FRAME_MS;
     // (A few ms early is close enough: a 60 Hz screen's frames come every 16.7 ms.)
     if (now - (lastFrame.get(loop) ?? -Infinity) < frame - 4) return void requestAnimationFrame(wait);
     lastFrame.set(loop, now);
@@ -1137,7 +1190,7 @@ if (new URLSearchParams(location.search).has('perf')) {
   copy.type = 'button';
   copy.textContent = 'Copy';
   copy.addEventListener('click', () => {
-    const r = JSON.stringify(perfReport(ctx ?? null, lite).data, null, 1);
+    const r = JSON.stringify({ ...perfReport(ctx ?? null, lite).data, sessionsAlive: sessionsAlive() }, null, 1);
     void navigator.clipboard?.writeText(r).then(() => (copy.textContent = 'Copied'), () => (text.textContent = r));
   });
   box.append(text, copy);
@@ -1371,7 +1424,7 @@ showLeadMode();
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   const pos = player?.position();
   const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
-  keep(familyId, seed, steering(), place);
+  keep(familyId, seed, { ...steering(), tune: (pos?.segment.piece.seed === seed ? pos.segment.journey.tune : undefined) ?? WRITTEN }, place);
   log('keep');
   flash('#keep');
   renderLibrary();
@@ -1480,7 +1533,7 @@ declare global {
 }
 window.kumobeat = {
   player: () => player,
-  perf: () => perfReport(ctx, lite).data,
+  perf: () => ({ ...perfReport(ctx, lite).data, sessionsAlive: sessionsAlive() }),
   road: () => ({ view, signs: roadSigns }),
   tracks: () => ({ surprise, upNext, familyId, count: tracks.length, list: tracks.map((t) => ({ n: t.n, familyId: t.familyId, seconds: t.seconds, since: t.since })) }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),

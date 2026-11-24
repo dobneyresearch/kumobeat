@@ -41,6 +41,8 @@ export const variation = (n: Note): Variation => n.vary ?? NONE;
 export interface Instrument {
   readonly output: AudioNode;
   play(note: Note): void;
+  /** Over for good: stop anything that would go on running by itself. */
+  dispose?(): void;
 }
 
 /**

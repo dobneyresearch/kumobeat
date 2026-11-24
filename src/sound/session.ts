@@ -9,7 +9,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { BODIES, Backing, trainedAs, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
+import { Backing, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -76,8 +76,10 @@ export interface SoundOptions {
   guitarLead?: GuitarLead;
   /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
   singer?: Singer;
-  /** A trained singer (the classical styles): the pitch found far more surely (24 Nov). */
-  trainedVoice?: boolean;
+  /** The lead's range, 0 (pop) to 1 (opera): how the voice sings (singerFor; 24 Nov). */
+  leadRange?: number;
+  /** The octave the singer takes the tune in, semitones (octaveFor), if not their own. */
+  singerShift?: number;
   /** An orchestra's percussion (Crescendo, 24 Nov): timpani for the kick, a side drum for the snare and clap. */
   orchestral?: boolean;
   /** What plays the hook. */
@@ -408,6 +410,9 @@ class Ranged implements Instrument {
     while (p > this.range[1]) p -= 12;
     this.inner.play({ ...note, pitch: p });
   }
+  dispose(): void {
+    this.inner.dispose?.();
+  }
 }
 
 /** Plays a kit voice for each part, mapping the loop's pitches to the set's drum numbers. */
@@ -435,7 +440,7 @@ export interface Session {
   /** The session's tempo (sets delay times and ducking). */
   bpm: number;
   /** Play a note on a part. Kicks also duck the music in house mixes. Variation is added from the order map. */
-  playNote(part: Part, note: Note, where?: { tick: number; bar: number; phrase?: number; kind?: string }): void;
+  playNote(part: Part, note: Note, where?: { tick: number; bar: number; phrase?: number; kind?: string; root?: number }): void;
   /** The variation a part's note at a time would get (for checking it). */
   variationAt(part: Part, time: number): Note['vary'];
   /** The hook rider, if the session has one (for checks: ask it to 'report'). */
@@ -449,7 +454,13 @@ export interface Session {
    * between air and earth (space and grit) from `at` (seconds; now if omitted).
    */
   setColour(c: Partial<Colour>, at?: number): void;
+  /** Over for good (its track has ended): nothing of it left connected or running. */
+  dispose(): void;
 }
+
+/** Sessions built and not yet disposed (for checks, and the performance meter). */
+let alive = 0;
+export const sessionsAlive = (): number => alive;
 
 export function buildSession(
   ctx: BaseAudioContext,
@@ -504,14 +515,14 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'voice':
-        return new Voice(ctx, colour, true, sound.trainedVoice ? trainedAs(BODIES[sound.singer ?? 'high'], 0.85) : BODIES[sound.singer ?? 'high']);
+        return new Voice(ctx, colour, true, singerFor(sound.singer ?? 'high', sound.leadRange ?? 0.4, sound.singerShift));
       case 'talkbox':
         return new TalkBox(ctx, colour);
       case 'bells':
         return new Bells(ctx, colour);
       case 'guitar':
         // The lead guitar bends and shakes wider than a voice; its player's habits and tone are the style's.
-        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound));
+        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound), !!options.lite);
       case 'whistle':
         return new Whistle(ctx, colour);
       case 'accordion':
@@ -541,7 +552,7 @@ export function buildSession(
       case 'brass':
         return new SynthBrass(ctx, colour);
       case 'guitar':
-        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound));
+        return new Guitar(ctx, sound.guitarLead ? LEAD_TONE[sound.guitarLead] : leadAmp(sound.amp), colour, 1.3, 1, guitarLeadFor(sound), !!options.lite);
       case 'vibes':
         return sampler('vibes');
       case 'piano':
@@ -556,8 +567,6 @@ export function buildSession(
         return { output: ctx.createGain(), play: () => {} };
     }
   };
-  /** The bass's last note, which the timpani are tuned to. */
-  let lastBass: number | null = null;
   const instruments: Record<Part, Instrument> = {
     backing: new Backing(ctx, colour, !!options.lite, sound.hook === 'voice' ? (sound.singer ?? 'high') : 'high'),
     accents: accent(),
@@ -671,6 +680,8 @@ export function buildSession(
     if ((part === 'snare' || part === 'clap') && phrase % 2 === 1 && inBar === 2 * PPQ) mixer.throwEcho(part, time, 0.15, 2.5 * dub);
     else if (part === 'keys' && phrase % 4 === 3 && inBar >= 3 * PPQ + PPQ / 2) mixer.throwEcho(part, time, 0.15, 0.8 * dub);
   };
+  let disposed = false;
+  alive++;
   const levels: Trims = {};
   const meterBuf = new Float32Array(512);
   return {
@@ -703,14 +714,28 @@ export function buildSession(
       // The crescendo (24 Nov): the engineer rides the fader up with the energy (0 dB at full).
       if (sound.crescendo && c.energy !== undefined) mixer.ride(-sound.crescendo * (1 - Math.max(0, Math.min(1, c.energy))), at ?? ctx.currentTime);
     },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      alive--;
+      // (The meters' silent path to the output kept every finished track's whole sound running: 24 Nov.)
+      silent.disconnect();
+      rider?.port.postMessage('end');
+      rider?.disconnect();
+      for (const i of Object.values(instruments)) {
+        i.dispose?.();
+        i.output.disconnect();
+      }
+      mixer.dispose();
+    },
     playNote(part, note, where) {
       if (part === 'kick' && style === 'house' && sound.pump) mixer.duck(note.time);
       const v = note.vary ?? vary(part, note.time, where);
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;
-      // The timpani are tuned to the bass: the kettle nearest the note the bass is on (D2 to A3, two drums' range).
-      if (part === 'bass') lastBass = note.pitch;
-      const pitch = part === 'kick' && sound.orchestral && lastBass !== null ? 38 + ((((lastBass - 38) % 12) + 12) % 12) : note.pitch;
+      // The timpani are tuned to the chord's root, the kettle that has it (D2 to C sharp 3). (Not to the bass's last
+      // note: the drums are handed over before the bass, so on a change of chord it was the chord before's, 24 Nov.)
+      const pitch = part === 'kick' && sound.orchestral && where?.root !== undefined ? 38 + ((((where.root - 38) % 12) + 12) % 12) : note.pitch;
       instruments[part].play({ ...note, pitch, time, vary: v });
       if (dub && where) dubThrow(part, time, where);
       // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair

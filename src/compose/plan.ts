@@ -34,8 +34,8 @@ export interface PlanOptions {
    * versus 'latin unsung' and 'latin off' might be useful as settings anyway").
    */
   words?: boolean | 'plain';
-  /** The piece is sung (its lead is the voice when it starts): the tune in a singer's range (24 Nov). */
-  sung?: boolean;
+  /** Where the tune sits, lowest and highest note (the lead's range, range.ts; as written if not given). */
+  tune?: [number, number];
   /** New variations of the drums', bass's or rhythm's patterns (the tweakers): the tune is untouched. */
   tweaks?: Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
@@ -145,7 +145,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     ...(verseProg ? { verse: { chords: verseProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, verseProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], verseProg.notes), d, scale, tonic)), barsPerChord: verseProg.barsPerChord } } : {}),
     chapter,
     ...(options.words ? { words: options.words } : {}),
-    ...(options.sung ? { sung: true } : {}),
+    ...(options.tune ? { tune: options.tune } : {}),
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
     // A chapter may develop the theme (a backroad always does). Back on the motorway after a detour, the theme comes

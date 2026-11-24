@@ -311,7 +311,8 @@ kbd {
   cursor: pointer;
 }
 
-.chip[aria-checked='true'] {
+.chip[aria-checked='true'],
+.lead-range .chip[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
@@ -887,6 +888,16 @@ kbd {
 }
 .lead-as .vocal-style {
   margin-top: 0;
+}
+.lead-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85em;
+}
+.lead-range input {
+  width: 110px;
 }
 .listen-as .scenery {
   display: flex;

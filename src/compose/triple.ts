@@ -49,7 +49,9 @@ const RHYTHMS: Record<Meter, [number, number][][]> = {
 
 function tuneRange(sketch: Sketch): number[] {
   const s = sketch.scale;
-  return Array.from({ length: 15 }, (_, i) => s.degreeMidi(i - 3, 60 + (s.tonic % 12))).filter((n) => n >= tuneBounds(sketch)[0] && n <= tuneBounds(sketch)[1]);
+  const [lo, hi] = tuneBounds(sketch);
+  if (sketch.tune) return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((n) => s.contains(n));
+  return Array.from({ length: 15 }, (_, i) => s.degreeMidi(i - 3, 60 + (s.tonic % 12))).filter((n) => n >= lo && n <= hi);
 }
 
 /** The tune: a rhythm a piece, a contour that sits on the chord on the beats, the answer coming home. */

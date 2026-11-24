@@ -67,6 +67,45 @@ function clearArrangement(events: NoteEvent[]): NoteEvent[] {
   return events.filter((e) => (e.role === 'chords' && e.voice === 'answer' ? !rub(e) && !rubsChords(e) : (e.role !== 'backing' && e.role !== 'accents') || !rub(e)));
 }
 
+/**
+ * Under a lowered tune (a pop singer's range, 24 Nov), the keys and the pad make room, as a pianist accompanying one
+ * does: a chord note over the tune, or within a tone of it, goes down an octave, where it still sits over the bass and
+ * isn't already played, and isn't now a semitone from the tune; a note that can't and is within a tone of the tune is
+ * left out, so long as its chord keeps two. Where tunes were lowered without it, a third of their notes had the
+ * accompaniment over them. (A guitar's shapes are left as the hand holds them, apart from the notes left out.)
+ */
+export function underTheTune(events: NoteEvent[]): NoteEvent[] {
+  const tune = events.filter((e) => e.role === 'hook');
+  if (!tune.length) return events;
+  const STEP = PPQ / 4;
+  const during = (e: NoteEvent) => tune.filter((h) => Math.min(e.tick + e.length, h.tick + h.length) - Math.max(e.tick, h.tick) >= STEP);
+  const played = (e: NoteEvent) => e.role === 'chords' || (e.role === 'texture' && e.voice === 'pad');
+  const near = (p: number, hs: NoteEvent[]) => hs.some((h) => Math.abs(p - h.pitch) <= 2 && p !== h.pitch);
+  const groups = new Map<string, NoteEvent[]>();
+  for (const e of events) if (played(e)) groups.set(`${e.role}/${e.voice}/${e.tick}`, [...(groups.get(`${e.role}/${e.voice}/${e.tick}`) ?? []), e]);
+  const moved = new Map<NoteEvent, NoteEvent | null>();
+  for (const chord of groups.values()) {
+    let left = chord.length;
+    const pitches = new Set(chord.map((e) => e.pitch));
+    for (const e of [...chord].sort((a, b) => b.pitch - a.pitch)) {
+      const hs = during(e);
+      const over = hs.some((h) => e.pitch > h.pitch);
+      const close = near(e.pitch, hs);
+      if (!over && !close) continue;
+      const down = e.pitch - 12;
+      if (!e.stroke && down >= 48 && !pitches.has(down) && !near(down, hs) && !hs.some((h) => down > h.pitch)) {
+        pitches.delete(e.pitch);
+        pitches.add(down);
+        moved.set(e, { ...e, pitch: down });
+      } else if (close && left > 2) {
+        left--;
+        moved.set(e, null);
+      }
+    }
+  }
+  return events.flatMap((e) => (moved.has(e) ? (moved.get(e) ? [moved.get(e)!] : []) : [e]));
+}
+
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
   // Three-four and six-eight have their own players.
   if (family.meter) return composeTriple(family, seed, options);
@@ -128,7 +167,8 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const nextTones = chordAt(sketch, b + 1).tones.slice(0, 4).map((t) => ((t % 12) + 12) % 12);
     const clashes = (p: number) => nextTones.some((t) => [1, 11].includes((((p % 12) - t) % 12 + 12) % 12));
     for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd && clashes(e.pitch)) e.length = Math.max(PPQ / 8, barEnd - e.tick);
-    return applySilence(clearArrangement(yieldToTune(playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed))), section ? undefined : sketch.silences?.[b], b);
+    const played = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
+    return applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played)), section ? undefined : sketch.silences?.[b], b);
   };
   const bar = (b: number) => play(b);
   return {

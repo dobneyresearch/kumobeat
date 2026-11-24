@@ -152,6 +152,12 @@
             <option value="plain">Latin, plain</option>
             <option value="sung" selected>Latin, sung</option>
           </select>
+          <span class="lead-range" title="Where the lead sits and how it is sung: towards Pop, a pop singer's range, breathier, finding each note; towards Opera / instrumental, the full range, trained, with a full vibrato. Each style has its own place. The singer changes from the next bar; the tune's range from the next track.">
+            <label for="lead-range">Range: Pop</label>
+            <input id="lead-range" type="range" min="0" max="1" step="0.05" aria-label="The lead's range, pop to opera or instrumental" />
+            <span>Opera / instrumental</span>
+            <button id="lead-range-style" type="button" class="chip" title="Back to each style's own range" aria-pressed="true">Style</button>
+          </span>
         </div>
       </section>
       <section class="tracks-box" aria-label="Tracks">

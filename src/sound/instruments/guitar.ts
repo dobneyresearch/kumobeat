@@ -69,6 +69,12 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.578, pluck: 0.6, lead: 0.3 },
 };
 
+/** A number from 0 to 1 for a note: the same note at the same place always the same. */
+const chance01 = (x: number): number => {
+  const s = Math.sin(x) * 43758.5453;
+  return s - Math.floor(s);
+};
+
 /** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
 export const strumDelay = (s: Stroke): number => s.order * (s.mute === 'dead' ? 0.004 : s.dir === 'down' ? 0.011 : 0.008);
 
@@ -196,11 +202,11 @@ function bodyAt(hz: number): number {
  * out). `pluck` tilts the top (0.35 is the measured nylon guitar's; a steel string's is brighter); `ring` scales the
  * decays (0.75 is the measured guitar's).
  */
-export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true): AudioBuffer {
+export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true, place = 7): AudioBuffer {
   let cache = strings.get(ctx);
   if (!cache) strings.set(ctx, (cache = new Map()));
   const bucket = Math.round(pluck * 8) / 8;
-  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}`;
+  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}/${place}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size > 240) cache.clear();
@@ -222,8 +228,11 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
     t60.push(k <= 16 ? learned.t60[k - 1]! * scale : Math.max(0.04, 60 / (l16 + slope * (hz - 16 * f0))) * scale);
     // Without the body (an electric): a picked string's own spectrum, falling 6 dB an octave, with the comb of where
     // it is picked (a seventh of the way along), against its fundamental.
-    const comb = (j: number) => 20 * Math.log10(Math.max(0.05, Math.abs(Math.sin((Math.PI * j) / 7))) / j);
-    level.push(!body ? comb(k) - comb(1) : k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0));
+    const comb = (j: number) => 20 * Math.log10(Math.max(0.05, Math.abs(Math.sin((Math.PI * j) / place))) / j);
+    // (A wooden guitar's measured levels have their own picking place in them: picked elsewhere, the difference.)
+    const at = (j: number, x: number) => 20 * Math.log10(Math.max(0.05, Math.abs(Math.sin((Math.PI * j) / x))));
+    const moved = (j: number) => (place === 7 ? 0 : Math.max(-6, Math.min(6, at(j, place) - at(1, place) - at(j, 7) + at(1, 7))));
+    level.push(!body ? comb(k) - comb(1) : (k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0)) + moved(k));
   }
   // The loop filter: a loss for every harmonic alike (rho) and a one-pole low-pass (a) for the top, which loses more
   // the higher it goes and levels off, as a real string's does (and never gains, so never rings on). Fitted per note
@@ -359,6 +368,8 @@ export class Guitar implements Instrument {
     private readonly body = 1,
     /** For the lead: how its player plays (bends, vibrato, double stops, slides). */
     private readonly lead?: GuitarLead,
+    /** Lite (slower devices): one string a note, no pick noise. */
+    private readonly lite = false,
   ) {
     const a = AMPS[amp];
     this.output = ctx.createGain();
@@ -485,56 +496,84 @@ export class Guitar implements Instrument {
     // A bass with less body is picked harder and brighter, so it punches through instead.
     const picked = this.amp === 'bass' ? 0.25 * (1 - this.body) : 0;
     const pluck = Math.max(0, Math.min(1, a.pluck + picked + 0.25 * (velocity - 0.7) + 0.2 * (this.colour.bright - 0.5) + 0.1 * vr.tone));
+    // A lead line is picked (24 Nov, the author: the lead guitar "can still sound mechanical at the level of basic
+    // plucks"): down and up strokes in turn (down again after a rest), each at a place of its own along the string,
+    // the first of a phrase dug into; the harder, the brighter. And a small slur isn't picked at all.
+    const leading = !!this.lead && this.sings > 0 && !!note.sing && !note.stroke;
+    const prior = leading ? this.lastLead : null;
+    const rested = !prior || t - prior.off > 0.25;
+    const near = !!prior && t <= prior.off + 0.03 && t > prior.start;
+    const slur = note.sing?.slideFrom;
+    const legato = leading && near && slur !== undefined && Math.abs(slur) <= 2;
+    const glided = leading && this.lead === 'slide' && near && prior!.pitch !== pitch && Math.abs(prior!.pitch - pitch) <= 7;
+    if (leading) this.down = rested || legato ? true : !this.down;
+    const pickRoll = leading ? chance01(pitch * 7.13 + t * 91.7) : 0.5;
+    const place = leading ? [4.6, 5.6, 7, 8.6][Math.floor(pickRoll * 4)]! : 7;
+    // (A pull-off plucks the string a little as the finger leaves; a hammer-on hardly at all.)
+    const how = !leading ? 0 : legato ? (slur! > 0 ? -0.22 : -0.4) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
     const src = ctx.createBufferSource();
     // Round-robin: each note takes the next of three picks of its string.
     const take = (this.takes.get(pitch) ?? 0) % 3;
     this.takes.set(pitch, take + 1);
     const ring = this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1;
-    const struck = stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : pluck;
+    const struck = stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : Math.max(0, Math.min(1, pluck + how));
     // The wooden guitars play the learned real guitar's strings (its decays and pluck; a steel string rings a third
     // longer than the measured nylon one, a ukulele's barely half as long).
     // The electrics and the banjo the learned decays too (a steel string loses its top as the measured one does), with
     // a picked string's own spectrum for a pluck; the basses keep the plain string.
     src.buffer = timed('guitar', () =>
       LEARNED_STRINGS.has(this.amp)
-        ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take)
+        ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, true, place)
         : this.amp === 'bass' || this.amp === 'upright'
           ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
-          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false),
+          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place),
     );
     src.detune.value = detune + 3 * vr.tone;
+    if (leading && !legato && !glided) {
+      // A string struck hard is stretched: it starts a few cents sharp and settles as it loses energy (more on the
+      // low strings and the harder it is picked).
+      const sharp = (4 + 16 * velocity * velocity) * (pitch < 64 ? 1 : pitch < 72 ? 0.75 : 0.5) * (0.7 + 0.6 * pickRoll) * (this.lead === 'nylon' || this.lead === 'jazz' ? 0.6 : 1);
+      src.detune.setValueAtTime(detune + 3 * vr.tone + sharp, t);
+      src.detune.setTargetAtTime(detune + 3 * vr.tone, t + 0.008, 0.05);
+    }
     const off = t + note.duration * (1 + 0.08 * vr.decay);
     const g = ctx.createGain();
     // An up stroke catches the strings more lightly.
-    let level = 0.5 * v * (stroke?.dir === 'up' ? 0.75 : 1);
+    let level = 0.5 * v * (stroke?.dir === 'up' ? 0.75 : 1) * (leading && !legato ? (rested ? 1.08 : this.down ? 1 : 0.9) * (0.94 + 0.12 * pickRoll) : 1);
     // The lead guitarist's habits (HABITS): a small slur hammered on or pulled off (no new pick: the note before
     // stops, this one comes in softer, past its pick); the slide player glides from the note before; long notes bent
     // up into; held ones shaken; some held notes double stops against the chord tone below.
     let skip = 0;
+    // (Bends, slides and shakes move both of the string's swings; see `other`, below.)
+    const swings: AudioBufferSourceNode[] = [src];
+    const shakes: AudioNode[] = [];
+    const rates: ((p: AudioParam) => void)[] = [];
     const habits = this.lead && this.sings && note.sing && !stroke ? HABITS[this.lead] : null;
     const before = this.lastLead;
     if (habits) {
       const s = note.sing!;
       const held = note.duration;
       const hash = (k: number) => ((Math.round(pitch * 13 + t * 16 + k * 7) % 100) + 100) % 100 / 100;
-      const near = before && t <= before.off + 0.03 && t > before.start;
-      const legato = near && s.slideFrom !== undefined && Math.abs(s.slideFrom) <= 2;
-      const slides = this.lead === 'slide' && near && before!.pitch !== pitch && Math.abs(before!.pitch - pitch) <= 7;
+      const slides = glided;
       if (legato || slides) {
         before!.g.gain.cancelScheduledValues(t);
         before!.g.gain.setTargetAtTime(0, t, 0.006);
         skip = 0.012;
         level *= legato ? 0.75 : 0.9;
         if (slides) {
-          src.playbackRate.setValueAtTime(2 ** ((before!.pitch - pitch) / 12), t);
-          src.playbackRate.exponentialRampToValueAtTime(1, t + 0.06 + 0.015 * Math.abs(before!.pitch - pitch));
+          rates.push((p) => {
+            p.setValueAtTime(2 ** ((before!.pitch - pitch) / 12), t);
+            p.exponentialRampToValueAtTime(1, t + 0.06 + 0.015 * Math.abs(before!.pitch - pitch));
+          });
         }
       } else if (habits.bend && held >= 0.35 && hash(1) < habits.bend && s.slideFrom === undefined) {
         // Bent up into from a half or whole step below, held a moment, then pushed up to pitch.
         const by = habits.by[Math.floor(hash(2) * habits.by.length)] ?? 2;
-        src.playbackRate.setValueAtTime(2 ** (-by / 12), t);
-        src.playbackRate.setValueAtTime(2 ** (-by / 12), t + 0.03);
-        src.playbackRate.exponentialRampToValueAtTime(1, t + 0.03 + habits.bendTime * by);
+        rates.push((p) => {
+          p.setValueAtTime(2 ** (-by / 12), t);
+          p.setValueAtTime(2 ** (-by / 12), t + 0.03);
+          p.exponentialRampToValueAtTime(1, t + 0.03 + habits.bendTime * by);
+        });
       }
       if (held >= 0.4 && !s.vibrato && habits.vib > 0) {
         // The fretting hand's vibrato, growing once the note has rung a moment.
@@ -544,7 +583,8 @@ export class Guitar implements Instrument {
         depth.gain.setValueAtTime(0, t);
         depth.gain.setValueAtTime(0, t + 0.22);
         depth.gain.linearRampToValueAtTime(habits.vib, t + Math.min(held, 0.6));
-        lfo.connect(depth).connect(src.detune);
+        lfo.connect(depth);
+        shakes.push(depth);
         lfo.start(t);
         lfo.stop(t + held + 0.4);
       }
@@ -554,7 +594,19 @@ export class Guitar implements Instrument {
         this.play({ ...note, pitch: pitch - s.below, velocity: velocity * 0.95, sing: undefined });
       }
     }
-    g.gain.setValueAtTime(level, t);
+    if (leading) {
+      // The pick (or finger) rests on the string before it lets go: the note before is stopped as it lands, a moment
+      // before this one sounds, and this one comes up over a millisecond or two (longer picked softly, or with the
+      // flesh of a finger; a hammer-on over six). Cut in at full level they had started with a click, every one alike.
+      if (near && !legato && !glided && prior!.off > t - 0.012 && Math.abs(prior!.pitch - pitch) <= 5) {
+        const at = Math.max(prior!.start + 0.02, t - 0.012 - 0.01 * pickRoll);
+        prior!.g.gain.cancelScheduledValues(at);
+        prior!.g.gain.setTargetAtTime(0, at, 0.005);
+      }
+      const rise = legato || glided ? 0.006 : this.lead === 'nylon' || this.lead === 'jazz' ? 0.003 : 0.0012 + 0.002 * (1 - velocity);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + rise);
+    } else g.gain.setValueAtTime(level, t);
     let end = Math.min(off + 0.4, t + (src.buffer.duration ?? 2));
     if (stroke?.mute === 'dead') {
       // A dead stroke: the strings touched, not fretted: a click and a short, choked buzz.
@@ -591,7 +643,32 @@ export class Guitar implements Instrument {
       pu.frequency.value = a.pickup;
       pu.Q.value = a.q;
       src.connect(pu).connect(g);
-      if (this.sings && note.sing) sing(ctx, [src.detune], note, off, this.colour, this.sings, { param: g.gain, value: level });
+      if (leading && !legato && !this.lite) {
+        // The string's other way of swinging (towards the top, as well as across it): a little apart in pitch, so the
+        // note's harmonics beat slowly and never ring down dead straight.
+        const other = ctx.createBufferSource();
+        const og = ctx.createGain();
+        og.gain.value = 0.3;
+        other.buffer = learnedStringBuffer(ctx, pitch, Math.max(0, struck - 0.15), 2.4, ring, (take + 1) % 3, LEARNED_STRINGS.has(this.amp), place);
+        other.detune.value = src.detune.value + 1.2 + 1.2 * pickRoll;
+        swings.push(other);
+        other.connect(og).connect(pu);
+        // An electric's pick: plastic on wire, a tiny scrape into the amp just before the note (the wooden guitars
+        // have the real nail's click).
+        if (!LEARNED_STRINGS.has(this.amp) && this.lead !== 'jazz' && t > 0.006) {
+          const scrape = noiseSource(ctx, t - 0.005, 0.02);
+          const sb = ctx.createBiquadFilter();
+          sb.type = 'bandpass';
+          sb.frequency.value = 2200 + 1800 * pickRoll + (this.down ? 0 : 500);
+          sb.Q.value = 1.1;
+          const sg = ctx.createGain();
+          sg.gain.setValueAtTime(0, t - 0.005);
+          sg.gain.linearRampToValueAtTime(0.07 * v * (rested ? 1.3 : 1) * (0.5 + pickRoll), t - 0.0005);
+          sg.gain.setTargetAtTime(0, t, 0.002);
+          scrape.connect(sb).connect(sg).connect(this.input);
+        }
+      }
+      if (this.sings && note.sing) sing(ctx, swings.map((n) => n.detune), note, off, this.colour, this.sings, { param: g.gain, value: level });
       // A bass's body: its fundamental, as an amp and a DI give it (the string alone put a twelfth of its energy low
       // down; the synth bass two thirds). Plucked and decaying with the string, let go with it.
       if (this.amp === 'bass' || this.amp === 'upright') {
@@ -625,10 +702,17 @@ export class Guitar implements Instrument {
       // (The clip starts 4 ms before its pluck.)
       ps.start(Math.max(ctx.currentTime, t - 0.004));
     }
-    src.start(t, skip);
-    src.stop(end);
+    for (const n of swings) {
+      for (const move of rates) move(n.playbackRate);
+      for (const x of shakes) x.connect(n.detune);
+      n.start(t, skip);
+      n.stop(end);
+    }
     if (habits) this.lastLead = { g, pitch, start: t, off };
   }
+
+  /** The lead's last pick stroke was down. */
+  private down = false;
 
   /** The lead's note before (its level, pitch, when it started and stops): to hammer on, pull off or slide from it. */
   private lastLead: { g: GainNode; pitch: number; start: number; off: number } | null = null;

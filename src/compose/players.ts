@@ -1395,8 +1395,11 @@ function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) 
 /** The scale's notes the tune may use: G4 down to D4 at the bottom, up to A5, out of the tinkly top register. */
 function tuneTones(sketch: Sketch): number[] {
   const scale = sketch.scale;
-  const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
   const [lo, hi] = tuneBounds(sketch);
+  // (Every scale note in the range, where a range is given: from three steps under the tonic, as written, a piece in B
+  // had nothing under F sharp and sat high whatever its range.)
+  if (sketch.tune) return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((n) => scale.contains(n));
+  const tones = Array.from({ length: 15 }, (_, i) => scale.degreeMidi(i - 3, 60 + ((scale.tonic + 12 - 0) % 12)));
   return tones.filter((n) => n >= lo && n <= hi);
 }
 

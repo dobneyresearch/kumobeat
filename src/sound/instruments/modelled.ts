@@ -108,6 +108,11 @@ export class Modelled implements Instrument {
   /** The pitch movements of the note before (its vibrato, its bends), cut off when the next note starts. */
   private lastBend: GainNode | null = null;
 
+  dispose(): void {
+    this.node.port.postMessage({ type: 'end' });
+    this.node.disconnect();
+  }
+
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly name: ModelledName,

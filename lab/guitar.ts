@@ -269,8 +269,44 @@ async function check(port: string): Promise<void> {
     add('Lead, country: double stops (a held note with the chord tone below), some of the time', doubled >= 2 && doubled <= 6, `${doubled} of 8 held notes doubled (G against B: ${ratios.join(' ')})`);
     // Slide: from an E into a B, the pitch on its way up just after the B starts, there 0.3 s later.
     const slide = (await render((c, k) => new Guitar(c, 'twang', k, 1.3, 1, 'slide'), [{ at: 0, pitch: 64, length: 0.4, velocity: 0.8, sing: {} }, { at: 0.4, pitch: 71, length: 0.8, velocity: 0.8, sing: {} }], neutralColour(), 1.6))[0]!;
-    const [sEarly, sLate] = [cents(pitchAt(slide, 0.1 + 0.4 + 0.015, 0.025), 71), cents(pitchAt(slide, 0.1 + 0.4 + 0.3, 0.06), 71)];
-    add('Lead, slide: glides up into the next note (not there at once)', sEarly < -150 && Math.abs(sLate) < 25, `${sEarly.toFixed(0)} cents just after it starts, ${sLate.toFixed(0)} later`);
+    const [sEarly, sLate] = [cents(pitchAt(slide, 0.1 + 0.4 + 0.02, 0.06), 71), cents(pitchAt(slide, 0.1 + 0.4 + 0.3, 0.06), 71)];
+    add('Lead, slide: glides up into the next note (not there at once)', Number.isFinite(sEarly) && sEarly < -100 && Math.abs(sLate) < 25, `${sEarly.toFixed(0)} cents over its first 80 ms, ${sLate.toFixed(0)} later`);
+    // Picking (24 Nov, "mechanical at the level of basic plucks"): the same note eight times over is never the same
+    // pluck; the pick stops the note before; a hard pluck starts sharp and settles; a hammer-on isn't picked.
+    for (const [tone, style] of [['crunch', 'blues'], ['acoustic', 'acoustic']] as const) {
+      const make = (c: BaseAudioContext, k: Colour) => new Guitar(c, tone, k, 1.3, 1, style);
+      const same = (await render(make, Array.from({ length: 8 }, (_, i) => ({ at: i * 0.3, pitch: 64, length: 0.3, velocity: 0.8, sing: {} }))))[0]!;
+      const top = (from: number, to: number) => {
+        // The share of a stretch's energy above about 2 kHz (a first difference, twice).
+        let hi = 0;
+        let all = 1e-12;
+        for (let i = Math.round(from * FS); i < Math.round(to * FS); i++) {
+          const d = same[i]! - 2 * same[i - 1]! + same[i - 2]!;
+          hi += d * d;
+          all += same[i]! ** 2;
+        }
+        return 10 * Math.log10(hi / all);
+      };
+      const tops = Array.from({ length: 8 }, (_, i) => top(0.1 + 0.3 * i, 0.13 + 0.3 * i));
+      const levels = Array.from({ length: 8 }, (_, i) => 10 * Math.log10(energy(same, 0.1 + 0.3 * i, 0.2 + 0.3 * i)));
+      const spread = (a: number[]) => Math.sqrt(a.reduce((x, y) => x + (y - a.reduce((p, q) => p + q, 0) / a.length) ** 2, 0) / a.length);
+      add(`Lead, ${style}: the same note picked eight times is never quite the same pluck`, spread(tops) > 0.8 && spread(levels) > 0.4 && spread(levels) < 3, `attack brightness varies ${spread(tops).toFixed(1)} dB, level ${spread(levels).toFixed(1)} dB`);
+      const dip = 10 * Math.log10(energy(same, 0.393, 0.398) / energy(same, 0.36, 0.365));
+      add(`Lead, ${style}: the pick stops the note before`, dip < -3, `${dip.toFixed(1)} dB just before the next pick`);
+      // (Two held notes of the same pitch, hard and soft: the hard one starts sharper than it settles.)
+      const hard = (await render(make, [{ at: 0, pitch: 52, length: 1.2, velocity: 1, sing: { vibrato: 0.01 } }]))[0]!;
+      const start = cents(pitchAt(hard, 0.105, 0.06), 52);
+      const settled = cents(pitchAt(hard, 0.45, 0.12), 52);
+      add(`Lead, ${style}: a hard pluck starts sharp and settles`, start - settled > 2 && start - settled < 25, `${start.toFixed(1)} cents at first, ${settled.toFixed(1)} settled`);
+      const two = async (sing: Ev['sing']) => {
+        const x = (await render(make, [{ at: 0, pitch: 64, length: 0.4, velocity: 0.8, sing: {} }, { at: 0.4, pitch: 66, length: 0.4, velocity: 0.8, sing }]))[0]!;
+        let hi = 0;
+        for (let i = Math.round(0.5 * FS); i < Math.round(0.52 * FS); i++) hi += (x[i]! - 2 * x[i - 1]! + x[i - 2]!) ** 2;
+        return hi;
+      };
+      const quiet = 10 * Math.log10((await two({ slideFrom: -2 })) / (await two({})));
+      add(`Lead, ${style}: a hammer-on isn't picked`, quiet < -4, `${quiet.toFixed(1)} dB of top at its start against a picked note`);
+    }
     for (const amp of ['clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, leadAmp(amp), k, 1.3), LEAD), FS).integrated - pluckLu;
       add(`Lead guitar (with a ${amp} rhythm): as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);

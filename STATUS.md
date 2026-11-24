@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 24 November 2026 (end of the fifth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 24 November 2026 (sixth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
@@ -211,15 +211,29 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Pick up on 25 Nov.** The author's list: the slow laptop's ?perf numbers and Android Firefox's message after the
-upload; the credits wording; the consonants round with opera's lessons for the voice; phone pre-rendering if still
-needed; the stuck 0:00 timer if it recurs (check:track-end can't reproduce it); the learned-sax check's flakiness.
-Next, from the author's thoughts at the end of 24 Nov: **the vocal range for the lead instruments too** in the pop
-styles (the high register is where the "squeaky" leads were); then chord-written choir parts (soprano, alto, tenor,
-bass, voice-led) placed by the song's structure.
+**Where we are (24 Nov, sixth session).** To hear: the lead's range slider, the lead guitar's picking, and the list
+below. From the author: the slow laptop again with ?perf (first measured before the leak was fixed: 62 s of 192 behind,
+16.7 s lost), Android Firefox's message, the credits wording, the syllable recordings for the consonants round. Next:
+chord-written choir parts placed by the song's structure; realism of the leads in the organic styles. If needed: phone
+pre-rendering, the stuck 0:00 timer, the learned-sax check's flakiness (and `arrange.test.ts`, which once ran past its
+5 s under load).
+
+**Built in the sixth session (24 Nov), not yet heard:**
+- **The lead's range** (slider by the lead dial; `src/compose/range.ts`, `leadRangeFor`, `singerFor`): 0 pop (G3–C5) to
+  1 opera / instrumental (D4–A5, as written). Each style has its own place; it holds for lead instruments too (a flute
+  keeps its floor). The tune's range is decided when a piece starts; the singer's manner changes at once. The keys and
+  pad make room under a lowered tune (`underTheTune`): without it a third of the tune's notes had the accompaniment
+  over them. A voice chosen mid-piece takes the octave that strains least (`octaveFor`). Replaces the fixed four
+  semitones of the day before. Kept pieces come back with the tune as kept (older ones as then written).
+- **Lead guitar picking** (`guitar.ts`; LEADS section 12).
+- **The session leak**: every finished track's whole sound kept running for good (the meters' silent path to the
+  output, and the rider's worklet); now let go of. **Lite is always an album**, one track's sound at a time, 12 frames a
+  second.
+- **Fixed**: the timpani (the chord's root; they played the chord before's), the man among the backing singers (held
+  flat), the dub's throws and the Wall of Sound's doubling (in the wrong sections after a blend or a steer).
 
 **Built on 24 Nov, to hear** (all tested, none heard unless said):
-- **Singers.** The low (male) singer, heard: "really improves the guitar bands… starts to sound like actual singing".
+- **Singers.** The low (male) singer, heard: "The new 'male' voice really improves the guitar bands".
   An octave down, a mouth 16% bigger, less breath, a narrower vibrato; the style's own where records are mostly sung
   by men (`LOW_SINGER` in `src/app/route.ts`); Vocal clicked again swaps singer, kept. **The sung range**: a piece
   whose lead is the voice when it starts is written four semitones lower, B♭3–F5 (`src/compose/range.ts`; the middle

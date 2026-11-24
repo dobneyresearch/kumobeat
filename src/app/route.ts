@@ -217,6 +217,14 @@ export const LOW_SINGER: readonly string[] = [
   'british-beat', 'britpop', 'grunge', 'metal', 'anthem', 'bossa-nova', 'cafe-jazz', 'boom-bap', 'dilla', 'g-funk',
 ];
 
+/**
+ * A style's own place for its lead, 0 (a pop singer's range and manner) to 1 (opera, or an instrument's): where records
+ * in it sit. The classical styles, the airs, jigs and the musette keep the instrument's range (24 Nov).
+ */
+const GROUP_RANGE: Record<Family['group'], number> = { Dance: 0.4, 'Hip-hop': 0.35, Mellow: 0.5, 'Pop & global': 0.4, 'Guitar bands': 0.35, 'Soul & funk': 0.45, Folk: 0.4, Classical: 1 };
+const STYLE_RANGE: Record<string, number> = { 'celtic-air': 1, 'irish-jig': 1, chanson: 1 };
+export const leadRangeFor = (f: Family): number => STYLE_RANGE[f.id] ?? GROUP_RANGE[f.group];
+
 export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?: number): { style: Style; sound: Partial<SoundOptions> } {
   const p = f.palette;
   return {
@@ -244,8 +252,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       bass: seed !== undefined && ACID_STYLES.includes(f.id) && (p.bass ?? 'synth') === 'synth' && makeRng(seed, 'acid').chance(0.2) ? 'acid' : p.bass,
       pump: p.pump,
       singer: LOW_SINGER.includes(f.id) ? 'low' : 'high',
-      // The classical styles' singers are trained; everyone else's sing as people do.
-      ...(f.group === 'Classical' || f.id === 'celtic-air' ? { trainedVoice: true } : {}),
+      leadRange: leadRangeFor(f),
       ...overrides,
     },
   };

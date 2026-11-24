@@ -687,6 +687,8 @@ export interface Body {
   easy: [number, number];
   /** How trained the singer is, 0 (a pop or rock singer finding each note) to 1 (a chorister, dead on). */
   trained: number;
+  /** The singer's formant, dB (an operatic voice's ring). */
+  ring?: number;
 }
 export type Singer = 'high' | 'low';
 export const BODIES: Record<Singer, Body> = {
@@ -696,8 +698,33 @@ export const BODIES: Record<Singer, Body> = {
   low: { size: 0.84, breath: 0.6, vibrato: 0.85, shift: -12, easy: [43, 60], trained: 0.3 },
 };
 /** A body varied a little for one of several singers (no two people are the same size). */
-/** The same singer, trained (the classical styles: a chorister's or a soloist's pitch). */
+/** The same singer, trained (a chorister's or a soloist's pitch). */
 export const trainedAs = (b: Body, trained: number): Body => ({ ...b, trained });
+
+/** The operatic singers' easy ranges: a soprano's C4 to A5, a tenor's an octave and a little under. */
+const OPERA_EASY: Record<Singer, [number, number]> = { high: [60, 81], low: [47, 69] };
+
+/**
+ * A singer along the lead's range (24 Nov, the author: a slider "from 'pop' to 'opera/instrumental'"): towards pop, a
+ * smaller easy range, breathier, a light vibrato and a pitch that is found; towards opera, a wide easy range, trained,
+ * a full vibrato and the singer's formant (the ring near 2.9 kHz that carries over an orchestra).
+ */
+export function singerFor(singer: Singer, range: number, shift?: number): Body {
+  const b = BODIES[singer];
+  const r = Math.max(0, Math.min(1, range));
+  const mix = (i: 0 | 1) => b.easy[i] + (OPERA_EASY[singer][i] - b.easy[i]) * r;
+  return { ...b, shift: shift ?? b.shift, easy: [mix(0), mix(1)], trained: 0.1 + 0.8 * r, vibrato: b.vibrato * (0.7 + 0.7 * r), breath: b.breath * (1.25 - 0.5 * r), ring: 9 * Math.max(0, 2 * r - 1) };
+}
+
+/**
+ * The octave a singer takes a tune in: the one that strains least (their own unless another is clearly easier). The
+ * voice chosen in the middle of a piece written for an instrument so finds "a range that still fits the song".
+ */
+export function octaveFor(pitches: number[], body: Body): number {
+  if (!pitches.length) return body.shift;
+  const strain = (shift: number) => pitches.reduce((a, p) => a + Math.max(0, p + shift - body.easy[1]) + Math.max(0, body.easy[0] - p - shift), 0) / pitches.length;
+  return [body.shift - 12, body.shift + 12].reduce((best, s) => (strain(s) < strain(best) - 0.5 ? s : best), body.shift);
+}
 export function varied(b: Body, by: number): Body {
   return { ...b, size: b.size * (1 + by), breath: b.breath * (1 - 2 * by), vibrato: b.vibrato * (1 + 3 * by) };
 }
@@ -712,6 +739,9 @@ export function varied(b: Body, by: number): Body {
 export class Voice implements Instrument {
   readonly output: GainNode;
 
+  /** Every note's sound, before the voice's own ring. */
+  private readonly sound: GainNode;
+
   /** The note before (its level, when it started and ends): a stop or a hiss after it shuts it early. */
   private last: { amp: GainNode; start: number; off: number } | null = null;
 
@@ -725,7 +755,16 @@ export class Voice implements Instrument {
   ) {
     this.output = ctx.createGain();
     // Matched to the soft pluck's loudness (voices lab, 19 Nov).
+    this.sound = ctx.createGain();
     this.output.gain.value = 0.46;
+    if (body.ring) {
+      const ring = ctx.createBiquadFilter();
+      ring.type = 'peaking';
+      ring.frequency.value = 2900 * Math.sqrt(body.size);
+      ring.Q.value = 2;
+      ring.gain.value = body.ring;
+      this.sound.connect(ring).connect(this.output);
+    } else this.sound.connect(this.output);
   }
 
   play(note: Note): void {
@@ -890,7 +929,7 @@ export class Voice implements Instrument {
     const sw = swellNode(ctx, note, off);
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);
-    amp.connect(this.output);
+    amp.connect(this.sound);
     sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
     this.findTheNote(oscs.map((o) => o.detune), note, pitch, t, end, !!sung?.slideFrom);
     // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
@@ -966,7 +1005,10 @@ export class Backing implements Instrument {
     // Two people, not one voice doubled (24 Nov): each its own size, breath and vibrato. Under a low lead they are
     // women, singing where the harmony is written, above him; under a high lead a woman and a man on the line together,
     // the man's darker body under hers (the blend of a mixed pair of backing singers).
-    const bodies: Body[] = lead === 'low' ? [varied(BODIES.high, 0.03), varied(BODIES.high, -0.04)] : [varied(BODIES.high, -0.03), { ...varied(BODIES.low, 0.04), shift: 0 }];
+    // (Session singers: steady, and at home wherever the harmony is written. With the lead's own easy ranges the man,
+    // singing well over his, was held up to 14 cents flat in every style, 24 Nov.)
+    const session = (body: Body): Body => ({ ...body, shift: 0, easy: [46, 79], trained: 0.75 });
+    const bodies: Body[] = (lead === 'low' ? [varied(BODIES.high, 0.03), varied(BODIES.high, -0.04)] : [varied(BODIES.high, -0.03), varied(BODIES.low, 0.04)]).map(session);
     this.singers = pairs.map(([pan, cents, delay], i) => {
       const voice = new Voice(ctx, colour, !lite, bodies[i]!);
       const p = ctx.createStereoPanner();

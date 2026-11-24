@@ -166,9 +166,13 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     this.sharpNorm = 1 / Math.sqrt(p2 / 256);
     if (options?.processorOptions?.model) this.load(options.processorOptions.model);
     this.port.onmessage = (e: MessageEvent<{ type: string; model?: Model | Net }>) => {
+      if (e.data.type === 'end') this.ended = true;
       if (e.data.type === 'model' && e.data.model) this.load(e.data.model);
     };
   }
+
+  /** The track is over: stop for good. */
+  private ended = false;
 
   private load(model: Model | Net): void {
     if (model.kind === 'net') {
@@ -385,6 +389,7 @@ class HarmonicProcessor extends AudioWorkletProcessor {
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][], params: Record<string, Float32Array>): boolean {
+    if (this.ended) return false;
     const out = outputs[0]![0]!;
     if (this.net) return this.processNet(out, params);
     const model = this.model;

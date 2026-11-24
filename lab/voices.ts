@@ -9,7 +9,7 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
-import { BODIES, Choir, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
+import { Backing, BODIES, Choir, singerFor, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -330,6 +330,50 @@ async function check(port: string): Promise<void> {
       add('Voice: finds each note (starts off, settles)', mid.early > 5 && Math.abs(mid.held) < 6, `${mid.early.toFixed(1)} cents off at 20 ms, ${mid.held.toFixed(1)} held`);
       add('Voice: strains flat at the top of the range', top.held < mid.held - 5, `held ${top.held.toFixed(1)} cents on F5, ${mid.held.toFixed(1)} on G4`);
       add('Voice: a trained singer finds the note surer', chorister.early < mid.early * 0.5, `${chorister.early.toFixed(1)} cents off at 20 ms, against ${mid.early.toFixed(1)}`);
+    }
+
+    // The lead's range (24 Nov): towards opera, trained, a wide vibrato and the singer's ring; towards pop the opposite.
+    {
+      const sung = async (r: number) => (await render((c, k) => new Voice(c, k, true, singerFor('high', r)), [[0, 69, 2, { vowel: 'ah', vibrato: 1 }]], neutralColour(), 2.6))[0]!;
+      const [pop, opera] = [await sung(0.2), await sung(1)];
+      const ringOf = (x: Float32Array) => {
+        // The share of a held note between 2.4 and 3.5 kHz.
+        let part = 0;
+        for (let f = 440; f < 6000; f += 440) if (f > 2400 && f < 3500) part += mag(x, f, 0.4, 0.4) ** 2;
+        let all = 0;
+        for (let f = 440; f < 6000; f += 440) all += mag(x, f, 0.4, 0.4) ** 2;
+        return 10 * Math.log10(part / all);
+      };
+      const mag = (x: Float32Array, hz: number, at: number, seconds: number) => {
+        let re = 0;
+        let im = 0;
+        for (let i = Math.round(at * FS); i < Math.round((at + seconds) * FS); i++) {
+          re += x[i]! * Math.cos((2 * Math.PI * hz * i) / FS);
+          im += x[i]! * Math.sin((2 * Math.PI * hz * i) / FS);
+        }
+        return Math.hypot(re, im);
+      };
+      const wide = (x: Float32Array) => {
+        const c = Array.from({ length: 40 }, (_, i) => cents(pitchAt(x, 1.1 + 0.02 * i, 0.03), 69));
+        return Math.max(...c) - Math.min(...c);
+      };
+      add('Voice: the operatic end rings (the singer’s formant), and shakes wider', ringOf(opera) > ringOf(pop) + 3 && wide(opera) > wide(pop) * 1.3, `ring ${ringOf(pop).toFixed(1)} dB pop, ${ringOf(opera).toFixed(1)} opera; vibrato ${wide(pop).toFixed(0)} and ${wide(opera).toFixed(0)} cents across`);
+      const lus = [loudness(await render((c, k) => new Voice(c, k, true, singerFor('high', 0)), PHRASES.tune), FS).integrated, loudness(await render((c, k) => new Voice(c, k, true, singerFor('high', 1)), PHRASES.tune), FS).integrated];
+      add('Voice: as loud from pop to opera', Math.abs(lus[0]! - lus[1]!) <= 1.5, `${(lus[1]! - lus[0]!).toFixed(1)} LU`);
+      // The backing singers (a man under a high lead): in tune up where the harmonies are written.
+      for (const lead of ['high', 'low'] as const) {
+        const off: string[] = [];
+        let worst = 0;
+        for (const p of [55, 62, 69, 74]) {
+          const ch = await render((c, k) => new Backing(c, k, false, lead), [[0, p, 1.4]], neutralColour(), 2);
+          for (const x of ch) {
+            const c = [0.6, 0.8, 1].map((t) => cents(pitchAt(x, 0.1 + t, 0.08), p)).reduce((m, v) => m + v / 3, 0);
+            off.push(c.toFixed(0));
+            worst = Math.max(worst, Math.abs(c));
+          }
+        }
+        add(`Backing singers, ${lead} lead: in tune wherever the harmony is`, worst <= 14, `${off.join(' ')} cents (each side, G3 to D5; they sing 6 cents apart from the note on purpose)`);
+      }
     }
 
     // The low singer is a bigger body, not the high one slowed down: on the same note, his "aah" sits lower.

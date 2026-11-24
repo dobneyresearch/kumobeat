@@ -23,6 +23,8 @@ class RiderProcessor extends AudioWorkletProcessor {
   private rawSum = 0;
   private count = 0;
   private frames = 0;
+  /** The track is over: stop for good (a processor that keeps returning true is kept running for ever, 24 Nov). */
+  private ended = false;
   /** How long the tune has sounded so far, seconds: the rider finds its level quickly at first, then rides slowly. */
   private heard = 0;
 
@@ -31,6 +33,7 @@ class RiderProcessor extends AudioWorkletProcessor {
     this.target = options?.processorOptions?.target ?? -6;
     this.fader = options?.processorOptions?.fader ?? 0;
     this.port.onmessage = (e: MessageEvent<string>) => {
+      if (e.data === 'end') this.ended = true;
       if (e.data === 'report') this.port.postMessage(this.report());
     };
   }
@@ -41,6 +44,7 @@ class RiderProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+    if (this.ended) return false;
     const hook = inputs[0] ?? [];
     const band = inputs[1] ?? [];
     const out = outputs[0] ?? [];

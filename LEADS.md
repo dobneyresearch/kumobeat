@@ -292,3 +292,14 @@ around the pitch or struggle at the ends of their ranges".
 - **Human pitch** (`humanPitch`): found, settled, strained flat high, wobbling low; `trained` for the classical styles.
 - **Next**: the same range for lead instruments in the pop styles (the author: it "may also help… avoiding the
   squeakies"); chord-written choir parts; the consonants round.
+
+## 12. The lead's range, and picking (24 Nov)
+
+- **The range** replaces the fixed sung range of section 11: a slider, pop to opera / instrumental, for every lead.
+- **Picking** (the author: the lead guitar has slurs and bends but "can still sound mechanical at the level of basic
+  plucks"). Every pluck had started at full level on the same spectrum, over the note before still ringing. Now: down
+  and up strokes in turn, the first of a phrase dug into; a place along the string for each (4.6 to 8.6 parts); the
+  pick resting on the string, so the note before stops as it lands (−18 dB, it was 0); a rise of 1–3 ms; a hard pluck
+  sharp by some 14 cents, settling in a tenth of a second; a hammer-on unpicked and duller, a pull-off in between; the
+  string's second swing 1–2 cents apart; an electric's pick noise. Not yet: fret and position noises, the hand's damping
+  of the other strings, rhythm guitars.

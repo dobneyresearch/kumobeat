@@ -2,6 +2,7 @@
 // whole sketch, which is rendered with the family's sound palette, mastered, played, and drawn on the timeline.
 // ?auto=1 renders every family at seed 1 and posts WAVs and measurements (for the browser check).
 
+import { chordAt } from '../src/compose/plan.ts';
 import { compose, type Composition } from '../src/compose/compose.ts';
 import { partOf, soundFor } from '../src/app/route.ts';
 import type { NoteEvent } from '../src/compose/types.ts';
@@ -79,7 +80,7 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
     const event: LoopEvent = { bar: 0, step: 0, part: target.part, pitch: target.pitch, velocity: e.velocity, length: e.length / STEP, time: (step + swing) * sixteenth, sing: e.sing };
     const bar = Math.floor(e.tick / (16 * STEP));
     const section = sketch.sections.find((x) => bar >= x.startBar && bar < x.startBar + x.bars);
-    session.play(event, LEAD_IN, { tick: e.tick, bar, phrase: bar - (section?.startBar ?? 0), kind: section?.kind });
+    session.play(event, LEAD_IN, { tick: e.tick, bar, phrase: bar - (section?.startBar ?? 0), kind: section?.kind, root: chordAt(sketch, bar).root });
   }
   let rider: { mean: number | null; raw: number | null; gain: number } | null = null;
   if (session.rider) session.rider.port.onmessage = (e) => (rider = e.data);

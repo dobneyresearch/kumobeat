@@ -122,6 +122,15 @@ export class Mixer {
   private readonly duckCurves = new Map<number, Float32Array<ArrayBuffer>>();
   private lastDuck = -Infinity;
 
+  /** What sounds by itself (the tape's wow and hiss), to stop when the session is over. */
+  private readonly running: AudioScheduledSourceNode[] = [];
+
+  /** Over for good: nothing of it left running or connected. */
+  dispose(): void {
+    for (const n of this.running) n.stop();
+    this.output.disconnect();
+  }
+
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly options: MixerOptions,
@@ -172,6 +181,7 @@ export class Mixer {
         d.gain.value = depth * warmth;
         lfo.connect(d).connect(wow.delayTime);
         lfo.start();
+        this.running.push(lfo);
       }
       // A faint hiss bed, about 60 dB down.
       const hiss = ctx.createBufferSource();
@@ -187,6 +197,7 @@ export class Mixer {
       level.gain.value = dbToGain(-58) * warmth;
       hiss.connect(hp).connect(lp).connect(level).connect(master);
       hiss.start();
+      this.running.push(hiss);
     }
     // Warmth adds only a little master saturation: more flattened the kick and bass audibly (author, 17 Nov).
     sat.curve = saturationCurve(0.9 + 0.4 * warmth);
