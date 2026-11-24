@@ -1766,8 +1766,11 @@ function drawRoadIdle(): void {
 
 setView(view);
 // At rest, the road is drawn again when its size changes (the page settling, the window resized).
+// (On the next frame: drawing here changes the canvas, and so what is being observed.)
 new ResizeObserver(() => {
-  if (!player?.playing) drawIdle();
+  requestAnimationFrame(() => {
+    if (!player?.playing) drawIdle();
+  });
 }).observe($('#road'));
 
 // ---- The drive centre: turnings and the dashboard ------------------------------------------------------------------
