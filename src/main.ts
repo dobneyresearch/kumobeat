@@ -90,8 +90,8 @@ try {
 } catch {
   // All of them, then.
 }
-/** The style groups folded open on the drive (the one playing always is). */
-const openGroups = new Set<string>();
+/** The style groups folded open or away by the listener on the drive (left alone, the one playing is open). */
+const openGroups = new Map<string, boolean>();
 /** The styles on it (null: all of them, or none, which is taken as all). */
 const playlistNow = (): Set<string> | null => {
   const on = Object.keys(FAMILIES).filter((id) => !offPlaylist.has(id));
@@ -171,16 +171,17 @@ const LEAD_MODE_TITLES: Record<LeadMode, string> = {
 const LEAD_SWEEP = 240;
 /** Where a mode is on the knob, degrees from the top. */
 const LEAD_AT = (m: LeadMode) => -LEAD_SWEEP / 2 + (LEAD_SWEEP * LEAD_MODES.indexOf(m)) / (LEAD_MODES.length - 1);
-const leadKnob = knobFace(56);
-const rangeKnob = knobFace(44);
+const leadKnob = knobFace(62, LEAD_SWEEP, LEAD_MODES.length);
+const rangeKnob = knobFace(62, 270);
 function showLeadMode(): void {
-  leadKnob.point(LEAD_AT(leadMode));
+  leadKnob.point(LEAD_MODES.indexOf(leadMode) / (LEAD_MODES.length - 1));
   const turnable = document.querySelector('#lead-knob');
   turnable?.setAttribute('aria-valuenow', String(LEAD_MODES.indexOf(leadMode)));
   turnable?.setAttribute('aria-valuetext', LEAD_MODE_NAMES[leadMode]);
-  const name = document.querySelector<HTMLElement>('.strip[data-group="lead"] .strip-name');
   const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
-  if (name) name.textContent = `Lead: ${named(leadMode)}`;
+  // (Under its strip's name, shortened to fit if it must be.)
+  const what = document.querySelector<HTMLElement>('#lead-what');
+  if (what) what.textContent = named(leadMode);
   const box = document.querySelector<HTMLElement>('#lead-dial');
   if (!box) return;
   box.innerHTML = '';
@@ -190,10 +191,15 @@ function showLeadMode(): void {
     b.className = 'knob-label';
     // (Round the knob, from the lower left over the top to the lower right.)
     const a = ((LEAD_AT(m) - 90) * Math.PI) / 180;
-    b.style.left = `${(50 + 41 * Math.cos(a)).toFixed(1)}%`;
-    b.style.top = `${(52 + 40 * Math.sin(a)).toFixed(1)}%`;
+    b.style.left = `${(50 + 37 * Math.cos(a)).toFixed(1)}%`;
+    b.style.top = `${(54 + 43 * Math.sin(a)).toFixed(1)}%`;
     b.dataset.lead = m;
-    b.textContent = named(m);
+    b.textContent = LEAD_MODE_NAMES[m];
+    if (m === 'voice' && leadMode === 'voice') {
+      const who = document.createElement('small');
+      who.textContent = ` ${SINGER_NAMES[singerNow()]}`;
+      b.append(who);
+    }
     b.title = m === 'voice' && leadMode === 'voice' ? `${LEAD_MODE_TITLES[m]}. Click again for the ${singerNow() === 'low' ? 'high' : 'low'} singer` : LEAD_MODE_TITLES[m];
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(m === leadMode));
@@ -244,7 +250,8 @@ let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = nul
 function showLeadRange(): void {
   const at = leadRange ?? leadRangeFor(getFamily(familyId));
   $<HTMLInputElement>('#lead-range').value = String(at);
-  rangeKnob.point(-135 + 270 * at);
+  rangeKnob.point(at);
+  rangeKnob.mark(leadRangeFor(getFamily(familyId)));
   $('#range-knob').setAttribute('aria-valuenow', String(Math.round(100 * at)));
   $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
 }
@@ -288,7 +295,7 @@ async function setLeadRange(r: number | null): Promise<void> {
     set: (v) => {
       const input = $<HTMLInputElement>('#lead-range');
       input.value = String(Math.round(v * 20) / 20);
-      rangeKnob.point(-135 + 270 * v);
+      rangeKnob.point(v);
       clearTimeout(settle);
       settle = window.setTimeout(() => input.dispatchEvent(new Event('change', { bubbles: true })), 250);
     },
@@ -1545,6 +1552,16 @@ $<HTMLSelectElement>('#words').addEventListener('change', () => steerSoon('WORDS
 $<HTMLSelectElement>('#learned').addEventListener('change', () => steerSoon('LEAD SOUND'));
 $<HTMLInputElement>('#element').addEventListener('input', () => steerSoon(Number($<HTMLInputElement>('#element').value) < 0.5 ? 'EARTH' : 'AIR'));
 $<HTMLInputElement>('#variation').addEventListener('input', () => steerSoon('VARIATION'));
+// The variation by the tempo (24 Nov): the same lever, kept in step whichever is moved.
+$<HTMLInputElement>('#variation-strip').addEventListener('input', () => {
+  $<HTMLInputElement>('#variation').value = $<HTMLInputElement>('#variation-strip').value;
+  steerSoon('VARIATION');
+});
+(function variationLoop() {
+  const [lever, strip] = [$<HTMLInputElement>('#variation'), $<HTMLInputElement>('#variation-strip')];
+  if (document.activeElement !== strip && strip.value !== lever.value) strip.value = lever.value;
+  setTimeout(variationLoop, 300);
+})();
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));
 $<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));
 document.addEventListener('keydown', (e) => {
@@ -1812,7 +1829,7 @@ function renderTurns(): void {
       const mine = Object.values(FAMILIES).filter((f) => f.group === group);
       const g = document.createElement('div');
       g.className = 'turn-group';
-      const open = openGroups.has(group) || mine.some((f) => f.id === familyId);
+      const open = openGroups.get(group) ?? mine.some((f) => f.id === familyId);
       g.classList.toggle('open', open);
       const head = document.createElement('div');
       head.className = 'turn-head';
@@ -1824,9 +1841,7 @@ function renderTurns(): void {
       name.setAttribute('aria-expanded', String(open));
       name.title = open ? 'Fold this group away' : 'Show this group’s styles';
       name.addEventListener('click', () => {
-        if (openGroups.has(group)) openGroups.delete(group);
-        else openGroups.add(group);
-        // (The group of the style playing stays open.)
+        openGroups.set(group, !open);
         renderTurns();
       });
       const all = document.createElement('button');

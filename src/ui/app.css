@@ -1301,39 +1301,222 @@ kbd {
 .knob-dot {
   fill: var(--accent);
 }
-.lead-knob {
-  position: relative;
-  width: 236px;
-  height: 108px;
+/* The dials on the drive (24 Nov): in the road's right corner, as the elements are in its left. */
+.drive-dials {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  color: #fff;
+  --glass: rgba(20, 22, 27, 0.5);
 }
-.lead-knob .knob {
+.drive-dial {
+  height: 104px;
+  padding: 2px 8px 4px;
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+}
+.drive-dial-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.lead-knob,
+.range-knob {
+  position: relative;
+  height: 80px;
+}
+.lead-knob {
+  width: 152px;
+}
+.range-knob {
+  width: 92px;
+}
+.lead-knob .knob,
+.range-knob .knob {
   position: absolute;
   left: 50%;
-  top: 54%;
+  top: 56%;
   transform: translate(-50%, -50%);
+}
+.range-end {
+  position: absolute;
+  bottom: -2px;
+  font-size: 0.6875rem;
+  opacity: 0.85;
+}
+.range-end.pop {
+  left: 0;
+}
+.range-end.opera {
+  right: 0;
 }
 .knob-label {
   position: absolute;
   transform: translate(-50%, -50%);
   font: inherit;
-  font-size: 0.85rem;
-  padding: 3px 8px;
+  font-size: 0.6875rem;
+  padding: 2px 4px;
   border: none;
-  border-radius: 999px;
+  border-radius: 6px;
   background: none;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.78);
   white-space: nowrap;
   cursor: pointer;
 }
 .knob-label:hover {
-  color: var(--ink);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
 }
 .knob-label[aria-checked='true'] {
-  color: var(--ink);
+  color: var(--knob-lit, #ffb347);
   font-weight: 700;
 }
-.range-end {
+#lead-range-style {
+  font: inherit;
+  font-weight: 400;
+  font-size: 0.625rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+#lead-range-style[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: transparent;
+}
+.knob-track,
+.knob-place {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.knob-lit {
+  fill: none;
+  stroke: #ffb347;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.knob-place.on {
+  stroke: #ffb347;
+}
+.knob-mark {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.knob-face .knob-lit,
+.knob-face .knob-place,
+.knob-face .knob-dot {
+  transition: filter 0.2s, stroke 0.15s;
+}
+.knob-face.moved .knob-lit,
+.knob-face.moved .knob-place.on,
+.knob-face.moved .knob-dot {
+  filter: drop-shadow(0 0 5px #ffb347) brightness(1.15);
+}
+.drive-dials .knob-edge {
+  fill: #2a2d35;
+}
+.drive-dials .knob-cap {
+  fill: #f2f3f6;
+}
+.drive-dials .knob-dot {
+  fill: #e8590c;
+}
+/* Beside the timeline, under it; the elements are the road's. */
+.stage-row:not(.driving) .elements {
+  display: none;
+}
+.stage-row:not(.driving) .drive-dials {
+  position: static;
+  justify-content: flex-end;
+  margin-top: 8px;
+  --glass: rgba(20, 22, 27, 0.78);
+}
+/* What plays the lead, under its strip's name. */
+.mixer .strip {
+  position: relative;
+}
+.mixer .strip-row {
+  margin-top: 12px;
+}
+.strip-what {
+  position: absolute;
+  top: 23px;
+  left: 0;
+  right: 0;
+  padding: 0 4px;
+  text-align: center;
   color: var(--muted);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.variation-strip .dial {
+  width: auto;
+  height: 100%;
+  gap: 2px;
+}
+.variation-strip .dial input {
+  min-height: 0;
+  height: 92px;
+}
+.stage-row.driving .mixer {
+  gap: 7px;
+}
+.stage-row.driving .mixer .strip {
+  width: 72px;
+}
+.mixer .strip > .tweak {
+  box-sizing: border-box;
+  width: 100%;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.stage-row.driving .mixer .feel-strip {
+  width: 104px;
+}
+@media (max-width: 760px) {
+  .stage-row.driving .drive:not(:fullscreen) .road {
+    height: 300px;
+  }
+  .drive:not(:fullscreen) .elements {
+    top: 186px;
+    bottom: auto;
+  }
+  .drive-dials {
+    position: static;
+    justify-content: center;
+    margin-top: 8px;
+    --glass: rgba(20, 22, 27, 0.78);
+  }
+}
+.drive:fullscreen .drive-dials {
+  position: absolute;
+  margin: 0;
+}
+.drive:fullscreen .drive-dials,
+.drive:fullscreen .elements {
+  bottom: 24px;
+}
+@media (max-width: 1250px) {
+  .stage-row .drive:fullscreen .drive-dials,
+  .drive:fullscreen .drive-dials,
+  .drive:fullscreen .elements {
+    bottom: 200px;
+  }
 }
 
 /* The four elements, in the road's corner (24 Nov). */

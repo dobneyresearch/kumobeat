@@ -432,6 +432,24 @@ async function toyCheck(): Promise<void> {
   doc.querySelector<HTMLButtonElement>('[data-group="Folk"]')!.click();
   tickOf('metal').click();
   check('and put back on it', win.localStorage.getItem('kumobeat.offPlaylist') === '[]', win.localStorage.getItem('kumobeat.offPlaylist'));
+  // A group folds away, the one with the style playing too, and opens again.
+  const openNow = () => doc.querySelector(`.turn[data-style="${position()!.segment.piece.family.id}"]`)!.closest('.turn-group')!;
+  const wasOpen = openNow().classList.contains('open');
+  openNow().querySelector<HTMLButtonElement>('.turn-group-name')!.click();
+  const folded = !openNow().classList.contains('open');
+  openNow().querySelector<HTMLButtonElement>('.turn-group-name')!.click();
+  check('the group of the style playing folds away, and opens again', wasOpen && folded && openNow().classList.contains('open'), `${wasOpen} ${folded}`);
+  // The variation by the tempo is the lever under Advanced.
+  const strip = doc.querySelector<HTMLInputElement>('#variation-strip')!;
+  const lever = doc.querySelector<HTMLInputElement>('#variation')!;
+  const variationWas = lever.value;
+  strip.value = '0.2';
+  strip.dispatchEvent(new Event('input', { bubbles: true }));
+  const moved = lever.value;
+  lever.value = variationWas;
+  lever.dispatchEvent(new Event('input', { bubbles: true }));
+  await until(() => strip.value === variationWas, 2000);
+  check('the variation slider moves the lever, and follows it', moved === '0.2' && strip.value === variationWas, `${moved}, ${strip.value}`);
   // The elements: fire takes the energy up.
   const energyWas = position()!.composition.intent.at(position()!.pieceBar * BAR, 'energy');
   doc.querySelector<HTMLButtonElement>('#elements [data-element="fire"]')!.click();
@@ -507,9 +525,9 @@ async function toyCheck(): Promise<void> {
   // (Each lands on the next bar line, which at a slow tempo is more than 3 s away: waited for, not slept.)
   await until(() => (position()?.segment.steering.hook ?? null) !== leadBefore, 10000);
   const segLead = position()!.segment;
-  const dial = doc.querySelector('.strip[data-group="lead"] .strip-name')!.textContent;
+  const dial = doc.querySelector('#lead-what')!.textContent;
   const chip = doc.querySelector('#lead-dial [aria-checked="true"]')?.textContent;
-  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Lead: Piano' && chip === 'Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
+  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'Piano', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
   // A chip sets it directly: Guitar.
   doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="guitar"]')!.click();
   const toGuitar = await until(() => position()?.segment.steering.hook === 'guitar', 10000);

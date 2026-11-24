@@ -76,33 +76,86 @@ export function makeTurnable(el: HTMLElement, t: Turn): void {
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** A knob's face: a notched edge (so it is seen to turn) and a dot to hold it by. Turn it with `point`. */
-export function knobFace(size: number): { svg: SVGSVGElement; point: (degrees: number) => void } {
+function ringArc(from: number, to: number, r: number): string {
+  const p = (deg: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M ${p(from)} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${p(to)}`;
+}
+
+/**
+ * A knob's face: a notched edge (so it is seen to turn), a dot to hold it by, and a ring round it that lights: up to
+ * where it is turned, or, with `places`, the place it is at. `mark` puts a tick on the ring. It glows for a moment when
+ * it moves.
+ */
+export function knobFace(size: number, sweep: number, places = 0): { svg: SVGSVGElement; point: (v: number) => void; mark: (v: number) => void } {
+  const make = (tag: string, cls: string) => {
+    const n = document.createElementNS(SVG, tag);
+    n.setAttribute('class', cls);
+    return n;
+  };
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '-50 -50 100 100');
+  svg.setAttribute('viewBox', '-62 -62 124 124');
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('knob-face');
+  const at = (v: number) => -sweep / 2 + sweep * Math.max(0, Math.min(1, v));
+  const lit: SVGElement[] = [];
+  if (places) {
+    for (let i = 0; i < places; i++) {
+      const c = at(i / (places - 1));
+      const seg = make('path', 'knob-place') as SVGElement;
+      seg.setAttribute('d', ringArc(c - 11, c + 11, 55));
+      svg.append(seg);
+      lit.push(seg);
+    }
+  } else {
+    const track = make('path', 'knob-track');
+    track.setAttribute('d', ringArc(-sweep / 2, sweep / 2, 55));
+    const fill = make('path', 'knob-lit') as SVGElement;
+    svg.append(track, fill);
+    lit.push(fill);
+  }
+  const tick = make('path', 'knob-mark');
+  svg.append(tick);
   const g = document.createElementNS(SVG, 'g');
-  const edge = document.createElementNS(SVG, 'path');
+  const edge = make('path', 'knob-edge');
   const teeth = 24;
   let d = '';
   for (let i = 0; i <= teeth * 4; i++) {
     const a = (2 * Math.PI * i) / (teeth * 4);
-    const r = 45 + 1.8 * Math.cos(teeth * a);
+    const r = 43 + 1.8 * Math.cos(teeth * a);
     d += `${i ? 'L' : 'M'} ${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)} `;
   }
   edge.setAttribute('d', `${d}Z`);
-  edge.setAttribute('class', 'knob-edge');
-  const cap = document.createElementNS(SVG, 'circle');
-  cap.setAttribute('r', '34');
-  cap.setAttribute('class', 'knob-cap');
-  const dot = document.createElementNS(SVG, 'circle');
-  dot.setAttribute('cy', '-24');
+  const cap = make('circle', 'knob-cap');
+  cap.setAttribute('r', '33');
+  const dot = make('circle', 'knob-dot');
+  dot.setAttribute('cy', '-23');
   dot.setAttribute('r', '6');
-  dot.setAttribute('class', 'knob-dot');
   g.append(edge, cap, dot);
   svg.append(g);
-  return { svg, point: (degrees) => g.setAttribute('transform', `rotate(${degrees.toFixed(1)})`) };
+  let shown = NaN;
+  let glow = 0;
+  return {
+    svg,
+    point: (v) => {
+      if (Math.abs(v - shown) < 0.001) return;
+      if (!Number.isNaN(shown)) {
+        svg.classList.add('moved');
+        clearTimeout(glow);
+        glow = window.setTimeout(() => svg.classList.remove('moved'), 700);
+      }
+      shown = v;
+      g.setAttribute('transform', `rotate(${at(v).toFixed(1)})`);
+      if (places) lit.forEach((s, i) => s.classList.toggle('on', i === Math.round(v * (places - 1))));
+      else lit[0]!.setAttribute('d', v > 0.004 ? ringArc(-sweep / 2, at(v), 55) : '');
+    },
+    mark: (v) => {
+      const a = ((at(v) - 90) * Math.PI) / 180;
+      tick.setAttribute('d', `M ${(50 * Math.cos(a)).toFixed(1)} ${(50 * Math.sin(a)).toFixed(1)} L ${(61 * Math.cos(a)).toFixed(1)} ${(61 * Math.sin(a)).toFixed(1)}`);
+    },
+  };
 }

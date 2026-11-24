@@ -46,6 +46,17 @@
               <button type="button" data-view="timeline" role="radio" aria-checked="false" title="A block per beat, height for energy (V to switch)">Timeline</button>
             </div>
             <div id="elements" class="elements" role="group" aria-label="The four elements: fire intense, water calm, air bright, earth dark"></div>
+            <div class="drive-dials">
+              <div class="drive-dial lead-panel" title="What plays the lead: turn it, or click a name (Vocal again for the other singer)">
+                <div class="lead-knob"><div id="lead-knob" class="knob" tabindex="0" role="slider" aria-label="What plays the lead" aria-valuemin="0" aria-valuemax="4"></div><div id="lead-dial" role="radiogroup" aria-label="What plays the lead"></div></div>
+                <span class="drive-dial-name">Lead</span>
+              </div>
+              <div class="drive-dial range-panel" title="Where the lead sits and how it is sung: Pop, a pop singer's range, breathier, finding each note; to Opera and instruments, the full range, trained, a full vibrato. Each style has its own place (the mark). The singer changes from the next bar; the tune's range from the next track.">
+                <div class="range-knob"><div id="range-knob" class="knob" tabindex="0" role="slider" aria-label="The lead's range, pop to opera or instrumental" aria-valuemin="0" aria-valuemax="100"></div><span class="range-end pop">Pop</span><span class="range-end opera">Opera</span></div>
+                <span class="drive-dial-name">Range <button id="lead-range-style" type="button" title="Back to each style's own range" aria-pressed="true">Style</button></span>
+                <input id="lead-range" type="range" min="0" max="1" step="0.05" hidden />
+              </div>
+            </div>
             <span id="countdown" class="countdown" hidden title="Time left in this track"></span>
             <button type="button" id="full-screen" class="full-screen" title="Full screen: the road and its dashboard (F; Esc or press again to come back)" aria-label="Full screen" aria-pressed="false">⛶</button>
           </div>
@@ -76,6 +87,7 @@
             </div>
             <div class="strip" data-group="lead">
               <span class="strip-name">Lead</span>
+              <span class="strip-what" id="lead-what"></span>
               <div class="strip-row">
                 <span class="strip-meter" aria-hidden="true"><span></span></span>
                 <span class="strip-buttons">
@@ -111,6 +123,14 @@
               </div>
               <button type="button" id="tempo-bpm" class="tweak tempo-bpm" title="The tempo now (click to go back to the style's own)">— BPM</button>
             </div>
+            <div class="strip variation-strip">
+              <span class="strip-name">Variation</span>
+              <label class="dial" title="How much each hit differs in tone, length, level and timing: exact, like a machine, to loose, like live players">
+                <span class="dial-end">loose</span>
+                <input id="variation-strip" type="range" min="0" max="1" step="0.1" value="0.7" orient="vertical" aria-label="Variation, exact to loose" />
+                <span class="dial-end">exact</span>
+              </label>
+            </div>
             <div class="strip feel-strip dial-box">
               <button id="stay" class="respond small dial-stay" type="button" aria-pressed="false" disabled title="Stay with this: loop the section you’re in, and the track won’t end, until you press again (S)">Stay here</button>
               <label class="dial" title="Turn it up when you love what you hear, down when you want a change (↑ and ↓ keys). Low, the music takes more detours; high, it stays on course. Left alone it drifts back to rest.">
@@ -145,21 +165,13 @@
           <span class="style-group-name">Listen as</span>
         <div id="modes" class="scenery" role="radiogroup" aria-label="How to listen"></div>
         </div>
-        <div class="listen-as lead-as" role="group" aria-label="The lead">
-          <span class="style-group-name">Lead</span>
-          <div class="lead-knob"><div id="lead-knob" class="knob" tabindex="0" role="slider" aria-label="What plays the lead" aria-valuemin="0" aria-valuemax="4"></div><div id="lead-dial" role="radiogroup" aria-label="What plays the lead"></div></div>
+        <div class="listen-as lead-as" role="group" aria-label="Singing">
+          <span class="style-group-name">Singing</span>
           <select id="words" class="vocal-style" aria-label="Vocal style" title="The vocal style, when a voice sings the lead: Syllables (the choruses sung on syllables); Latin (each piece's chorus has its own words, the same every time round), plain or sung with the singer's slides, scoops and vibrato. The verses are sung on syllables either way.">
             <option value="off">Syllables</option>
             <option value="plain">Latin, plain</option>
             <option value="sung" selected>Latin, sung</option>
           </select>
-          <span class="lead-range" title="Where the lead sits and how it is sung: towards Pop, a pop singer's range, breathier, finding each note; towards Opera / instrumental, the full range, trained, with a full vibrato. Each style has its own place. The singer changes from the next bar; the tune's range from the next track.">
-            <span class="range-end">Pop</span>
-            <div id="range-knob" class="knob" tabindex="0" role="slider" aria-label="The lead's range, pop to opera or instrumental" aria-valuemin="0" aria-valuemax="100"></div>
-            <input id="lead-range" type="range" min="0" max="1" step="0.05" hidden />
-            <span class="range-end">Opera / instrumental</span>
-            <button id="lead-range-style" type="button" class="chip" title="Back to each style's own range" aria-pressed="true">Style</button>
-          </span>
         </div>
       </section>
       <section class="tracks-box" aria-label="Tracks">
