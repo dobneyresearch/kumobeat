@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
-import { HANDS, STROKES } from '../../src/compose/hand.ts';
+import { HANDS, STROKES, rhythmHand } from '../../src/compose/hand.ts';
 import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 import { rhythmFor } from '../../src/families/rhythm.ts';
@@ -28,6 +28,35 @@ describe('the rhythm hand (24 Nov)', () => {
     return [...m].map(([k, x]) => `${k}:${x}`).join(' ');
   };
 
+  // As the ornament it is (heard blind, 24 Nov: the plain strum preferred, "a bit of both"): how many bars it plays.
+  it.each(Object.keys(HANDS).filter((k) => HANDS[k]!.dose))('%s: plain for the most part, the hand at the ends of phrases', (key) => {
+    const [id, playing] = key.split('/') as [string, string];
+    let hand = 0;
+    let bars = 0;
+    for (let seed = 1; seed <= 40 && bars < 250; seed++) {
+      if (rhythmFor(FAMILIES[id]!, seed).playing !== playing) continue;
+      const c = compose(FAMILIES[id]!, seed);
+      rhythmHand.on = false;
+      const plain = compose(FAMILIES[id]!, seed);
+      const plainBars = Array.from({ length: c.sketch.totalBars }, (_, b) => plain.bar(b));
+      rhythmHand.on = true;
+      for (let b = 0; b < c.sketch.totalBars; b++) {
+        const [a, p] = [gesture(c.bar(b), b), gesture(plainBars[b]!, b)];
+        if (!a && !p) continue;
+        bars++;
+        if (a !== p) hand++;
+      }
+    }
+    const share = hand / bars;
+    console.log(`DOSE ${key}: ${(100 * share).toFixed(0)}% of bars`);
+    const [lo, hi] = key === 'chanson/strum' ? [0.6, 1] : id === 'irish-jig' ? [0.4, 0.75] : id === 'anthem' ? [0.02, 0.25] : [0.1, 0.5];
+    expect(share).toBeGreaterThan(lo);
+    expect(share).toBeLessThan(hi);
+  });
+
+  describe('playing every bar', () => {
+  beforeAll(() => void (rhythmHand.full = true));
+  afterAll(() => void (rhythmHand.full = false));
   it.each([...new Set(Object.keys(HANDS).map((k) => k.split('/')[0]!))])('%s: seldom the same bar twice running, and the strings vary', (id) => {
     let same = 0;
     let bars = 0;
@@ -58,6 +87,8 @@ describe('the rhythm hand (24 Nov)', () => {
     console.log(`ROW ${id}: same as the bar before ${((100 * same) / bars).toFixed(0)}%, muted ${((100 * muted) / strokes).toFixed(0)}%, strings ${row}`);
     expect(same / bars).toBeLessThan(0.3);
     expect(Math.max(...sizes.values()) / strokes).toBeLessThan(0.75);
+  });
+
   });
 
   it('a chorus opens with every string, and the jig keeps inside its bar', () => {

@@ -313,7 +313,8 @@ async function check(port: string): Promise<void> {
     // Picking (24 Nov, "mechanical at the level of basic plucks"): the same note eight times over is never the same
     // pluck; the pick stops the note before; a hard pluck starts sharp and settles; a hammer-on isn't picked.
     for (const [tone, style] of [['crunch', 'blues'], ['acoustic', 'acoustic']] as const) {
-      const make = (c: BaseAudioContext, k: Colour) => new Guitar(c, tone, k, 1.3, 1, style);
+      const make = (c: BaseAudioContext, k: Colour) => new Guitar(c, tone, k, 1.3, 1, style, false, { kind: 'picked' });
+      const makePlayed = (c: BaseAudioContext, k: Colour) => new Guitar(c, tone, k, 1.3, 1, style);
       const same = (await render(make, Array.from({ length: 8 }, (_, i) => ({ at: i * 0.3, pitch: 64, length: 0.3, velocity: 0.8, sing: {} }))))[0]!;
       const top = (from: number, to: number) => {
         // The share of a stretch's energy above about 2 kHz (a first difference, twice).
@@ -332,6 +333,10 @@ async function check(port: string): Promise<void> {
       add(`Lead, ${style}: the same note picked eight times is never quite the same pluck`, spread(tops) > 0.8 && spread(levels) > 0.4 && spread(levels) < 3, `attack brightness varies ${spread(tops).toFixed(1)} dB, level ${spread(levels).toFixed(1)} dB`);
       const dip = 10 * Math.log10(energy(same, 0.393, 0.398) / energy(same, 0.36, 0.365));
       add(`Lead, ${style}: the pick stops the note before`, dip < -3, `${dip.toFixed(1)} dB just before the next pick`);
+      // What the app plays (chosen blind, 24 Nov, for being "more connected"): a line isn't cut up by the pick.
+      const line = (await render(makePlayed, [64, 66, 67, 69, 67, 66].map((pitch, i) => ({ at: 0.3 * i, pitch, length: 0.3, velocity: 0.8, sing: { consonant: 'b' as const, vowel: 'ah' as const } }))))[0]!;
+      const dips = [1, 2, 3, 4].map((i) => 10 * Math.log10(energy(line, 0.1 + 0.3 * i - 0.008, 0.1 + 0.3 * i - 0.001) / energy(line, 0.1 + 0.3 * i - 0.05, 0.1 + 0.3 * i - 0.043)));
+      add(`Lead, ${style}, as played: the line is connected`, Math.min(...dips) > -4, `${dips.map((d) => d.toFixed(1)).join(', ')} dB just before each note`);
       // (Two held notes of the same pitch, hard and soft: the hard one starts sharper than it settles.)
       const hard = (await render(make, [{ at: 0, pitch: 52, length: 1.2, velocity: 1, sing: { vibrato: 0.01 } }]))[0]!;
       const start = cents(pitchAt(hard, 0.105, 0.06), 52);

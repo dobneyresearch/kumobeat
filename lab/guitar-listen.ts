@@ -12,13 +12,14 @@ import { FAMILIES } from '../src/families/index.ts';
 import { rhythmFor } from '../src/families/rhythm.ts';
 import { Guitar, LEAD_TONE, preparePlucks, strumDelay, type Amp, type GuitarLead, type Touch } from '../src/sound/instruments/guitar.ts';
 import { neutralColour } from '../src/sound/instruments/types.ts';
+import { flourishAt } from '../src/sound/session.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const FS = 48000;
 const params = new URLSearchParams(location.search);
 
-interface Ev { at: number; pitch: number; length: number; velocity: number; stroke?: Stroke; sing?: Inflection }
+interface Ev { at: number; pitch: number; length: number; velocity: number; stroke?: Stroke; sing?: Inflection; flourish?: 'rake' | 'squeal' | undefined }
 interface Part { make: (c: BaseAudioContext) => Guitar; evs: Ev[]; level?: number }
 
 async function render(parts: Part[], seconds: number): Promise<AudioBuffer> {
@@ -29,7 +30,7 @@ async function render(parts: Part[], seconds: number): Promise<AudioBuffer> {
     const l = off.createGain();
     l.gain.value = p.level ?? 1;
     g.output.connect(l).connect(off.destination);
-    for (const e of [...p.evs].sort((a, b) => a.at - b.at)) g.play({ time: 0.15 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}) });
+    for (const e of [...p.evs].sort((a, b) => a.at - b.at)) g.play({ time: 0.15 + e.at, pitch: e.pitch, velocity: e.velocity, duration: e.length, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.sing ? { sing: e.sing } : {}), ...(e.flourish ? { flourish: e.flourish } : {}) });
   }
   return off.startRendering();
 }
@@ -47,17 +48,17 @@ function levelled(b: AudioBuffer, target = -23): AudioBuffer {
 // ---- What there is to hear ----------------------------------------------------------------------------------------
 
 /** The lead line of a style's first chorus, as the composer writes it for the guitar, and the chords under it. */
-function leadPhrase(style: string, seed: number, bars = 4): { lead: Ev[]; chords: Ev[]; seconds: number; amp: Amp } {
+function leadPhrase(style: string, seed: number, bars = 8): { lead: Ev[]; chords: Ev[]; seconds: number; amp: Amp } {
   const f = FAMILIES[style]!;
   const c = compose(f, seed);
   const s = c.sketch.sections.find((x) => x.kind === 'drop') ?? c.sketch.sections[1]!;
   const tick = 60 / c.sketch.bpm / PPQ;
   const lead: Ev[] = [];
   const chords: Ev[] = [];
-  for (let b = s.startBar; b < s.startBar + bars; b++) {
+  for (let b = s.startBar; b < s.startBar + bars && b < c.sketch.totalBars; b++) {
     for (const e of c.bar(b)) {
       const at = (e.tick - s.startBar * 4 * PPQ) * tick;
-      if (e.role === 'hook') lead.push({ at, pitch: e.pitch, length: e.length * tick * 0.95, velocity: e.velocity, sing: e.sing ?? {} });
+      if (e.role === 'hook') lead.push({ at, pitch: e.pitch, length: e.length * tick * 0.95, velocity: e.velocity, sing: e.sing ?? {}, flourish: flourishAt(b - s.startBar, (e.tick % (4 * PPQ)) / PPQ, e.length * tick * 0.95) });
       if (e.role === 'chords') chords.push({ at: at + (e.stroke ? strumDelay(e.stroke) : 0), pitch: e.pitch, length: e.length * tick * 0.95, velocity: e.velocity, ...(e.stroke ? { stroke: e.stroke } : {}) });
     }
   }
@@ -69,7 +70,10 @@ const TOUCHES: Record<string, Touch> = {
   picked: { kind: 'picked' },
   'spoken, light': { kind: 'spoken', amount: 0.45 },
   'spoken, strong': { kind: 'spoken', amount: 1 },
+  played: { kind: 'played' },
 };
+/** What the second round compares (24 Nov): the first round's two favourites and the mix made from its notes. */
+const ROUND2 = ['before', 'spoken, light', 'played'];
 const LEADS: { id: string; title: string; style: string; seed: number; lead: GuitarLead }[] = [
   { id: 'metal-1', title: 'Metal', style: 'metal', seed: 1, lead: 'metal' },
   { id: 'metal-2', title: 'Metal, another piece', style: 'metal', seed: 4, lead: 'metal' },
@@ -97,8 +101,9 @@ const SINGLES: { id: string; title: string; notes: Ev[] }[] = [
 ];
 
 /** A verse (four bars) and a chorus (four) of a style's rhythm guitar, with the hand or as it was strummed. */
-function rhythmPart(style: string, playing: string, on: boolean): { evs: Ev[]; amp: Amp; seconds: number } {
+function rhythmPart(style: string, playing: string, on: boolean, full = false): { evs: Ev[]; amp: Amp; seconds: number } {
   rhythmHand.on = on;
+  rhythmHand.full = full;
   const f = FAMILIES[style]!;
   let seed = 1;
   while (seed < 400 && rhythmFor(f, seed).playing !== playing) seed++;
@@ -111,28 +116,29 @@ function rhythmPart(style: string, playing: string, on: boolean): { evs: Ev[]; a
     const chorus = s.kind === 'drop' || s.template === 'hook';
     if (s.kind === 'intro' || s.kind === 'break' || s.kind === 'build' || !s.roles.includes('chords') || seen.has(chorus)) continue;
     seen.add(chorus);
-    const bars = Math.min(4, s.bars);
+    const bars = Math.min(8, s.bars);
     for (let b = s.startBar; b < s.startBar + bars; b++)
       for (const e of c.bar(b)) if (e.role === 'chords') evs.push({ at: at + (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: e.pitch, length: e.length * tick * 0.95, velocity: e.velocity, ...(e.stroke ? { stroke: e.stroke } : {}) });
     at += bars * 4 * PPQ * tick;
   }
   rhythmHand.on = true;
+  rhythmHand.full = false;
   return { evs, amp: rhythmFor(f, seed).amp ?? 'clean', seconds: at + 1 };
 }
 const RHYTHMS: [key: string, title: string][] = Object.keys(HANDS).map((k) => {
   const [style, playing] = k.split('/') as [string, string];
   return [k, `${FAMILIES[style]!.name}, ${playing}`];
 });
-async function rhythmVersion(key: string, on: boolean): Promise<AudioBuffer> {
+async function rhythmVersion(key: string, on: boolean, full = false): Promise<AudioBuffer> {
   const [style, playing] = key.split('/') as [string, string];
-  const p = rhythmPart(style, playing, on);
+  const p = rhythmPart(style, playing, on, full);
   return levelled(await render([{ make: (c) => new Guitar(c, p.amp, neutralColour()), evs: p.evs }], p.seconds));
 }
 
 // ---- Choices, kept as they are made -------------------------------------------------------------------------------
 
-type Answers = Record<string, { order?: string[]; choice?: string; singer?: string; note?: string }>;
-const KEY = 'kumobeat.guitar-listen';
+type Answers = Record<string, { order?: string[]; choice?: string; singer?: string; ornate?: string; note?: string }>;
+const KEY = 'kumobeat.guitar-listen-2';
 let answers: Answers = {};
 try {
   answers = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Answers;
@@ -149,7 +155,7 @@ function keep(id: string, a: Answers[string]): void {
   }
   clearTimeout(saving);
   saving = window.setTimeout(() => {
-    void fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name: 'guitar-listen', answers }) }).then(
+    void fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name: 'guitar-listen-2', answers }) }).then(
       (r) => ($('#status').textContent = r.ok ? `Saved, ${Object.values(answers).filter((x) => x.choice).length} answered.` : 'Kept in this browser (not saved to the project: is this the development server?).'),
       () => ($('#status').textContent = 'Kept in this browser.'),
     );
@@ -200,7 +206,7 @@ const cached = (make: () => Promise<AudioBuffer>) => {
 };
 
 /** Versions played blind under letters (an order kept for the trial), and what to choose between them. */
-function blind(box: HTMLElement, id: string, title: string, versions: Record<string, () => Promise<AudioBuffer>>, asks: [key: 'choice' | 'singer', text: string][]): void {
+function blind(box: HTMLElement, id: string, title: string, versions: Record<string, () => Promise<AudioBuffer>>, asks: [key: 'choice' | 'singer' | 'ornate', text: string][]): void {
   const names = Object.keys(versions);
   let order = answers[id]?.order;
   if (!order || order.length !== names.length || order.some((n) => !names.includes(n))) {
@@ -264,7 +270,7 @@ async function fetchAudio(url: string): Promise<AudioBuffer> {
 function build(): void {
   for (const l of LEADS) {
     for (const band of l.id === 'metal-1' ? [false, true] : [false]) {
-      blind($('#pluck'), `pluck/${l.id}${band ? '/band' : ''}`, `${l.title}${band ? ', over its rhythm guitar' : ''}`, Object.fromEntries(Object.entries(TOUCHES).map(([n, t]) => [n, () => leadVersion(l, t, band)])), [['choice', 'Most like a real player'], ['singer', 'Most like a voice']]);
+      blind($('#pluck'), `r2/pluck/${l.id}${band ? '/band' : ''}`, `${l.title}${band ? ', over its rhythm guitar' : ''}`, Object.fromEntries(ROUND2.map((n) => [n, () => leadVersion(l, TOUCHES[n]!, band)])), [['choice', 'Most like a real player'], ['singer', 'Most like a voice']]);
     }
   }
   for (const s of SINGLES) {
@@ -280,7 +286,7 @@ function build(): void {
     }
     t.append(row);
     const ask = el('div', '', 'row');
-    ask.append(el('span', 'In the strong version, it is', 'ask'));
+    ask.append(el('span', 'The "▶ Metal" version is', 'ask'));
     for (const choice of ['right', 'too much', 'too little', 'wrong']) {
       const b = el('button', choice);
       b.setAttribute('aria-pressed', String(answers[`single/${s.id}`]?.choice === choice));
@@ -293,7 +299,7 @@ function build(): void {
     t.append(ask, noteBox(`single/${s.id}`));
     $('#single').append(t);
   }
-  for (const [key, title] of RHYTHMS) blind($('#rhythm'), `rhythm/${key}`, title, { before: () => rhythmVersion(key, false), hand: () => rhythmVersion(key, true) }, [['choice', 'Most like a real player']]);
+  for (const [key, title] of RHYTHMS) blind($('#rhythm'), `r2/rhythm/${key}`, title, { before: () => rhythmVersion(key, false), mixed: () => rhythmVersion(key, true), ...(HANDS[key]!.dose ? { hand: () => rhythmVersion(key, true, true) } : {}) }, [['choice', 'Most like a real player'], ['singer', 'Too plain'], ['ornate', 'Too ornate']]);
   for (const take of ['Guitar.mf.sulG.C4B4', 'Guitar.ff.sulB.C5Gb5']) {
     const real = cached(() => fetchAudio(`/private/training/iowa/guitar/${take}.mono.ogg`));
     const first = take.includes('C4B4') ? 60 : 72;
@@ -338,7 +344,7 @@ function build(): void {
       }
       return levelled(await render([{ make: (c) => new Guitar(c, 'nylon', neutralColour(), 1.3, 1, 'nylon'), evs: notes.map((_, i) => ({ at: i * gap - 0.08 + 0.08, pitch: first + i, length: 1.15, velocity: take.includes('ff') ? 0.95 : 0.75, sing: {} })) }], len));
     };
-    blind($('#string'), `string/${take}`, take.includes('ff') ? 'High and hard' : 'In the middle', { real: version(false), ours: version(true) }, [['choice', 'The real one is']]);
+    blind($('#string'), `r2/string/${take}`, take.includes('ff') ? 'High and hard' : 'In the middle', { real: version(false), ours: version(true) }, [['choice', 'Which is the real guitar?']]);
   }
   void (async () => {
     const box = $('#real');
@@ -431,7 +437,7 @@ async function check(port: string): Promise<void> {
         return d / e;
       };
       const apart = Math.min(...all.flatMap((a, i) => all.slice(i + 1).map((b) => diff(a, b))));
-      add(`${l.title}: four versions, all different, at one loudness`, p.lead.length >= 6 && Math.max(...lu) - Math.min(...lu) < 1.5 && apart > 0.05, `${p.lead.length} notes; ${lu.map((x) => x.toFixed(1)).join(', ')} LUFS; ${p.lead.filter((e) => e.sing?.consonant).length} with a consonant`);
+      add(`${l.title}: five versions, all different, at one loudness`, p.lead.length >= 6 && Math.max(...lu) - Math.min(...lu) < 1.5 && apart > 0.05, `${p.lead.length} notes; ${lu.map((x) => x.toFixed(1)).join(', ')} LUFS; ${p.lead.filter((e) => e.sing?.consonant).length} with a consonant`);
     }
     // How much of the way a note is struck comes through the metal amp: the same note struck eight ways (four
     // consonants, two dynamics), the spread of its first 60 ms in brightness and in level.

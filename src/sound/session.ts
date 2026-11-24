@@ -458,6 +458,10 @@ export interface Session {
   dispose(): void;
 }
 
+/** Where a lead guitar's ornaments fall: by the bar of its chorus, the beat, and how long the note is held. */
+export const flourishAt = (phrase: number, beat: number, seconds: number): 'rake' | 'squeal' | undefined =>
+  phrase % 8 === 4 && beat < 1 ? 'rake' : phrase % 8 === 7 && seconds > 0.45 ? 'squeal' : undefined;
+
 /** Sessions built and not yet disposed (for checks, and the performance meter). */
 let alive = 0;
 export const sessionsAlive = (): number => alive;
@@ -591,7 +595,7 @@ export function buildSession(
     // A bodhrán and a vibraslap ride along with whatever plays the hand percussion.
     perc: new PercussionRouter(ctx, recordedPerc ? kit('percussion') : new Conga(ctx)),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
-    keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
+    keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour, 0, 1, undefined, !!options.lite) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx),
     hook:
       sound.hook === 'pluck'
@@ -736,7 +740,11 @@ export function buildSession(
       // The timpani are tuned to the chord's root, the kettle that has it (D2 to C sharp 3). (Not to the bass's last
       // note: the drums are handed over before the bass, so on a change of chord it was the chord before's, 24 Nov.)
       const pitch = part === 'kick' && sound.orchestral && where?.root !== undefined ? 38 + ((((where.root - 38) % 12) + 12) % 12) : note.pitch;
-      instruments[part].play({ ...note, pitch, time, vary: v });
+      // The lead guitar's ornaments, placed like a producer's throws (24 Nov, the author: "a little bit of ornamentation is
+      // good at times (like a throw)"): a rake into every second phrase of a chorus, a squeal at the top of its last.
+      const beat = where ? (where.tick % (4 * PPQ)) / PPQ : 0;
+      const flourish = part === 'hook' && where?.kind === 'drop' ? flourishAt(where.phrase ?? -1, beat, note.duration) : undefined;
+      instruments[part].play({ ...note, pitch, time, vary: v, ...(flourish ? { flourish } : {}) });
       if (dub && where) dubThrow(part, time, where);
       // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair
       // late and a few cents apart, so the two blur into one big instrument. A producer's arrangement: the verses

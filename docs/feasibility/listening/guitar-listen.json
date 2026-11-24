@@ -1,0 +1,205 @@
+{
+ "name": "guitar-listen",
+ "answers": {
+  "pluck/metal-1": {
+   "order": [
+    "before",
+    "picked",
+    "spoken, strong",
+    "spoken, light"
+   ],
+   "note": "D - less electric, B second not far away from it",
+   "choice": "spoken, light",
+   "singer": "spoken, light"
+  },
+  "pluck/metal-1/band": {
+   "order": [
+    "spoken, strong",
+    "spoken, light",
+    "picked",
+    "before"
+   ],
+   "note": "D",
+   "choice": "before",
+   "singer": "before"
+  },
+  "pluck/metal-2": {
+   "order": [
+    "spoken, strong",
+    "before",
+    "spoken, light",
+    "picked"
+   ],
+   "note": "B this time - better slur - more connected than D in this instance",
+   "choice": "before",
+   "singer": "before"
+  },
+  "pluck/blues": {
+   "order": [
+    "before",
+    "picked",
+    "spoken, strong",
+    "spoken, light"
+   ],
+   "note": "B is better - again more connected but lacks a bit of variation in attack",
+   "singer": "none",
+   "choice": "picked"
+  },
+  "pluck/country": {
+   "order": [
+    "before",
+    "picked",
+    "spoken, light",
+    "spoken, strong"
+   ],
+   "choice": "none",
+   "singer": "none",
+   "note": "The slur and paired notes are OK, but the open sound sounds plasticky"
+  },
+  "pluck/acoustic": {
+   "order": [
+    "spoken, strong",
+    "spoken, light",
+    "before",
+    "picked"
+   ],
+   "choice": "before",
+   "singer": "before",
+   "note": "C followed by D. Still not much intonation and acoustic often has the bigger reverb sound from the guitar box an co-vibrating strings"
+  },
+  "pluck/jazz": {
+   "order": [
+    "before",
+    "spoken, strong",
+    "picked",
+    "spoken, light"
+   ],
+   "choice": "none",
+   "singer": "none",
+   "note": "All sound like electronic sounds"
+  },
+  "rhythm/british-beat/strum": {
+   "order": [
+    "before",
+    "hand"
+   ],
+   "note": "A - but a real player might add in a bit of B from time to time.",
+   "choice": "before"
+  },
+  "rhythm/british-beat/arpeggio": {
+   "order": [
+    "before",
+    "hand"
+   ],
+   "choice": "before",
+   "note": "This is hard because both styles could exist. B could work, but is over-ornate for this piece. A player might move between the two"
+  },
+  "rhythm/britpop/strum": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "before",
+   "note": "Again a player would pick a bit of both"
+  },
+  "rhythm/anthem/power": {
+   "order": [
+    "before",
+    "hand"
+   ],
+   "note": "A for an Anthem there wouldn't be too much straying from the power chords",
+   "choice": "before"
+  },
+  "rhythm/grunge/power": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "before"
+  },
+  "rhythm/country/strum": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "before"
+  },
+  "rhythm/country/boomchick": {
+   "order": [
+    "before",
+    "hand"
+   ],
+   "note": "A because B is too ornate, but A is also a bit boring so a small dose of B's extra would add interest",
+   "choice": "before"
+  },
+  "rhythm/country/travis": {
+   "order": [
+    "before",
+    "hand"
+   ],
+   "choice": "before"
+  },
+  "rhythm/country/three": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "hand",
+   "note": "Could be either depending on the song"
+  },
+  "rhythm/irish-jig/strum": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "none",
+   "note": "B possibly, but it's very boring and lack liveliness"
+  },
+  "rhythm/chanson/strum": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "hand",
+   "note": "A works best, but B might get used as a rare variation"
+  },
+  "rhythm/chanson/arpeggio": {
+   "order": [
+    "hand",
+    "before"
+   ],
+   "choice": "before",
+   "note": "B is preferred because it sounds more like guitar. The finger picking on A could work and be better but the picking sound is off"
+  },
+  "string/Guitar.mf.sulG.C4B4": {
+   "order": [
+    "real",
+    "ours"
+   ]
+  },
+  "string/Guitar.ff.sulB.C5Gb5": {
+   "order": [
+    "ours",
+    "real"
+   ]
+  },
+  "single/dug": {
+   "note": "Don't understand the question, but Metal, Light felt like the best version - as now slurs/twangs at the start"
+  },
+  "single/touched": {
+   "note": "Here we'd be between metal light and metal as is."
+  },
+  "single/struck": {
+   "note": "Between Blues and Metal, light here - the Blues has a bit more 'feel' to it."
+  },
+  "single/vowels": {
+   "note": "Blues then Metal light. Metal as now is all the same isn't it?"
+  },
+  "single/raked": {
+   "note": "Metal Light here - Blues does a little too much."
+  },
+  "single/squeal": {
+   "note": "Any of Metal, Blues or Metal, light - stronger definition than the as now."
+  }
+ }
+}

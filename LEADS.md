@@ -314,3 +314,12 @@ consonants never reached the guitar, and the compressor before the amp held in w
 blooming; struck), the vowel where the tone opens to (the pickup's filter moves as a mouth does), rakes into phrase
 starts, squeals on long hard notes in metal, less compression; 3.1 dB (light) and 6.7 (strong). Not in the app until the
 author has listened.
+
+### What the author chose (24 Nov)
+
+Connection first: "B is better… more connected"; the pick's landing (−18 dB before each note) had cut the line up, so
+'picked' is out. Note by note, the light version of each gesture, the touched notes nearer the plain one. One option
+"too ornate - however a little bit of ornamentation is good at times (like a throw)": 'played', the app's now
+(`Touch`), places its rakes and squeals by the song (`flourishAt`). Acoustic: "the bigger reverb sound from the guitar
+box and co-vibrating strings" (`boxBuffer`). Country "plasticky", jazz "electronic": a pickup at a place on the string.
+The string question went unanswered.

@@ -1044,7 +1044,8 @@ export function chords(ctx: BarContext): NoteEvent[] {
   // The piece's rhythm guitarist, where its style has more than one (families/rhythm.ts).
   const playing = rhythmFor(ctx.family, ctx.sketch.seed).playing;
   const hand = handFor(ctx.family.id, playing);
-  if (hand) return playHand(ctx, hand, 16);
+  const ornate = hand && playHand(ctx, hand, 16);
+  if (ornate) return ornate;
   if (playing === 'three') return picked(ctx, 'travis');
   if (STRUMMED.includes(playing)) return strummed(ctx, playing as Strummed);
   if (playing === 'boomchick' || playing === 'travis' || playing === 'arpeggio' || playing === 'roll') return picked(ctx, playing);

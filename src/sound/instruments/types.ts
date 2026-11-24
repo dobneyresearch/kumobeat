@@ -22,6 +22,8 @@ export interface Note {
   sing?: Inflection;
   /** For a strummed chord's notes: the stroke (direction, place in the sweep, muting). */
   stroke?: Stroke;
+  /** An ornament placed on this note by the song's structure (a lead guitar's rake into a phrase, a squeal at its top). */
+  flourish?: 'rake' | 'squeal';
 }
 
 export interface Variation {

@@ -2,6 +2,10 @@
 // will play with the number of strings being played, deadening the sound, adding open power bursts, picking bass
 // notes, and then on country there is fingerpicking and three string arpeggios too").
 //
+// Heard blind (24 Nov): the plain strum won nine of twelve, the hand "over-ornate" on its own, but "a real player might
+// add in a bit of B from time to time". So a style's plain part is the ground, and the hand its ornament (`dose`): at
+// the ends of phrases, a little more the second time round, always into a chorus.
+//
 // A rhythm guitarist doesn't strum six strings to one pattern: the hand picks a bass note, brushes the top strings,
 // chokes, digs in. Each style's figures are two bars long, written in a small language of strokes, and played in
 // phrases of four bars: the figure, its answer, the figure again with one thing changed, and a turn into the next
@@ -39,6 +43,9 @@ export interface Hand {
   turn: string[];
   /** The bar before a chorus. */
   lift: string[];
+  /** How much of it is the hand's: the bars of each eight it plays (from 0), the first time round a kind of section, and
+   * after; the rest is the style's plain part. Left out: all of them. */
+  dose?: { first: number[]; later: number[] };
   /** Power chords (root, fifth, octave) instead of open shapes. */
   power?: boolean;
   /** Added to every stroke's level, to sit where the style's part sat; and to the full strums alone (a picked part's
@@ -50,6 +57,7 @@ export interface Hand {
 /** Each style's rhythm hand, by style and how its chords are played. */
 export const HANDS: Record<string, Hand> = {
   'british-beat/strum': {
+    dose: { first: [3, 7], later: [3, 5, 7] },
     level: 0.14,
     full: -0.08,
     verse: [
@@ -67,6 +75,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['h.h.h.h.D-D-DUDU', 'L.L.L.L.D.D.DUDU'],
   },
   'british-beat/arpeggio': {
+    dose: { first: [7], later: [2, 3, 6, 7] },
     level: 0.08,
     full: -0.26,
     verse: [
@@ -81,6 +90,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['h.h.h.h.D-D-DUDU'],
   },
   'britpop/strum': {
+    dose: { first: [3, 7], later: [2, 3, 7] },
     level: 0.06,
     full: -0.02,
     verse: [
@@ -97,6 +107,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['h.h.h.h.D-D-DUDU', 'p.p.p.p.L.L.DUDU'],
   },
   'anthem/power': {
+    dose: { first: [], later: [7] },
     level: 0.08,
     power: true,
     verse: [
@@ -111,6 +122,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['p.p.p.p.L.L.D.D.', 'p.p.L.L.D.D.DDDD'],
   },
   'grunge/power': {
+    dose: { first: [7], later: [7] },
     level: 0.08,
     full: -0.02,
     power: true,
@@ -126,6 +138,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['p.p.p.p.L.L.D.DD'],
   },
   'country/strum': {
+    dose: { first: [7], later: [3, 7] },
     level: 0.13,
     full: -0.1,
     verse: [
@@ -140,6 +153,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['B...T.U.D-DUDUDU'],
   },
   'country/boomchick': {
+    dose: { first: [7], later: [3, 7] },
     level: 0.06,
     full: -0.288,
     verse: [
@@ -154,6 +168,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['B---T-U-D-DUDUDU'],
   },
   'country/travis': {
+    dose: { first: [7], later: [3, 7] },
     level: 0.06,
     full: -0.28,
     verse: [
@@ -183,6 +198,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['P-3-2-P-321-321-'],
   },
   'irish-jig/strum': {
+    dose: { first: [1, 3, 5, 7], later: [1, 2, 3, 5, 7] },
     level: 0.04,
     full: -0.14,
     verse: [
@@ -199,6 +215,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['D.x.D.x.DUDU', 'h.h.h.D.DUDU'],
   },
   'chanson/strum': {
+    dose: { first: [0, 1, 2, 3, 4, 6, 7], later: [0, 1, 2, 4, 5, 6, 7] },
     level: -0.1,
     full: -0.04,
     verse: [
@@ -213,6 +230,7 @@ export const HANDS: Record<string, Hand> = {
     lift: ['B---D-D-DUDU'],
   },
   'chanson/arpeggio': {
+    dose: { first: [3, 7], later: [2, 3, 6, 7] },
     level: -0.1,
     full: -0.04,
     verse: [
@@ -228,15 +246,15 @@ export const HANDS: Record<string, Hand> = {
   },
 };
 
-/** For comparing (the listening page): the rhythm hand off, and the strums as they were. */
-export const rhythmHand = { on: true };
+/** For comparing (the listening page): the rhythm hand off, and the strums as they were; or playing every bar. */
+export const rhythmHand = { on: true, full: false };
 
 export function handFor(familyId: string, playing: ChordPlaying): Hand | null {
   return rhythmHand.on ? HANDS[`${familyId}/${playing}`] ?? null : null;
 }
 
 /** The pattern a bar plays: its place in the phrase, the section and the song (see the top). */
-export function handPattern(ctx: BarContext, hand: Hand, steps: number): string {
+export function handPattern(ctx: BarContext, hand: Hand, steps: number): string | null {
   const { section, sketch } = ctx;
   const ring = `D${'-'.repeat(steps - 1)}`;
   if (section.kind === 'break') return ring;
@@ -248,6 +266,10 @@ export function handPattern(ctx: BarContext, hand: Hand, steps: number): string 
   const into = !!next && (next.kind === 'drop' || next.template === 'hook') && !chorus;
   // Building: half-muted 8ths, opening in the last bar.
   if (last && (into || section.kind === 'build')) return pick(hand.lift, 'lift');
+  // Where it isn't the hand's bar, the plain part (null).
+  const times = sketch.sections.slice(0, Math.max(0, at)).filter((s) => s.template === section.template).length + (sketch.chapter ?? 0);
+  const dose = rhythmHand.full ? null : hand.dose;
+  if (dose && !(times ? dose.later : dose.first).includes(ctx.inSection % 8)) return null;
   if (section.kind === 'build') return (hand.power ? 'p.' : 'h.').repeat(steps / 2);
   const figures = chorus ? hand.chorus : hand.verse;
   // The piece's figure for this kind of section; a later time round, the next one along now and then comes in for the
@@ -270,10 +292,12 @@ export function handPattern(ctx: BarContext, hand: Hand, steps: number): string 
 }
 
 /** A bar by the rhythm hand. */
-export function playHand(ctx: BarContext, hand: Hand, steps: 12 | 16): NoteEvent[] {
+export function playHand(ctx: BarContext, hand: Hand, steps: 12 | 16): NoteEvent[] | null {
   // (A bar is the same length in every metre: in three-four and six-eight a step is a twelfth of it.)
   const STEP = BAR / steps;
-  let pattern = handPattern(ctx, hand, steps);
+  const played = handPattern(ctx, hand, steps);
+  if (!played) return null;
+  let pattern = played;
   const r = ctx.intent.richness ?? 0.5;
   // Stripped back: no ups, no dead strokes, the fingers' in-between notes left out. Rich: a light up in the gaps.
   if (r < 0.35) pattern = [...pattern].map((c, i) => (/[Uux]/.test(c) || (/[1-6]/.test(c) && i % 4 !== 0) ? '.' : c)).join('');
@@ -297,7 +321,7 @@ export function playHand(ctx: BarContext, hand: Hand, steps: 12 | 16): NoteEvent
       // (The strings met first are met hardest.)
       const lean = pitches.length > 2 ? 0.03 * (1 - (2 * order) / (pitches.length - 1)) : 0;
       const velocity = Math.max(0.2, Math.min(1, vel + lean + 0.06 * (rng.next() - 0.5)));
-      out.push({ tick: base + step * STEP, length: Math.max(STEP / 2, length), pitch, velocity, role: 'chords', voice: 'guitar', ...(o.pick ? {} : { stroke: { dir, order, ...(o.mute ? { mute: o.mute } : {}), ...(o.spread ? { spread: o.spread } : {}) } }) });
+      out.push({ tick: base + step * STEP, length: Math.max(STEP / 2, length), pitch, velocity, role: 'chords', voice: 'guitar', ...(o.pick ? { stroke: { dir, order: 0, finger: true } } : { stroke: { dir, order, ...(o.mute ? { mute: o.mute } : {}), ...(o.spread ? { spread: o.spread } : {}) } }) });
     });
   // The walk: the steps of it in this bar, ending a step from the next chord's root.
   const walks = [...pattern].filter((c) => c === 'w').length;
@@ -324,7 +348,7 @@ export function playHand(ctx: BarContext, hand: Hand, steps: 12 | 16): NoteEvent
     while (end < steps && pattern[end] === '-') end++;
     // Let go at '.': choked, half a step in.
     const length = (end - step) * STEP - STEP / 6;
-    const accent = step % (steps === 12 ? 6 : 8) === 0 ? 0.07 : step % 4 === 0 ? 0.04 : step % 2 === 0 ? 0 : -0.05;
+    const accent = steps === 12 && ctx.sketch.meter?.name === '6/8' ? (step % 6 === 0 ? 0.14 : step % 6 === 4 ? 0.02 : -0.12) : step % (steps === 12 ? 6 : 8) === 0 ? 0.07 : step % 4 === 0 ? 0.04 : step % 2 === 0 ? 0 : -0.05;
     const l = level + accent;
     const lf = all + accent;
     switch (c) {
@@ -379,17 +403,18 @@ export function clearHand(events: NoteEvent[], tones: number[]): NoteEvent[] {
   const guitar = (e: NoteEvent) => e.role === 'chords' && e.voice === 'guitar';
   const band = events.filter((e) => e.role === 'bass' || e.role === 'hook' || e.role === 'texture' || (e.role === 'chords' && !guitar(e)));
   const rubs = (e: NoteEvent) => band.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= PPQ / 8 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
-  return events.filter((e) => !guitar(e) || e.stroke?.mute || (e.stroke && chordTones.has(pc(e.pitch))) || !rubs(e));
+  return events.filter((e) => !guitar(e) || e.stroke?.mute || (e.stroke && !e.stroke.finger && chordTones.has(pc(e.pitch))) || !rubs(e));
 }
 
 /** One string sounds one note: a note the guitar is given twice at once (a hit after a pause, over its strum) is played once, the harder. */
 export function onceEach(events: NoteEvent[]): NoteEvent[] {
-  const best = new Map<string, NoteEvent>();
-  for (const e of events) {
-    if (e.role !== 'chords') continue;
-    const k = `${e.tick}/${e.pitch}`;
-    const b = best.get(k);
-    if (!b || e.velocity > b.velocity || (e.velocity === b.velocity && e.voice === 'guitar')) best.set(k, e);
-  }
-  return events.filter((e) => e.role !== 'chords' || best.get(`${e.tick}/${e.pitch}`) === e);
+  const at = new Map<string, NoteEvent[]>();
+  for (const e of events) if (e.role === 'chords') at.set(`${e.tick}/${e.pitch}`, [...(at.get(`${e.tick}/${e.pitch}`) ?? []), e]);
+  return events.flatMap((e) => {
+    const same = e.role === 'chords' ? at.get(`${e.tick}/${e.pitch}`)! : [e];
+    if (same.length === 1) return [e];
+    // (The strum's own note, with its stroke, at the harder's level.)
+    if (e !== (same.find((x) => x.stroke && !x.stroke.mute) ?? same[0])) return [];
+    return [{ ...e, velocity: Math.max(...same.map((x) => x.velocity)), length: Math.max(...same.map((x) => x.length)) }];
+  });
 }

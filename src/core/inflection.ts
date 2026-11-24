@@ -62,6 +62,8 @@ export interface Stroke {
   dir: 'down' | 'up';
   order: number;
   mute?: 'dead' | 'palm';
+  /** One string, picked by a finger (or the pick alone), not part of a strum. */
+  finger?: boolean;
   /** How slowly the stroke crosses the strings (1 as usual; a burst is quicker, a brush slower). */
   spread?: number;
 }

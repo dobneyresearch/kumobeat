@@ -271,7 +271,8 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
 function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   const hand = handFor(ctx.family.id, rhythmFor(ctx.family, ctx.sketch.seed).playing);
-  if (hand) return playHand(ctx, hand, 12);
+  const ornate = hand && playHand(ctx, hand, 12);
+  if (ornate) return ornate;
   const voicing = guitarVoicing(ctx.chord).slice(-4);
   const out: NoteEvent[] = [];
   const stroke = (step: number, dir: 'down' | 'up', v: number, length: number, mute?: 'dead') =>
@@ -314,7 +315,8 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
     const c = pattern[st]!;
     if (c === '.') continue;
     const accent = across ? st % 4 === 0 : st % 6 === 0;
-    const v = (accent ? 0.62 : 0.4) + 0.12 * e + 0.05 * (rng.next() - 0.5);
+    // ("Very boring and lacks liveliness", 24 Nov: the lilt, the first of each three leaned on, the middle one hardly there.)
+    const v = (accent ? 0.74 : st % 6 === 2 || st % 6 === 8 ? 0.3 : 0.46) + 0.12 * e + 0.05 * (rng.next() - 0.5);
     if (r < 0.25 && !accent && c !== 'x') continue;
     if (c === 'x') stroke(st, 'down', v * 0.8, 0.8, 'dead');
     else stroke(st, c === 'U' ? 'up' : 'down', v, c === 'U' ? 1.2 : 1.6);

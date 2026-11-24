@@ -33,8 +33,11 @@ export type GuitarLead = 'blues' | 'metal' | 'country' | 'slide' | 'jazz' | 'nyl
  * vocal feel by varying the attack"): the consonant is how the string is struck, the vowel where its tone opens to.
  */
 export interface Touch {
-  kind: 'before' | 'picked' | 'spoken';
-  /** For 'spoken': how far it goes, 0–1. */
+  kind: 'before' | 'picked' | 'spoken' | 'played';
+  // 'played' (24 Nov, from the author's blind choices): connected as 'before' (a note rings until the next begins; the
+  // pick's landing had cut the line up), spoken lightly (what was chosen note by note), the touched notes half as far,
+  // and the rakes and squeals only where the song places them (Note.flourish).
+  /** For 'spoken' and 'played': how far it goes, 0–1. */
   amount?: number;
 }
 
@@ -58,7 +61,7 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // level: matched to the piano playing the same chords (guitar lab, 19 Nov; the wooden ones again with the learned
   // strings, 23 Nov); lead: the lead guitar's further trim,
   // matched to the soft pluck.
-  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 1.624, pluck: 0.7, lead: 0.274 },
+  acoustic: { drive: 0, pickup: 9000, q: 0.7, cab: 12000, level: 1.55, pluck: 0.7, lead: 0.274 },
   clean: { drive: 1.2, pickup: 4200, q: 1.4, cab: 7000, level: 3.9, pluck: 0.55, lead: 0.3 },
   // The jangle: a twelve-string, clean and bright (the author found the first, driven version wrong for British beat).
   jangle: { drive: 0.8, pickup: 6500, q: 1.5, cab: 9500, level: 4.865, pluck: 0.85, lead: 0.3 },
@@ -74,9 +77,9 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // The guitar plan (22 Nov). A Telecaster's twang: bright bridge pickup, clean, picked hard (country, slide).
   twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 3.743, pluck: 0.8, lead: 0.246 },
   // A jazz box on the neck pickup: warm, round, the top rolled off, picked softly.
-  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.05, pluck: 0.3, lead: 0.233 },
+  jazz: { drive: 0.9, pickup: 1800, q: 0.9, cab: 4500, level: 4.05, pluck: 0.3, lead: 0.28 },
   // A nylon-string (classical, Spanish): soft-edged, warm, a wooden body, shorter-lived than steel.
-  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 1.65, pluck: 0.35, lead: 0.267 },
+  nylon: { drive: 0, pickup: 6000, q: 0.7, cab: 8000, level: 1.62, pluck: 0.35, lead: 0.267 },
   // A ukulele: nylon, bright and short, a small body.
   ukulele: { drive: 0, pickup: 9000, q: 0.7, cab: 11000, level: 1.578, pluck: 0.6, lead: 0.3 },
 };
@@ -214,11 +217,11 @@ function bodyAt(hz: number): number {
  * out). `pluck` tilts the top (0.35 is the measured nylon guitar's; a steel string's is brighter); `ring` scales the
  * decays (0.75 is the measured guitar's).
  */
-export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true, place = 7): AudioBuffer {
+export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true, place = 7, pickup = 0): AudioBuffer {
   let cache = strings.get(ctx);
   if (!cache) strings.set(ctx, (cache = new Map()));
   const bucket = Math.round(pluck * 8) / 8;
-  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}/${place}`;
+  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}/${place}/${pickup}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size > 240) cache.clear();
@@ -244,7 +247,10 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
     // (A wooden guitar's measured levels have their own picking place in them: picked elsewhere, the difference.)
     const at = (j: number, x: number) => 20 * Math.log10(Math.max(0.05, Math.abs(Math.sin((Math.PI * j) / x))));
     const moved = (j: number) => (place === 7 ? 0 : Math.max(-6, Math.min(6, at(j, place) - at(1, place) - at(j, 7) + at(1, 7))));
-    level.push(!body ? comb(k) - comb(1) : (k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0)) + moved(k));
+    // (An electric's pickup hears the string at one place: near the bridge thin and wiry, at the neck round, with the
+    // harmonics that stand still there missing. Without it a clean electric was "plasticky", a jazz box "electronic".)
+    const heard = pickup ? Math.max(-14, Math.min(7, at(k, 1 / pickup) - at(1, 1 / pickup))) : 0;
+    level.push(!body ? comb(k) - comb(1) + heard : (k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0)) + moved(k));
   }
   // The loop filter: a loss for every harmonic alike (rho) and a one-pole low-pass (a) for the top, which loses more
   // the higher it goes and levels off, as a real string's does (and never gains, so never rings on). Fitted per note
@@ -330,6 +336,44 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
 }
 
 
+const boxes = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+/**
+ * What a wooden guitar adds to its string, as an impulse: the air and the top's modes, a dense short wash above them, and
+ * the open strings sounding in sympathy (their harmonics, quietly, long). `sympathy` scales the strings.
+ */
+function boxBuffer(ctx: BaseAudioContext, amp: Amp, sympathy: number): AudioBuffer {
+  let cache = boxes.get(ctx);
+  if (!cache) boxes.set(ctx, (cache = new Map()));
+  const key = `${amp}/${sympathy}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const fs = ctx.sampleRate;
+  const n = Math.round(1.4 * fs);
+  const buffer = ctx.createBuffer(1, n, fs);
+  const x = buffer.getChannelData(0);
+  let seed = 9187;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+  const up = amp === 'ukulele' ? 2.4 : amp === 'nylon' ? 0.95 : 1;
+  const ringAt = (hz: number, t60: number, gain: number) => {
+    const k = 6.91 / t60;
+    const w = (2 * Math.PI * hz) / fs;
+    const phase = 2 * Math.PI * rand();
+    const end = Math.min(n, Math.round(t60 * fs));
+    for (let i = 0; i < end; i++) x[i]! += gain * Math.exp((-k * i) / fs) * Math.sin(w * i + phase);
+  };
+  // The modes: the air, the top, then closer and closer together.
+  for (const [hz, t60, gain] of [[98, 0.22, 0.0035], [192, 0.2, 0.0045], [235, 0.16, 0.003], [370, 0.13, 0.0028], [440, 0.12, 0.0024], [560, 0.1, 0.002], [720, 0.09, 0.0018], [910, 0.08, 0.0015]] as const) ringAt(hz * up, t60, gain);
+  for (let k = 0; k < 60; k++) ringAt(1000 * 5 ** rand(), 0.05 + 0.06 * rand(), 0.0007);
+  if (sympathy > 0 && amp !== 'ukulele') {
+    for (const open of [40, 45, 50, 55, 59, 64]) for (let h = 1; h <= 6; h++) ringAt(440 * 2 ** ((open - 69) / 12) * h * (1 + 0.0004 * (rand() - 0.5)), 1.4 - 0.12 * h, (sympathy * 0.0006) / h);
+  }
+  cache.set(key, buffer);
+  return buffer;
+}
+
 /** The real plucks' noise (tools/make-plucks.py): per context, the clips and their manifest, once loaded. */
 const plucks = new WeakMap<BaseAudioContext, { pitch: number; gain: number; buffer: AudioBuffer }[]>();
 const plucking = new WeakMap<BaseAudioContext, Promise<void>>();
@@ -382,7 +426,7 @@ export class Guitar implements Instrument {
     private readonly lead?: GuitarLead,
     /** Lite (slower devices): one string a note, no pick noise. */
     private readonly lite = false,
-    private readonly touch: Touch = { kind: 'picked' },
+    private readonly touch: Touch = { kind: 'played' },
   ) {
     const a = AMPS[amp];
     this.output = ctx.createGain();
@@ -402,10 +446,10 @@ export class Guitar implements Instrument {
       squeeze.attack.value = 0.001;
     }
     // Spoken: held in less, so how a note is struck reaches the amp.
-    if (touch.kind === 'spoken') {
-      squeeze.threshold.value = -20 + 8 * (touch.amount ?? 0.6);
-      squeeze.ratio.value = 4 - 1.5 * (touch.amount ?? 0.6);
-      squeeze.attack.value = 0.004 + 0.012 * (touch.amount ?? 0.6);
+    if (sings && (touch.kind === 'spoken' || touch.kind === 'played')) {
+      squeeze.threshold.value = -20 + 8 * (touch.amount ?? (touch.kind === 'played' ? 0.42 : 0.6));
+      squeeze.ratio.value = 4 - 1.5 * (touch.amount ?? (touch.kind === 'played' ? 0.42 : 0.6));
+      squeeze.attack.value = 0.004 + 0.012 * (touch.amount ?? (touch.kind === 'played' ? 0.42 : 0.6));
     }
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';
@@ -453,6 +497,17 @@ export class Guitar implements Instrument {
       if (amp === 'ukulele') tight.frequency.value = 160;
       this.shaper = null;
       this.input.connect(squeeze).connect(tight).connect(body).connect(cab).connect(level).connect(this.output);
+      // The box and the other strings (24 Nov, the author: an acoustic "often has the bigger reverb sound from the guitar
+      // box and co-vibrating strings"): the wood's modes and a short wash of the box, and for a lead line the open
+      // strings ringing in sympathy (under a strum the hand stops most of them). Not in Lite.
+      if (!lite && (touch.kind === 'played' || !sings)) {
+        const box = ctx.createConvolver();
+        box.normalize = false;
+        box.buffer = boxBuffer(ctx, amp, sings ? 1 : 0.3);
+        const wet = ctx.createGain();
+        wet.gain.value = sings ? 0.5 : 0.2;
+        body.connect(box).connect(wet).connect(cab);
+      }
     } else {
       this.shaper = ctx.createWaveShaper();
       this.shaper.oversample = '2x';
@@ -521,7 +576,8 @@ export class Guitar implements Instrument {
     // the first of a phrase dug into; the harder, the brighter. And a small slur isn't picked at all.
     const line = !!this.lead && this.sings > 0 && !!note.sing && !note.stroke;
     const leading = line && this.touch.kind !== 'before';
-    const spoken = leading && this.touch.kind === 'spoken' ? this.touch.amount ?? 0.6 : 0;
+    const played = this.touch.kind === 'played';
+    const spoken0 = leading && (this.touch.kind === 'spoken' || played) ? this.touch.amount ?? (played ? 0.42 : 0.6) : 0;
     const prior = line ? this.lastLead : null;
     const rested = !prior || t - prior.off > 0.25;
     const near = !!prior && t <= prior.off + 0.03 && t > prior.start;
@@ -532,7 +588,7 @@ export class Guitar implements Instrument {
     const pickRoll = leading ? chance01(pitch * 7.13 + t * 91.7) : 0.5;
     const place = leading ? [4.6, 5.6, 7, 8.6][Math.floor(pickRoll * 4)]! : 7;
     // (A pull-off plucks the string a little as the finger leaves; a hammer-on hardly at all.)
-    const how = !leading ? 0 : legato ? (slur! > 0 ? -0.22 : -0.4) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
+    const how = !leading ? 0 : legato ? (slur! > 0 ? -0.22 : -0.4) * (played ? 0.5 : 1) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
     // Spoken: how the note is struck, from how a singer would begin it.
     //   dug (a t, k or p; or the first of a phrase, loud): the pick bites, choked a moment before, bright, sharp, the
     //     level spiking and settling; sometimes raked into across muted strings.
@@ -541,11 +597,12 @@ export class Guitar implements Instrument {
     //   struck: the pick as usual.
     const c = note.sing?.consonant;
     const hard = hardness(c);
-    const gesture: 'dug' | 'touched' | 'struck' = !spoken || legato || glided ? 'struck' : hard === 'hard' || (rested && velocity > 0.75 && hard !== 'soft') ? 'dug' : hard === 'soft' || (!hard && !rested) || velocity < 0.5 ? 'touched' : 'struck';
-    const raked = gesture === 'dug' && rested && (this.lead === 'blues' || this.lead === 'metal' || this.lead === 'country') && pickRoll > 0.45;
+    const gesture: 'dug' | 'touched' | 'struck' = !spoken0 || legato || glided ? 'struck' : hard === 'hard' || (rested && velocity > 0.75 && hard !== 'soft') ? 'dug' : hard === 'soft' || (!hard && !rested) || velocity < 0.5 ? 'touched' : 'struck';
+    const spoken = played && gesture === 'touched' ? 0.5 * spoken0 : spoken0;
+    const raked = played ? note.flourish === 'rake' && gesture !== 'touched' : gesture === 'dug' && rested && (this.lead === 'blues' || this.lead === 'metal' || this.lead === 'country') && pickRoll > 0.45;
     const vowel = note.sing?.vowel;
     // (A squeal: the thumb's edge catches the string as it is picked; metal, on a long note struck hard up high.)
-    const squeal = spoken > 0 && this.lead === 'metal' && gesture === 'dug' && note.duration > 0.45 && pitch >= 64 && pickRoll > 0.6;
+    const squeal = played ? note.flourish === 'squeal' && this.lead === 'metal' && pitch >= 64 : spoken > 0 && this.lead === 'metal' && gesture === 'dug' && note.duration > 0.45 && pitch >= 64 && pickRoll > 0.6;
     // (A touched note speaks a moment late.)
     if (gesture === 'touched') t += 0.01 * spoken;
     const src = ctx.createBufferSource();
@@ -553,7 +610,10 @@ export class Guitar implements Instrument {
     const take = (this.takes.get(pitch) ?? 0) % 3;
     this.takes.set(pitch, take + 1);
     const ring = this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1;
-    const struck = stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : Math.max(0, Math.min(1, pluck + how + spoken * (gesture === 'dug' ? 0.3 : gesture === 'touched' ? -0.45 : 0)));
+    // (A fingerpicked string: the flesh, then the nail: rounder than a pick's, and it comes up over a few milliseconds.)
+    const fingered = !!stroke?.finger && LEARNED_STRINGS.has(this.amp);
+    const pickupAt = this.sings && this.touch.kind === 'played' ? (this.amp === 'twang' ? 0.1 : this.amp === 'jazz' ? 0.26 : 0) : 0;
+    const struck = fingered ? Math.max(0, pluck - 0.3) : stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : Math.max(0, Math.min(1, pluck + how + spoken * (gesture === 'dug' ? 0.3 : gesture === 'touched' ? -0.45 : 0)));
     // The wooden guitars play the learned real guitar's strings (its decays and pluck; a steel string rings a third
     // longer than the measured nylon one, a ukulele's barely half as long).
     // The electrics and the banjo the learned decays too (a steel string loses its top as the measured one does), with
@@ -563,7 +623,7 @@ export class Guitar implements Instrument {
         ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, true, place)
         : this.amp === 'bass' || this.amp === 'upright'
           ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
-          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place),
+          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place, pickupAt),
     );
     src.detune.value = detune + 3 * vr.tone;
     if (leading && !legato && !glided) {
@@ -635,7 +695,7 @@ export class Guitar implements Instrument {
       // The pick (or finger) rests on the string before it lets go: the note before is stopped as it lands, a moment
       // before this one sounds, and this one comes up over a millisecond or two (longer picked softly, or with the
       // flesh of a finger; a hammer-on over six). Cut in at full level they had started with a click, every one alike.
-      if (near && !legato && !glided && prior!.off > t - 0.012 && Math.abs(prior!.pitch - pitch) <= 5) {
+      if (!played && near && !legato && !glided && prior!.off > t - 0.012 && Math.abs(prior!.pitch - pitch) <= 5) {
         const at = Math.max(prior!.start + 0.02, t - 0.012 - 0.01 * pickRoll);
         prior!.g.gain.cancelScheduledValues(at);
         prior!.g.gain.setTargetAtTime(0, at, 0.005);
@@ -649,6 +709,9 @@ export class Guitar implements Instrument {
         g.gain.linearRampToValueAtTime(level * (1 - 0.45 * spoken), t + rise);
         g.gain.setTargetAtTime(level * (1 + 0.15 * spoken), t + rise, 0.07);
       } else g.gain.linearRampToValueAtTime(level, t + rise);
+    } else if (fingered) {
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.004);
     } else g.gain.setValueAtTime(level, t);
     let end = Math.min(off + 0.4, t + (src.buffer.duration ?? 2));
     if (stroke?.mute === 'dead') {
@@ -732,7 +795,7 @@ export class Guitar implements Instrument {
         const other = ctx.createBufferSource();
         const og = ctx.createGain();
         og.gain.value = 0.3;
-        other.buffer = learnedStringBuffer(ctx, pitch, Math.max(0, struck - 0.15), 2.4, ring, (take + 1) % 3, LEARNED_STRINGS.has(this.amp), place);
+        other.buffer = learnedStringBuffer(ctx, pitch, Math.max(0, struck - 0.15), 2.4, ring, (take + 1) % 3, LEARNED_STRINGS.has(this.amp), place, pickupAt);
         other.detune.value = src.detune.value + 1.2 + 1.2 * pickRoll;
         swings.push(other);
         other.connect(og).connect(pu);
@@ -780,7 +843,7 @@ export class Guitar implements Instrument {
       ps.buffer = clip.buffer;
       const pg = ctx.createGain();
       // (Past the compressor and the cabinet: the click is at 7-11 kHz, which the cabinet's top cut took away, 23 Nov.)
-      pg.gain.value = clip.gain * 0.2 * level * this.trim * (0.6 + struck) * (stroke?.dir === 'up' ? 0.7 : 1);
+      pg.gain.value = clip.gain * 0.2 * level * this.trim * (0.6 + struck) * (stroke?.dir === 'up' ? 0.7 : 1) * (fingered ? 0.4 : 1);
       ps.connect(pg).connect(this.output);
       // (The clip starts 4 ms before its pluck.)
       ps.start(Math.max(ctx.currentTime, t - 0.004));
