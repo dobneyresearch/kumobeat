@@ -445,6 +445,14 @@ async function toyCheck(): Promise<void> {
   const folded = !openNow().classList.contains('open');
   openNow().querySelector<HTMLButtonElement>('.turn-group-name')!.click();
   check('the group of the style playing folds away, and opens again', wasOpen && folded && openNow().classList.contains('open'), `${wasOpen} ${folded}`);
+  // The volume dials start where the style's own mix has each part, and turn with the trim.
+  const volume = (g: string) => doc.querySelector(`.strip[data-group="${g}"] .strip-knob`)!;
+  const starts = ['rhythm', 'bass', 'lead', 'drums'].map((g) => Number(volume(g).getAttribute('aria-valuenow')));
+  doc.querySelector<HTMLButtonElement>('.strip[data-group="lead"] .trim-up')!.click();
+  await sleep(400);
+  const louder = Number(volume('lead').getAttribute('aria-valuenow'));
+  doc.querySelector<HTMLButtonElement>('.strip[data-group="lead"] .trim-down')!.click();
+  check('the volume dials start at the style’s own mix, not all in one place, and turn with it', new Set(starts).size >= 3 && louder > starts[2]!, `${starts.join(', ')}; lead up: ${louder}`);
   // The variation by the tempo is the lever under Advanced.
   const strip = doc.querySelector<HTMLInputElement>('#variation-strip')!;
   const lever = doc.querySelector<HTMLInputElement>('#variation')!;
@@ -480,7 +488,7 @@ async function toyCheck(): Promise<void> {
     at(-85, 'pointerdown');
     for (let d = -85; d >= -215; d -= 5) at(d, 'pointermove');
     at(-215, 'pointerup');
-    check('the lead knob turns by going round it: holding it moves nothing, 125° is two places, and back over the seam', first === 'S' && held === 'S' && turned === 'V' && chosen() === 'S', `${first}, held ${held}, turned to ${turned}, back to ${chosen()}`);
+    check('the lead knob turns by going round it: holding it moves nothing, 125° is two places, and back over the seam', first === 'A' && held === 'A' && turned === 'V' && chosen() === 'A', `${first}, held ${held}, turned to ${turned}, back to ${chosen()}`);
   }
   const gauges = [...doc.querySelectorAll<HTMLElement>('#dash .gauge')];
   const moodBefore = Number(doc.querySelector<HTMLInputElement>('#mood')!.value);
@@ -533,7 +541,7 @@ async function toyCheck(): Promise<void> {
   const segLead = position()!.segment;
   const dial = doc.querySelector('#lead-now')!.textContent;
   const chip = doc.querySelector('#lead-dial [aria-checked="true"]')?.textContent;
-  check('Lead: the dial moves from Style to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'P', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
+  check('Lead: the dial moves from Auto to Piano, the tune to the piano from the next bar, shown on the strip and the dial', segLead.steering.hook === 'piano' && leadBefore !== 'piano' && segLead.piece === segBefore.piece && dial === 'Piano' && chip === 'P', `${leadBefore ?? 'its own'} → ${segLead.steering.hook}; "${dial}", dial on ${chip}`);
   // A chip sets it directly: Guitar.
   doc.querySelector<HTMLButtonElement>('#lead-dial [data-lead="guitar"]')!.click();
   const toGuitar = await until(() => position()?.segment.steering.hook === 'guitar', 10000);

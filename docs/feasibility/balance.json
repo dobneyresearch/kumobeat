@@ -1,0 +1,266 @@
+{
+ "euro-house": {
+  "rhythm": -6,
+  "bass": -3,
+  "lead": -8.5,
+  "drums": -2
+ },
+ "deep-house": {
+  "rhythm": -5.5,
+  "bass": -3,
+  "lead": -8.5,
+  "drums": -2.5
+ },
+ "boom-bap": {
+  "rhythm": -2.5,
+  "bass": -2,
+  "lead": -7.5,
+  "drums": -3.5
+ },
+ "lo-fi": {
+  "rhythm": -3.5,
+  "bass": -2.5,
+  "lead": -6.5,
+  "drums": -3.5
+ },
+ "euro-pop": {
+  "rhythm": -6,
+  "bass": -2.5,
+  "lead": -11,
+  "drums": -2
+ },
+ "afro-house": {
+  "rhythm": -13,
+  "bass": -2,
+  "lead": -13.5,
+  "drums": -2
+ },
+ "nu-disco": {
+  "rhythm": -6.5,
+  "bass": -0.5,
+  "lead": -10,
+  "drums": -2
+ },
+ "uk-garage": {
+  "rhythm": -4,
+  "bass": -1,
+  "lead": -7.5,
+  "drums": -3.5
+ },
+ "liquid-dnb": {
+  "rhythm": -7,
+  "bass": 0,
+  "lead": -10,
+  "drums": -3.5
+ },
+ "trap": {
+  "rhythm": -15,
+  "bass": -1,
+  "lead": -17,
+  "drums": -2.5
+ },
+ "amapiano": {
+  "rhythm": -5,
+  "bass": -0.5,
+  "lead": -11,
+  "drums": -4
+ },
+ "reggaeton": {
+  "rhythm": -7,
+  "bass": -0.5,
+  "lead": -14,
+  "drums": -3
+ },
+ "bossa-nova": {
+  "rhythm": -3.5,
+  "bass": -2.5,
+  "lead": -9,
+  "drums": -4.5
+ },
+ "cafe-jazz": {
+  "rhythm": -3.5,
+  "bass": -2,
+  "lead": -8,
+  "drums": -7
+ },
+ "ska": {
+  "rhythm": -7.5,
+  "bass": -0.5,
+  "lead": -13,
+  "drums": -4.5
+ },
+ "british-beat": {
+  "rhythm": -4,
+  "bass": -2,
+  "lead": -8.5,
+  "drums": -3
+ },
+ "grunge": {
+  "rhythm": -1.5,
+  "bass": -7,
+  "lead": -13.5,
+  "drums": -3.5
+ },
+ "anthem": {
+  "rhythm": -6.5,
+  "bass": -4.5,
+  "lead": -6,
+  "drums": -3.5
+ },
+ "metal": {
+  "rhythm": -4,
+  "bass": -11,
+  "lead": -15,
+  "drums": -0.5
+ },
+ "motown": {
+  "rhythm": -8.5,
+  "bass": -3,
+  "lead": -7,
+  "drums": -3.5
+ },
+ "wall-of-sound": {
+  "rhythm": -4.5,
+  "bass": -1,
+  "lead": -9,
+  "drums": -4.5
+ },
+ "soul": {
+  "rhythm": -7,
+  "bass": -4,
+  "lead": -8,
+  "drums": -2.5
+ },
+ "funk": {
+  "rhythm": -2.5,
+  "bass": -5,
+  "lead": -8,
+  "drums": -3.5
+ },
+ "disco": {
+  "rhythm": -6.5,
+  "bass": 1,
+  "lead": -14,
+  "drums": -5
+ },
+ "euro-disco": {
+  "rhythm": -7.5,
+  "bass": -1,
+  "lead": -10,
+  "drums": -4.5
+ },
+ "furniture": {
+  "rhythm": -20,
+  "bass": -1,
+  "lead": -6.5,
+  "drums": null
+ },
+ "celtic-air": {
+  "rhythm": -8,
+  "bass": -2,
+  "lead": -6,
+  "drums": null
+ },
+ "swing-crooner": {
+  "rhythm": -6.5,
+  "bass": -1.5,
+  "lead": -8,
+  "drums": -6.5
+ },
+ "french-chanson": {
+  "rhythm": -3,
+  "bass": -3,
+  "lead": -7,
+  "drums": -5
+ },
+ "country": {
+  "rhythm": -2,
+  "bass": -3.5,
+  "lead": -8.5,
+  "drums": -4.5
+ },
+ "reggae": {
+  "rhythm": -9.5,
+  "bass": -0.5,
+  "lead": -14,
+  "drums": -3.5
+ },
+ "classic-chanson": {
+  "rhythm": -5,
+  "bass": -4.5,
+  "lead": -4.5,
+  "drums": -7.5
+ },
+ "britpop": {
+  "rhythm": -2.5,
+  "bass": -5,
+  "lead": -8.5,
+  "drums": -3
+ },
+ "irish-jig": {
+  "rhythm": -4.5,
+  "bass": -6.5,
+  "lead": -5,
+  "drums": -5.5
+ },
+ "chanson": {
+  "rhythm": -3.5,
+  "bass": -3,
+  "lead": -6.5,
+  "drums": -3
+ },
+ "soul-ballad": {
+  "rhythm": -6,
+  "bass": -2,
+  "lead": -6.5,
+  "drums": -5
+ },
+ "dilla": {
+  "rhythm": -1.5,
+  "bass": -3,
+  "lead": -7.5,
+  "drums": -4.5
+ },
+ "g-funk": {
+  "rhythm": -2,
+  "bass": -4,
+  "lead": -8.5,
+  "drums": -3.5
+ },
+ "disco-funk": {
+  "rhythm": -6.5,
+  "bass": -1.5,
+  "lead": -7.5,
+  "drums": -4
+ },
+ "pop-funk": {
+  "rhythm": -3.5,
+  "bass": -5.5,
+  "lead": -7.5,
+  "drums": -3.5
+ },
+ "crescendo": {
+  "rhythm": -12,
+  "bass": -4.5,
+  "lead": -9,
+  "drums": -1
+ },
+ "dance-anthem": {
+  "rhythm": -6,
+  "bass": -2.5,
+  "lead": -15.5,
+  "drums": -1.5
+ },
+ "minimal": {
+  "rhythm": -8.5,
+  "bass": -2,
+  "lead": -6.5,
+  "drums": null
+ },
+ "nocturne": {
+  "rhythm": -2,
+  "bass": null,
+  "lead": -4.5,
+  "drums": null
+ }
+}

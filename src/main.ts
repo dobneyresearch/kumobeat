@@ -17,6 +17,7 @@ import { PPQ } from './core/time.ts';
 import type { Mode as ScaleMode } from './theory/scales.ts';
 import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
+import { BALANCE } from './app/balance.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
@@ -129,7 +130,7 @@ let pieceHook: { seed: number; hook: SoundOptions['hook'] } | null = null;
  */
 const LEAD_MODES = ['style', 'piano', 'voice', 'guitar', 'random'] as const;
 type LeadMode = (typeof LEAD_MODES)[number];
-const LEAD_MODE_NAMES: Record<LeadMode, string> = { style: 'Style', piano: 'Piano', voice: 'Vocal', guitar: 'Guitar', random: 'Random' };
+const LEAD_MODE_NAMES: Record<LeadMode, string> = { style: 'Auto', piano: 'Piano', voice: 'Vocal', guitar: 'Guitar', random: 'Random' };
 let leadMode: LeadMode = 'style';
 try {
   const saved = localStorage.getItem('kumobeat.leadMode') as LeadMode | null;
@@ -2164,21 +2165,28 @@ showTempo();
   nextFrame(tempoLoop);
 })();
 
-// ---- The strips as dials, two rows of four: a try-out (24 Nov) ------------------------------------------------------
+// ---- The strips as dials, two rows of four (24 Nov) -----------------------------------------------------------------
 
-// The author: "wondering if making the sliders into dials with two rows of four would look better than 8 sliders".
-// ?mixer=dials shows them, ?mixer=strips the strips again; remembered.
-let mixerLook = 'strips';
-try {
-  const asked = new URLSearchParams(location.search).get('mixer');
-  if (asked === 'dials' || asked === 'strips') localStorage.setItem('kumobeat.mixer', asked);
-  mixerLook = localStorage.getItem('kumobeat.mixer') ?? 'strips';
-} catch {
-  // The strips.
-}
-if (mixerLook === 'dials') {
+/** A level on a volume dial: from 22 dB under the whole mix (or nothing) to a little over as loud as all of it. */
+const LEVEL_SPAN: [number, number] = [-22, 6];
+const levelAt = (db: number) => Math.max(0, Math.min(1, (db - LEVEL_SPAN[0]) / (LEVEL_SPAN[1] - LEVEL_SPAN[0])));
+/** Tempos on the tempo dial, BPM. */
+const TEMPO_SPAN: [number, number] = [55, 185];
+const tempoAt = (bpm: number) => Math.max(0, Math.min(1, Math.log(bpm / TEMPO_SPAN[0]) / Math.log(TEMPO_SPAN[1] / TEMPO_SPAN[0])));
+{
   const mixer = $('#dashboard');
-  mixer.classList.add('dials');
+  /** The style whose own settings the dials show: the one heard, or about to be. */
+  const styleNow = () => (player?.playing ? player.position()?.segment.piece.family.id : undefined) ?? familyId;
+  /** The piece's own tempo (before the listener's change), in the beats it is counted in; a style's middle, stopped. */
+  const ownTempo = () => {
+    const pos = player?.playing ? player.position() : null;
+    if (!pos) {
+      const [a, b] = getFamily(familyId).tempo;
+      return (a + b) / 2;
+    }
+    const sk = pos.composition.sketch;
+    return sk.meter?.beatBpm ?? sk.bpm;
+  };
   interface StripDial {
     strip: string;
     get(): number;
@@ -2199,8 +2207,20 @@ if (mixerLook === 'dials') {
   let settle = 0;
   let held: number | null = null;
   const all: StripDial[] = [
-    ...(['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g): StripDial => ({ strip: `[data-group="${g}"]`, get: () => ((trims[g] ?? 0) + 12) / 18, set: (v) => setTrim(g, v * 18 - 12), mark: () => 12 / 18, say: () => `${trims[g] ?? 0} dB`, step: TRIM_STEP / 18 })),
-    { strip: '.tempo-strip', get: () => (tempoScale - 0.8) / 0.45, set: (v) => setTempoScale(0.8 + 0.45 * v), mark: () => 0.2 / 0.45, say: () => `${Math.round((tempoScale - 1) * 100)}%`, step: TEMPO_STEP / 0.45 },
+    // The volumes start where the style's own mix has each part (measured: app/balance.ts), and the listener's trim moves
+    // them from there.
+    ...(['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g): StripDial => {
+      const own = () => BALANCE[styleNow()]?.[g] ?? null;
+      return {
+        strip: `[data-group="${g}"]`,
+        get: () => (own() === null ? 0 : levelAt(own()! + (trims[g] ?? 0))),
+        set: (v) => setTrim(g, LEVEL_SPAN[0] + v * (LEVEL_SPAN[1] - LEVEL_SPAN[0]) - (own() ?? -12)),
+        mark: () => (own() === null ? 0 : levelAt(own()!)),
+        say: () => `${trims[g] ?? 0} dB from the style's own`,
+        step: TRIM_STEP / (LEVEL_SPAN[1] - LEVEL_SPAN[0]),
+      };
+    }),
+    { strip: '.tempo-strip', get: () => tempoAt(ownTempo() * tempoScale), set: (v) => setTempoScale((TEMPO_SPAN[0] * (TEMPO_SPAN[1] / TEMPO_SPAN[0]) ** v) / ownTempo()), mark: () => tempoAt(ownTempo()), say: () => `${Math.round(ownTempo() * tempoScale)} BPM`, step: TEMPO_STEP / Math.log(TEMPO_SPAN[1] / TEMPO_SPAN[0]) },
     { strip: '.variation-strip', ...slider('#variation-strip', 'input'), mark: () => 0.7, say: () => `${Math.round(100 * Number($<HTMLInputElement>('#variation-strip').value))}%`, step: 0.1 },
     {
       // (Told to the music when it stops moving: the range rebuilds the singer.)
