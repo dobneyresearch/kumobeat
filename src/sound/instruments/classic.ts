@@ -249,6 +249,14 @@ export class Strings implements Instrument {
     this.output = ctx.createGain();
   }
 
+  dispose(): void {
+    for (const w of this.wobble ?? []) {
+      w.slow.stop();
+      w.fast.stop();
+    }
+    this.wobble = null;
+  }
+
   private wobbles(t: number): { slow: OscillatorNode; fast: OscillatorNode }[] {
     if (!this.wobble) {
       this.wobble = [0.61, 0.83, 0.97].map((rate, i) => {
@@ -404,6 +412,12 @@ export class Organ implements Instrument {
     lfo.connect(level);
     lfo.start();
     this.rotor = { pitch, level };
+    this.spin = lfo;
+  }
+
+  private readonly spin: OscillatorNode;
+  dispose(): void {
+    this.spin.stop();
   }
 
   play(note: Note): void {

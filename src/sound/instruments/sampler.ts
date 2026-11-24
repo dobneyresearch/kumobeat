@@ -14,6 +14,8 @@ export interface Sample {
   /** Take number within its pitch and velocity, from 1. */
   rr: number;
   buffer: AudioBuffer;
+  /** How long it is heard, seconds (heardFor). */
+  heard?: number;
 }
 
 export interface SampleSet {
@@ -37,6 +39,24 @@ interface Manifest {
   chokes?: Record<string, number[]>;
   names?: Record<string, string>;
   samples: { file: string; pitch: number; velocity: number; rr?: number }[];
+}
+
+/**
+ * How long a recording is heard: until it has fallen 60 dB under its peak for good (a few hundredths over). Played on to
+ * the end of the file, its silence still cost the audio thread a resampled voice (the hats were the dearest part of
+ * several styles, 24 Nov).
+ */
+export function heardFor(buffer: AudioBuffer): number {
+  let peak = 0;
+  let last = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) for (const v of buffer.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const x = buffer.getChannelData(c);
+    let i = x.length - 1;
+    while (i > last && Math.abs(x[i]!) < 0.001 * peak) i--;
+    last = Math.max(last, i);
+  }
+  return Math.min(buffer.duration, last / buffer.sampleRate + 0.03);
 }
 
 const cache = new Map<string, Promise<SampleSet>>();
@@ -68,7 +88,8 @@ export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
           const r = await fetch(`${baseUrl}/${s.file}`);
           if (!r.ok) throw new Error(`${baseUrl}/${s.file}: HTTP ${r.status}`);
           const data = await r.arrayBuffer();
-          return { pitch: s.pitch, velocity: s.velocity, rr: s.rr ?? 1, buffer: await decoder.decodeAudioData(data) };
+          const buffer = await decoder.decodeAudioData(data);
+          return { pitch: s.pitch, velocity: s.velocity, rr: s.rr ?? 1, buffer, heard: heardFor(buffer) };
         }),
       );
       const numberKeys = <T>(o: Record<string, T> = {}) =>
@@ -88,6 +109,8 @@ export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
 }
 
 export interface SamplerOptions {
+  /** Lite (slower devices): no drift of pitch on a recording played at its own. */
+  lite?: boolean;
   /** Damper release time constant, seconds (pitched sets). Kits let hits ring out. */
   release?: number;
   /** Overall level. */
@@ -210,7 +233,9 @@ export class Sampler implements Instrument {
     const src = ctx.createBufferSource();
     src.buffer = sample.buffer;
     // A few cents either way: a real instrument is never exactly in tune with itself.
-    src.detune.value = (pitch - sample.pitch) * 100 + detune + (this.options.colour?.cents ?? 3) * vr.tone;
+    // (Lite: a recording at its own pitch plays as it is. Shifted by a cent or two it is resampled, the dear part.)
+    const drift = (this.options.colour?.cents ?? 3) * vr.tone;
+    src.detune.value = (pitch - sample.pitch) * 100 + detune + (this.options.lite && pitch === sample.pitch ? 0 : drift);
     // Smooth between layers: softer than the recorded layer scales down; never louder than the recording, as a real
     // instrument can't be played louder than its hardest take.
     const level =
@@ -250,12 +275,13 @@ export class Sampler implements Instrument {
       }
     }
     const rate = 2 ** ((pitch - sample.pitch + detune / 100) / 12);
-    const natural = t + sample.buffer.duration / rate;
+    const natural = t + (sample.heard ?? sample.buffer.duration) / rate;
     let end = natural;
     if (this.set.kind === 'pitched') {
       const off = t + duration * (1 + 0.12 * vr.decay);
       amp.gain.setTargetAtTime(0, off, (this.options.release ?? 0.12) * (1 + 0.3 * vr.decay));
-      end = Math.min(off + 1.5, natural);
+      // (Until it is 60 dB down: seven time constants.)
+      end = Math.min(off + Math.max(0.3, 7.5 * (this.options.release ?? 0.12) * (1 + 0.3 * Math.max(0, vr.decay))), natural);
     } else if (this.options.damp) {
       const { after, tau } = this.options.damp;
       amp.gain.setTargetAtTime(0, t + after * (1 + 0.15 * vr.decay), tau);

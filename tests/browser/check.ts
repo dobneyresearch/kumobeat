@@ -532,10 +532,12 @@ async function toyCheck(): Promise<void> {
   };
   pick('#hook', 'sax');
   pick('#learned', 'learned');
-  await sleep(6000);
+  // (From the next bar; and the tune may be resting: a section without it, a pause.)
+  await until(() => !!position() && !!toy()!.player()!.planAt(position()!.tick)?.segment.steering.learned, 15000);
+  await sleep(2000);
   const segLearned = toy()!.player()!.planAt(position()!.tick)!.segment;
   let leadLit = 0;
-  for (let i = 0; i < 200 && leadLit < 3; i++) {
+  for (let i = 0; i < 500 && leadLit < 3; i++) {
     await sleep(100);
     if (parseFloat(leadStrip.querySelector<HTMLElement>('.strip-meter > span')!.style.height || '0') > 5) leadLit++;
   }

@@ -406,7 +406,8 @@ export function clearHand(events: NoteEvent[], tones: number[]): NoteEvent[] {
   return events.filter((e) => !guitar(e) || e.stroke?.mute || (e.stroke && !e.stroke.finger && chordTones.has(pc(e.pitch))) || !rubs(e));
 }
 
-/** One string sounds one note: a note the guitar is given twice at once (a hit after a pause, over its strum) is played once, the harder. */
+/** One string (or key) sounds one note: a chord's note given twice at once (a hit after a pause, over the strum; an answer over
+ * the comping) is played once, the harder. */
 export function onceEach(events: NoteEvent[]): NoteEvent[] {
   const at = new Map<string, NoteEvent[]>();
   for (const e of events) if (e.role === 'chords') at.set(`${e.tick}/${e.pitch}`, [...(at.get(`${e.tick}/${e.pitch}`) ?? []), e]);

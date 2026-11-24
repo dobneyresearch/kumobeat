@@ -625,7 +625,9 @@ export class Guitar implements Instrument {
           ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
           : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place, pickupAt),
     );
-    src.detune.value = detune + 3 * vr.tone;
+    // (Lite: a string plays as it was made: shifted by a cent or two, it is resampled.)
+    const drift = this.lite && !this.sings ? 0 : 3 * vr.tone;
+    src.detune.value = detune + drift;
     if (leading && !legato && !glided) {
       // A string struck hard is stretched: it starts a few cents sharp and settles as it loses energy (more on the
       // low strings and the harder it is picked).

@@ -173,7 +173,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
     const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
     const done = applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played)), section ? undefined : sketch.silences?.[b], b);
-    return handed ? onceEach(done) : done;
+    return onceEach(done);
   };
   const bar = (b: number) => play(b);
   return {

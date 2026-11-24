@@ -495,9 +495,10 @@ export function buildSession(
     if (!s) throw new Error(`The ${name} samples must be loaded before building this session`);
     return s;
   };
-  const sampler = (name: SetName) => new Sampler(ctx, set(name));
+  const small = options.lite ? { lite: true } : {};
+  const sampler = (name: SetName) => new Sampler(ctx, set(name), small);
   // Tune instruments: the colour of each note follows the touch (see SamplerOptions.colour).
-  const tune = (name: SetName) => new Sampler(ctx, set(name), { colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], shade: colour, ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(JOIN_OF[name] ? { join: JOIN_OF[name] } : {}), ...(name === 'harmonica' ? { harmonica: true } : {}) });
+  const tune = (name: SetName) => new Sampler(ctx, set(name), { ...small, colour: { cents: 6 }, sings: SINGING_SETS[name], tongue: TONGUED_SETS[name], shade: colour, ...(PLAYINGS[name] ? { playing: PLAYINGS[name] } : {}), ...(JOIN_OF[name] ? { join: JOIN_OF[name] } : {}), ...(name === 'harmonica' ? { harmonica: true } : {}) });
   // Where the music is in the colour space: the synths' timbres follow it (see Session.setColour).
   const colour: Colour = neutralColour();
   // The tune by its learned model, where asked for and there is one (a single voice: only for the tune, not horns).
@@ -534,7 +535,7 @@ export function buildSession(
     }
   };
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
-    new KitPart(new Sampler(ctx, set(name), opts), map, tune);
+    new KitPart(new Sampler(ctx, set(name), { ...small, ...opts }), map, tune);
   const mixer = new Mixer(ctx, {
     bpm,
     realtime: options.realtime,
@@ -594,9 +595,9 @@ export function buildSession(
     conga: recordedPerc ? kit('percussion', (p) => (p >= 62 ? 63 : 64)) : new Conga(ctx),
     // A bodhrán and a vibraslap ride along with whatever plays the hand percussion.
     perc: new PercussionRouter(ctx, recordedPerc ? kit('percussion') : new Conga(ctx)),
-    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour) : new Bass(ctx),
+    bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1, undefined, !!options.lite) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour, 0, 1, undefined, !!options.lite) : new Bass(ctx),
     keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour, 0, 1, undefined, !!options.lite) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
-    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx),
+    pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx, !!options.lite),
     hook:
       sound.hook === 'pluck'
         ? new Pluck(ctx)

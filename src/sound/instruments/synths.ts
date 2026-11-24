@@ -119,7 +119,11 @@ export class ElectricPiano implements Instrument {
 export class Pad implements Instrument {
   readonly output: GainNode;
 
-  constructor(private readonly ctx: BaseAudioContext) {
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    /** Lite (slower devices): two saws a note, not three. */
+    private readonly lite = false,
+  ) {
     this.output = ctx.createGain();
   }
 
@@ -139,15 +143,14 @@ export class Pad implements Instrument {
     lp.frequency.linearRampToValueAtTime(1600, t + 0.8);
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0, t);
-    amp.gain.linearRampToValueAtTime(0.11 * v, t + 0.45);
-    amp.gain.setValueAtTime(0.11 * v, off);
+    amp.gain.linearRampToValueAtTime(0.11 * v * (this.lite ? 1.22 : 1), t + 0.45);
+    amp.gain.setValueAtTime(0.11 * v * (this.lite ? 1.22 : 1), off);
     amp.gain.setTargetAtTime(0, off, 0.35);
     lp.connect(amp).connect(this.output);
-    for (const [cents, pan] of [
-      [-9, -0.7],
-      [0, 0],
-      [9, 0.7],
-    ] as const) {
+    const saws: [number, number][] = this.lite
+      ? [[-7, -0.55], [7, 0.55]]
+      : [[-9, -0.7], [0, 0], [9, 0.7]];
+    for (const [cents, pan] of saws) {
       const osc = ctx.createOscillator();
       osc.type = 'sawtooth';
       osc.frequency.value = f;

@@ -367,7 +367,8 @@ export class Mixer {
     ease(e.musicGrit.gain, 0.17 * g);
     ease(e.drumGrit.gain, 0.2 * g);
     this.switchIn('grit', g > 0, time);
-    this.switchIn('hall', s > 0.5, time);
+    // (Lite does without the hall: a four-second convolver.)
+    this.switchIn('hall', s > 0.5 && !this.options.lite, time);
   }
 
   /**

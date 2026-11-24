@@ -17,7 +17,7 @@ import { PPQ } from './core/time.ts';
 import type { Mode as ScaleMode } from './theory/scales.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
-import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, hookFor, soundFor } from './app/route.ts';
+import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
 import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
@@ -714,6 +714,20 @@ function renderModes(): void {
 }
 
 /** A new track begins: the last one's time noted, this one's length chosen, what follows it chosen. */
+/**
+ * The next track's recorded instruments fetched and decoded while this one plays (its style's; its tune's own, chosen
+ * with its seed, when it comes), so the change itself has less to do (24 Nov, the slow laptop's transitions).
+ */
+let readying = 0;
+function readyNext(): void {
+  clearTimeout(readying);
+  if (!player || !upNext) return;
+  readying = window.setTimeout(() => {
+    const { style, sound } = soundFor(getFamily(upNext), {});
+    void loadSetsFor(style, sound).catch(() => undefined);
+  }, 8000);
+}
+
 function newPieceClock(): void {
   const now = performance.now();
   const last = tracks[tracks.length - 1];
@@ -721,6 +735,7 @@ function newPieceClock(): void {
   tracks.push({ n: (last?.n ?? 0) + 1, familyId, seed, since: now, seconds: trackSeconds(familyId) });
   if (tracks.length > 40) tracks = tracks.slice(-40);
   chooseNext();
+  readyNext();
   renderTracks(true);
 }
 
