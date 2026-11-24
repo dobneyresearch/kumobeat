@@ -8,6 +8,8 @@ import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
 import { arrange } from './arrange.ts';
 import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
+import { rhythmFor } from '../families/rhythm.ts';
+import { clearHand, handFor, onceEach } from './hand.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
 import { chordAt, sectionAt } from './plan.ts';
@@ -120,6 +122,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const sketch: Sketch = { ...withChords, silences: planSilence(withChords, family) };
   const intent = sketchIntent(family, sketch);
   const story = planStory(sketch, family);
+  const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
@@ -167,8 +170,10 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const nextTones = chordAt(sketch, b + 1).tones.slice(0, 4).map((t) => ((t % 12) + 12) % 12);
     const clashes = (p: number) => nextTones.some((t) => [1, 11].includes((((p % 12) - t) % 12 + 12) % 12));
     for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd && clashes(e.pitch)) e.length = Math.max(PPQ / 8, barEnd - e.tick);
-    const played = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
-    return applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played)), section ? undefined : sketch.silences?.[b], b);
+    const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
+    const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
+    const done = applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played)), section ? undefined : sketch.silences?.[b], b);
+    return handed ? onceEach(done) : done;
   };
   const bar = (b: number) => play(b);
   return {

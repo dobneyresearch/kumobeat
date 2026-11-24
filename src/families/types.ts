@@ -16,7 +16,7 @@ export type ChordPlaying =
   | 'stabs' | 'offbeat' | 'held' | 'pad' | 'tresillo' | 'bossa' | 'comp' | 'strum' | 'power' | 'chug' | 'chop' | 'scratch' | 'pulse' | 'sway' | 'polka' | 'reel' | 'motown' | 'pompe'
   // The rhythm guitarists (the guitar plan, step 2): the reggae skank, metal's tight palm-muted 8ths in other bands, a
   // ukulele's strum, country's boom-chick, Travis fingerpicking, a picked arpeggio, the banjo's rolls.
-  | 'skank' | 'tight' | 'uke' | 'boomchick' | 'travis' | 'arpeggio' | 'roll'
+  | 'skank' | 'tight' | 'uke' | 'boomchick' | 'travis' | 'three' | 'arpeggio' | 'roll'
   // The classical pianists (24 Nov): Minimal's ripple (a broken chord in steady 8ths, one figure the whole piece) and
   // the nocturne's left hand (a sweep up two octaves from a low root and back, under the pedal).
   | 'ripple' | 'nocturne';

@@ -76,7 +76,7 @@ const chance01 = (x: number): number => {
 };
 
 /** How long after the stroke a string sounds, seconds: a down stroke sweeps low to high, an up stroke quicker, a dead one quickest. */
-export const strumDelay = (s: Stroke): number => s.order * (s.mute === 'dead' ? 0.004 : s.dir === 'down' ? 0.011 : 0.008);
+export const strumDelay = (s: Stroke): number => s.order * (s.mute === 'dead' ? 0.004 : s.dir === 'down' ? 0.011 : 0.008) * (s.spread ?? 1);
 
 const strings = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 

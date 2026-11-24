@@ -16,6 +16,7 @@ import { guitarVoicing, powerChord, ukeVoicing } from '../theory/guitar.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
 import { chordAt, sectionAt } from './plan.ts';
+import { handFor, playHand } from './hand.ts';
 import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
@@ -1042,6 +1043,9 @@ export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   // The piece's rhythm guitarist, where its style has more than one (families/rhythm.ts).
   const playing = rhythmFor(ctx.family, ctx.sketch.seed).playing;
+  const hand = handFor(ctx.family.id, playing);
+  if (hand) return playHand(ctx, hand, 16);
+  if (playing === 'three') return picked(ctx, 'travis');
   if (STRUMMED.includes(playing)) return strummed(ctx, playing as Strummed);
   if (playing === 'boomchick' || playing === 'travis' || playing === 'arpeggio' || playing === 'roll') return picked(ctx, playing);
   const voicing = voicingAt(ctx);

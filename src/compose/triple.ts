@@ -14,6 +14,8 @@ import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
 import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { rhythmFor } from '../families/rhythm.ts';
+import { clearHand, handFor, playHand } from './hand.ts';
 import { tuneBounds } from './range.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { applySilence, planSilence } from './silence.ts';
@@ -268,6 +270,8 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
 
 function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
+  const hand = handFor(ctx.family.id, rhythmFor(ctx.family, ctx.sketch.seed).playing);
+  if (hand) return playHand(ctx, hand, 12);
   const voicing = guitarVoicing(ctx.chord).slice(-4);
   const out: NoteEvent[] = [];
   const stroke = (step: number, dir: 'down' | 'up', v: number, length: number, mute?: 'dead') =>
@@ -378,6 +382,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   Object.assign(sketch, varied, { silences: planSilence(varied, family) });
   const motif = motif0;
   const intent = sketchIntent(family, sketch);
+  const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * BAR), section);
     const tune = tripleHook(ctx, motif, meter);
@@ -386,7 +391,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
     const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick);
-    return applySilence(bassUnderSurprises(kept, sketch, b), section ? undefined : sketch.silences?.[b], b, meter);
+    return applySilence(bassUnderSurprises(handed ? clearHand(kept, ctx.chord.tones) : kept, sketch, b), section ? undefined : sketch.silences?.[b], b, meter);
   };
   return {
     sketch,

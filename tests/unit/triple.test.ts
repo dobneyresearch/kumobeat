@@ -26,7 +26,11 @@ describe('three-four and six-eight', () => {
     expect(e.filter((x) => x.role === 'bass').every((x) => pos(x.tick) === 0)).toBe(true);
     const downs = e.filter((x) => x.role === 'chords' && x.stroke?.dir === 'down' && x.stroke.order === 0);
     expect(downs.length).toBeGreaterThan(0);
-    expect(downs.every((x) => pos(x.tick) === 1 || pos(x.tick) === 2 || pos(x.tick) === 0)).toBe(true);
+    // (The rhythm hand, 24 Nov: chops and turns on the eighths between, but the chord on two and three in most bars.)
+    expect(downs.every((x) => (pos(x.tick) * 2) % 1 === 0)).toBe(true);
+    const bars = new Set(downs.map((x) => Math.floor(x.tick / BAR)));
+    const pah = [...bars].filter((b) => [1, 2].some((p) => downs.some((x) => Math.floor(x.tick / BAR) === b && pos(x.tick) === p)));
+    expect(pah.length / bars.size).toBeGreaterThan(0.7);
   });
 
   it('the jig: the kick on its two beats, the strum down-up-down, the tune in eighths', () => {

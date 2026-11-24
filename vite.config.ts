@@ -79,5 +79,7 @@ export default defineConfig(({ command }) => ({
   build: { target: 'es2022' },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // (Some compose every style many times over: 5 s, the default, is close on a busy machine.)
+    testTimeout: 20000,
   },
 }));

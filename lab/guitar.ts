@@ -14,6 +14,7 @@ import { leadAmp } from '../src/sound/session.ts';
 import { chordOn } from '../src/theory/chords.ts';
 import { guitarVoicing, powerChord } from '../src/theory/guitar.ts';
 import { Scale } from '../src/theory/scales.ts';
+import { HANDS, rhythmHand } from '../src/compose/hand.ts';
 import { compose } from '../src/compose/compose.ts';
 import { PPQ } from '../src/core/time.ts';
 import { FAMILIES } from '../src/families/index.ts';
@@ -96,6 +97,29 @@ function rhythmPart(style: string, playing: string | null, amp?: Amp): { evs: Ev
   for (let bar = s.startBar; bar < s.startBar + 4; bar++)
     for (const e of c.bar(bar)) if (e.role === 'chords') evs.push({ at: (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: e.pitch, length: e.length * tick, velocity: e.velocity, ...(e.stroke ? { stroke: e.stroke } : {}) });
   return { evs, amp: rhythmFor(f, seed).amp ?? 'clean' };
+}
+
+/** A style's guitar part over the whole of a verse and a chorus, with the rhythm hand or as it was strummed before it. */
+function handPart(style: string, playing: string, on: boolean): { evs: Ev[]; amp: Amp; seconds: number } {
+  rhythmHand.on = on;
+  const f = FAMILIES[style]!;
+  let seed = 1;
+  while (seed < 400 && rhythmFor(f, seed).playing !== playing) seed++;
+  const c = compose(f, seed);
+  const tick = 60 / (c.sketch.meter ? c.sketch.bpm : 120) / PPQ;
+  const evs: Ev[] = [];
+  let at = 0;
+  const seen = new Set<boolean>();
+  for (const s of c.sketch.sections) {
+    const chorus = s.kind === 'drop' || s.template === 'hook';
+    if (s.kind === 'intro' || s.kind === 'break' || s.kind === 'build' || !s.roles.includes('chords') || seen.has(chorus)) continue;
+    seen.add(chorus);
+    for (let bar = s.startBar; bar < s.startBar + s.bars; bar++)
+      for (const e of c.bar(bar)) if (e.role === 'chords') evs.push({ at: at + (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: e.pitch, length: e.length * tick, velocity: e.velocity, ...(e.stroke ? { stroke: e.stroke } : {}) });
+    at += s.bars * 4 * PPQ * tick;
+  }
+  rhythmHand.on = true;
+  return { evs, amp: rhythmFor(f, seed).amp ?? 'clean', seconds: at + 1 };
 }
 
 /** Each style's other rhythm guitarists. */
@@ -229,6 +253,21 @@ async function check(port: string): Promise<void> {
       // (An acoustic reel under a banjo's: the banjo's bright 16ths are the louder by nature; half a dB more allowed.)
       const allow = amp === 'acoustic' && b.amp === 'banjo' ? 3.5 : 3;
       add(`Rhythm, ${style}: ${playing} (${amp}) about as loud as its own ${FAMILIES[style]!.playing.chords}`, Math.abs(lu) <= allow, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+    }
+    // The rhythm hand about as loud as the strum it took over from, through the same guitar.
+    for (const key of Object.keys(HANDS)) {
+      const [style, playing] = key.split('/') as [string, string];
+      if (playing === 'three') continue;
+      const lus: number[] = [];
+      const peaks: number[] = [];
+      for (const on of [false, true]) {
+        const p = handPart(style, playing, on);
+        const ch = await render((c, k) => new Guitar(c, p.amp, k), p.evs.sort((x, y) => x.at - y.at), neutralColour(), p.seconds);
+        lus.push(loudness(ch, FS).integrated);
+        peaks.push(ch[0]!.reduce((m, x) => Math.max(m, Math.abs(x)), 0));
+      }
+      const lu = lus[1]! - lus[0]!;
+      add(`Rhythm hand, ${key}: about as loud as before, and no spikier`, Math.abs(lu) <= 1.5 && peaks[1]! < Math.max(1.1, 1.15 * peaks[0]!), `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU, peak ${peaks[1]!.toFixed(2)}, was ${peaks[0]!.toFixed(2)}`);
     }
     const pluckLu = loudness(await render((c) => new Pluck(c), LEAD), FS).integrated;
     // Each lead guitarist, on the composer's tune, through their own tone.
