@@ -236,7 +236,9 @@ starts and plays, every file found). The author approved the credits wording ("n
 moment"); the photo's scales
 on real photos (34); the dial's search tried (27).
 
-*Heard (25 Nov):* Firefox on the Android phone plays now; metal's lead wanted 3 dB up (done).
+*Heard (25 Nov):* Firefox on the Android phone plays now; metal's lead wanted 3 dB up (done); the triplets add interest.
+*Held (25 Nov):* a Bacharach-spirited style (baion, pushed and triplet leads, odd phrases; then a bar of another length), "rather than
+add more styles" for now.
 
 *Next, with an ear:* the leads' levels (measured on 24 Nov: metal, since raised, and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
 reggaeton and disco 14, grunge and afro-house 13.5, ska 13; most others 5–10); the organic leads' realism, still the
@@ -248,7 +250,8 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
 
-**The tune's own rhythms (25 Nov, evening; `src/compose/feels.ts`, not yet heard).** The author: "a lot of our leads are on the
+**The tune's own rhythms (25 Nov, evening; `src/compose/feels.ts`; heard that evening: "the
+triplets are adding more interest").** The author: "a lot of our leads are on the
 beat", and metal's lead "has a tendency to plod on 4/4". Measured: nearly every style drew its tune from the same cells, half
 its notes on the beat, nine in ten on plain 8ths, no triplets; reggaeton's lead had deep house's rhythm. Now a share of each
 style's pieces draws on its own: tresillo and dembow (reggaeton), claves (bossa), bells and threes (Afro house,

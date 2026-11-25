@@ -49,6 +49,12 @@ export const TRIPLETS: Cell[] = [
   [...run(0, 3, T), [4, 4], ...run(8, 3, T), [12, 4], ...run(16, 3, Q), [24, 8]],
   [[0, 8], ...run(8, 6, T), [16, 6], [22, 10]],
 ];
+/** A singer's triplets: the slow ones, three across two beats, in a line that is otherwise plain (25 Nov, soul and pop). */
+export const SUNG_TRIPLETS: Cell[] = [
+  [[0, 2], [2, 2], [4, 4], ...run(8, 3, Q), [16, 2], [18, 2], [20, 12]],
+  [[2, 2], [4, 4], ...run(8, 3, Q), [16, 8], [24, 8]],
+  [[0, 4], [4, 4], [8, 4], [12, 4], ...run(16, 3, Q), [24, 8]],
+];
 /** Trap's triplet flow: strings of triplet 8ths, then room. */
 export const FLOW: Cell[] = [
   [...run(0, 6, T), [8, 4], ...run(12, 3, T), [16, 4], [20, 12]],
@@ -124,8 +130,8 @@ export const FEELS: Record<string, { share: number; cells: Cell[] }> = {
   'disco-funk': { share: 0.6, cells: [...SIXTEENTHS, PUSHED[0]!] },
   funk: { share: 0.7, cells: SIXTEENTHS },
   'pop-funk': { share: 0.6, cells: [...SIXTEENTHS, ...PUSHED] },
-  soul: { share: 0.5, cells: [...PUSHED, SIXTEENTHS[1]!] },
-  motown: { share: 0.35, cells: PUSHED },
+  soul: { share: 0.55, cells: [...PUSHED, SIXTEENTHS[1]!, SUNG_TRIPLETS[0]!, SUNG_TRIPLETS[1]!] },
+  motown: { share: 0.42, cells: [...PUSHED, SUNG_TRIPLETS[0]!, SUNG_TRIPLETS[2]!] },
   'euro-disco': { share: 0.4, cells: [...PUSHED, TRESILLO[0]!] },
   ska: { share: 0.6, cells: OFFBEAT },
   reggae: { share: 0.6, cells: [...OFFBEAT, TRIPLETS[1]!] },
@@ -136,7 +142,7 @@ export const FEELS: Record<string, { share: number; cells: Cell[] }> = {
   dilla: { share: 0.7, cells: [...LAID, TRIPLETS[0]!, TRIPLETS[2]!] },
   'g-funk': { share: 0.6, cells: [...LAID, ...SIXTEENTHS.slice(1), TRIPLETS[1]!] },
   grunge: { share: 0.4, cells: [...PUSHED, THREES[0]!] },
-  britpop: { share: 0.3, cells: PUSHED },
+  britpop: { share: 0.4, cells: [...PUSHED, SUNG_TRIPLETS[1]!, SUNG_TRIPLETS[2]!] },
   'british-beat': { share: 0.3, cells: [PUSHED[0]!, TRESILLO[1]!, TRIPLETS[1]!] },
   metal: { share: 0.9, cells: METAL },
 };
@@ -146,6 +152,6 @@ const OWN = new Set<Cell>(Object.values(FEELS).flatMap((f) => f.cells));
 export const isFeel = (rhythm: Cell): boolean => OWN.has(rhythm);
 /**
  * The notes heard as the tune's main ones, so sat on the chord: on the beat, or held a beat; in these, where the accents
- * are off the beat, a dotted 8th or a quarter-note triplet too.
+ * are off the beat, a dotted 8th too. (Not each note of a triplet: the line passes through them, and keeps its shape.)
  */
-export const mainNotes = (rhythm: Cell): boolean[] => rhythm.map(([st, len]) => st % 4 === 0 || len >= (isFeel(rhythm) ? 2.6 : 4));
+export const mainNotes = (rhythm: Cell): boolean[] => rhythm.map(([st, len]) => st % 4 === 0 || len >= (isFeel(rhythm) ? 2.9 : 4));

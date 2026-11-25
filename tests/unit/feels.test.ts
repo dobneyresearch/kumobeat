@@ -41,6 +41,14 @@ describe('the tune’s own rhythms (25 Nov)', () => {
     for (const id of ['trap', 'cafe-jazz', 'dilla', 'metal']) expect(triplets(id), id).toBeGreaterThan(0.08);
     expect(FEELS.minimal ?? FEELS.nocturne ?? FEELS.country).toBeUndefined();
   });
+  it('soul, Motown and Britpop have a few: some pieces, not most', () => {
+    for (const id of ['soul', 'motown', 'britpop']) {
+      const some = Array.from({ length: 200 }, (_, i) => compose(FAMILIES[id]!, i + 1).motif.a.some((n) => Math.abs(n.step - Math.round(n.step)) > 0.05)).filter(Boolean).length / 200;
+      console.log(`${id}: ${Math.round(100 * some)}% of pieces have triplets`);
+      expect(some, id).toBeGreaterThan(0.08);
+      expect(some, id).toBeLessThan(0.28);
+    }
+  });
   it('metal’s lead is quick: seven notes a bar or more; sung, the same tune with its quick notes left out', () => {
     const bars = tune('metal').filter((b) => b.length);
     const sung = tune('metal', 12, { sung: true }).filter((b) => b.length);
