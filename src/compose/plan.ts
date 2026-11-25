@@ -43,6 +43,8 @@ export interface PlanOptions {
    * versus 'latin unsung' and 'latin off' might be useful as settings anyway").
    */
   words?: boolean | 'plain';
+  /** A voice leads (said only where the style's lead is too quick to sing: see Sketch.sung). */
+  sung?: boolean;
   /** Scat the tune wherever it may be scatted. */
   scatted?: boolean;
   /** Where the tune sits, lowest and highest note (the lead's range, range.ts; as written if not given). */
@@ -162,6 +164,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     ...(options.words ? { words: options.words } : {}),
     ...(options.tune ? { tune: options.tune } : {}),
     ...(options.scatted ? { scatted: true } : {}),
+    ...(options.sung ? { sung: true } : {}),
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
     // A chapter may develop the theme (a backroad always does). Back on the motorway after a detour, the theme comes

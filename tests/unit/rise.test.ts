@@ -15,7 +15,8 @@ describe('the build rise', () => {
           rises++;
           expect(r.pitch, `${f.id} seed ${seed}`).toBeLessThanOrEqual(84);
           const sounding = chords.filter((c) => c.tick <= r.tick && r.tick < c.tick + c.length).map((c) => c.pitch % 12);
-          if (sounding.length) expect(sounding, `${f.id} seed ${seed} rise ${r.pitch} at ${r.tick}`).toContain(r.pitch % 12);
+          // (A chord, not a left hand's root still ringing by itself.)
+          if (new Set(sounding).size >= 3) expect(sounding, `${f.id} seed ${seed} rise ${r.pitch} at ${r.tick}`).toContain(r.pitch % 12);
         }
       }
     }

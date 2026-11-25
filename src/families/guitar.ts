@@ -91,7 +91,7 @@ export const METAL: Family = {
     'Heavy metal: palm-muted 16th-note chugs and ringing power chords in a dark minor or phrygian key, a double kick, the ride and crash, and a lead guitar screaming on top',
   tempo: [100, 144],
   // Complex runs into the long notes, and pedal-point licks (23 Nov, the author).
-  shred: 0.55,
+  shred: 0.85,
   swing: [0, 0.02],
   modes: ['aeolian', 'phrygian'],
   tonics: [4, 2, 11, 9], // E, D, B, A
@@ -118,7 +118,7 @@ export const METAL: Family = {
   playing: { bass: 'eighths', chords: 'chug', perc: 'none' },
   // The tune 4 dB up against the wall of guitars (it sat 11 dB under the band, more than the rider's 6 dB can make
   // up).
-  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'drive', twin: true, hook: 'guitar', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { hook: 4 } },
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'drive', twin: true, hook: 'guitar', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { hook: 7 }, hookTrim: 3 },
   intent: { mood: 0.15, order: 1, grit: 0.7, space: 0.45 },
 };
 

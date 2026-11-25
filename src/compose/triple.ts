@@ -300,7 +300,9 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
     for (const st of [0, 6]) for (const pitch of notes) out.push({ tick: at(ctx.bar, st), length: 5.6 * STEP, pitch, velocity: 0.36 + 0.08 * e, role: 'chords' });
     if (r >= 0.2) {
       const upper = notes.slice(1);
-      [2, 4, 8, 10].forEach((st, k) => out.push({ tick: at(ctx.bar, st), length: 2.6 * STEP, pitch: upper[k % upper.length]! + (k % 2 ? 12 : 0), velocity: 0.24 + 0.06 * e, role: 'chords' }));
+      // (Its way of rolling, one a piece: up and down, climbing, or leaving the second of each three.)
+      const rolls: [number, number, number][][] = [[[2, 0, 0], [4, 1, 1], [8, 2, 0], [10, 3, 1]], [[2, 0, 0], [4, 1, 0], [8, 0, 1], [10, 1, 1]], [[2, 0, 1], [4, 1, 0], [8, 2, 1], [10, 0, 0]], [[4, 1, 1], [8, 2, 0], [10, 0, 1]]];
+      rolls[Math.max(0, makeRng(ctx.pattern, 'triple/roll').int(-1, rolls.length - 1))]!.forEach(([st, k, up]) => out.push({ tick: at(ctx.bar, st), length: 2.6 * STEP, pitch: upper[k % upper.length]! + (up ? 12 : 0), velocity: 0.24 + 0.06 * e, role: 'chords' }));
     }
     return out;
   }

@@ -5,6 +5,7 @@ import { buildKeeps, buildStep } from '../engine/build-drop.ts';
 import { stopsDead, type Consonant, type Inflection, type Manner, type Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
+import { FEELS, mainNotes } from './feels.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { ChordPlaying, Family } from '../families/types.ts';
@@ -1046,6 +1047,50 @@ function picked(ctx: BarContext, style: 'boomchick' | 'travis' | 'arpeggio' | 'r
   return out.sort((x, y) => x.tick - y.tick);
 }
 
+/** A chord player's bar: step, length, weight. */
+type Figure = [number, number, number][];
+/**
+ * The ways of playing each kind of chord part (25 Nov: they had only the one each, so a new take of the rhythm changed
+ * nothing in 17 styles): a piece has one, the first (the style's plainest) oftenest.
+ */
+const FIGURES: Record<'held' | 'offbeat' | 'tresillo' | 'pulse' | 'pad', Figure[]> = {
+  held: [
+    [[0, 6, 0.75], [6, 3, 0.6]], // on the one, and the and-of-two
+    [[0, 3, 0.75], [3, 5, 0.6]], // a dotted answer
+    [[0, 10, 0.72], [10, 4, 0.58]], // held, then the and-of-three
+    [[0, 4, 0.74], [7, 3, 0.58], [11, 4, 0.55]], // dragging
+    [[0, 3, 0.74], [6, 2, 0.58], [11, 4, 0.58]], // three, three-ish, and late
+  ],
+  offbeat: [
+    [[2, 2, 0.7], [6, 2, 0.7], [10, 2, 0.7], [14, 2, 0.7]],
+    [[2, 1, 0.7], [3, 1, 0.55], [6, 2, 0.7], [10, 1, 0.7], [11, 1, 0.55], [14, 2, 0.7]],
+    [[2, 2, 0.7], [5, 1, 0.55], [6, 2, 0.7], [10, 2, 0.7], [13, 1, 0.55], [14, 2, 0.7]],
+    [[2, 2, 0.7], [6, 1, 0.7], [7, 2, 0.6], [10, 2, 0.7], [14, 2, 0.7]],
+  ],
+  tresillo: [
+    [[0, 3, 0.72], [3, 3, 0.6], [6, 2, 0.64], [8, 3, 0.7], [11, 3, 0.6], [14, 2, 0.64]],
+    [[0, 3, 0.72], [3, 1, 0.5], [4, 2, 0.62], [6, 2, 0.66], [8, 3, 0.7], [11, 1, 0.5], [12, 2, 0.62], [14, 2, 0.66]], // habanera
+    [[0, 2, 0.72], [2, 1, 0.56], [3, 2, 0.64], [5, 1, 0.52], [6, 2, 0.64], [8, 2, 0.7], [10, 1, 0.56], [11, 2, 0.64], [13, 1, 0.52], [14, 2, 0.64]], // cinquillo
+    [[3, 3, 0.66], [6, 2, 0.66], [11, 3, 0.66], [14, 2, 0.66]], // with the snare
+  ],
+  pulse: [
+    [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 1.6, s % 4 === 0 ? 0.64 : 0.54]),
+    [[0, 2.9, 0.66], [4, 2.9, 0.58], [8, 2.9, 0.64], [12, 1.8, 0.58], [14, 1.8, 0.56]], // fours, with a push
+    [[0, 1.9, 0.66], [3, 0.9, 0.5], [4, 2.9, 0.6], [8, 1.9, 0.64], [11, 0.9, 0.5], [12, 2.9, 0.6]], // dum, da-dum
+    [[0, 1.9, 0.66], [3, 1.9, 0.58], [6, 1.6, 0.58], [8, 1.6, 0.62], [10, 1.6, 0.54], [12, 1.6, 0.6], [14, 1.6, 0.54]], // three-three-two, then 8ths
+  ],
+  pad: [
+    [[0, 16, 0.62]],
+    [[0, 10, 0.62], [10, 6, 0.56]],
+    [[0, 6, 0.62], [6, 10, 0.58]],
+    [[0, 3, 0.6], [3, 3, 0.54], [6, 10, 0.58]],
+  ],
+};
+/** The piece's way (or another take's): the plainest twice as likely as any other. */
+function figure(ctx: BarContext, of: Figure[]): Figure {
+  return of[Math.max(0, makeRng(ctx.pattern, 'chords/figure').int(-1, of.length - 1))]!;
+}
+
 export function chords(ctx: BarContext): NoteEvent[] {
   if (!ctx.section.roles.includes('chords')) return [];
   // The piece's rhythm guitarist, where its style has more than one (families/rhythm.ts).
@@ -1100,7 +1145,9 @@ export function chords(ctx: BarContext): NoteEvent[] {
   }
   if (ctx.section.kind === 'break' || style === 'pad') {
     // Held through the bar: breaks everywhere, and every bar in pad styles.
-    add(0, 16, style === 'pad' ? 0.62 : 0.6);
+    // (A dance or hip-hop pad moves in the bar too, struck again off the beat, in some pieces.)
+    if (style === 'pad' && ctx.section.kind !== 'break' && (ctx.family.group === 'Dance' || ctx.family.group === 'Hip-hop')) for (const [step, length, v] of figure(ctx, FIGURES.pad)) add(step, length, v);
+    else add(0, 16, style === 'pad' ? 0.62 : 0.6);
   } else if (style === 'bossa') {
     // Bossa comping, as a guitarist's fingers would: short, soft chords off the beat. The piece has its pattern; the
     // end of each phrase plays another, and now and then a stroke is left out or added, so it breathes.
@@ -1116,14 +1163,16 @@ export function chords(ctx: BarContext): NoteEvent[] {
     shape.forEach(([step, length], i) => add(step, length, (i === 0 ? 0.6 : 0.52) + 0.06 * (vary.next() - 0.5)));
   } else if (style === 'tresillo') {
     // The Latin strum: 3+3+2, twice a bar, the first of each group leaning in.
-    for (const [step, length, v] of [[0, 3, 0.72], [3, 3, 0.6], [6, 2, 0.64], [8, 3, 0.7], [11, 3, 0.6], [14, 2, 0.64]] as const) add(step, length, v);
+    for (const [step, length, v] of figure(ctx, FIGURES.tresillo)) add(step, length, v);
   } else if (style === 'offbeat') {
-    // Disco: stabs on every off-beat; on the fourth bar of a phrase, an extra push before the last.
-    const rhythm: [number, number][] = ctx.inSection % 4 === 3 ? [[2, 2], [6, 2], [10, 1], [11, 2], [14, 2]] : [[2, 2], [6, 2], [10, 2], [14, 2]];
-    rhythm.forEach(([step, length]) => add(step, length, 0.7));
+    // Disco: stabs on every off-beat, plain or with a second one skipping after; on the fourth bar of a phrase, an extra
+    // push before the last.
+    const own = figure(ctx, FIGURES.offbeat);
+    const rhythm: Figure = ctx.inSection % 4 === 3 ? [...own.filter(([st]) => st < 10), [10, 1, 0.7], [11, 2, 0.7], [14, 2, 0.7]] : own;
+    rhythm.forEach(([step, length, v]) => add(step, length, v));
   } else if (style === 'pulse') {
     // The pumping piano: chords on every 8th, the beats a little stronger (the 70s pop piano).
-    for (let step = 0; step < 16; step += 2) add(step, 1.6, step % 4 === 0 ? 0.64 : 0.54);
+    for (const [step, length, v] of figure(ctx, FIGURES.pulse)) add(step, length, v);
   } else if (style === 'sway') {
     // Furniture music: the chord comes on beat two, soft, and is held, over the bass's low note on one.
     add(4, 11.5, 0.4 + 0.08 * ctx.intent.energy);
@@ -1149,8 +1198,7 @@ export function chords(ctx: BarContext): NoteEvent[] {
   } else {
     // Hip-hop: a left-hand root, a held chord on 1 and a lazy stab on the and-of-2.
     out.push({ tick: at(ctx, 0), length: 8 * STEP, pitch: bassRoot(ctx.chord, bassLowest(ctx.family)) + 12, velocity: 0.65, role: 'chords' });
-    add(0, 6, 0.75);
-    add(6, 3, 0.6);
+    for (const [step, length, v] of ctx.family.group === 'Classical' ? FIGURES.held[0]! : figure(ctx, FIGURES.held)) add(step, length, v);
   }
   return richen(ctx, pushInto(ctx, out, voicing));
 }
@@ -1275,6 +1323,9 @@ const CLOSERS: [number, number][][] = [
 
 function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
+  // The style's own rhythms, most of the time where it has them (feels.ts).
+  const own = FEELS[sketch.familyId];
+  if (own && rng.chance(own.share)) return own.cells[rng.int(0, own.cells.length - 1)]!;
   if (f?.hookCells?.length && rng.chance(0.75)) return f.hookCells[rng.int(0, f.hookCells.length - 1)]!;
   if (f?.rhythms === 'open' || (f?.rhythms === 'mixed' && rng.chance(0.4))) return OPEN_RHYTHMS[rng.int(0, OPEN_RHYTHMS.length - 1)]!;
   if (rng.chance(0.15)) return HOOK_RHYTHMS[rng.int(0, HOOK_RHYTHMS.length - 1)]!;
@@ -1304,7 +1355,7 @@ const CONTOURS: ((x: number) => number)[] = [
  */
 function writeTune(rhythm: [number, number][], inRange: number[], rng: Rng, plaintive: boolean, chordAt: (k: number) => Chord): number[] {
   // (On the beat, or held a beat or more wherever it starts: a long note off the beat is heard as much as one on it.)
-  const strong = rhythm.map(([st, len]) => st % 4 === 0 || len >= 4);
+  const strong = mainNotes(rhythm);
   const scored: { pitches: number[]; score: number }[] = [];
   for (let c = 0; c < 64; c++) {
     let raw: number[];
@@ -1489,7 +1540,7 @@ export function planMotif(sketch: Sketch): Motif {
     const { chords: cs, barsPerChord } = sketch.progression;
     return cs[Math.floor(bar / barsPerChord) % cs.length]!;
   };
-  const strong = rhythm.map(([st, len]) => st % 4 === 0 || len >= 4);
+  const strong = mainNotes(rhythm);
   let best: number[] = [];
   if (sketch.theme) {
     // A later chapter carries the piece's theme into its own key, mode and chords (developed, if this chapter
@@ -1643,6 +1694,9 @@ function refit<N extends { step: number; length: number; pitch: number }>(ctx: B
 /** Whether a section plays the hook in full (drops and hook sections) or a lighter version of it. */
 export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template === 'hook' || s.template === 'strip';
 
+/** Whether any of a tune's notes is written over a bar line (an anticipation, a held note). */
+export const crossesBars = (motif: Motif, steps: number): boolean => motif.segments.some((p) => p.some((n) => (n.step % steps) + n.length > steps + 1e-6));
+
 export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (!ctx.section.roles.includes('hook')) return [];
   // Each pair of bars plays its phrase of the cycle: the call first, the answer last.
@@ -1656,6 +1710,8 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const phrase = motif.segments[segment]!;
   const half = inCycle % 2;
   let notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  // A fast lead sung: the same tune without its quick notes between the 8ths (25 Nov).
+  if (ctx.sketch.sung && ctx.family.shred) notes = notes.filter((n, i) => i === 0 || n.length >= 2 || n.step % 4 === 0 || n.step - notes[i - 1]!.step >= 2);
   const froms = notes.map((n) => phrase.indexOf(n));
   // A verse in its own colour: the tune moved onto its chords, keeping its shape.
   if (ctx.section.harmony === 'verse') notes = refit(ctx, notes);
@@ -1713,7 +1769,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     const lift = high > low ? 0.06 * ((n.pitch - low) / (high - low) - 0.5) : 0;
     const v = Math.max(0.3, Math.min(1, velocity + accent + lift + (last ? -0.04 : 0) + 0.08 * (rng.next() - 0.5)));
     // Pushed: a strong-beat note (not the bar's first) arrives a 16th early, as singers do.
-    const push = strong && n.step >= 4 && i > 0 && notes[i - 1]!.step + notes[i - 1]!.length < n.step && free(0.12) ? 1 : 0;
+    const push = strong && n.step >= 4 && i > 0 && notes[i - 1]!.step + notes[i - 1]!.length < n.step - 1e-6 && n.step - notes[i - 1]!.step >= 2 && free(0.12) ? 1 : 0;
     // Detached even the first time round with a sharp beat (a held note keeps most of its length).
     const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
     const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
@@ -1723,12 +1779,14 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     // the scale against the note itself, flicked back to between each. The run takes the time before the note: the
     // note before is cut where it starts (after sounding at least a 16th).
     // (Drawn only where a style shreds, so the others' tunes keep their own chances.)
-    const fast = !!ctx.family.shred && ctx.sketch.bpm <= 132 && rng.chance(0.5);
-    const each = fast ? STEP / 2 : STEP;
+    // (25 Nov, the author: the lead "should be faster than the underlying beat": 16ths seldom, mostly sextuplets and
+    // 32nds, 32nds only where a hand could.)
+    const speed = ctx.family.shred ? rng.next() : 0;
+    const each = !ctx.family.shred || speed < 0.2 ? STEP : speed < 0.65 || ctx.sketch.bpm > 132 ? (2 * STEP) / 3 : STEP / 2;
     const before = out[out.length - 1];
     const room = tick - (before ? before.tick + STEP : ctx.bar * BAR);
-    const count = Math.min(12, Math.floor(room / each));
-    if (ctx.family.shred && n.length >= 2 && strong && !push && !straight && count >= 3 && rng.chance(ctx.family.shred * (0.6 + 0.8 * ctx.intent.richness))) {
+    const count = ctx.sketch.sung ? 0 : Math.min(12, Math.floor(room / each));
+    if (ctx.family.shred && n.length >= 2 && !push && !straight && count >= 3 && rng.chance(ctx.family.shred * (0.6 + 0.8 * ctx.intent.richness))) {
       const scale = ctx.sketch.scale;
       const from = tick - count * each;
       const walk = (from: number, steps: number, dir: 1 | -1) => {
@@ -1826,6 +1884,8 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     }
   }
   closures(out);
+  // (A note its next consonant has cut short has no time to shake.)
+  for (const e of out) if (e.sing?.vibrato && e.length < 1.75 * STEP) e.sing = { ...e.sing, vibrato: undefined };
   // Each note's chord tone below (a third or a sixth first, then a fourth or a fifth): for the instruments that play
   // two notes at once where a real player would (a harmonica's neighbouring hole, a guitar's double stop).
   const tones = ctx.chord.tones.map((t) => pc(t));
@@ -1865,7 +1925,7 @@ function closures(out: NoteEvent[]): void {
  */
 function chopped(ctx: BarContext, notes: Written[], manner: Manner): Written[] {
   const rng = ctx.rng('hook/chop');
-  const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : (rhythmic(ctx.family) ? 0.25 : 0.08) + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat'));
+  const p = (manner === 'scat' ? 0.45 + 0.2 * ctx.intent.energy : (rhythmic(ctx.family) ? 0.25 : 0.08) + 0.25 * ctx.intent.energy) * (1 + 0.6 * ctx.lean('scat')) * (manner !== 'scat' && FEELS[ctx.family.id] ? 0.3 : 1);
   const out: Written[] = [];
   notes.forEach((n, i) => {
     const next = notes[i + 1];

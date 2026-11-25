@@ -162,7 +162,8 @@ describe('the synth voices in the styles', () => {
 });
 
 describe('the tune with a sharp beat', () => {
-  const tune = (id: string) => Array.from({ length: 8 }, (_, i) => compose(FAMILIES[id]!, i + 1, { chapter: i % 2 }).all().filter((e) => e.role === 'hook' && !e.sing?.ghost)).flat();
+  // (A piece after another: sorted together, eight pieces' notes were measured against each other, until 25 Nov.)
+  const tune = (id: string) => Array.from({ length: 8 }, (_, i) => compose(FAMILIES[id]!, i + 1, { chapter: i % 2 }).all().filter((e) => e.role === 'hook' && !e.sing?.ghost).map((e) => ({ ...e, tick: e.tick + i * 10_000_000 }))).flat();
   const share = (notes: ReturnType<typeof tune>, f: (e: (typeof notes)[number]) => boolean) => notes.filter(f).length / notes.length;
 
   it('in ska, the tune is detached and rarely slides; in bossa nova it sings across the beat', () => {

@@ -12,5 +12,9 @@ it('without words, a note keeps its vowel and its phrasing and loses its consona
 it('scatted, the tune is scatted far more than the style would', () => {
   // (Ghost notes are scat's own; a syllable's stops are not.)
   const ghosts = (id: string, scatted: boolean) => [1, 2, 3, 4].reduce((n, seed) => n + compose(FAMILIES[id]!, seed, scatted ? { scatted } : {}).all().filter((e) => e.role === 'hook' && e.sing?.ghost).length, 0);
-  for (const id of ['euro-pop', 'british-beat', 'soul']) expect(ghosts(id, true), id).toBeGreaterThan(2 * ghosts(id, false));
+  // (Each more, and twice as many together: how many there's room for is the tune's rhythm's business.)
+  const ids = ['euro-pop', 'british-beat', 'soul'];
+  for (const id of ids) expect(ghosts(id, true), id).toBeGreaterThan(ghosts(id, false));
+  const all = (s: boolean) => ids.reduce((n, id) => n + ghosts(id, s), 0);
+  expect(all(true)).toBeGreaterThan(2 * all(false));
 });

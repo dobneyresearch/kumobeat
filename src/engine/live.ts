@@ -207,11 +207,11 @@ type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
 
 /** What a chapter is composed under (the scenery besides). */
 function recipeOf({ piece, steering, journey }: Composed) {
-  return { mood: steering.mood, ...journey.key, evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) };
+  return { mood: steering.mood, ...journey.key, evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) };
 }
 
 /** The same, as a key: while it is what a saved piece was composed under, its notes are its own. (The mood only picks the key.) */
-const recipeKey = (seg: Composed): string => JSON.stringify({ ...recipeOf(seg), mood: 0 });
+const recipeKey = (seg: Composed): string => JSON.stringify({ ...recipeOf(seg), mood: 0, sung: undefined });
 
 /** Compose a chapter, or thaw it if the piece was saved with its notes. */
 function composeChapter(seg: Composed, chapter: number, scene: Scene, from: Scene | undefined): Composition {

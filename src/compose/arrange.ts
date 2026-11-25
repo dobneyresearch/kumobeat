@@ -114,7 +114,9 @@ function harmony(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
  * A counter-melody: a note on each beat where the tune isn't starting one (it moves while the tune holds), going
  * the other way from the tune, on chord tones, never a second or seventh from the tune note sounding with it.
  */
-function counter(ctx: BarContext, tune: NoteEvent[], motif: Motif): NoteEvent[] {
+function counter(ctx: BarContext, inBar: NoteEvent[], motif: Motif, carried: NoteEvent[]): NoteEvent[] {
+  // (A tune note held over from the bar before is the tune too.)
+  const tune = [...carried, ...inBar];
   const all = motif.segments.flat().map((n) => n.pitch);
   const top = Math.max(...all);
   const bottom = Math.min(...all);
@@ -244,7 +246,7 @@ function answer(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
  * The arrangement for a bar, from the tune as it is played there. Each part only where its plan says, and only
  * notes that don't rub with the tune.
  */
-export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], accents: boolean): NoteEvent[] {
+export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], accents: boolean, carried: NoteEvent[] = []): NoteEvent[] {
   const plan = planFor(ctx);
   const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
   const out: NoteEvent[] = [];
@@ -273,7 +275,7 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
     }
   } else if (tune.length) {
     if (plan.harmony) out.push(...harmony(ctx, tune));
-    if (plan.counter) out.push(...counter(ctx, tune, motif));
+    if (plan.counter) out.push(...counter(ctx, tune, motif, carried));
     if (plan.oohs) out.push(...oohs(ctx));
   }
   if (responding ? groupTurn && plan.echo : !tune.length && plan.echo) out.push(...echo(ctx, motif, responding && tune.length ? Math.min(10, Math.ceil(end / 2) * 2 + 1) : 4));

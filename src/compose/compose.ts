@@ -11,7 +11,7 @@ import { applySilence, planSilence } from './silence.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { clearHand, handFor, onceEach } from './hand.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
-import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif, setMotif } from './players.ts';
+import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif, setMotif, crossesBars } from './players.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -36,8 +36,8 @@ export interface Composition {
  * semitone from a tune note sounding with it is left out, so long as its chord keeps two notes. (Richer chords and a
  * theme carried onto new chords made such rubs likelier: the author heard dissonance in bossa nova's scene changes.)
  */
-function yieldToTune(events: NoteEvent[]): NoteEvent[] {
-  const tune = events.filter((e) => e.role === 'hook');
+function yieldToTune(events: NoteEvent[], carried: NoteEvent[]): NoteEvent[] {
+  const tune = [...carried, ...events.filter((e) => e.role === 'hook')];
   if (!tune.length) return events;
   const STEP = PPQ / 4;
   const rubs = (e: NoteEvent) =>
@@ -58,8 +58,8 @@ function yieldToTune(events: NoteEvent[]): NoteEvent[] {
  * The arrangement gives way to everything: a backing or accent note a semitone from the bass, a chord note or the
  * pad sounding with it is left out (they were placed on the chord, but the bass walks and the chords push).
  */
-function clearArrangement(events: NoteEvent[]): NoteEvent[] {
-  const band = events.filter((e) => e.role === 'bass' || e.role === 'chords' || e.role === 'texture' || e.role === 'hook');
+function clearArrangement(events: NoteEvent[], carried: NoteEvent[]): NoteEvent[] {
+  const band = [...carried, ...events].filter((e) => e.role === 'bass' || e.role === 'chords' || e.role === 'texture' || e.role === 'hook');
   const STEP = PPQ / 4;
   const rub = (e: NoteEvent) =>
     band.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= STEP / 2 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
@@ -124,6 +124,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const intent = sketchIntent(family, sketch);
   const story = planStory(sketch, family);
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
+  const crossing = crossesBars(motif, 16);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
@@ -134,7 +135,9 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
     // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
     // for them).
-    events.push(...arrange(take('arrange'), motif, events, !!family.palette.accent && family.palette.accent !== 'none' && !family.palette.passTune));
+    // (With the tune's notes still sounding from the bar before, where its rhythm leans over the bar line.)
+    const carried = crossing && b > 0 && !section ? hook(barContext(sketch, family, b - 1, intent.snapshot((b - 1) * 4 * PPQ)), motif).filter((e) => e.tick + e.length > b * 4 * PPQ) : [];
+    events.push(...arrange(take('arrange'), motif, events, !!family.palette.accent && family.palette.accent !== 'none' && !family.palette.passTune, carried));
     if (family.palette.passTune) {
       // Which statement this is (the full-tune sections in order): the accent instrument takes the even ones; the
       // last, everyone together.
@@ -173,7 +176,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd && clashes(e.pitch)) e.length = Math.max(PPQ / 8, barEnd - e.tick);
     const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
     const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
-    const done = applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played)), section ? undefined : sketch.silences?.[b], b);
+    const done = applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played, carried), carried), section ? undefined : sketch.silences?.[b], b);
     return onceEach(done);
   };
   const bar = (b: number) => play(b);
