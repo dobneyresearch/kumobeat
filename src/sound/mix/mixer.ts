@@ -64,9 +64,21 @@ export interface MixerOptions {
    * a shorter reverb and hall.
    */
   lite?: boolean;
+  /**
+   * A stem's desk (25 Nov, export): the same channels, sends, filters and delays, but the buses neither squeeze nor
+   * saturate, so one group alone isn't squeezed as if it were the whole mix. (Each keeps its place and its latency.)
+   */
+  clean?: boolean;
 }
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+
+/** A straight line through a saturator, for a clean desk: the same resampling and delay, no bending. */
+const STRAIGHT = new Float32Array([-1, 0, 1]);
+/** What the fuzz comes to for a whole mix's bus, as a straight gain (found by the least left over: metal and the jig). */
+const CLEAN_FUZZ = 11;
+/** How far over full scale it stays straight. */
+const HEADROOM = 16;
 
 const hissBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 /** Three seconds of fixed noise for the hiss bed. */
@@ -135,6 +147,28 @@ export class Mixer {
     private readonly ctx: BaseAudioContext,
     private readonly options: MixerOptions,
   ) {
+    const still = (c: DynamicsCompressorNode) => {
+      if (!options.clean) return;
+      c.threshold.value = 0;
+      c.knee.value = 0;
+      c.ratio.value = 1;
+    };
+    /** A saturator on a bus: what goes in, what comes out (the same, straight and at its own slope, on a clean desk). */
+    const saturator = (drive: number, oversample: OverSampleType) => {
+      const shaper = ctx.createWaveShaper();
+      shaper.oversample = oversample;
+      if (!options.clean) {
+        shaper.curve = saturationCurve(drive);
+        return { in: shaper as AudioNode, out: shaper as AudioNode };
+      }
+      shaper.curve = STRAIGHT;
+      const down = ctx.createGain();
+      down.gain.value = 1 / HEADROOM;
+      const up = ctx.createGain();
+      up.gain.value = (HEADROOM * drive) / Math.tanh(drive);
+      down.connect(shaper).connect(up);
+      return { in: down as AudioNode, out: up as AudioNode };
+    };
     const master = ctx.createGain();
     const glue = ctx.createDynamicsCompressor();
     glue.threshold.value = -16;
@@ -142,6 +176,7 @@ export class Mixer {
     glue.knee.value = 10;
     glue.attack.value = 0.03;
     glue.release.value = 0.25;
+    still(glue);
     const lowShelf = ctx.createBiquadFilter();
     lowShelf.type = 'lowshelf';
     lowShelf.frequency.value = 70;
@@ -151,13 +186,13 @@ export class Mixer {
     highShelf.frequency.value = 3000;
     highShelf.Q.value = 0.8;
     highShelf.gain.value = 1.5;
-    const sat = ctx.createWaveShaper();
-    sat.oversample = options.lite ? 'none' : '4x';
     this.rideGain = ctx.createGain();
     const fader = ctx.createGain();
     fader.gain.value = dbToGain(options.master ?? -6);
     // The fader comes before the saturator, so the saturator is fed at a sensible level and only rounds peaks.
     const warmth = options.warmth ?? 0;
+    // Warmth adds only a little master saturation: more flattened the kick and bass audibly (author, 17 Nov).
+    const sat = saturator(0.9 + 0.4 * warmth, options.lite ? 'none' : '4x');
     // Synthesised noise is harsher than recorded cymbals, so the master softens the very top.
     const air = ctx.createBiquadFilter();
     air.type = 'highshelf';
@@ -195,13 +230,14 @@ export class Mixer {
       lp.frequency.value = 6000;
       const level = ctx.createGain();
       level.gain.value = dbToGain(-58) * warmth;
-      hiss.connect(hp).connect(lp).connect(level).connect(master);
-      hiss.start();
-      this.running.push(hiss);
+      // (The tape's, not any group's: not on a stem's desk.)
+      if (!options.clean) {
+        hiss.connect(hp).connect(lp).connect(level).connect(master);
+        hiss.start();
+        this.running.push(hiss);
+      }
     }
-    // Warmth adds only a little master saturation: more flattened the kick and bass audibly (author, 17 Nov).
-    sat.curve = saturationCurve(0.9 + 0.4 * warmth);
-    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(this.rideGain).connect(sat);
+    master.connect(glue).connect(lowShelf).connect(highShelf).connect(air).connect(tapeTop).connect(wow).connect(fader).connect(this.rideGain).connect(sat.in);
 
     if (options.realtime) {
       const limiter = ctx.createDynamicsCompressor();
@@ -210,12 +246,12 @@ export class Mixer {
       limiter.knee.value = 0;
       limiter.attack.value = 0.001;
       limiter.release.value = 0.1;
-      sat.connect(limiter);
+      sat.out.connect(limiter);
       this.output = ctx.createGain();
       limiter.connect(this.output);
     } else {
       this.output = ctx.createGain();
-      sat.connect(this.output);
+      sat.out.connect(this.output);
     }
 
     // Drum bus: glue that lets transients through. Music bus: gentle levelling.
@@ -226,6 +262,7 @@ export class Mixer {
     drumComp.knee.value = 6;
     drumComp.attack.value = 0.012;
     drumComp.release.value = 0.12;
+    still(drumComp);
     const drumMakeup = ctx.createGain();
     drumMakeup.gain.value = dbToGain(2);
     this.drumBus.connect(drumComp).connect(drumMakeup).connect(master);
@@ -246,15 +283,14 @@ export class Mixer {
     crunchLow.connect(crunch).connect(crunchTone).connect(drumGrit).connect(master);
 
     this.musicBus = ctx.createGain();
-    const musicDrive = ctx.createWaveShaper();
-    musicDrive.curve = saturationCurve(0.5 + 0.5 * warmth);
-    musicDrive.oversample = options.lite ? 'none' : '4x';
+    const musicDrive = saturator(0.5 + 0.5 * warmth, options.lite ? 'none' : '4x');
     const musicComp = ctx.createDynamicsCompressor();
     musicComp.threshold.value = -18;
     musicComp.ratio.value = 1.8;
     musicComp.knee.value = 12;
     musicComp.attack.value = 0.02;
     musicComp.release.value = 0.3;
+    still(musicComp);
     // Width (the air): the music bus mid/side, its sides widened or narrowed: left = L·(1+w)/2 + R·(1−w)/2.
     const split = ctx.createChannelSplitter(2);
     const merge = ctx.createChannelMerger(2);
@@ -273,7 +309,9 @@ export class Mixer {
     musicGrit.gain.value = 0;
     const fuzz = ctx.createWaveShaper();
     // Milder (the quarry "overdriving unpleasantly", 20 Nov).
-    fuzz.curve = saturationCurve(7);
+    // (On a stem's desk straight, at about the gain the whole mix gets from it: each group fuzzed by itself came out as
+    // loud as the whole.)
+    fuzz.curve = options.clean ? STRAIGHT : saturationCurve(7);
     fuzz.oversample = options.lite ? 'none' : '2x';
     const cab = ctx.createBiquadFilter();
     cab.type = 'lowpass';
@@ -297,11 +335,12 @@ export class Mixer {
     const lowCut2 = ctx.createBiquadFilter();
     lowCut2.type = 'highpass';
     lowCut2.frequency.value = 220;
-    this.musicBus.connect(musicDrive).connect(musicComp);
+    this.musicBus.connect(musicDrive.in);
+    musicDrive.out.connect(musicComp);
     musicComp.connect(clean).connect(split);
     // The bus runs well below full scale: pushed up into the fuzz so it really breaks up, as an amp does.
     const push = ctx.createGain();
-    push.gain.value = 6;
+    push.gain.value = options.clean ? CLEAN_FUZZ : 6;
     lowCut.connect(lowCut2).connect(push).connect(fuzz).connect(cab).connect(cab2).connect(body).connect(musicGrit).connect(split);
     // The air's top: a little more sheen as the space opens (the author: air "could be more open").
     const sheen = ctx.createBiquadFilter();

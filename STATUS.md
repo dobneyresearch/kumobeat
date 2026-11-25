@@ -50,6 +50,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Change it ⏭ | Listen (the dashboard, below the slider) | N | The next track (Up next), from the next phrase line. Also a rejection: of the style, or of a scene that arrived in the last eight bars, which then come up less often |
 | Your mix: Rhythm · Bass · Lead · Drums, Tempo | Listen (the dashboard) | | ▲ ▼ set your balance (or the tempo, gliding); each strip's meter shows its part playing. Change under each part: | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
 | ＋ Keep | Listen | K | Adds the piece with its notes, your settings and where you were to the Kept list (rename ✎, save as a file ⤓, remove ×) |
+| ⇩ Export | Listen; each kept piece | E | The piece from first bar to last: the mix at a loudness, stems, MIDI, the piece itself |
 | ↶ ↷ | Listen | Ctrl+Z, Ctrl+Shift+Z | Undo and redo: settings, your mix, the parts, the Kept list |
 | ↻ Carry on | Listen, when stopped | | The piece that was playing when the page was closed, or Stop pressed |
 | Open a piece from a file… | Listen (Kept) | | A `.kumobeat` file: kept, and played |
@@ -140,13 +141,14 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,627 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,635 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:projects` (31) is saved pieces, undo and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
+`check:sounds` plays every recorded set. `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
+and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
 `measure:balance` writes the dials' starting places. `npm run check:soak` plays each listening mode for ten minutes in the real
 app (`?modes=album` for one; `?minutes=` to change the time): no stalls, no gap of silence, the audio clock keeping
@@ -230,7 +232,7 @@ starts and plays, every file found). The author approved the credits wording ("n
    bench); more recordings only if a second round is wanted.
 4. An ear on what is marked not heard, below.
 
-*Next, none of it needing an ear first:* export (15: stems, loudness targets), the biggest gap before release; the step grid (14); player lanes (10); the slip road (21); the driving
+*Next, none of it needing an ear first:* acceptance (17) is people's; the step grid (14); player lanes (10); the slip road (21); the driving
 controls (26); the dial as a search (27); a photo to a style (34).
 
 *Next, with an ear:* the leads' levels (measured: metal and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
@@ -242,6 +244,14 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**Export (25 Nov, step 15).** `src/export/`: `render.ts` (a piece written out by `writeOut` in live.ts and rendered at 48 kHz
+in one pass, the mix and the groups together: the session's `stems`, a `clean` Mixer each, whose buses don't squeeze or
+saturate), `stems.ts` (each stem follows the mix's own gain, drums and music apart; what is left is the Glue stem, so the
+five add up to the mix), the master's gain taken by all, `piece-midi.ts`, `zip.ts`, `export.worker.ts`. Targets: −14, −16,
+−9, −23 LUFS, unmastered. Glue is 22 dB or more down in clean styles, about 12 in gritty ones (one fuzz on everything is
+no group's own; one jig, one metal measured). At about 2–3 times real time here, more memory for stems (200 MB files).
+In Lite the recordings are Lite's. Also: recorded MIDI in three-four and six-eight follows a changed tempo.
 
 **Saved pieces (25 Nov, step 16; the author chose "recipe plus notes").** `src/compose/frozen.ts` (a chapter as its sketch,
 tune, intent and notes, about 80 kB; thawed, a Composition again; the levers work on it while the composer still writes

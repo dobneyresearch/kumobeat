@@ -333,7 +333,9 @@ class Run {
         // In 3/4 and 6/8 the scheduler runs at a scaled tempo (a bar is four quarters' worth of ticks); MIDI counts in
         // the style's own quarters, so the bars line up in a sequencer.
         const meter = segment.composition.sketch.meter;
-        const bpm = meter ? (meter.name === '3/4' ? meter.beatBpm : meter.beatBpm * 1.5) : this.scheduler.tempo.bpmAt(note.tick);
+        // (As played: the listener's tempo and the glides included.)
+        const at_ = this.scheduler.tempo.bpmAt(note.tick);
+        const bpm = meter ? ((meter.name === '3/4' ? meter.beatBpm : meter.beatBpm * 1.5) * at_) / segment.composition.sketch.bpm : at_;
         // (Note lengths too: they are counted in the scheduler's ticks.)
         const played = meter ? { ...note, length: Math.round((note.length * bpm) / this.scheduler.tempo.bpmAt(note.tick)) } : note;
         onPlay({ time, bpm, note: played, piece: `${segment.piece.family.name} #${segment.piece.seed}`, ...(meter ? { meter: meter.name } : {}) });
@@ -449,12 +451,11 @@ class Run {
       }
       // Warmth: above the middle, the top softens (to about 5 kHz at the warmest), easing in over a second.
       const warmth = c.intent.at(pieceBar * BAR, 'warmth');
-      const tone = warmth <= 0.5 ? 20000 : 20000 * 0.25 ** ((warmth - 0.5) * 2);
-      this.bus.tone.frequency.setTargetAtTime(tone, this.scheduler.timeOf(bar * BAR), 0.8);
+      this.bus.tone.frequency.setTargetAtTime(warmthTone(warmth), this.scheduler.timeOf(bar * BAR), 0.8);
       // The synths' timbres follow the colour: brighter with the mood, more bite with the energy, softer when warm.
       // And the mix sits between air (space: a long hall, wider) and earth (grit: driven), from this bar.
       segment.session.setColour(
-        { bright: c.intent.at(pieceBar * BAR, 'mood'), energy: c.intent.at(pieceBar * BAR, 'energy'), warmth, space: c.intent.at(pieceBar * BAR, 'space'), grit: c.intent.at(pieceBar * BAR, 'grit') },
+        barColour(c, pieceBar),
         this.scheduler.timeOf(bar * BAR),
       );
       const shift = (bar - pieceBar) * BAR;
@@ -498,7 +499,7 @@ export function bare(s: Inflection): Inflection {
 /** A choir's note, by its part. */
 export const choirOf = (e: NoteEvent): { choir?: ChoirPart } => (e.role === 'backing' && (CHOIR_PARTS as readonly string[]).includes(e.voice ?? '') ? { choir: e.voice as ChoirPart } : {});
 
-function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
+function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore = 0): void {
   const target = partOf(e, seg.style, seg.piece.family.palette.chords === 'pad');
   if (!target) return;
   const sketch = seg.composition.sketch;
@@ -515,7 +516,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
   // (phrase: the bar within its section, for the dub's throws at phrase ends; root: the chord's, for the timpani.)
   const where = { bar: pieceBar, tick: pieceBar * BAR + (e.tick % BAR), phrase: pieceBar - (section?.startBar ?? 0), kind: building ? 'build' : section?.kind, root: chordAt(here, pieceBar).root };
   seg.session.playNote(target.part, {
-    time: time + swing + sweep,
+    time: Math.max(notBefore, time + swing + sweep),
     pitch: target.pitch,
     velocity: e.velocity,
     duration: (e.length / STEP) * sixteenth * 0.95,
@@ -523,6 +524,103 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number): void {
     ...(e.stroke ? { stroke: e.stroke } : {}),
     ...choirOf(e),
   }, where);
+}
+
+/** What plays a piece: its style's instruments, as saved with it, or as steered. */
+function soundOf(piece: Piece, steering: Steering, composition: Composition) {
+  const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
+  if (s.hook === 'voice') s.sings = composition.motif.segments.flat().map((n) => n.pitch);
+  return { style, sound: s };
+}
+
+/** The learned model its tune needs, if any. */
+async function modelsFor(ctx: BaseAudioContext, s: Partial<SoundOptions>) {
+  return s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
+    ? { [s.hook]: await prepareModelled(ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) }
+    : null;
+}
+
+/** The low-pass a bar's warmth closes to, Hz: above the middle, the top softens (to about 5 kHz at the warmest). */
+export const warmthTone = (warmth: number): number => (warmth <= 0.5 ? 20000 : 20000 * 0.25 ** ((warmth - 0.5) * 2));
+
+/** The colours a bar gives the synths and the mix. */
+export function barColour(c: Composition, pieceBar: number) {
+  const at = (d: 'mood' | 'energy' | 'warmth' | 'space' | 'grit') => c.intent.at(pieceBar * BAR, d);
+  return { bright: at('mood'), energy: at('energy'), warmth: at('warmth'), space: at('space'), grit: at('grit') };
+}
+
+/** A bar of a piece as it is written out from start to finish, for export. */
+export interface WrittenBar {
+  chapter: number;
+  pieceBar: number;
+  section: PlannedSection;
+  composition: Composition;
+  /** Its notes, ticks from the piece's first bar. */
+  events: NoteEvent[];
+}
+
+/**
+ * A piece from its first bar to its last, as it plays when left alone: its first chapter, then as many more as reach
+ * `seconds`, the last to its end (the outro, if it has one).
+ */
+export function writeOut(piece: Piece, steering: Steering, seconds: number): { bars: WrittenBar[]; seg: Omit<Segment, 'session' | 'style'> } {
+  const journey: Journey = { wander: piece.frozen?.wander ?? 0.5, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
+  const first = composeChapter({ piece, steering, journey }, 0, 'motorway', undefined);
+  applyLevers(first, steering);
+  const seg = { fromBar: 0, piece, steering, composition: first, chapterAtStart: 0, pieceBarAtStart: 0, chapters: new Map<number, Composition>(), journey };
+  // (With nothing changing each time round, the same chapter again.)
+  const nth = (n: number) => ((steering.evolve ?? 0.5) === 0 ? 0 : n);
+  const passes: { chapter: number; c: Composition; from: number; to: number }[] = [];
+  let held = 0;
+  for (let n = 0; n < 12; n++) {
+    const chapter = nth(n);
+    const c = chapterOf(seg as Segment, chapter);
+    const from = n ? (c.sketch.sections[1]?.startBar ?? 0) : 0;
+    const whole = held + ((c.sketch.totalBars - from) * 240) / scaled(c.sketch.bpm);
+    const last = whole >= seconds || n === 11;
+    passes.push({ chapter, c, from, to: last ? c.sketch.totalBars : loopEnd(c) });
+    if (last) break;
+    held += ((loopEnd(c) - from) * 240) / scaled(c.sketch.bpm);
+  }
+  const bars: WrittenBar[] = [];
+  passes.forEach(({ chapter, c, from, to }, n) => {
+    for (let b = from; b < to; b++) {
+      let events = c.bar(b);
+      const next = passes[n + 1];
+      // The last two beats turn towards the next chapter's chord (as Run does).
+      if (next && b === to - 1 && next.chapter !== chapter) events = bridgeInto(events, b, chordAt(c.sketch, b), chordAt(next.c.sketch, next.from), piece.family);
+      const shift = (bars.length - b) * BAR;
+      const section = c.sketch.sections.find((x) => b >= x.startBar && b < x.startBar + x.bars) ?? c.sketch.sections[0]!;
+      bars.push({ chapter, pieceBar: b, section, composition: c, events: events.map((e) => ({ ...e, tick: e.tick + shift })) });
+    }
+  });
+  return { bars, seg };
+}
+
+/** The tempo through a piece as written out: each chapter's own, gliding into it, by the listener's tempo. */
+export function writtenTempo(bars: readonly WrittenBar[], scale = tempoScale): TempoMap {
+  let map = TempoMap.constant(bars[0]!.composition.sketch.bpm * scale);
+  bars.forEach((b, i) => {
+    if (i && b.composition.sketch.bpm !== bars[i - 1]!.composition.sketch.bpm) map = map.withGlide(i * BAR, 4 * BAR, b.composition.sketch.bpm * scale);
+  });
+  return map;
+}
+
+/** A session to play a written-out piece in an offline context, its groups apart as well if asked for. */
+export async function offlineSession(ctx: OfflineAudioContext, into: AudioNode, piece: Piece, steering: Steering, first: Composition, stems?: Record<Group, AudioNode>): Promise<{ session: Session; style: Style }> {
+  const { style, sound: s } = soundOf(piece, steering, first);
+  await Promise.all([prepareSessions(ctx), preparePlucks(ctx, import.meta.env.BASE_URL)]);
+  const [sets, models] = [await loadSetsFor(style, s), await modelsFor(ctx, s)];
+  const session = buildSession(ctx, into, { realtime: false, style, sound: s, sets, ...(models ? { models } : {}), bpm: first.sketch.bpm, variation: steering.variation, seed: piece.seed, ...(stems ? { stems } : {}) });
+  return { session, style };
+}
+
+/** Play a written-out bar, the `n`th, its first beat at `time`. */
+export function playWritten(seg: Omit<Segment, 'session' | 'style'>, session: Session, style: Style, bar: WrittenBar, n: number, timeOf: (tick: number) => number, bpmAt: (tick: number) => number, notBefore: number): void {
+  // (A segment of its own, held on this bar, so every bar is where it says, the outro included.)
+  const here: Segment = { ...seg, session, style, composition: bar.composition, fromBar: n, chapterAtStart: bar.chapter, pieceBarAtStart: bar.pieceBar, hold: { start: bar.pieceBar, bars: 1, chapter: bar.chapter } };
+  session.setColour(barColour(bar.composition, bar.pieceBar), timeOf(n * BAR));
+  for (const e of bar.events) sound(here, e, timeOf(e.tick), bpmAt(e.tick), notBefore);
 }
 
 export class LivePlayer {
@@ -911,9 +1009,8 @@ export class LivePlayer {
     const scene = sceneOf({ piece, journey } as Segment, chapter);
     const composition = timed('compose', () => composeChapter({ piece, steering, journey }, chapter, scene, chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined));
     applyLevers(composition, steering);
-    const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
+    const { style, sound: s } = soundOf(piece, steering, composition);
     const sung = s.hook === 'voice';
-    if (sung) s.sings = composition.motif.segments.flat().map((n) => n.pitch);
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
@@ -924,10 +1021,7 @@ export class LivePlayer {
     perf.step = 'loading the recorded instruments';
     const sets = sameSound ? null : await loadSetsFor(style, s);
     perf.step = 'loading the learned instrument';
-    const models =
-      !sameSound && s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
-        ? { [s.hook]: await prepareModelled(this.ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) }
-        : null;
+    const models = sameSound ? null : await modelsFor(this.ctx, s);
     perf.step = 'building the sound';
     const session = sameSound
       ? reuse.session

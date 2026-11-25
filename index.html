@@ -167,6 +167,7 @@
         <button id="resume" class="respond resume" type="button" hidden></button>
         <div class="responses" role="group" aria-label="Respond">
           <button id="keep" class="respond keep" type="button" disabled title="Keep this piece: its notes, your settings and where you are (K)">＋ Keep</button>
+          <button id="export" class="respond" type="button" disabled title="Export this piece, start to finish: WAV, stems, MIDI (E)">⇩ Export</button>
           <span class="undo-redo" role="group" aria-label="Undo and redo">
             <button id="undo" class="respond" type="button" disabled aria-label="Undo">↶</button>
             <button id="redo" class="respond" type="button" disabled aria-label="Redo">↷</button>
@@ -354,8 +355,29 @@
 
 
       <p class="keys"><a href="credits.html">Credits and licences</a> · a private preview, for family and friends</p>
-      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> change it · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build · <kbd>Ctrl</kbd><kbd>Z</kbd> undo</p>
+      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> change it · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>E</kbd> export · <kbd>R</kbd> record · <kbd>B</kbd> build · <kbd>Ctrl</kbd><kbd>Z</kbd> undo</p>
     </main>
+    <dialog id="export-box" class="export-box" aria-labelledby="export-title">
+      <form method="dialog">
+        <h2 id="export-title">Export</h2>
+        <p id="export-what" class="hint"></p>
+        <fieldset id="export-choices">
+          <label><input id="export-mix" type="checkbox" checked /> The mix, as a WAV (48 kHz, 24-bit)</label>
+          <label><input id="export-stems" type="checkbox" /> Stems: rhythm, bass, lead, drums and glue</label>
+          <p class="hint">The five add up to the mix exactly. Glue is what the mix adds as a whole: its squeeze, tape and grit.</p>
+          <label><input id="export-midi" type="checkbox" /> MIDI: a track per part, with tempo, key and sections</label>
+          <label><input id="export-piece" type="checkbox" /> The piece itself, to open in Kumobeat</label>
+          <label class="export-level">Loudness <select id="export-target"></select></label>
+        </fieldset>
+        <p id="export-progress" class="hint" role="status"></p>
+        <progress id="export-bar" max="1" value="0" hidden></progress>
+        <div class="export-buttons">
+          <button id="export-go" class="respond" type="button">Export</button>
+          <a id="export-link" class="respond" hidden>Download</a>
+          <button id="export-close" class="respond" type="submit">Close</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

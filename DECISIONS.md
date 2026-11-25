@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **Stems are four groups and a glue stem, and add up to the mastered mix exactly** | The buses squeeze everything together, so groups rendered alone can't sum to the mix; what is shared is its own file. A stem per player can follow if asked for |
 | 25 Nov 2026 | **A saved piece is its recipe and its notes** | The author: a piece should stay as it was saved, however the composer changes; the instruments may still improve |
 | 25 Nov 2026 | **A first-time listener's first three tracks are electronic**, then random as ever | The author: electronic music is "more what you are expecting and has some punch"; some organic styles are "a little bit 'marmite'" and make a poor first impression |
 | 25 Nov 2026 | **A device too slow says so, and shows bars in place of the road** (two cores or fewer, or found as it plays; Full by name keeps the road) | The author, from the slow laptop: say "this device will be too slow to run Kumobeat fully" and "turn off the drive option (just use the bars)" |

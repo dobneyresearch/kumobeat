@@ -16,6 +16,7 @@ import { getAuto, pieces, putAuto, putPiece, removePiece } from './app/pieces.ts
 import { checkSaved, fileName, FORMAT, fromFile, MOST_BYTES, SAVED_VERSION, SavedError, toFile, type SavedPiece } from './app/saved.ts';
 import { heardSoFar, HEARD_SECONDS, newcomerPlaylist } from './app/newcomer.ts';
 import { History } from './core/history.ts';
+import { exportPiece, TARGETS } from './export/export.ts';
 import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
@@ -505,7 +506,7 @@ function setPlaying(on: boolean): void {
   const play = $<HTMLButtonElement>('#play');
   play.textContent = on ? 'Stop' : 'Play';
   play.setAttribute('aria-pressed', String(on));
-  for (const id of ['#next', '#stay', '#keep', '#build', '#record', '#keep-last', '#tweak-rhythm', '#tweak-bass', '#tweak-lead', '#tweak-drums']) $<HTMLButtonElement>(id).disabled = !on;
+  for (const id of ['#next', '#stay', '#keep', '#export', '#build', '#record', '#keep-last', '#tweak-rhythm', '#tweak-bass', '#tweak-lead', '#tweak-drums']) $<HTMLButtonElement>(id).disabled = !on;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.react, #scenery .scene')) b.disabled = !on;
   if (!on) setStaying(false);
 }
@@ -1176,6 +1177,7 @@ async function renderLibrary(): Promise<void> {
     li.append(
       button('kept-play', `${p.name}${placeWords(p)}`, `${getFamily(p.familyId).name}, kept ${new Date(p.savedAt).toLocaleString()}${p.frozen ? ', with its notes' : ' (its recipe only: from before notes were kept)'}`, () => void openPiece(p)),
       button('kept-tool', '✎', `Rename ${p.name}`, () => void renamePiece(p)),
+      button('kept-tool', 'Export', `Export ${p.name}: WAV, stems, MIDI`, () => openExport(p)),
       button('kept-tool', '⤓', `Save ${p.name} as a file`, () => download(p)),
       button('kept-remove', '×', `Remove ${p.name}`, () => void dropPiece(p)),
     );
@@ -1319,6 +1321,103 @@ function showSteering(st: Steering): void {
   $<HTMLSelectElement>('#words').value = st.singing ?? (st.words === 'plain' ? 'plain' : st.words ? 'sung' : 'off');
   $<HTMLSelectElement>('#learned').value = st.learned ? 'learned' : 'recorded';
 }
+
+// ---- Export (step 15) ---------------------------------------------------------------------------------------------
+
+/** What is being exported: a kept piece, or the one playing (written down as the window opens). */
+let exporting: Promise<SavedPiece | null> = Promise.resolve(null);
+let exportRun = 0;
+let exportBusy = false;
+let exportWaiting = false;
+for (const [id, t] of Object.entries(TARGETS)) $<HTMLSelectElement>('#export-target').add(new Option(t.name, id));
+
+function openExport(p: SavedPiece | null): void {
+  const box = $<HTMLDialogElement>('#export-box');
+  if (box.open) return;
+  // (One still being made, or made and not yet downloaded while the window was shut, is shown.)
+  if (!exportBusy && !exportWaiting) {
+    clearExport();
+    const what = p ?? (player?.playing ? savePiece() : null);
+    exporting = Promise.resolve(what);
+    void exporting.then((x) => {
+      $('#export-what').textContent = x ? `${x.name}, from its first bar to its last, with your settings and your mix.` : 'There is nothing to export yet.';
+      $<HTMLButtonElement>('#export-go').disabled = !x;
+    });
+  }
+  exportWaiting = false;
+  box.showModal();
+}
+/** The last one's file let go of, and the window ready for another. */
+function clearExport(): void {
+  const link = $<HTMLAnchorElement>('#export-link');
+  if (link.href) URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');
+  link.hidden = true;
+  $('#export-progress').textContent = '';
+  $<HTMLProgressElement>('#export-bar').hidden = true;
+  $<HTMLButtonElement>('#export-go').disabled = true;
+  $('#export-what').textContent = '';
+}
+async function runExport(): Promise<void> {
+  const p = await exporting;
+  if (!p || exportBusy) return;
+  const on = (id: string) => $<HTMLInputElement>(id).checked;
+  const status = $('#export-progress');
+  if (!on('#export-mix') && !on('#export-stems') && !on('#export-midi') && !on('#export-piece')) {
+    status.textContent = 'Tick at least one thing to export.';
+    return;
+  }
+  const run = ++exportRun;
+  clearExport();
+  $('#export-what').textContent = p.name;
+  exportBusy = true;
+  const bar = $<HTMLProgressElement>('#export-bar');
+  bar.hidden = false;
+  $<HTMLFieldSetElement>('#export-choices').disabled = true;
+  try {
+    const family = getFamily(p.familyId);
+    const done = await exportPiece({
+      piece: { family, seed: p.seed, ...(p.frozen ? { frozen: p.frozen } : {}) },
+      steering: p.steering,
+      trims: Object.fromEntries((['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g) => [g, p.desk.paused.includes(g) ? -100 : (p.desk.trims[g] ?? 0)])) as Trims,
+      tempoScale: p.desk.tempo,
+      name: p.name,
+      mix: on('#export-mix'),
+      stems: on('#export-stems'),
+      midi: on('#export-midi'),
+      ...(on('#export-piece') ? { saved: { name: p.name, data: toFile(p) } } : {}),
+      target: TARGETS[$<HTMLSelectElement>('#export-target').value]!.target,
+      sectionNames: SECTION_NAMES,
+      progress: (what, at) => {
+        if (run !== exportRun) return;
+        status.textContent = what === 'Playing it' ? `Playing it: ${Math.round(100 * at)}%` : `${what}…`;
+        bar.value = at;
+      },
+      breathe,
+    });
+    const link = $<HTMLAnchorElement>('#export-link');
+    link.href = URL.createObjectURL(done.file);
+    link.download = done.fileName;
+    link.textContent = `Download (${(done.file.size / 1e6).toFixed(done.file.size < 1e7 ? 1 : 0)} MB)`;
+    link.hidden = false;
+    const silent = Object.entries(done.stemLufs).filter(([, l]) => !(l > -70)).map(([k]) => k);
+    status.textContent = done.seconds
+      ? `Ready: ${clock(done.seconds)}, ${done.report.outputLufs.toFixed(1)} LUFS, true peak ${done.report.outputTruePeak.toFixed(1)} dB.${silent.length ? ` Nothing in: ${silent.join(', ')}.` : ''}`
+      : 'Ready.';
+    exportWaiting = !$<HTMLDialogElement>('#export-box').open;
+    if (exportWaiting) say(`${p.name} is exported: press Export to download it.`, 10000);
+  } catch (e) {
+    console.error(e);
+    status.textContent = `It couldn’t be exported: ${e instanceof Error ? e.message : String(e)}${on('#export-stems') ? ' (The stems take a lot of memory: try without them.)' : ''}`;
+  } finally {
+    exportBusy = false;
+    bar.hidden = true;
+    $<HTMLFieldSetElement>('#export-choices').disabled = false;
+    $<HTMLButtonElement>('#export-go').disabled = false;
+  }
+}
+$<HTMLButtonElement>('#export').addEventListener('click', () => openExport(null));
+$<HTMLButtonElement>('#export-go').addEventListener('click', () => void runExport());
 
 // ---- Autosave: what was playing, to carry on with -----------------------------------------------------------------
 
@@ -1889,6 +1988,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     nudgeDial(e.key === 'ArrowUp' ? 0.1 : -0.1);
   }
+  else if (e.key === 'e' || e.key === 'E') click('#export');
   else if (e.key === 's' || e.key === 'S') click('#stay');
   else if (e.key === 'r' || e.key === 'R') click('#record');
   else if (e.key === 'j' || e.key === 'J') click('#keep-last');

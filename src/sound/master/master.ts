@@ -35,7 +35,7 @@ export interface LimiterOptions {
  * gain, released slowly, then averaged over the lookahead, which guarantees every peak is caught without
  * distorting it with an instant gain change.
  */
-export function limit(channels: Channels, fs: number, opts: LimiterOptions): { output: Float32Array[]; maxReductionDb: number } {
+export function limit(channels: Channels, fs: number, opts: LimiterOptions): { output: Float32Array[]; gain: Float64Array; maxReductionDb: number } {
   const n = channels[0]?.length ?? 0;
   const L = Math.max(1, Math.round((opts.lookaheadSeconds ?? 0.0015) * fs));
   const release = Math.exp(-1 / ((opts.releaseSeconds ?? 0.08) * fs));
@@ -90,27 +90,29 @@ export function limit(channels: Channels, fs: number, opts: LimiterOptions): { o
     }
     return out;
   });
-  return { output, maxReductionDb: minGain < 1 ? -20 * Math.log10(minGain) : 0 };
+  return { output, gain, maxReductionDb: minGain < 1 ? -20 * Math.log10(minGain) : 0 };
 }
 
-/** Gain to the loudness target, then limit to the ceiling; repeat while limiting pulls loudness under target. */
-export function master(channels: Channels, fs: number, target: MasterTarget = STREAMING): { output: Float32Array[]; report: MasterReport } {
+/** Gain to the loudness target (`gain` is the whole of it, sample by sample, so the stems can take the same), then limit to the ceiling; repeat while limiting pulls loudness under target. */
+export function master(channels: Channels, fs: number, target: MasterTarget = STREAMING): { output: Float32Array[]; gain: Float64Array; report: MasterReport } {
   const inputLufs = loudness(channels, fs).integrated;
   if (!Number.isFinite(inputLufs)) {
     return {
       output: channels.map((c) => new Float32Array(c)),
+      gain: new Float64Array(channels[0]?.length ?? 0).fill(1),
       report: { inputLufs, outputLufs: inputLufs, outputTruePeak: -Infinity, gainDb: 0, maxReductionDb: 0 },
     };
   }
   // Aim slightly under the ceiling so interpolation between oversampled points can't creep over it.
   const ceiling = 10 ** ((target.ceiling - 0.1) / 20);
   let gainDb = target.lufs - inputLufs;
-  let best = { output: [] as Float32Array[], maxReductionDb: 0 };
+  let best = { output: [] as Float32Array[], gain: new Float64Array(0) as Float64Array, maxReductionDb: 0 };
   let outputLufs = -Infinity;
   for (let attempt = 0; attempt < 4; attempt++) {
     const g = 10 ** (gainDb / 20);
     const gained = channels.map((c) => c.map((v) => v * g));
     best = limit(gained, fs, { ceiling });
+    best.gain = best.gain.map((v) => v * g);
     outputLufs = loudness(best.output, fs).integrated;
     const shortfall = target.lufs - outputLufs;
     if (Math.abs(shortfall) < 0.2) break;
@@ -118,6 +120,7 @@ export function master(channels: Channels, fs: number, target: MasterTarget = ST
   }
   return {
     output: best.output,
+    gain: best.gain,
     report: {
       inputLufs,
       outputLufs,

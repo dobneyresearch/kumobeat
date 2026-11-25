@@ -485,6 +485,8 @@ export function buildSession(
     variation?: number;
     /** Seed for the variation, so a piece always varies the same way. */
     seed?: number;
+    /** Where each group goes by itself as well, for export (a clean desk each: see Mixer). */
+    stems?: Record<Group, AudioNode>;
   },
 ): Session {
   const style = options.style ?? 'house';
@@ -539,7 +541,7 @@ export function buildSession(
   };
   const kit = (name: SetName, map: (p: number) => number = (p) => p, tune = 0, opts: SamplerOptions = {}) =>
     new KitPart(new Sampler(ctx, set(name), { ...small, ...opts }), map, tune);
-  const mixer = new Mixer(ctx, {
+  const desk = {
     bpm,
     realtime: options.realtime,
     // Without pumping, nothing ducks the music under the kick: 2 dB more headroom so peaks don't clip before mastering.
@@ -547,8 +549,18 @@ export function buildSession(
     air: sound.air,
     warmth: sound.warm ? 1 : 0,
     ...(options.lite ? { lite: true } : {}),
-  });
+  };
+  const mixer = new Mixer(ctx, desk);
   mixer.output.connect(destination);
+  const stemDesks = new Map<Group, Mixer>();
+  if (options.stems) {
+    for (const g of GROUPS) {
+      const m = new Mixer(ctx, { ...desk, realtime: false, clean: true });
+      m.output.connect(options.stems[g]);
+      stemDesks.set(g, m);
+    }
+  }
+  const desks = [mixer, ...stemDesks.values()];
   const recordedDrums = sound.drums === 'recorded';
   const recordedPerc = sound.perc === 'recorded';
   const accent = (): Instrument => {
@@ -648,6 +660,8 @@ export function buildSession(
     const into = (n: AudioNode) => {
       if (!trim) return n.connect(channel.input);
       n.connect(trim).connect(channel.input);
+      const stem = stemDesks.get(GROUP_OF[part]!);
+      if (stem) trim.connect(stem.channel(part, settings[part]).input);
       trim.connect(meters[GROUP_OF[part]!]);
       return channel.input;
     };
@@ -685,8 +699,8 @@ export function buildSession(
     if (where.kind !== 'break') return;
     const inBar = where.tick % (4 * PPQ);
     const phrase = where.phrase ?? where.bar;
-    if ((part === 'snare' || part === 'clap') && phrase % 2 === 1 && inBar === 2 * PPQ) mixer.throwEcho(part, time, 0.15, 2.5 * dub);
-    else if (part === 'keys' && phrase % 4 === 3 && inBar >= 3 * PPQ + PPQ / 2) mixer.throwEcho(part, time, 0.15, 0.8 * dub);
+    if ((part === 'snare' || part === 'clap') && phrase % 2 === 1 && inBar === 2 * PPQ) desks.forEach((m) => m.throwEcho(part, time, 0.15, 2.5 * dub));
+    else if (part === 'keys' && phrase % 4 === 3 && inBar >= 3 * PPQ + PPQ / 2) desks.forEach((m) => m.throwEcho(part, time, 0.15, 0.8 * dub));
   };
   let disposed = false;
   alive++;
@@ -718,9 +732,9 @@ export function buildSession(
     rider,
     setColour(c, at) {
       Object.assign(colour, c);
-      if (c.space !== undefined || c.grit !== undefined) mixer.setElements(colour.space ?? 0.5, colour.grit ?? 0, at ?? ctx.currentTime);
+      if (c.space !== undefined || c.grit !== undefined) for (const m of desks) m.setElements(colour.space ?? 0.5, colour.grit ?? 0, at ?? ctx.currentTime);
       // The crescendo (24 Nov): the engineer rides the fader up with the energy (0 dB at full).
-      if (sound.crescendo && c.energy !== undefined) mixer.ride(-sound.crescendo * (1 - Math.max(0, Math.min(1, c.energy))), at ?? ctx.currentTime);
+      if (sound.crescendo && c.energy !== undefined) for (const m of desks) m.ride(-sound.crescendo * (1 - Math.max(0, Math.min(1, c.energy))), at ?? ctx.currentTime);
     },
     dispose() {
       if (disposed) return;
@@ -734,11 +748,11 @@ export function buildSession(
         i.dispose?.();
         i.output.disconnect();
       }
-      mixer.dispose();
+      for (const m of desks) m.dispose();
     },
     playNote(part, note, where) {
       // (Not while the drums are paused: the music would pump to nothing.)
-      if (part === 'kick' && style === 'house' && sound.pump && (levels.drums ?? 0) > -60) mixer.duck(note.time);
+      if (part === 'kick' && style === 'house' && sound.pump && (levels.drums ?? 0) > -60) for (const m of desks) m.duck(note.time);
       const v = note.vary ?? vary(part, note.time, where);
       // A looser band drifts further (pub folk, 20 Nov: "less clean"); the kick still anchors.
       const time = note.time + ((v?.timing ?? 0) * DRIFT_MS[part] * (part === 'kick' ? 1 : sound.looseness ?? 1)) / 1000;

@@ -165,8 +165,8 @@ through it); 22 and 23; 25 before 26 (the flat map before the road); 24 alongsid
 | # | Step | Check | Status |
 |---|---|---|---|
 | 14 | **Under the lid.** Read-only step grid per section | Grid matches what plays | ☐ |
-| 15 | **Export.** WAV mix, stems, MIDI, at the loudness targets | Two independent MIDI readers; stems sum to the mix; loudness and true peak within target | ◐ Record in the toy: what you hear as a mastered WAV (−14 LUFS) and MIDI with the tempo as played. The sketch lab exports whole pieces. Stems still to do |
-| 16 | **Projects.** Save and open, autosave, undo and redo, version migration | A saved project renders identical audio after reload | ☑ 25 Nov (`check:projects` 31: four styles sample-identical after saving); not yet used by the author. Undo covers settings, the mix, parts and the Kept list, not a change of track or scenery |
+| 15 | **Export.** WAV mix, stems, MIDI, at the loudness targets | Two independent MIDI readers; stems sum to the mix; loudness and true peak within target | ◐ 25 Nov: the Export window (a piece playing or kept, first bar to last): the mix at five loudnesses, five stems adding up to it (sample for sample but for 24-bit rounding; ffmpeg: −129 dB left over), MIDI read by two readers, the piece itself. Not yet used by the author, nor opened in a DAW. Also Record: what you hear, mastered, with MIDI as played |
+| 16 | **Projects.** Save and open, autosave, undo and redo, version migration | A saved project renders identical audio after reload | ☑ 25 Nov (`check:projects`: four styles sample-identical after saving); not yet used by the author. Undo covers settings, the mix, parts and the Kept list, not a change of track or scenery |
 | 17 | **Acceptance.** The author first; then sessions with people in their early twenties | DESIGN_PLAN section 7 acceptance criteria met | ☐ |
 
 ## Later phases (outline)
