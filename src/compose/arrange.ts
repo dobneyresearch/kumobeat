@@ -179,7 +179,7 @@ function echo(ctx: BarContext, motif: Motif, from = 4): NoteEvent[] {
     if (!options.length) return;
     const pitch = options.reduce((a, p) => (Math.abs(p - n.pitch) < Math.abs(a - n.pitch) ? p : a), options[0]!);
     const length = Math.min(n.length, 4) * STEP;
-    out.push({ tick: at(ctx, step), length: Math.min(length, (ctx.bar + 1) * BAR - at(ctx, step) - STEP / 4), pitch, velocity: 0.4 - 0.04 * i, role: 'backing', voice: 'echo', sing: { vowel: backingVowel(ctx) } });
+    out.push({ tick: at(ctx, step), length: Math.min(length, (ctx.bar + 1) * BAR - at(ctx, step) - STEP / 4), pitch, velocity: 0.52 - 0.04 * i, role: 'backing', voice: 'echo', sing: { vowel: backingVowel(ctx) } });
   });
   return out;
 }
@@ -282,6 +282,19 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   if (accents) {
     if (plan.punches) out.push(...punches(ctx));
     if (responding ? !groupTurn && plan.answers : plan.answers) out.push(...answer(ctx, tune));
+  }
+  // Answering, they come to the front (25 Nov, the author: the chorus "quite set back most of the time… the
+  // call-and-response… can get lost"): where nobody is singing over them, louder, more in a chorus, most in the last;
+  // under the tune they stay behind it, but for the last chorus, where they stand beside it.
+  const lead = [...carried, ...tune];
+  const last = [...ctx.sketch.sections].reverse().find((s) => fullHook(s) && s.kind !== 'break');
+  const home = last?.id === ctx.section.id && ctx.sketch.sections.filter((s) => fullHook(s)).length > 1;
+  for (const e of out) {
+    if (e.role !== 'backing' || e.voice === 'double') continue;
+    const under = lead.reduce((n, t) => n + Math.max(0, Math.min(t.tick + t.length, e.tick + e.length) - Math.max(t.tick, e.tick)), 0);
+    const alone = under < 0.3 * e.length;
+    const by = alone ? (home ? 1.75 : fullHook(ctx.section) ? 1.6 : 1.35) : home ? 1.15 : 1;
+    e.velocity = Math.max(e.velocity, Math.min(alone ? 0.84 : 0.9, e.velocity * by));
   }
   // Everything ends in its bar: the next may be on another chord.
   for (const e of out) e.length = Math.min(e.length, (ctx.bar + 1) * BAR - e.tick - STEP / 8);

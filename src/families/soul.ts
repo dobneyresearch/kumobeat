@@ -54,7 +54,7 @@ export const MOTOWN: Family = {
   // The gospel organ under everything; the rhythm section set back and the group and horns forward (the author, 20
   // Nov: "the rhythm feels too dominant… should be more in the background", the accompaniment and the call and
   // response not heard).
-  palette: {
+  palette: { voiceGrit: 0.15,
     accent: 'horns', stacked: true, padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', bassBody: 0.7, warm: true, pump: false, mix: 'boombap',
     levels: { kick: -3, snare: -3, clap: -3, hat: -4, perc: -3, bass: -3, keys: -4, pad: 4, backing: 4, accents: 2 },
   },
@@ -187,7 +187,7 @@ export const SOUL: Family = {
   grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
   groove: 'funk',
   playing: { bass: 'funk', chords: 'scratch', perc: 'none' },
-  palette: { vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { voiceGrit: 0.3, vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   // Stripped back: the groove and the riff (the stripped end of the richness range is this style).
   intent: { mood: 0.55, order: 1, richness: 0.3 },
 };
@@ -226,7 +226,7 @@ export const FUNK: Family = {
   grammar: { kick: 'funkKick', snare: 'funkSnare', hats: 'funkHats' },
   groove: 'funk',
   playing: { bass: 'funk', chords: 'stabs', perc: 'none' },
-  palette: { vibraslap: true, accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { voiceGrit: 0.28, vibraslap: true, accent: 'brass', drums: 'recorded', perc: 'none', chords: 'epiano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.4, order: 1, warmth: 0.6 },
 };
 
@@ -263,7 +263,7 @@ export const SOUL_BALLAD: Family = {
   // The organ under everything, the group under the choruses and answering the lead (what made Motown, 20 Nov).
   respond: true,
   oohs: 'chorus',
-  palette: {
+  palette: { voiceGrit: 0.18,
     accent: 'none', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap',
     levels: { kick: -2, snare: -2, hat: -2, pad: 3, backing: 3 },
   },

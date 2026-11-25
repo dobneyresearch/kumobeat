@@ -42,7 +42,7 @@ export const BRITISH_BEAT: Family = {
   playing: { bass: 'beat', chords: 'strum', perc: 'none' },
   // The verse low, the chorus up.
   persona: { lowVerse: true },
-  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'jangle', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { voiceGrit: 0.22, accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'jangle', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.7, order: 1, warmth: 0.6 },
 };
 
@@ -151,6 +151,8 @@ export const ANTHEM: Family = {
   adventure: 0.2,
   scat: 0,
   silence: 0.2,
+  // (Always its own: the common cells' lilting three-three-twos don't belong in a stadium, the author, 25 Nov.)
+  hookCellsShare: 1,
   hookCells: [
     // da-ba-da-ba-da-ba-da-ba DAH DAH DAH DAH
     [[0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [16, 3], [20, 3], [24, 3], [28, 4]],
@@ -177,7 +179,7 @@ export const ANTHEM: Family = {
   grammar: { kick: 'anthemKick', snare: 'anthemSnare', hats: 'rockHats' },
   groove: 'rock',
   playing: { bass: 'eighths', chords: 'power', perc: 'none' },
-  palette: { accent: 'guitar', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'drive', hook: 'voice', bass: 'electric', gang: true, toms: true, warm: false, pump: false, mix: 'boombap', levels: { pad: -4, hook: 3, snare: 2, kick: 2 } },
+  palette: { voiceGrit: 0.22, accent: 'guitar', padUnder: true, drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'drive', hook: 'voice', bass: 'electric', gang: true, toms: true, warm: false, pump: false, mix: 'boombap', levels: { pad: -4, hook: 3, snare: 2, kick: 2 } },
   // Big and open.
   intent: { mood: 0.75, order: 1, warmth: 0.35, grit: 0.1, space: 0.55 },
 };

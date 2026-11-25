@@ -752,6 +752,8 @@ export class Voice implements Instrument {
     private readonly breathes = true,
     /** Who sings: the high (female) singer, unless asked. The body's shift is carried out here. */
     private readonly body: Body = BODIES.high,
+    /** A rasp of the singer's own, on the notes they push (the style's: see Palette.voiceGrit). */
+    private readonly rough = 0,
   ) {
     this.output = ctx.createGain();
     // Matched to the soft pluck's loudness (voices lab, 19 Nov).
@@ -808,7 +810,10 @@ export class Voice implements Instrument {
     // the same level.
     // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
     // singer pushes, but the guitars are the ones through the amp.)
-    const grit = Math.min(0.35, this.colour.grit ?? 0);
+    // (And a singer's own, whatever the band's amps do: on the notes pushed hardest, the chorus's and the line's high
+    // points, never the quiet ones: 25 Nov, the author on grunge's low voice, "pretty cool".)
+    const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1);
+    const grit = Math.min(0.35, Math.max(this.colour.grit ?? 0, pushed));
     const into: AudioNode = mouthIn;
     // (After the mouth, as a voice shouted hard into a microphone: the rasp's harmonics aren't filtered away.)
     let voiced: AudioNode = mouthOut;
@@ -819,7 +824,8 @@ export class Voice implements Instrument {
       rasp.curve = saturationCurve(2 + 6 * grit);
       rasp.oversample = '2x';
       const post = ctx.createGain();
-      post.gain.value = 0.42 / (1 + 0.8 * grit);
+      // (The singer's own, a dB and a half louder than the clean voice it comes and goes in, is set level with it.)
+      post.gain.value = (0.42 / (1 + 0.8 * grit)) * (pushed > (this.colour.grit ?? 0) ? 0.83 : 1);
       mouthOut.connect(pre).connect(rasp).connect(post);
       voiced = post;
     }
@@ -971,12 +977,12 @@ export class Duet implements Instrument {
   readonly output: GainNode;
   private readonly singers: { voice: Voice; delay: number }[];
 
-  constructor(ctx: BaseAudioContext, colour: Colour, bodies: [Body, Body]) {
+  constructor(ctx: BaseAudioContext, colour: Colour, bodies: [Body, Body], rough = 0) {
     this.output = ctx.createGain();
     // (Level with one singer: check:voices.)
     this.output.gain.value = 1.04;
     this.singers = bodies.map((body, i) => {
-      const voice = new Voice(ctx, colour, true, body);
+      const voice = new Voice(ctx, colour, true, body, rough);
       const p = ctx.createStereoPanner();
       p.pan.value = i ? 0.22 : -0.22;
       voice.output.connect(p).connect(this.output);

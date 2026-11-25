@@ -124,6 +124,6 @@ export const SKA: Family = {
   grammar: { kick: 'skaKick', snare: 'skaSnare', hats: 'skaHats' },
   groove: 'ska',
   playing: { bass: 'walking', chords: 'offbeat', perc: 'none' },
-  palette: { vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'house' },
+  palette: { voiceGrit: 0.2, vibraslap: true, accent: 'horns', drums: 'recorded', perc: 'none', chords: 'piano', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'house' },
   intent: { mood: 0.75, order: 1 },
 };

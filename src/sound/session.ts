@@ -76,6 +76,8 @@ export interface SoundOptions {
   guitarLead?: GuitarLead;
   /** Who sings when the voice leads: the high (female) singer, or the low (male), an octave down (24 Nov). */
   singer?: Singer | 'both';
+  /** The singer's own rasp on the notes they push (Palette.voiceGrit). */
+  voiceGrit?: number;
   /** The lead's range, 0 (pop) to 1 (opera): how the voice sings (singerFor; 24 Nov). */
   leadRange?: number;
   /** The tune's notes, for a singer to be at home in (atHome). */
@@ -351,10 +353,10 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   if (sound.bassTrim) mix.bass = { ...mix.bass, fader: mix.bass.fader + sound.bassTrim };
   for (const [part, db] of Object.entries(sound.levels ?? {}) as [Part, number][]) mix[part] = { ...mix[part], fader: mix[part].fader + db };
   if (sound.bass === 'log') mix.bass = { ...mix.bass, fader: mix.bass.fader - 4, highpass: 40, lowpass: 4000, drive: undefined, duck: 0.25 };
-  // The arrangement: backing singers well under the lead (about 9 dB: two voices, set back), the accents a little
+  // The arrangement: backing singers under the lead (about 7.5 dB: two voices, set back; 9 until 25 Nov, too far back to answer), the accents a little
   // under the tune instruments they are (horns, brass, a lead guitar), stabs from the strings at the pad's level.
   const voiceFader = style === 'boombap' ? -1 + HOUSE_HOOK_FADER.voice - HOUSE_HOOK_FADER.flute : HOUSE_HOOK_FADER.voice;
-  mix.backing = { fader: voiceFader - 9, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
+  mix.backing = { fader: voiceFader - 7.5, bus: 'music', highpass: 180, duck: 0.2, reverb: 0.4, delay: 0.1, room: 0.15 };
   const ACCENT_FADER: Record<NonNullable<SoundOptions['accent']>, number> = {
     horns: -15, strings: -10, brass: -2.6, guitar: -2.6, vibes: -19.6, piano: -12, harp: HOUSE_HOOK_FADER.harp - 4, accordion: -1.6, whistle: -2.6, none: -40,
   };
@@ -524,7 +526,7 @@ export function buildSession(
       case 'voice':
         {
           const body = (w: Singer) => atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []);
-          return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')]) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'));
+          return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')], sound.voiceGrit) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'), sound.voiceGrit);
         }
       case 'talkbox':
         return new TalkBox(ctx, colour);

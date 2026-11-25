@@ -243,6 +243,7 @@ export function soundFor(f: Family, overrides: Partial<SoundOptions> = {}, seed?
       ...(p.looseness ? { looseness: p.looseness } : {}),
       ...(p.dub ? { dub: p.dub } : {}),
       ...(p.wall ? { wall: true } : {}),
+      ...(p.voiceGrit ? { voiceGrit: p.voiceGrit } : {}),
       ...(p.orchestral ? { orchestral: true } : {}),
       ...(p.crescendo ? { crescendo: p.crescendo } : {}),
       hook: seed === undefined ? p.hook : hookFor(f, seed),

@@ -73,6 +73,8 @@ export interface PlayingStyle {
 }
 
 export interface Palette {
+  /** A lead singer's own rasp on the notes they push, 0–0.35 (a shouter's, whatever the amps do; 25 Nov). */
+  voiceGrit?: number;
   /** Kick, snare or clap, hats. */
   /** An orchestra's percussion: timpani tuned to the bass, a side drum (Crescendo, 24 Nov). */
   orchestral?: boolean;
@@ -234,6 +236,8 @@ export interface Family {
    * da-ba-da-ba DAH DAH DAH DAH": eight quick notes, then four big ones on the beats).
    */
   hookCells?: [number, number][][];
+  /** How often (0.75 if not given); the rest of its pieces use the common cells. */
+  hookCellsShare?: number;
   /** The form is the piece (the crescendo): never varied with bridges, strips, drum breaks or repeats. */
   fixedForm?: boolean;
   /** The style's appetite for structural silence (stop-time, pauses, a cappella, false endings), 0–1 (default 0.3). */

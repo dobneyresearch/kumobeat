@@ -51,7 +51,7 @@ export const FRENCH_CHANSON: Family = {
   respond: true,
   // The verses half-spoken, clipped: the chanson singer telling the story.
   persona: { spoken: true },
-  palette: { accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
+  palette: { voiceGrit: 0.2, accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
     // (23 Nov, the author: "a lot of overdrive sound and beeps"; measured: the kick as loud as the bass, the pompe
     // the loudest part, 6.6 dB over the tune, the accordion's answers the brightest by 15-30 dB.) The kick feathered,
     // the pompe under the tune, the accordion back.
@@ -99,7 +99,7 @@ export const COUNTRY: Family = {
   groove: 'folk',
   playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
   respond: true,
-  palette: { accent: 'guitar', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
+  palette: { voiceGrit: 0.14, accent: 'guitar', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.7, order: 1, warmth: 0.6, space: 0.6 },
 };
 
