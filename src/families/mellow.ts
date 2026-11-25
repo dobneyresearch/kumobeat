@@ -79,7 +79,7 @@ export const CAFE_JAZZ: Family = {
   groove: 'jazz',
   playing: { bass: 'walking', chords: 'comp', perc: 'none' },
   // A soft bed under everything (lighter than Motown's).
-  palette: { accent: 'horns', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap', levels: { pad: -2 } },
+  palette: { accent: 'horns', padUnder: true, drums: 'recorded', perc: 'none', chords: 'piano', hook: 'sax', bass: 'synth', warm: true, pump: false, mix: 'boombap', levels: { pad: -2, accents: 2.5, backing: 2 } },
   intent: { mood: 0.6, order: 1, energy: 0.45 },
 };
 

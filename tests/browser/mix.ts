@@ -68,19 +68,41 @@ async function run(): Promise<void> {
   await until(() => gain() !== second, 60000);
   await sleep(500);
   check('left alone, it stays as it is', mix()['euro-disco']?.bass === 2 && db('bass') === '0' && trims().bass === 2, JSON.stringify(mix()));
+  // The other dials: tempo, variation and range, learned and back to where the style starts.
+  const dials = () => JSON.parse(localStorage.getItem('kumobeat.dials') ?? '{}') as Record<string, { tempo?: number; variation?: number; range?: number }>;
+  const third = gain();
+  $('#tempo-up').click();
+  $('#tempo-up').click();
+  const v = $<HTMLInputElement>('#variation-strip');
+  v.value = '0.3';
+  v.dispatchEvent(new win.Event('input', { bubbles: true }));
+  const r = $<HTMLInputElement>('#lead-range');
+  r.value = '0.9';
+  r.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await sleep(300);
+  check('the tempo turned up', $('#tempo-change').textContent === '+6%', $('#tempo-change').textContent);
+  check('the next track: the other dials learned', (await until(() => dials()['euro-disco']?.tempo !== undefined && gain() !== third, 60000)) && JSON.stringify(dials()['euro-disco']) === JSON.stringify({ tempo: 1.04, variation: 0.45, range: 0.9 }), JSON.stringify(dials()));
+  // (Heard, not only on its way.)
+  await until(() => toy.player()!.position()!.segment.steering.variation === 0.45, 60000);
+  const steer = toy.player()!.position()!.segment.steering;
+  check('and it starts there, its dials in the middle', $('#tempo-change').textContent === '0%' && Math.abs(toy.player()!.tempoScale - 1.04) < 0.001 && $<HTMLInputElement>('#variation').value === '0.45' && steer.variation === 0.45 && steer.leadRange === 0.9, `${$('#tempo-change').textContent}, ${toy.player()!.tempoScale}, ${$<HTMLInputElement>('#variation').value}, ${JSON.stringify([steer.variation, steer.leadRange])}`);
+  const heardBpm = toy.player()!.position()!;
+  const own = heardBpm.composition.sketch.bpm;
+  await until(() => Math.abs(toy.player()!.position()!.run.bpm - 1.04 * own) < 0.2, 20000);
+  check('heard at that tempo', Math.abs(toy.player()!.position()!.run.bpm / toy.player()!.position()!.composition.sketch.bpm - 1.04) < 0.01, `${toy.player()!.position()!.run.bpm.toFixed(1)} for ${own}`);
   // Another style has its own.
   toy.chooseStyle('nocturne');
   await until(() => toy.player()!.position()!.segment.piece.family.id === 'nocturne', 60000);
   await sleep(600);
-  check('another style has its own', trims().bass === 0 && !mix().nocturne, JSON.stringify(trims()));
+  check('another style has its own', trims().bass === 0 && !mix().nocturne && !dials().nocturne && $<HTMLInputElement>('#variation').value === '0.7' && toy.player()!.tempoScale === 1, `${JSON.stringify(trims())} ${toy.player()!.tempoScale}`);
   strip('rhythm', '.trim-down').click();
   await sleep(300);
   $('#play').click();
   await until(() => !toy.state().playing);
   check('Stop learns it too', mix().nocturne?.rhythm === -1, JSON.stringify(mix()));
-  check('and it is said, under what has been learned', /Euro-disco pop bass \+2/.test($('#taste').textContent!), $('#taste').textContent);
+  check('and it is said, under what has been learned', /Euro-disco pop bass \+2/.test($('#taste').textContent!) && /Euro-disco pop 4% quicker, variation 45%, range 90%/.test($('#taste').textContent!), $('#taste').textContent);
   $('#forget-taste').click();
-  check('Forget it forgets', Object.keys(mix()).length === 0);
+  check('Forget it forgets', Object.keys(mix()).length === 0 && Object.keys(dials()).length === 0);
   check('no page errors', !errors.length, errors.slice(0, 2).join(' | '));
 }
 const port = new URLSearchParams(location.search).get('report');

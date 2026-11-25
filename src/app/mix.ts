@@ -76,11 +76,103 @@ function save(): void {
   }
 }
 
+// ---- The other dials: tempo, variation, the lead's range (25 Nov, the author: "saving the change to the dials for the other
+// dials too") ---------------------------------------------------------------------------------------------------------
+
+export interface Dials {
+  /** Times the style's own tempo. */
+  tempo?: number;
+  /** 0–1, in place of the usual 0.7. */
+  variation?: number;
+  /** 0 (pop) to 1 (opera), in place of the style's own. */
+  range?: number;
+}
+export const VARIATION = 0.7;
+const DIALS_KEY = 'kumobeat.dials';
+let dialMemory: Record<string, Dials> | null = null;
+function loadDials(): Record<string, Dials> {
+  if (dialMemory) return dialMemory;
+  const out: Record<string, Dials> = {};
+  const within = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
+  try {
+    for (const [style, d] of Object.entries(JSON.parse(globalThis.localStorage?.getItem(DIALS_KEY) ?? '{}') as Record<string, Record<string, unknown> | null>)) {
+      const ok: Dials = { ...(within(d?.tempo, 0.8, 1.25) ? { tempo: d.tempo } : {}), ...(within(d?.variation, 0, 1) ? { variation: d.variation } : {}), ...(within(d?.range, 0, 1) ? { range: d.range } : {}) };
+      if (Object.keys(ok).length) out[style] = ok;
+    }
+  } catch {
+    // The styles' own.
+  }
+  return (dialMemory = out);
+}
+export const learnedDials = (style: string): Dials => loadDials()[style] ?? {};
+
+/**
+ * A track over: what its dials were turned to (only those turned). The tempo and the variation are moved most of the way, as
+ * the volumes are; the range all of it, as a tune only takes it up from the next track.
+ */
+export function learnDials(style: string, turned: Dials): (keyof Dials)[] {
+  const was = learnedDials(style);
+  const now: Dials = { ...was };
+  if (turned.tempo !== undefined) now.tempo = Math.max(0.8, Math.min(1.25, Math.round(100 * (was.tempo ?? 1) * turned.tempo ** EACH) / 100));
+  if (turned.variation !== undefined) {
+    const from = was.variation ?? VARIATION;
+    now.variation = Math.max(0, Math.min(1, Math.round(20 * (from + EACH * (turned.variation - from))) / 20));
+  }
+  if (turned.range !== undefined) now.range = Math.round(20 * turned.range) / 20;
+  if (now.tempo === 1) delete now.tempo;
+  if (now.variation === VARIATION) delete now.variation;
+  const moved = (['tempo', 'variation', 'range'] as const).filter((k) => was[k] !== now[k]);
+  if (!moved.length) return [];
+  const all = loadDials();
+  if (Object.keys(now).length) all[style] = now;
+  else delete all[style];
+  try {
+    globalThis.localStorage?.setItem(DIALS_KEY, JSON.stringify(all));
+  } catch {
+    // For this visit.
+  }
+  return moved;
+}
+/** One dial of a style's put back to its own. */
+export function forgetDial(style: string, dial: keyof Dials): void {
+  const all = loadDials();
+  if (!all[style]) return;
+  delete all[style][dial];
+  if (!Object.keys(all[style]).length) delete all[style];
+  try {
+    globalThis.localStorage?.setItem(DIALS_KEY, JSON.stringify(all));
+  } catch {
+    // For this visit.
+  }
+}
+export function forgetDials(): void {
+  dialMemory = {};
+  try {
+    globalThis.localStorage?.removeItem(DIALS_KEY);
+  } catch {
+    // Nothing kept.
+  }
+}
+/** For tests. */
+export function setDials(d: Record<string, Dials>): void {
+  dialMemory = structuredClone(d);
+}
+/** A style's dials in words: "3% quicker, looser". */
+export function dialWords(d: Dials, which: readonly (keyof Dials)[] = ['tempo', 'variation', 'range']): string {
+  const pct = Math.round(100 * ((d.tempo ?? 1) - 1));
+  const words: string[] = [];
+  if (which.includes('tempo')) words.push(pct ? `${Math.abs(pct)}% ${pct > 0 ? 'quicker' : 'slower'}` : 'its own tempo');
+  if (which.includes('variation')) words.push(d.variation === undefined ? 'its usual variation' : `variation ${Math.round(100 * d.variation)}%`);
+  if (which.includes('range')) words.push(d.range === undefined ? 'its own range' : `range ${Math.round(100 * d.range)}%`);
+  return words.join(', ');
+}
+
 /** The styles with a learned balance, in words: "Euro-disco pop: bass +3". */
 export function describeMix(name: (id: string) => string, most = 5): string {
   const parts = Object.entries(load())
     .map(([id, t]) => ({ id, size: Math.max(...GROUPS.map((g) => Math.abs(t[g] ?? 0))), text: GROUPS.filter((g) => t[g]).map((g) => `${g} ${t[g]! > 0 ? '+' : '−'}${Math.abs(t[g]!)}`).join(', ') }))
     .filter((x) => x.size >= 1)
     .sort((a, b) => b.size - a.size);
-  return parts.length ? `Your balance: ${parts.slice(0, most).map((x) => `${name(x.id)} ${x.text}`).join('; ')}.` : '';
+  const dials = Object.entries(loadDials()).map(([id, d]) => `${name(id)} ${dialWords(d, (['tempo', 'variation', 'range'] as const).filter((k) => d[k] !== undefined))}`);
+  return [parts.length ? `Your balance: ${parts.slice(0, most).map((x) => `${name(x.id)} ${x.text}`).join('; ')}.` : '', dials.length ? `Your dials: ${dials.slice(0, most).join('; ')}.` : ''].filter(Boolean).join(' ');
 }

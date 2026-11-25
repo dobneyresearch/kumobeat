@@ -1097,8 +1097,10 @@ export class LivePlayer {
   }
 
   /** The listener's tempo, × each piece's own (0.8–1.25): from the next bar line, gliding there over two bars. */
-  setTempoScale(f: number): void {
+  setTempoScale(f: number, comingOnly = false): void {
     tempoScale = Math.max(0.8, Math.min(1.25, f));
+    // (For the next track: the one playing keeps the tempo it has.)
+    if (comingOnly) return;
     const run = this.latest;
     if (!run) return;
     const bar = run.nextBar();

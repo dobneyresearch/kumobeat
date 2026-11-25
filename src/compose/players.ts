@@ -1697,6 +1697,64 @@ export const fullHook = (s: PlannedSection) => s.kind === 'drop' || s.template =
 /** Whether any of a tune's notes is written over a bar line (an anticipation, a held note). */
 export const crossesBars = (motif: Motif, steps: number): boolean => motif.segments.some((p) => p.some((n) => (n.step % steps) + n.length > steps + 1e-6));
 
+/**
+ * How each of a section's two-bar phrases comes in (25 Nov, the author: "the phrase always has the same start point -
+ * Bom-da-di-da-da-da… I wonder if occasionally in real singing they do the first phrase, then hold off the Bom-da(-di) to
+ * pick up the phrase slightly later"; measured, 98% began where the one before had). Singers do: they hold off the opening
+ * and come in late, or lead in early from the bar before. Placed by the song: the first time it is sung as it is, so it can
+ * be learned; after that by the piece's own plan, the same each time round, every section opening plainly, and the last
+ * chorus home as it began. Not where the tune is a crowd's or a machine's.
+ */
+export type Entry = 'plain' | 'held' | 'early';
+const ENTRIES: Entry[][] = [
+  ['plain', 'held', 'plain', 'plain'],
+  ['plain', 'plain', 'held', 'plain'],
+  ['plain', 'early', 'held', 'plain'],
+  ['plain', 'held', 'early', 'held'],
+  ['plain', 'early', 'plain', 'held'],
+];
+const AS_WRITTEN = new Set(['anthem', 'dance-anthem', 'minimal', 'furniture', 'crescendo']);
+export function entryOf(ctx: BarContext, phrase = Math.floor(ctx.inSection / 2)): Entry {
+  if (AS_WRITTEN.has(ctx.family.id) || ctx.sketch.meter || firstStatement(ctx) || ctx.section.kind === 'intro') return 'plain';
+  const choruses = ctx.sketch.sections.filter((s) => fullHook(s) && s.kind !== 'break');
+  if (choruses.length > 1 && choruses[choruses.length - 1]!.id === ctx.section.id) return 'plain';
+  const rng = makeRng(ctx.sketch.seed, 'hook/entries');
+  // (One piece in five sings it as written all through.)
+  if (rng.chance(0.2)) return 'plain';
+  return ENTRIES[rng.int(0, ENTRIES.length - 1)]![phrase % 4]!;
+}
+
+/** The opening held off: the notes of the first beat left out (a long first note alone, if it is one), so the line is picked up at what follows. */
+function heldOff<N extends { step: number; length: number }>(notes: N[]): N[] {
+  const cut = notes[0] && notes[0].length >= 4 ? 1 : notes.filter((n) => n.step < 4 - 1e-6).length;
+  return cut > 0 && notes.length - cut >= 2 ? notes.slice(cut) : notes;
+}
+
+/** The notes that lead into a phrase from the bar before it, where there is room: up or down the scale to its first note. */
+function leadInto(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], first: { step: number; pitch: number }): { step: number; length: number; pitch: number }[] {
+  if (first.step > 1e-6 || !notes.length) return [];
+  const last = notes[notes.length - 1]!;
+  // (At least a beat and a half after the line's last note begins, which is cut short for it.)
+  const from = last.step <= 8 ? 12 : last.step <= 10 ? 14 : 16;
+  if (from >= 16) return [];
+  const scale = tuneTones(ctx.sketch);
+  const at0 = scale.reduce((best, p, i) => (Math.abs(p - first.pitch) < Math.abs(scale[best]! - first.pitch) ? i : best), 0);
+  const dir = last.pitch > first.pitch ? 1 : -1;
+  const count = (16 - from) / 2;
+  const avoid = avoidNotes(ctx.chord);
+  const out: { step: number; length: number; pitch: number }[] = [];
+  for (let k = 0; k < count; k++) {
+    const p = scale[at0 + dir * (count - k)];
+    if (p === undefined) return [];
+    const step = from + 2 * k;
+    const fits = scale.filter((q) => (step % 4 === 0 ? isChordTone(ctx.chord, q) && !avoid.has(pc(q)) : !avoid.has(pc(q))));
+    if (!fits.length) return [];
+    const near = fits.reduce((x, q) => (Math.abs(q - p) < Math.abs(x - p) ? q : x));
+    out.push({ step, length: 2, pitch: near });
+  }
+  return out;
+}
+
 export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (!ctx.section.roles.includes('hook')) return [];
   // Each pair of bars plays its phrase of the cycle: the call first, the answer last.
@@ -1712,14 +1770,23 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   let notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
   // A fast lead sung: the same tune without its quick notes between the 8ths (25 Nov).
   if (ctx.sketch.sung && ctx.family.shred) notes = notes.filter((n, i) => i === 0 || n.length >= 2 || n.step % 4 === 0 || n.step - notes[i - 1]!.step >= 2);
+  if (half === 0 && entryOf(ctx) === 'held') notes = heldOff(notes);
   const froms = notes.map((n) => phrase.indexOf(n));
   // A verse in its own colour: the tune moved onto its chords, keeping its shape.
   if (ctx.section.harmony === 'verse') notes = refit(ctx, notes);
+  // Into the next phrase early, from the end of this one (within the section).
+  let early: { step: number; length: number; pitch: number }[] = [];
+  if (full && half === 1 && ctx.inSection + 1 < ctx.section.bars && entryOf(ctx, Math.floor(ctx.inSection / 2) + 1) === 'early') {
+    const next = motif.segments[(segment + 1) % motif.segments.length]!;
+    early = leadInto(ctx, notes.map((n) => ({ ...n, step: n.step - 16 })), next[0]!);
+    const cut = early[0]?.step;
+    if (cut !== undefined) notes = notes.map((n) => (n.step - 16 + n.length > cut ? { ...n, length: Math.max(1, cut - (n.step - 16)) } : n));
+  }
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
   // Fitted to the phrase's rhythm, so the words' stresses fall on its beats.
   const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length }))) : null;
-  return phrased(ctx, notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), velocity, phrase, words);
+  return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), ...early], velocity, phrase, words);
 }
 
 /**

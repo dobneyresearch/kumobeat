@@ -236,7 +236,7 @@ function answer(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
       pitch = options.reduce((a, p) => (Math.abs(p - pitch) < Math.abs(a - pitch) ? p : a), options[0] ?? pitch);
     }
     if (avoidNotes(ctx.chord).has(pc(pitch))) continue;
-    out.push({ tick: at(ctx, step), length: (lastOne ? Math.min(3, 16 - step) : 1.6) * STEP, pitch, velocity: 0.62 + (lastOne ? 0.08 : 0), role: 'accents', voice: 'answer', sing: { consonant: k === 0 ? 't' : 'd' } });
+    out.push({ tick: at(ctx, step), length: (lastOne ? Math.min(3, 16 - step) : 1.6) * STEP, pitch, velocity: 0.7 + (lastOne ? 0.08 : 0), role: 'accents', voice: 'answer', sing: { consonant: k === 0 ? 't' : 'd' } });
     i += up ? 1 : -1;
   }
   return out;

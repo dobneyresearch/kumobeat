@@ -423,8 +423,10 @@ async function toyCheck(): Promise<void> {
   click('#next');
   const popTune = await until(() => toy()!.player()!.runCount === 1 && (journey().tune?.[1] ?? 99) <= 75, 40000);
   check('and the next track is written for it', popTune, JSON.stringify(journey().tune));
+  // (What was asked for is the style's own for this listener now: Auto, pressed where it starts, lets that go.)
+  check('…and learned for the style', range.value === '0' && /"range":0/.test(frame.contentWindow!.localStorage.getItem('kumobeat.dials') ?? ''), frame.contentWindow!.localStorage.getItem('kumobeat.dials'));
   click('#lead-range-style');
-  check('Style puts it back to the style’s own', range.value === ownRange && frame.contentWindow!.localStorage.getItem('kumobeat.leadRange') === null, `${range.value}, was ${ownRange}`);
+  check('Auto puts it back to the style’s own', range.value === ownRange && !/range/.test(frame.contentWindow!.localStorage.getItem('kumobeat.dials') ?? ''), `${range.value}, was ${ownRange}`);
 
   // The drive centre: the styles as turnings either side of the road, the dashboard's dials working the levers.
   doc.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!.click();

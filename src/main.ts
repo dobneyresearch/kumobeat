@@ -27,7 +27,7 @@ import type { Mode as ScaleMode } from './theory/scales.ts';
 import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
 import { BALANCE } from './app/balance.ts';
-import { describeMix, forgetMix, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
+import { describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
@@ -262,16 +262,18 @@ async function setLeadMode(m: LeadMode): Promise<void> {
  */
 let leadRange: number | null = null;
 try {
-  const saved = localStorage.getItem('kumobeat.leadRange');
-  if (saved !== null && saved !== '' && Number.isFinite(Number(saved))) leadRange = Math.max(0, Math.min(1, Number(saved)));
+  // (Kept for every style, until 25 Nov.)
+  localStorage.removeItem('kumobeat.leadRange');
 } catch {
-  // Each style's own, then.
+  // Nothing to clear.
 }
+/** The range asked for: the dial's, or what has been learned of the listener's for this style; null, the style's own. */
+const rangeNow = (): number | null => leadRange ?? learnedDials(familyId).range ?? null;
 /** Where a kept piece's tune sits, for that piece only. */
 let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = null;
 
 function showLeadRange(): void {
-  const at = (pieceVoice?.seed === seed ? pieceVoice.leadRange : leadRange) ?? leadRangeFor(getFamily(familyId));
+  const at = (pieceVoice?.seed === seed ? pieceVoice.leadRange : rangeNow()) ?? leadRangeFor(getFamily(familyId));
   $<HTMLInputElement>('#lead-range').value = String(at);
   $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
 }
@@ -282,14 +284,8 @@ async function setLeadRange(r: number | null): Promise<void> {
     delete pieceVoice.leadRange;
     if (r !== null) pieceVoice.leadRange = r;
   }
-  try {
-    if (r === null) localStorage.removeItem('kumobeat.leadRange');
-    else localStorage.setItem('kumobeat.leadRange', String(r));
-  } catch {
-    // Remembered for this visit only.
-  }
   showLeadRange();
-  const where = r === null ? "each style's own" : r < 0.3 ? 'pop' : r < 0.7 ? 'in between' : 'opera / instrumental';
+  const where = r === null ? 'where the style starts' : r < 0.3 ? 'pop' : r < 0.7 ? 'in between' : 'opera / instrumental';
   if (!player?.playing) return say(`The lead's range: ${where}.`, 4000);
   const sung = (steering().hook ?? hookFor(getFamily(familyId), seed)) === 'voice';
   await player.steer(steering());
@@ -312,7 +308,11 @@ async function setLeadRange(r: number | null): Promise<void> {
   });
 }
 $<HTMLInputElement>('#lead-range').addEventListener('change', (e) => void setLeadRange(Number((e.target as HTMLInputElement).value)));
-$<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => void setLeadRange(null));
+$<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => {
+  // (Back to where the style starts; pressed there, what has been learned of it is let go, for the style's own.)
+  if (leadRange === null && learnedDials(familyId).range !== undefined) forgetDial(familyId, 'range');
+  void setLeadRange(null);
+});
 
 /** Vocal clicked again: the other singer, kept for the pieces after. */
 async function swapSinger(): Promise<void> {
@@ -343,7 +343,7 @@ function steering(): Steering {
     words: wordsSetting(),
     ...singingSetting(),
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
-    ...(pieceVoice?.seed === seed ? { ...(pieceVoice.singer ? { singer: pieceVoice.singer } : {}), ...(pieceVoice.leadRange !== undefined ? { leadRange: pieceVoice.leadRange } : {}) } : { ...(singerChoice ? { singer: singerChoice } : {}), ...(leadRange !== null ? { leadRange } : {}) }),
+    ...(pieceVoice?.seed === seed ? { ...(pieceVoice.singer ? { singer: pieceVoice.singer } : {}), ...(pieceVoice.leadRange !== undefined ? { leadRange: pieceVoice.leadRange } : {}) } : { ...(singerChoice ? { singer: singerChoice } : {}), ...(rangeNow() !== null ? { leadRange: rangeNow()! } : {}) }),
     ...(pieceTune?.seed === seed ? { tune: pieceTune.tune, ...(pieceTune.mode ? { mode: pieceTune.mode } : {}) } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
@@ -616,7 +616,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player.onPlay = (n) => recorder!.played(n);
     // Your mix, as you left it.
     player.setTrims(heardTrims());
-    player.setTempoScale(tempoScale);
+    player.setTempoScale(tempoNow());
     setDial(dial.level);
   }
   // Always listening, so what you just heard can be kept.
@@ -626,6 +626,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     const summary = flushDial();
     savePlace();
     rollMix(null);
+    rollDials(null);
     player.stop();
     const last = tracks[tracks.length - 1];
     if (last && last.played === undefined) {
@@ -653,6 +654,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   // (Anything that goes wrong starting is said, not swallowed: Firefox on Android sat at "Composing…" for ever,
   // 23 Nov. And if it is slow, the listener is told what to try.)
   const slowStart = setTimeout(() => say(`Still composing (${perf.step || 'starting'})… If this doesn’t start, try adding ?quality=full to the address and reloading.`, 15000), 20000);
+  if (dialsFor !== familyId) rollDials(familyId);
   try {
     const own = learnedMix(familyId);
     const first = openedMix?.seed === seed ? openedMix.trims : trims;
@@ -941,7 +943,13 @@ function chooseStyle(id: string): void {
   $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
   renderStyles();
   rebase();
-  void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
+  void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true)).then((went) => {
+    // (With another track already on its way, the one after: the choice was lost, 25 Nov.)
+    if (went || !player?.playing) return;
+    upNext = id;
+    renderTracks(true);
+    say(`${getFamily(id).name} next: a track is already on its way.`, 4000);
+  });
 }
 
 /**
@@ -1086,17 +1094,18 @@ async function nextTrack(kind: ResponseKind | null, ending = false): Promise<voi
 /** A change of piece being prepared (composed, not yet scheduled): one at a time. */
 let switching = false;
 
-async function switchPiece(kind: ResponseKind | null, label: string, how: Manoeuvre = manoeuvreFor(false)): Promise<void> {
-  if (!player?.playing || switching) return;
+async function switchPiece(kind: ResponseKind | null, label: string, how: Manoeuvre = manoeuvreFor(false)): Promise<boolean> {
+  if (!player?.playing || switching) return false;
   // A change already on its way (scheduled, not yet started): another now would stack a third piece on top.
   const last = player.lastSwitch;
   if (last && ctx && ctx.currentTime < last.start + 0.5) {
     say('The next track is already on its way.');
-    return;
+    return false;
   }
   switching = true;
   try {
     await switchNow(kind, label, how);
+    return true;
   } finally {
     switching = false;
   }
@@ -1105,6 +1114,7 @@ async function switchPiece(kind: ResponseKind | null, label: string, how: Manoeu
 async function switchNow(kind: ResponseKind | null, label: string, how: Manoeuvre): Promise<void> {
   if (!player) return;
   if (kind) log(kind);
+  rollDials(familyId);
   const why = propose();
   // In a key that blends with what's playing: the style's key sharing the most notes with it.
   const now = player.planAt(player.nextBar() * BAR);
@@ -1318,7 +1328,7 @@ async function savePiece(): Promise<SavedPiece | null> {
     seed: s,
     steering: c.steering,
     place: c.place,
-    desk: { tempo: tempoScale, trims: mixNow(), paused: [...pausedParts] },
+    desk: { tempo: tempoNow(), trims: mixNow(), paused: [...pausedParts] },
     frozen: c.frozen,
   };
 }
@@ -1452,6 +1462,7 @@ async function openPiece(k: SavedPiece): Promise<void> {
     familyId = k.familyId;
     seed = k.seed;
     const st = k.steering;
+    rollDials(k.familyId);
     showSteering(st);
     $<HTMLSelectElement>('#hook').value = '';
     pieceHook = st.hook ? { seed: k.seed, hook: st.hook } : null;
@@ -1486,10 +1497,9 @@ async function openPiece(k: SavedPiece): Promise<void> {
     } else {
       await playPause(at ?? { chapter: 0, pieceBar: 0 });
     }
-    if (k.frozen && tempoScale !== k.desk.tempo) {
-      setTempoScale(k.desk.tempo);
-      tempoFor = k.familyId;
-    }
+    if (k.frozen) setTempoScale(k.desk.tempo / tempoBase(), true);
+    // (Its dials as it was kept, not changes of the listener's to learn from.)
+    dialsStart = dialsAt();
   } finally {
     switching = false;
     rebase();
@@ -1629,7 +1639,7 @@ async function autosave(): Promise<void> {
   const pos = player?.playing ? player.position() : null;
   if (!pos || saving) return;
   const { piece: p, steering: st } = pos.segment;
-  const key = JSON.stringify([p.family.id, p.seed, st, pos.chapter, tempoScale, mixNow(), [...pausedParts]]);
+  const key = JSON.stringify([p.family.id, p.seed, st, pos.chapter, tempoNow(), mixNow(), [...pausedParts]]);
   if (key === autoKey && p === autoPiece) return savePlace();
   saving = true;
   try {
@@ -2093,6 +2103,7 @@ $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   forgetTaste();
   forgetRejections();
   forgetMix();
+  forgetDials();
   player?.setTrims(heardTrims());
   showTaste();
   say('Forgotten: Kumobeat starts learning your taste afresh.');
@@ -3052,33 +3063,66 @@ document.addEventListener('keydown', (e) => {
 const TEMPO_STEP = 0.03;
 // (Not restored from last time: that tempo was for a style no longer playing; each visit starts at the style's own.)
 let tempoScale = 1;
+/** What the listener's tempo for the style comes to: what has been learned of it, and the dial's turn from there. */
+const tempoBase = (): number => learnedDials(dialsFor || familyId).tempo ?? 1;
+const tempoNow = (): number => Math.max(0.8, Math.min(1.25, tempoBase() * tempoScale));
+
+/** The tempo dial's turn (1: where the style starts); `whole`, as given, not in its steps. */
+function setTempoScale(f: number, whole = false): void {
+  // In steps of 3% from where the style starts (rounding from zero landed the first step on 2%).
+  const turn = whole ? f : 1 + Math.round((f - 1) / TEMPO_STEP) * TEMPO_STEP;
+  tempoScale = Math.max(0.8 / tempoBase(), Math.min(1.25 / tempoBase(), turn));
+  if (Math.abs(tempoScale - 1) < 0.001) tempoScale = 1;
+  player?.setTempoScale(tempoNow());
+  showTempo();
+}
 
 /**
- * The style a tempo change was made for: when a different style starts playing, the tempo goes back to its own (the
- * author, 22 Nov: "if I change the Tempo for one style it should reset to normal when the next style starts").
+ * The tempo, variation and range dials belong to a track, as the volumes do (25 Nov): what was turned is learned for its
+ * style, and the next starts at its own. (When the next track is prepared: it is composed and timed by them.)
  */
-let tempoFor: string | null = null;
-
-function setTempoScale(f: number): void {
-  const p = player as LivePlayer | null;
-  tempoFor = (p?.playing ? p.position()?.segment.piece.family.id : null) ?? familyId;
-  // In steps of 3% from the style's own tempo (rounding from zero landed the first step on 2%).
-  tempoScale = Math.max(0.8, Math.min(1.25, 1 + Math.round((f - 1) / TEMPO_STEP) * TEMPO_STEP));
-  if (Math.abs(tempoScale - 1) < 0.001) tempoScale = 1;
-  try {
-    localStorage.setItem('kumobeat.tempo', String(tempoScale));
-  } catch {
-    // Not remembered.
+let dialsFor = '';
+let dialSerial = 0;
+const dialsAt = () => ({ tempo: tempoScale, variation: Number($<HTMLInputElement>('#variation').value), range: leadRange });
+let dialsStart = { tempo: 1, variation: VARIATION, range: null as number | null };
+function rollDials(next: string | null): void {
+  const was = dialsFor;
+  const at = dialsAt();
+  if (was) {
+    const turned: Dials = {
+      ...(Math.abs(at.tempo / dialsStart.tempo - 1) > 0.005 ? { tempo: at.tempo / dialsStart.tempo } : {}),
+      ...(Math.abs(at.variation - dialsStart.variation) > 0.01 ? { variation: at.variation } : {}),
+      ...(at.range !== null && at.range !== dialsStart.range ? { range: at.range } : {}),
+    };
+    const moved = learnDials(was, turned);
+    if (moved.length) {
+      showTaste();
+      say(`${getFamily(was).name} from now on, for you: ${dialWords(learnedDials(was), moved)}.`, 5000);
+    }
   }
-  player?.setTempoScale(tempoScale);
+  dialsFor = next ?? '';
+  dialSerial++;
+  // (Turned before anything played: the first track's.)
+  const early = !was && next;
+  if (!early) {
+    tempoScale = 1;
+    leadRange = null;
+  }
+  const own = learnedDials(next ?? familyId).variation ?? VARIATION;
+  if (!early || Math.abs(at.variation - VARIATION) < 0.01) $<HTMLInputElement>('#variation').value = String(own);
+  // (As the slider has it: a step of its own isn't a change of the listener's.)
+  dialsStart = { tempo: 1, variation: Math.abs(Number($<HTMLInputElement>('#variation').value) - own) < 0.051 ? Number($<HTMLInputElement>('#variation').value) : own, range: null };
+  player?.setTempoScale(tempoNow(), true);
   showTempo();
+  showLeadRange();
+  baseline = { ...baseline, Tempo: tempoScale, Range: leadRange, Variation: $<HTMLInputElement>('#variation').value };
 }
 
 function showTempo(): void {
   const pct = Math.round((tempoScale - 1) * 100);
   $('#tempo-change').textContent = pct === 0 ? '0%' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`;
-  $<HTMLButtonElement>('#tempo-up').disabled = tempoScale >= 1.25;
-  $<HTMLButtonElement>('#tempo-down').disabled = tempoScale <= 0.8;
+  $<HTMLButtonElement>('#tempo-up').disabled = tempoNow() >= 1.249;
+  $<HTMLButtonElement>('#tempo-down').disabled = tempoNow() <= 0.801;
 }
 $('#tempo-up').addEventListener('click', () => setTempoScale(tempoScale + TEMPO_STEP));
 $('#tempo-down').addEventListener('click', () => setTempoScale(tempoScale - TEMPO_STEP));
@@ -3091,11 +3135,6 @@ showTempo();
   const pos = p?.playing ? p.position() : null;
   if (pos) {
     const sk = pos.composition.sketch;
-    const playing = pos.segment.piece.family.id;
-    if (tempoScale !== 1 && tempoFor !== null && playing !== tempoFor) {
-      setTempoScale(1);
-      rebase();
-    }
     const raw = pos.run.bpm;
     // In 3/4 and 6/8 the run's tempo counts ticks; the style's own beat is shown.
     const bpm = sk.meter ? sk.meter.beatBpm * (raw / sk.bpm) : raw;
@@ -3170,8 +3209,8 @@ const tempoAt = (bpm: number) => Math.max(0, Math.min(1, Math.log(bpm / TEMPO_SP
         step: TRIM_STEP / (LEVEL_SPAN[1] - LEVEL_SPAN[0]),
       };
     }),
-    { strip: '.tempo-strip', get: () => tempoAt(ownTempo() * tempoScale), set: (v) => setTempoScale((TEMPO_SPAN[0] * (TEMPO_SPAN[1] / TEMPO_SPAN[0]) ** v) / ownTempo()), mark: () => tempoAt(ownTempo()), say: () => `${Math.round(ownTempo() * tempoScale)} BPM`, step: TEMPO_STEP / Math.log(TEMPO_SPAN[1] / TEMPO_SPAN[0]) },
-    { strip: '.variation-strip', ...slider('#variation-strip', 'input'), mark: () => 0.7, say: () => `${Math.round(100 * Number($<HTMLInputElement>('#variation-strip').value))}%`, step: 0.1 },
+    { strip: '.tempo-strip', get: () => tempoAt(ownTempo() * tempoNow()), set: (v) => setTempoScale((TEMPO_SPAN[0] * (TEMPO_SPAN[1] / TEMPO_SPAN[0]) ** v) / (ownTempo() * tempoBase())), mark: () => tempoAt(ownTempo() * tempoBase()), say: () => `${Math.round(ownTempo() * tempoNow())} BPM`, step: TEMPO_STEP / Math.log(TEMPO_SPAN[1] / TEMPO_SPAN[0]) },
+    { strip: '.variation-strip', ...slider('#variation-strip', 'input'), mark: () => learnedDials(dialsFor || familyId).variation ?? VARIATION, say: () => `${Math.round(100 * Number($<HTMLInputElement>('#variation-strip').value))}%`, step: 0.1 },
     {
       // (Told to the music when it stops moving: the range rebuilds the singer.)
       strip: '.range-strip',
@@ -3277,8 +3316,6 @@ function applySettings(s: Settings): void {
     localStorage.setItem('kumobeat.leadMode', leadMode);
     if (singerChoice) localStorage.setItem('kumobeat.singer', singerChoice);
     else localStorage.removeItem('kumobeat.singer');
-    if (leadRange === null) localStorage.removeItem('kumobeat.leadRange');
-    else localStorage.setItem('kumobeat.leadRange', String(leadRange));
   } catch {
     // For this visit.
   }
@@ -3311,7 +3348,8 @@ function settle(): void {
   // (Only what it changed is put back, so what a new track set since is left alone.)
   // (The mix is a track's: undone in another, it is left alone.)
   const track = mixFor.run;
-  const put = (from: Settings) => applySettings({ ...settings(), ...Object.fromEntries(changed.filter((k) => k !== 'Mix' || mixFor.run === track).map((k) => [k, from[k] ?? null])) } as Settings);
+  const dialTrack = dialSerial;
+  const put = (from: Settings) => applySettings({ ...settings(), ...Object.fromEntries(changed.filter((k) => (k !== 'Mix' || mixFor.run === track) && (!['Tempo', 'Variation', 'Range'].includes(k) || dialSerial === dialTrack)).map((k) => [k, from[k] ?? null])) } as Settings);
   history.did({ label: changed.join(', '), undo: () => put(was), redo: () => put(now) }, true);
 }
 for (const kind of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'] as const) document.addEventListener(kind, settleSoon, { capture: true, passive: true });

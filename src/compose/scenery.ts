@@ -66,7 +66,7 @@ export const SCENES: Record<Scene, SceneInfo> = {
   },
   backroad: {
     name: 'Backroad', words: 'a backroad, with other chords, a broken beat and the tune taking a new turn',
-    tempo: 1, energy: -0.05, density: -0.15, mood: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.1, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
+    tempo: 1, energy: -0.05, density: -0.15, mood: 0, richness: 0.15, feel: 0.5, warmth: 0.1, space: 0, grit: 0.04, slide: 6, drums: 'own', hook: 'developed', otherChords: true, colour: '#b08968',
   },
   hills: {
     name: 'Hills', words: 'into the hills, busier and climbing',
@@ -77,8 +77,9 @@ export const SCENES: Record<Scene, SceneInfo> = {
     tempo: 1, energy: -0.3, density: -0.35, mood: 0.25, richness: 0.25, feel: 0, warmth: 0.25, space: 0.2, grit: 0, slide: 8, drums: 'light', hook: 'soft', slowChords: true, pad: true, colour: '#339af0',
   },
   castle: {
+    // (Darker and grander without the drive, 25 Nov: "some fuzz when we seemed to be moving towards the castle".)
     name: 'Castle', words: 'a castle, darker and grander, with a half-time stomp',
-    tempo: 1, energy: 0.1, density: 0, mood: -0.25, richness: 0.2, feel: 1, warmth: -0.05, space: 0.15, grit: 0.15, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
+    tempo: 1, energy: 0.1, density: 0, mood: -0.25, richness: 0.2, feel: 1, warmth: -0.05, space: 0.15, grit: 0.03, slide: 4, drums: 'own', hook: 'doubled', otherChords: true, colour: '#7048e8',
   },
   // The elements (19 Nov): air and earth, the two ends of the palette.
   clouds: {

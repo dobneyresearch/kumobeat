@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { describeMix, forgetMix, learnedMix, learnMix, mixAfter, MOST_LEARNED, setMix, toTrim } from '../../src/app/mix.ts';
+import { describeMix, forgetDials, forgetMix, learnDials, learnedDials, setDials, learnedMix, learnMix, mixAfter, MOST_LEARNED, setMix, toTrim } from '../../src/app/mix.ts';
 
 beforeEach(() => setMix({}));
 
@@ -41,6 +41,34 @@ describe('a style’s balance, learned', () => {
     expect(learnedMix('reggae').bass).toBe(MOST_LEARNED);
     expect(describeMix((id) => id.toUpperCase())).toBe('Your balance: REGGAE bass +11.');
     forgetMix();
+    expect(describeMix((id) => id)).toBe('');
+  });
+});
+
+describe('the other dials, learned', () => {
+  beforeEach(() => setDials({}));
+  it('the tempo and variation most of the way, the range all of it; only what was turned; only that style', () => {
+    expect(learnDials('reggaeton', { tempo: 1.06 })).toEqual(['tempo']);
+    expect(learnedDials('reggaeton')).toEqual({ tempo: 1.04 });
+    expect(learnDials('reggaeton', { variation: 0.2, range: 0.9 })).toEqual(['variation', 'range']);
+    expect(learnedDials('reggaeton')).toEqual({ tempo: 1.04, variation: 0.4, range: 0.9 });
+    expect(learnedDials('ska')).toEqual({});
+    expect(learnDials('reggaeton', {})).toEqual([]);
+  });
+  it('turned back it goes back, within bounds, and at its own again is forgotten', () => {
+    for (let i = 0; i < 8; i++) learnDials('metal', { tempo: 1.25 });
+    expect(learnedDials('metal').tempo).toBe(1.25);
+    for (let i = 0; i < 30 && learnedDials('metal').tempo; i++) learnDials('metal', { tempo: 1 / learnedDials('metal').tempo! });
+    expect(learnedDials('metal').tempo ?? 1).toBeLessThan(1.02);
+    learnDials('lo-fi', { variation: 0.5 });
+    learnDials('lo-fi', { variation: 0.75 });
+    learnDials('lo-fi', { variation: 0.7 });
+    expect(learnedDials('lo-fi').variation ?? 0.7).toBeCloseTo(0.7, 1);
+  });
+  it('said in words', () => {
+    learnDials('reggaeton', { tempo: 1.1 });
+    expect(describeMix((id) => id)).toBe('Your dials: reggaeton 6% quicker.');
+    forgetDials();
     expect(describeMix((id) => id)).toBe('');
   });
 });
