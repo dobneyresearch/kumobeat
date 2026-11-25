@@ -143,7 +143,8 @@ export const REGGAETON: Family = {
   description: 'The dembow: boom-ch-boom-chick, a 3+3+2 strum on piano, a bass on the same lilt, and a marimba tune',
   // Faster (the author, 22 Nov: "Reggaeton (at least for Spain) should be faster"): today's Spanish reggaeton and
   // urbano sit around 95-105, the dembow driving.
-  tempo: [96, 104],
+  // Then about 120 (25 Nov, the author: "more pop-y"): Latin pop's dance floor rather than urbano's.
+  tempo: [117, 123],
   swing: [0, 0.05],
   modes: ['aeolian', 'dorian'],
   tonics: [9, 4, 2, 11, 7], // A, E, D, B, G

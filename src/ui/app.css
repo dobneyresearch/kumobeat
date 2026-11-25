@@ -2117,3 +2117,45 @@ kbd {
     width: 22px;
   }
 }
+
+/* Pause, by the timer (25 Nov). */
+.full-screen.hold {
+  right: 46px;
+  display: grid;
+  place-items: center;
+}
+.full-screen.hold[hidden] {
+  display: none;
+}
+.full-screen.hold svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.full-screen.hold.held {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.countdown {
+  right: 84px;
+}
+.countdown.held .now-left {
+  opacity: 0.55;
+}
+.drive:fullscreen .full-screen,
+.drive:fullscreen .countdown {
+  height: 38px;
+}
+.drive:fullscreen .full-screen {
+  width: 44px;
+}
+.drive:fullscreen .full-screen.hold {
+  right: 60px;
+}
+.drive:fullscreen .full-screen.hold svg {
+  width: 18px;
+  height: 18px;
+}
+.drive:fullscreen .countdown {
+  right: 112px;
+}

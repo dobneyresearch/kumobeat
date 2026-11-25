@@ -78,6 +78,10 @@ let ctx: AudioContext | null = null;
 /** What changes are counted from (see rebase), and the wait for one to settle. */
 let baseline: Settings;
 let settling = 0;
+/** When the music was paused (performance.now), or null: see hold. */
+let heldAt: number | null = null;
+/** The time the tracks are timed by: it stands still while the music is paused. */
+const trackClock = () => heldAt ?? performance.now();
 /** The saved piece opened, while it is the one playing: its notes are its own. */
 let opened: SavedPiece | null = null;
 /** An opened piece's singer and range, until they are changed (the listener's own choices are left alone). */
@@ -582,6 +586,7 @@ function setPlaying(on: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('.react, #scenery .scene')) b.disabled = !on;
   if (!on) setStaying(false);
   showThumbs();
+  showHold();
 }
 
 async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
@@ -595,6 +600,10 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     }
   }
   ctx ??= new AudioContext({ latencyHint: 'interactive' });
+  // (Stopped while paused: it stays silent as it goes.)
+  const wasHeld = heldAt !== null;
+  heldAt = null;
+  if (wasHeld && player?.playing) player.hush(true);
   await ctx.resume();
   watchPerf(ctx);
   if (!player) {
@@ -618,7 +627,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player.stop();
     const last = tracks[tracks.length - 1];
     if (last && last.played === undefined) {
-      last.played = (performance.now() - last.since) / 1000;
+      last.played = (trackClock() - last.since) / 1000;
       countHeard(last.played);
     }
     void showResume();
@@ -723,7 +732,7 @@ const JUDGE_SECONDS = 25;
 const SPEAKS_SECONDS = 8;
 let judging = { style: '', sum: 0, n: 0, since: 0 };
 setInterval(() => {
-  const pos = searching && player?.playing && !player.staying ? player.position() : null;
+  const pos = searching && heldAt === null && player?.playing && !player.staying ? player.position() : null;
   const now = performance.now();
   const style = pos?.segment.piece.family.id ?? '';
   if (!pos || style !== judging.style || style !== familyId) {
@@ -1051,9 +1060,9 @@ function autoNext(): void {
   // other: "two tracks playing on top of each other", 20 Nov.)
   if (!player?.playing || player.staying || switching) return;
   const now = tracks[tracks.length - 1];
-  if (!now || performance.now() - now.since < now.seconds * 1000) return;
+  if (!now || heldAt !== null || trackClock() - now.since < now.seconds * 1000) return;
   // (Nor with something marked and still to come; but never past half a minute over.)
-  if (pending.length && performance.now() - now.since < (now.seconds + 30) * 1000) return;
+  if (pending.length && trackClock() - now.since < (now.seconds + 30) * 1000) return;
   void nextTrack(null, true);
 }
 
@@ -1429,6 +1438,7 @@ async function openFile(file: File): Promise<void> {
 /** A saved piece as it was: its notes, its settings, your mix, from where it was kept. */
 async function openPiece(k: SavedPiece): Promise<void> {
   if (switching) return;
+  if (heldAt !== null) await hold(false);
   switching = true;
   try {
     opened = k;
@@ -2080,6 +2090,7 @@ $<HTMLButtonElement>('#next').addEventListener('click', () => {
   // (Not when a change is already on its way: that press does nothing.)
   const last = player?.lastSwitch;
   if (player?.playing && !switching && !(last && ctx && ctx.currentTime < last.start + 0.5)) rejectWhatsPlaying();
+  if (heldAt !== null) void hold(false);
   void nextTrack('skip');
 });
 for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
@@ -2163,7 +2174,8 @@ document.addEventListener('keydown', (e) => {
     const b = $<HTMLButtonElement>(id);
     if (!b.disabled) b.click();
   };
-  if (e.code === 'Space') click('#play');
+  // (In full screen Space pauses, as the button there does.)
+  if (e.code === 'Space') click(document.fullscreenElement ? '#hold' : '#play');
   else if (e.key === 'n' || e.key === 'N') click('#next');
   else if (e.key === 'k' || e.key === 'K') click('#keep');
   else if (e.key === 'l' || e.key === 'L') click('#like');
@@ -2728,7 +2740,7 @@ function renderTracks(force = false): void {
     list.replaceChildren(...shown.map((tr) => trackRow(tr, playing && tr === now)), ...(playing && upNext ? [nextRow()] : []));
   }
   if (!now) return;
-  const secs = playing ? (t - now.since) / 1000 : (now.played ?? 0);
+  const secs = playing ? (trackClock() - now.since) / 1000 : (now.played ?? 0);
   const staying = !!player?.staying;
   const time = list.querySelector<HTMLElement>('.track.last .track-time');
   const text = playing ? `${clock(secs)} / ${staying ? 'staying' : clock(now.seconds)}` : clock(secs);
@@ -2928,11 +2940,57 @@ function toggleFullScreen(): void {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   else void view.requestFullscreen().catch(() => say('Full screen isn’t available here.'));
 }
+// Pause (25 Nov, the author: full screen "needs a play and stop button, so I can stop it when the phone rings. And start it
+// again when the call has finished"): the audio's clock stands still, so the same bar carries on afterwards, whatever was
+// on its way included.
+let holding = false;
+async function hold(on: boolean): Promise<void> {
+  if (!ctx || !player?.playing || holding || on === (heldAt !== null)) return;
+  holding = true;
+  try {
+    if (on) {
+      heldAt = performance.now();
+      savePlace();
+      player.hush(true);
+      showHold();
+      await new Promise((r) => setTimeout(r, 90));
+      await ctx.suspend();
+    } else {
+      await ctx.resume();
+      // The tracks' times take up where they were.
+      const away = performance.now() - (heldAt ?? performance.now());
+      for (const t of tracks) if (t.played === undefined) t.since += away;
+      heldAt = null;
+      player.hush(false);
+    }
+  } finally {
+    holding = false;
+    showHold();
+  }
+}
+function showHold(): void {
+  const b = $<HTMLButtonElement>('#hold');
+  const playing = !!player?.playing;
+  // (Out of full screen Play is there to start it.)
+  b.hidden = !playing && !document.fullscreenElement;
+  const go = !playing || heldAt !== null;
+  const title = !playing ? 'Play' : heldAt !== null ? 'Carry on' : 'Pause: it carries on from here';
+  b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${go ? 'M4 2.5 V13.5 L13.5 8 Z' : 'M3.5 2.5 H6.75 V13.5 H3.5 Z M9.25 2.5 H12.5 V13.5 H9.25 Z'}"/></svg>`;
+  b.title = `${title}${document.fullscreenElement ? ' (Space)' : ''}`;
+  b.setAttribute('aria-label', title);
+  b.classList.toggle('held', heldAt !== null);
+  $('#countdown').classList.toggle('held', heldAt !== null);
+}
+$('#hold').addEventListener('click', () => {
+  if (player?.playing) void hold(heldAt === null);
+  else $<HTMLButtonElement>('#play').click();
+});
 $('#full-screen').addEventListener('click', toggleFullScreen);
 document.addEventListener('fullscreenchange', () => {
   const on = !!document.fullscreenElement;
   $('#full-screen').setAttribute('aria-pressed', String(on));
   document.body.classList.toggle('full-screen', on);
+  showHold();
   // The road at full size at once, playing or not.
   if (!player?.playing) drawIdle();
 });

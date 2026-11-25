@@ -828,6 +828,18 @@ export class Voice implements Instrument {
       post.gain.value = (0.42 / (1 + 0.8 * grit)) * (pushed > (this.colour.grit ?? 0) ? 0.83 : 1);
       mouthOut.connect(pre).connect(rasp).connect(post);
       voiced = post;
+      if (pushed > (this.colour.grit ?? 0)) {
+        // (The singer's own is in the throat, not the amp: its fizz taken off the top, 25 Nov. The rasp lifts what is
+        // quiet most, so the breath and the consonants came out as "pschtt" and "shhh".)
+        for (const q of [0.54, 1.3]) {
+          const top = ctx.createBiquadFilter();
+          top.type = 'lowpass';
+          top.frequency.value = 3600;
+          top.Q.value = 20 * Math.log10(q);
+          voiced.connect(top);
+          voiced = top;
+        }
+      }
     }
     // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is. Ghost notes are
     // half said: soft.
@@ -875,7 +887,7 @@ export class Voice implements Instrument {
     // The stops' bursts are small (they were a typewriter's click, 22 Nov); a "t" is mostly its breath, below.
     // (The hisses 5 dB down, 24 Nov: with Latin sung the author heard "a bit of hiss" through the music, the many s's
     // and their echoes.)
-    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 2 : sayIt?.breath ? 1.2 : 1.6) : 0;
+    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 1.66 : sayIt?.breath ? 1.2 : 1.6) : 0;
     const burstAt = sayIt?.breath ? t - sayIt.breath : t;
     if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
     if (sayIt?.breath) {
@@ -886,7 +898,8 @@ export class Voice implements Instrument {
       hp.type = 'highpass';
       hp.frequency.value = 700;
       const g = ctx.createGain();
-      const peak = 2.2 * v0 * (0.8 + 0.4 * this.colour.bright);
+      // (Eased by a decibel or two, 25 Nov: "a bit harsh".)
+      const peak = 1.8 * v0 * (0.8 + 0.4 * this.colour.bright);
       g.gain.setValueAtTime(peak, burstAt);
       g.gain.linearRampToValueAtTime(peak * 0.35, t);
       g.gain.linearRampToValueAtTime(0, t + 0.015);
@@ -906,8 +919,8 @@ export class Voice implements Instrument {
       src.connect(band).connect(g).connect(this.output);
     }
     // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
-    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 3);
-    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 3 : 2));
+    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 2.4);
+    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 2.3 : 2));
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
@@ -1085,7 +1098,10 @@ export class Backing implements Instrument {
       for (const s of this.section(note.choir)) s.voice.play({ ...note, time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents });
       return;
     }
-    for (const s of this.singers) s.voice.play({ ...note, time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents, velocity: note.velocity * 0.9 });
+    // (One person says the s's, as in any session: the group behind leaves its own out, 25 Nov.)
+    const { consonant, stop, lead: _s, ...rest } = note.sing ?? {};
+    const soft = note.sing && { ...rest, ...(consonant && !HISSES.has(consonant) ? { consonant } : {}), ...(stop && stop !== 's' ? { stop } : {}) };
+    for (const s of this.singers) s.voice.play({ ...note, ...(soft ? { sing: soft } : {}), time: note.time + s.delay, detune: (note.detune ?? 0) + s.cents, velocity: note.velocity * 0.9 });
   }
 }
 

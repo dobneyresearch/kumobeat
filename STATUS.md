@@ -51,6 +51,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Your mix: Rhythm · Bass · Lead · Drums, Tempo | Listen (the dashboard) | | ▲ ▼ set your balance (or the tempo, gliding); each strip's meter shows its part playing. Change under each part: | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
 | ＋ Keep | Listen | K | Adds the piece with its notes, your settings and where you were to the Kept list (rename ✎, save as a file ⤓, remove ×) |
 | ⇩ Export | Listen; each kept piece | E | The piece from first bar to last: the mix at a loudness, stems, MIDI, the piece itself |
+| ⏸ ▶ | By the timer on the road, full screen too | Space, in full screen | Pause, and carry on from the same bar |
 | ☆ to ★★★★★, ♡ Keep | Listen (Tracks) | | Stars for the track playing and the last four; one gone by can be kept, notes and all |
 | Thumb down | Listen (by Change) | | Less of that part in future; this piece plays on. Again to take it back |
 | ↶ ↷ | Listen | Ctrl+Z, Ctrl+Shift+Z | Undo and redo: settings, your mix, the parts, the Kept list |
@@ -151,7 +152,7 @@ the track list, Surprise me, Change it pressed twice, the mixer and its Change b
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -260,7 +261,12 @@ down by each Change (`thumbDown`: the rejection model, the piece held as it is),
 (`Track.saved`). Found by its check: a saved piece chose its lead afresh, so after a rejection could save another
 (`Segment.sound`). Agreed, not built: the words in the moment (Ugh, Cheesy, Dull), waiting for what the blind test's tags show.
 
-**Backing, grit, Anthem (25 Nov, evening; not yet heard).** Backing singers come forward where nobody sings over them (Motown's answers 8 dB
+**Heard (25 Nov, later):** "too much fuzz" (perhaps one funky soul; the rasp left for review), and 'pschtt' and 'shhh' "a bit
+harsh": linked. The rasp lifted the breath and consonants and fizzed above 4.5 kHz: its top taken off (3.6 kHz, 9 dB less), set level with the
+clean voice; the hisses and breaths eased 1.6-2 dB; the backing singers leave their s's out. Reggaeton to about 120 (117-123; was 96-104).
+Pause (`hold` in main.ts): the audio clock stands still; a blend's old track is ended by that clock, not the wall's.
+
+**Backing, grit, Anthem (25 Nov, evening; heard, see above).** Backing singers come forward where nobody sings over them (Motown's answers 8 dB
 under the lead, were 14), most in the last chorus, and sit 7.5 dB under the lead, not 9. A singer's own rasp on the notes they
 push, whatever the amps do (`Palette.voiceGrit`: funky soul, funk, British beat, anthem, ska, French chanson, soul
 ballad, Motown, country), after grunge's low voice "pretty cool". Anthem always its own rhythms (a quarter of its pieces had the

@@ -694,6 +694,13 @@ export class LivePlayer {
     this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime, bus, undefined, this.tell)];
   }
 
+  /** The sound down, or back up, over a few hundredths of a second: for pausing without a click. */
+  hush(on: boolean): void {
+    const g = this.out.gain;
+    g.cancelScheduledValues(this.ctx.currentTime);
+    g.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.015);
+  }
+
   stop(): void {
     for (const r of this.runs) r.stop();
     this.runs = [];
@@ -765,11 +772,17 @@ export class LivePlayer {
     const fader = run.bus.fader.gain;
     const retire = (when: number) => {
       const old = run;
-      setTimeout(() => {
+      const due = when + (this.lite ? 0 : 1.5);
+      // (By the audio's clock, which stands still while the music is paused: by the wall's, a pause in the middle of a
+      // blend ended the old track before it had been heard.)
+      const wait = (): void => {
+        const left = due - this.ctx.currentTime;
+        if (left > 0.01) return void setTimeout(wait, Math.max(50, left * 1000));
         // (Lite: let go at once, so two tracks' sounds never run together.)
         old.stop(this.lite ? 50 : 3000);
         this.runs = this.runs.filter((r) => r !== old);
-      }, Math.max(0, (when - this.ctx.currentTime) * 1000) + (this.lite ? 0 : 1500));
+      };
+      setTimeout(wait, Math.max(0, (due - this.ctx.currentTime) * 1000));
     };
     this.lastSwitch = { how, at: 0, start: 0 };
 
