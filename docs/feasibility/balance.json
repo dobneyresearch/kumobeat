@@ -66,10 +66,10 @@
   "drums": -4
  },
  "reggaeton": {
-  "rhythm": -8,
+  "rhythm": -7.5,
   "bass": -0.5,
-  "lead": -15,
-  "drums": -3
+  "lead": -15.5,
+  "drums": -2.5
  },
  "bossa-nova": {
   "rhythm": -3.5,
@@ -86,7 +86,7 @@
  "ska": {
   "rhythm": -7,
   "bass": -0.5,
-  "lead": -13.5,
+  "lead": -14,
   "drums": -4.5
  },
  "british-beat": {
@@ -102,9 +102,9 @@
   "drums": -3.5
  },
  "anthem": {
-  "rhythm": -6.5,
+  "rhythm": -6,
   "bass": -4.5,
-  "lead": -6,
+  "lead": -6.5,
   "drums": -3.5
  },
  "metal": {
@@ -116,7 +116,7 @@
  "motown": {
   "rhythm": -9,
   "bass": -3,
-  "lead": -7,
+  "lead": -6.5,
   "drums": -3.5
  },
  "wall-of-sound": {
@@ -128,7 +128,7 @@
  "soul": {
   "rhythm": -7,
   "bass": -4,
-  "lead": -6.5,
+  "lead": -7,
   "drums": -2.5
  },
  "funk": {
@@ -169,8 +169,8 @@
  },
  "french-chanson": {
   "rhythm": -3,
-  "bass": -3,
-  "lead": -7,
+  "bass": -2.5,
+  "lead": -7.5,
   "drums": -5
  },
  "country": {
@@ -242,7 +242,7 @@
  "crescendo": {
   "rhythm": -12,
   "bass": -4.5,
-  "lead": -8.5,
+  "lead": -8,
   "drums": -1
  },
  "dance-anthem": {

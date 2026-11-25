@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
@@ -72,9 +73,20 @@ function ownSave(what: 'voice' | 'guitar'): Plugin {
   };
 }
 
+/** Which commit this is, for Copy settings (a change not committed says so). */
+function commit(): string {
+  try {
+    const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain', '--untracked-files=no') ? ' with changes' : '');
+  } catch {
+    return 'unknown';
+  }
+}
+
 export default defineConfig(({ command }) => ({
   // Shared from https://dobneyresearch.com/kumobeat/ (22 Nov): the build lives under that path; development at the root.
   base: command === 'build' ? '/kumobeat/' : '/',
+  define: { __KUMOBEAT_BUILD__: JSON.stringify(commit()) },
   plugins: [labSave(), ownSave('voice'), ownSave('guitar')],
   server: { port: 5180, strictPort: true },
   build: { target: 'es2022' },

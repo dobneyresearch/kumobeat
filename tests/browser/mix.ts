@@ -59,6 +59,11 @@ async function run(): Promise<void> {
   await sleep(200);
   check('and back to 0', db('lead') === '0', db('lead'));
   const first = gain();
+  // (What is passed on, on the way: this track's turn is in it.)
+  $('#copy-settings').click();
+  await sleep(300);
+  const report = $<HTMLTextAreaElement>('#settings-text');
+  check('the settings as text: what is playing and its dials', !report.hidden && /this track: .*bass/.test(report.value) && /Build \S+/.test(report.value) && /Off the playlist/.test(report.value) && !/undefined|NaN|object/.test(report.value), report.value.slice(0, 300));
   // The next track, the same style.
   check('the next track: the dial back to 0, the change learned', (await until(() => db('bass') === '0' && gain() !== first, 60000)) && mix()['euro-disco']?.bass === 2 && mix()['euro-disco']?.answers === undefined && mix()['euro-disco']?.lead === undefined, JSON.stringify(mix()));
   await sleep(400);

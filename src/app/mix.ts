@@ -108,6 +108,8 @@ function loadDials(): Record<string, Dials> {
   }
   return (dialMemory = out);
 }
+/** All of it, to be passed on (settings-report.ts). */
+export const allLearned = (): { mix: Record<string, Trims>; dials: Record<string, Dials> } => structuredClone({ mix: load(), dials: loadDials() });
 export const learnedDials = (style: string): Dials => loadDials()[style] ?? {};
 
 /**

@@ -27,11 +27,12 @@ import type { Mode as ScaleMode } from './theory/scales.ts';
 import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
 import { BALANCE } from './app/balance.ts';
-import { describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, type MixGroup, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
+import { settingsReport } from './app/settings-report.ts';
+import { allLearned, describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, type MixGroup, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
-import { forgetRejections, mostRejected, pickAvoiding, reject, unreject, rejectionWeight, type Rejected } from './app/rejections.ts';
+import { forgetRejections, mostRejected, pickAvoiding, reject, rejections, unreject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, setSceneWelcome, type Scene } from './compose/scenery.ts';
@@ -2092,6 +2093,7 @@ $<HTMLInputElement>('#dial').addEventListener('input', (e) => {
 });
 window.addEventListener('pagehide', () => void flushDial());
 
+
 // ---- Wiring ---------------------------------------------------------------------------------------------------
 
 $<HTMLButtonElement>('#play').addEventListener('click', () => {
@@ -2107,6 +2109,55 @@ $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   player?.setTrims(heardTrims());
   showTaste();
   say('Forgotten: Kumobeat starts learning your taste afresh.');
+});
+/** This listener's settings as text (settings-report.ts). */
+function settingsText(): string {
+  const at = dialsAt();
+  const off = [...offPlaylist].sort();
+  return settingsReport({
+    build: __KUMOBEAT_BUILD__,
+    at: new Date(),
+    now: {
+      style: familyId,
+      seed,
+      playing: !!player?.playing,
+      lead: String(steering().hook ?? ''),
+      trims,
+      dials: {
+        ...(Math.abs(at.tempo / dialsStart.tempo - 1) > 0.005 ? { tempo: at.tempo } : {}),
+        ...(Math.abs(at.variation - dialsStart.variation) > 0.01 ? { variation: at.variation } : {}),
+        ...(at.range !== null && at.range !== dialsStart.range ? { range: at.range } : {}),
+      },
+    },
+    settings: [
+      ['Sound quality', `${quality}${quality === 'auto' ? ` (${lite ? 'lite' : 'full'})` : ''}`],
+      ['Listen as', mode],
+      ['Surprise me', surprise ? 'on' : 'off'],
+      ['Lead', leadMode],
+      ['Energy', String(steering().energy ?? 'follows the piece')],
+      ['Mood, richness, earth to air, each time round', [steering().mood, steering().richness, steering().element, steering().evolve].join(', ')],
+      ['Paused', [...pausedParts].join(', ') || 'none'],
+      ['Off the playlist', off.join(', ') || 'none'],
+    ],
+    ...allLearned(),
+    rejections: rejections(),
+    responses: tasteResponses(),
+    taste: describeTaste(learn(tasteResponses())),
+  });
+}
+$<HTMLButtonElement>('#copy-settings').addEventListener('click', async () => {
+  const box = $<HTMLTextAreaElement>('#settings-text');
+  box.value = settingsText();
+  box.hidden = false;
+  try {
+    await navigator.clipboard.writeText(box.value);
+    say('Copied: your settings, as text.');
+  } catch {
+    // (No clipboard here, or not allowed: selected, to be copied by hand.)
+    box.focus();
+    box.select();
+    say('Select and copy the text: this browser didn’t let it be copied for you.', 6000);
+  }
 });
 $<HTMLButtonElement>('#record').addEventListener('click', () => void toggleRecord());
 $<HTMLButtonElement>('#keep-last').addEventListener('click', () => void keepLast());

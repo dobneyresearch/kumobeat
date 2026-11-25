@@ -2160,3 +2160,15 @@ kbd {
   right: 112px;
 }
 
+
+/* Your settings, to pass on (Advanced). */
+.settings-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  font: 12px/1.45 ui-monospace, monospace;
+}
+.settings-text[hidden] {
+  display: none;
+}
