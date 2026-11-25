@@ -16,7 +16,7 @@ import { compose, type Composition } from '../compose/compose.ts';
 import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
 import { PARTS as CHOIR_PARTS, type ChoirPart } from '../compose/choir.ts';
-import { chordAt, planSketch } from '../compose/plan.ts';
+import { chordAt, planSketch, type Take } from '../compose/plan.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { Inflection } from '../core/inflection.ts';
 import type { Mode } from '../theory/scales.ts';
@@ -95,7 +95,7 @@ let tempoScale = 1;
 const scaled = (bpm: number) => bpm * tempoScale;
 
 /** The pattern variations asked for by the tweakers. */
-export type Tweaks = Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
+export type Tweaks = Partial<Record<Take, number>>;
 
 /** The same sound and the same patterns? (For whether a change of steering needs a new segment.) */
 const sameParts = (a: Steering, b: Steering) => JSON.stringify(a.parts ?? {}) === JSON.stringify(b.parts ?? {}) && JSON.stringify(a.tweaks ?? {}) === JSON.stringify(b.tweaks ?? {});
@@ -354,7 +354,7 @@ class Run {
     return this.scheduler.tempo.bpmAt(this.scheduler.scheduledThrough);
   }
 
-  private silent(note: NoteEvent): boolean {
+  silent(note: NoteEvent): boolean {
     const bar = Math.floor(note.tick / BAR);
     return this.silences.some((x) => bar >= x.from && bar < x.to && x.roles.includes(note.role));
   }
@@ -411,39 +411,45 @@ class Run {
     for (const bar of [...this.composed.keys()]) if (bar >= fromBar) this.composed.delete(bar);
   }
 
+  /** What a bar of the run plays, its ticks the piece's own: pure, so it can be looked at before it is played. */
+  barPlan(bar: number): { segment: Segment; composition: Composition; chapter: number; pieceBar: number; building: boolean; events: NoteEvent[] } {
+    const segment = this.segmentAt(bar);
+    const { pieceBar, building, chapter } = pieceBarOf(segment, bar);
+    const c = chapterOf(segment, chapter);
+    let events: NoteEvent[];
+    if (building && segment.build) {
+      const section: PlannedSection = {
+        id: `live-build-${segment.build.from}`,
+        template: 'build',
+        kind: 'build',
+        startBar: pieceBar - (bar - segment.build.from),
+        bars: segment.build.bars,
+        roles: ['drums', 'chords', 'texture'],
+      };
+      events = c.barAs(pieceBar, section);
+    } else {
+      events = c.bar(pieceBar);
+      // Where this chapter hands over to the next (a new time round, a change of scenery) on another chord, the
+      // last two beats turn towards it.
+      const after = this.segmentAt(bar + 1);
+      if (after.piece === segment.piece && !after.build) {
+        const n = pieceBarOf(after, bar + 1);
+        // A new chapter, or the same piece recomposed on other chords from the next bar.
+        const next = chapterOf(after, n.chapter);
+        const into = chordAt(next.sketch, n.pieceBar);
+        const expected = n.chapter === chapter ? chordAt(c.sketch, n.pieceBar) : null;
+        if (n.chapter !== chapter || (next !== c && expected && expected.symbol !== into.symbol)) {
+          events = bridgeInto(events, pieceBar, chordAt(c.sketch, pieceBar), into, segment.piece.family);
+        }
+      }
+    }
+    return { segment, composition: c, chapter, pieceBar, building, events };
+  }
+
   private barEvents(bar: number): { segment: Segment; events: NoteEvent[] } {
     let hit = this.composed.get(bar);
     if (!hit) {
-      const segment = this.segmentAt(bar);
-      const { pieceBar, building, chapter } = pieceBarOf(segment, bar);
-      const c = chapterOf(segment, chapter);
-      let events: NoteEvent[];
-      if (building && segment.build) {
-        const section: PlannedSection = {
-          id: `live-build-${segment.build.from}`,
-          template: 'build',
-          kind: 'build',
-          startBar: pieceBar - (bar - segment.build.from),
-          bars: segment.build.bars,
-          roles: ['drums', 'chords', 'texture'],
-        };
-        events = c.barAs(pieceBar, section);
-      } else {
-        events = c.bar(pieceBar);
-        // Where this chapter hands over to the next (a new time round, a change of scenery) on another chord, the
-        // last two beats turn towards it.
-        const after = this.segmentAt(bar + 1);
-        if (after.piece === segment.piece && !after.build) {
-          const n = pieceBarOf(after, bar + 1);
-          // A new chapter, or the same piece recomposed on other chords from the next bar.
-          const next = chapterOf(after, n.chapter);
-          const into = chordAt(next.sketch, n.pieceBar);
-          const expected = n.chapter === chapter ? chordAt(c.sketch, n.pieceBar) : null;
-          if (n.chapter !== chapter || (next !== c && expected && expected.symbol !== into.symbol)) {
-            events = bridgeInto(events, pieceBar, chordAt(c.sketch, pieceBar), into, segment.piece.family);
-          }
-        }
-      }
+      const { segment, composition: c, pieceBar, events } = this.barPlan(bar);
       // A chapter at another tempo (a detour slows or quickens a little): glide to it over two bars.
       if (this.followTempo && c.sketch.bpm !== this.chapterBpm) {
         this.chapterBpm = c.sketch.bpm;
@@ -1095,6 +1101,28 @@ export class LivePlayer {
   setTrims(t: Trims): void {
     this.trims = { ...this.trims, ...t };
     for (const run of this.runs) for (const seg of run.segments) seg.session.setTrims(this.trims);
+  }
+
+  /** Whether a player would play this piece (the chapter heard) any differently under other steering. */
+  differs(steering: Steering, is: (e: NoteEvent) => boolean): boolean {
+    const pos = this.position();
+    if (!pos) return false;
+    const seg = pos.segment;
+    const scene = sceneOf(seg, pos.chapter);
+    const c = composeChapter({ piece: seg.piece, steering, journey: seg.journey }, pos.chapter, scene, pos.chapter > 0 ? sceneOf(seg, pos.chapter - 1) : undefined);
+    applyLevers(c, steering);
+    const sig = (x: Composition) => JSON.stringify(x.all().filter(is).map((e) => [e.tick, e.pitch, e.voice, e.length, e.stroke?.mute]));
+    return sig(c) !== sig(pos.composition);
+  }
+
+  /** A bar of what is heard, as it plays (from 0, the run's first): for the step grid. */
+  look(bar: number): { composition: Composition; chapter: number; pieceBar: number; section: PlannedSection; events: NoteEvent[] } | null {
+    const run = this.heardRun;
+    if (!run || bar < 0 || bar * BAR >= run.cutoff) return null;
+    const p = run.barPlan(bar);
+    const section = p.composition.sketch.sections.find((s) => p.pieceBar >= s.startBar && p.pieceBar < s.startBar + s.bars) ?? p.composition.sketch.sections[0]!;
+    const shift = (bar - p.pieceBar) * BAR;
+    return { composition: p.composition, chapter: p.chapter, pieceBar: p.pieceBar, section, events: p.events.filter((e) => !run.silent({ ...e, tick: e.tick + shift })) };
   }
 
   /** How loud each group is playing in what is heard now, 0–1. */

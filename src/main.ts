@@ -17,6 +17,7 @@ import { checkSaved, fileName, FORMAT, fromFile, MOST_BYTES, SAVED_VERSION, Save
 import { heardSoFar, HEARD_SECONDS, newcomerPlaylist } from './app/newcomer.ts';
 import { History } from './core/history.ts';
 import { exportPiece, TARGETS } from './export/export.ts';
+import { LANES, laneOf, StepGridView, type GridBar, type Lane } from './ui/stepgrid.ts';
 import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
@@ -398,8 +399,28 @@ function partsNow(): Pick<Steering, 'parts' | 'tweaks'> {
   return Object.keys(parts).length ? { parts } : {};
 }
 
+/** The players kept as they are (the lanes under the lid, step 10), for the piece they were locked in. */
+let locks: { seed: number; lanes: Set<Lane> } = { seed: -1, lanes: new Set() };
+const locked = (): Set<Lane> => (locks.seed === seed ? locks.lanes : new Set());
+
+/** Another take of a player that plays something else than now (the takes tried in turn); false if it has only the one. */
+function newTake(tweaks: NonNullable<Steering['tweaks']>, lane: Exclude<Lane, 'pad'>): boolean {
+  const was = tweaks[lane];
+  for (let t = 1; t <= (slow ? 3 : 8); t++) {
+    tweaks[lane] = (was ?? 0) + t;
+    if (player?.differs({ ...steering(), tweaks }, (e) => laneOf(e) === lane)) return true;
+  }
+  if (was === undefined) delete tweaks[lane];
+  else tweaks[lane] = was;
+  return false;
+}
+
 async function tweak(part: TweakPart): Promise<void> {
   if (!player?.playing) return;
+  if (part !== 'lead' && locked().has(part)) {
+    say(`The ${part} ${part === 'drums' ? 'are' : 'is'} locked (Under the lid, in Advanced).`, 4000);
+    return;
+  }
   const family = getFamily(familyId);
   flash(`#tweak-${part}`);
   log('tweak');
@@ -414,14 +435,14 @@ async function tweak(part: TweakPart): Promise<void> {
   const alts = ALTERNATIVES[key][current] ?? [];
   const other = alts.length ? pickAvoiding(alts, part, familyId, Math.random) : null;
   const pp = pieceParts?.seed === seed ? { ...pieceParts, parts: { ...pieceParts.parts }, tweaks: { ...pieceParts.tweaks } } : { seed, parts: { ...(now.parts ?? {}) }, tweaks: {} };
-  pp.tweaks[part] = (pp.tweaks[part] ?? 0) + 1;
   if (other) (pp.parts as Record<string, string>)[key] = other;
+  const anew = newTake(pp.tweaks, part);
   pieceParts = pp;
   const tick = await player.steer(steering());
   mark(tick, part.toUpperCase());
   const name = (v: string) => PART_WORDS[key][v] ?? v;
   const label = part === 'rhythm' ? 'The rhythm' : part === 'bass' ? 'The bass' : 'The drums';
-  say(other ? `${label}: the ${name(other)} instead of the ${name(current)}, playing it another way; the ${name(current)} will come up less often here.` : `${label} plays another way from the next bar (noted: less of that ${name(current)} take here).`, 5000);
+  say(other ? `${label}: the ${name(other)} instead of the ${name(current)}, ${anew ? 'playing it another way; ' : ''}the ${name(current)} will come up less often here.` : anew ? `${label} plays another way from the next bar (noted: less of that ${name(current)} take here).` : `${label} has only the one way of playing this in ${family.name}.`, 5000);
   showTaste();
 }
 
@@ -2043,7 +2064,7 @@ drawIdle();
 // A read-only handle for the browser checks.
 declare global {
   interface Window {
-    kumobeat?: { state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown; chooseStyle: (id: string) => void; perf: () => unknown };
+    kumobeat?: { grid: () => unknown; state: () => unknown; player: () => LivePlayer | null; noiseMap: () => unknown; road: () => unknown; tracks: () => unknown; chooseStyle: (id: string) => void; perf: () => unknown };
   }
 }
 window.kumobeat = {
@@ -2051,6 +2072,7 @@ window.kumobeat = {
   perf: () => ({ ...perfReport(ctx, lite).data, sessionsAlive: sessionsAlive() }),
   road: () => ({ view, signs: roadSigns }),
   tracks: () => ({ surprise, upNext, familyId, count: tracks.length, list: tracks.map((t) => ({ n: t.n, familyId: t.familyId, seconds: t.seconds, since: t.since })) }),
+  grid: () => ({ lines: gridView.shown }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
   chooseStyle: (id: string) => chooseStyle(id),
   state: () => ({ recording: recorder?.recording ?? false, recordings: recordings.map((r) => ({ name: r.name, seconds: r.seconds, lufs: r.lufs, wav: r.wav.size, midi: r.midi.size })), playing: player?.playing ?? false, familyId, seed, pending, build, marks, sceneComing: sceneComing && { scene: sceneComing.scene, label: document.querySelector(`#scenery [data-scene="${sceneComing.scene}"]`)?.textContent ?? '' }, dial: { touched: dial.touched, value: dial.level, points: dial.trace.length }, wander: player?.wander ?? null, scene: player?.position()?.composition.sketch.scene ?? 'motorway', staying: player?.staying ?? false, why: lastWhy, map: { position: map.position, target: map.target }, mode, lastSwitch: player?.lastSwitch ?? null, hook: steering().hook ?? null, taste: $('#taste').textContent, hint: $('#hint').textContent, now: describeNow() }),
@@ -2095,6 +2117,134 @@ function drawNoiseMap(): void {
 })();
 
 onNoiseMapChange(() => noiseView.invalidate());
+
+// ---- The step grid and the players' lanes under the lid (steps 10 and 14) ------------------------------------------
+
+const gridView = new StepGridView($<HTMLCanvasElement>('#step-grid'));
+const GRID_BARS = 2;
+/** The section looked at (by its first bar), and how far into it; null: what is playing. */
+let gridAt: { chapter: number; startBar: number; into: number; seed: number } | null = null;
+let gridSections = '';
+let lanesDrawn = '';
+
+function gridPlace(): { bars: GridBar[]; at: number | null } | null {
+  const pos = player?.playing ? player.position() : null;
+  if (!pos) return null;
+  const { sketch } = pos.composition;
+  if (gridAt && (gridAt.seed !== pos.segment.piece.seed || gridAt.chapter !== pos.chapter)) gridAt = null;
+  // The sections to choose from: this time round's.
+  const key = `${pos.segment.piece.family.id}${sketch.seed}.${pos.chapter}.${sketch.sections.map((s) => `${s.id}${s.startBar}`).join()}`;
+  const select = $<HTMLSelectElement>('#grid-section');
+  if (key !== gridSections) {
+    gridSections = key;
+    select.replaceChildren(new Option('what is playing', ''), ...sketch.sections.map((s) => new Option(`${(SECTION_NAMES[s.template] ?? s.template).toLowerCase()}, bars ${s.startBar + 1}–${s.startBar + s.bars}`, String(s.startBar))));
+    select.value = gridAt ? String(gridAt.startBar) : '';
+  }
+  if (gridAt) {
+    const s = sketch.sections.find((x) => x.startBar === gridAt!.startBar);
+    if (s) {
+      gridAt.into = Math.max(0, Math.min(gridAt.into, Math.floor((s.bars - 1) / GRID_BARS) * GRID_BARS));
+      const first = s.startBar + gridAt.into;
+      const bars: GridBar[] = [];
+      for (let b = first; b < Math.min(first + GRID_BARS, s.startBar + s.bars); b++) bars.push({ sketch, section: s, pieceBar: b, events: pos.composition.bar(b) });
+      const at = pos.pieceBar + (pos.tick % BAR) / BAR - first;
+      return { bars, at: !pos.building && at >= 0 && at < bars.length ? at : null };
+    }
+  }
+  const now = Math.floor(pos.tick / BAR);
+  const first = now - (now % GRID_BARS);
+  const bars: GridBar[] = [];
+  for (let b = first; b < first + GRID_BARS; b++) {
+    const l = player!.look(b);
+    if (l) bars.push({ sketch: l.composition.sketch, section: l.section, pieceBar: l.pieceBar, events: l.events });
+    else if (bars.length) break;
+  }
+  return { bars, at: pos.tick / BAR - first };
+}
+
+function drawLanes(): void {
+  const on = !!player?.playing;
+  const key = `${on}/${seed}/${[...locked()].join()}`;
+  if (key === lanesDrawn) return;
+  lanesDrawn = key;
+  const box = $('#lanes');
+  box.replaceChildren(
+    ...LANES.filter((l) => l.id !== 'pad').map((l) => {
+      const row = document.createElement('span');
+      row.className = 'lane';
+      row.dataset.lane = l.id;
+      const name = document.createElement('span');
+      name.textContent = l.name;
+      const isLocked = locked().has(l.id);
+      const button = (cls: string, text: string, title: string, go: () => void) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `respond small ${cls}`;
+        b.textContent = text;
+        b.title = title;
+        b.setAttribute('aria-label', title);
+        b.addEventListener('click', go);
+        return b;
+      };
+      const lock = button('lane-lock', isLocked ? '🔒' : '🔓', isLocked ? `Unlock the ${l.name.toLowerCase()}` : `Lock the ${l.name.toLowerCase()}: new takes leave it alone`, () => lockLane(l.id));
+      lock.setAttribute('aria-pressed', String(isLocked));
+      const take = button('lane-take', '↻', `A new take of the ${l.name.toLowerCase()}, from the next bar`, () => void takeLanes([l.id as Exclude<Lane, 'pad'>]));
+      lock.disabled = !on;
+      take.disabled = !on || isLocked;
+      row.append(name, take, lock);
+      return row;
+    }),
+  );
+  $<HTMLButtonElement>('#take-rest').disabled = !on;
+}
+
+function lockLane(lane: Lane): void {
+  const lanes = new Set(locked());
+  if (!lanes.delete(lane)) lanes.add(lane);
+  locks = { seed, lanes };
+  drawLanes();
+}
+
+/** New takes of some players, the others as they are. */
+async function takeLanes(lanes: Exclude<Lane, 'pad'>[]): Promise<void> {
+  if (!player?.playing) return;
+  const now = steering();
+  const tweaks = { ...now.tweaks };
+  const done = lanes.filter((l) => !locked().has(l) && newTake(tweaks, l));
+  const names = (xs: string[]) => xs.map((l) => LANES.find((x) => x.id === l)!.name.toLowerCase()).join(', ');
+  if (!done.length) {
+    say(`Nothing to change: ${names(lanes) || 'every player'} ${lanes.length > 1 ? 'have' : 'has'} only the one way of playing this, or ${lanes.length > 1 ? 'are' : 'is'} locked.`, 5000);
+    return;
+  }
+  pieceParts = { seed, parts: now.parts ?? {}, tweaks };
+  const tick = await player.steer(steering());
+  mark(tick, 'NEW TAKE');
+  say(`A new take from the next bar: ${names(done)}.`, 4000);
+}
+$('#take-rest').addEventListener('click', () => void takeLanes((['drums', 'bass', 'rhythm', 'tune', 'arrange'] as const).filter((l) => !locked().has(l))));
+$<HTMLSelectElement>('#grid-section').addEventListener('change', (e) => {
+  const v = (e.currentTarget as HTMLSelectElement).value;
+  const pos = player?.position();
+  gridAt = v && pos ? { chapter: pos.chapter, startBar: Number(v), into: 0, seed: pos.segment.piece.seed } : null;
+});
+for (const [id, by] of [['#grid-back', -GRID_BARS], ['#grid-on', GRID_BARS]] as const) {
+  $(id).addEventListener('click', () => {
+    const pos = player?.position();
+    if (!pos) return;
+    // (From what is playing, its section stops to be looked at.)
+    gridAt ??= { chapter: pos.chapter, startBar: pos.section.startBar, into: Math.floor((pos.pieceBar - pos.section.startBar) / GRID_BARS) * GRID_BARS, seed: pos.segment.piece.seed };
+    gridAt.into += by;
+    $<HTMLSelectElement>('#grid-section').value = String(gridAt.startBar);
+  });
+}
+(function gridLoop() {
+  if (!$('#panel-advanced').hidden && $<HTMLDetailsElement>('#lid').open) {
+    drawLanes();
+    const place = gridPlace();
+    gridView.draw(place && { ...place, locked: locked() });
+  }
+  nextFrame(gridLoop);
+})();
 
 function setBrush(sign: number): void {
   noiseView.brush = sign;

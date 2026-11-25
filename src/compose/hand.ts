@@ -259,7 +259,7 @@ export function handPattern(ctx: BarContext, hand: Hand, steps: number): string 
   const ring = `D${'-'.repeat(steps - 1)}`;
   if (section.kind === 'break') return ring;
   const chorus = section.kind === 'drop' || section.template === 'hook';
-  const pick = <T>(list: T[], purpose: string): T => list[makeRng(sketch.seed, `hand/${purpose}`).int(0, list.length - 1)]!;
+  const pick = <T>(list: T[], purpose: string): T => list[makeRng(ctx.pattern, `hand/${purpose}`).int(0, list.length - 1)]!;
   const at = sketch.sections.findIndex((s) => s.id === section.id);
   const next = at >= 0 ? sketch.sections[at + 1] : undefined;
   const last = ctx.inSection === section.bars - 1;
@@ -275,13 +275,13 @@ export function handPattern(ctx: BarContext, hand: Hand, steps: number): string 
   // The piece's figure for this kind of section; a later time round, the next one along now and then comes in for the
   // second half (a second verse isn't the first again).
   const nth = sketch.sections.slice(0, Math.max(0, at)).filter((s) => s.template === section.template).length + (sketch.chapter ?? 0);
-  const main = makeRng(sketch.seed, `hand/${chorus ? 'chorus' : 'verse'}`).int(0, figures.length - 1);
+  const main = makeRng(ctx.pattern, `hand/${chorus ? 'chorus' : 'verse'}`).int(0, figures.length - 1);
   const phrase = Math.floor(ctx.inSection / 4);
   const figure = figures[(main + (nth > 0 && phrase % 2 === 1 ? nth : 0)) % figures.length]!;
   const bar = ctx.inSection % 4;
   if (bar === 3 || (last && section.bars < 4)) {
     const turns = hand.turn;
-    return turns[(makeRng(sketch.seed, `hand/turn/${section.template}`).int(0, turns.length - 1) + phrase + nth) % turns.length]!;
+    return turns[(makeRng(ctx.pattern, `hand/turn/${section.template}`).int(0, turns.length - 1) + phrase + nth) % turns.length]!;
   }
   let p = figure[bar % 2]!;
   // The chorus opens with a burst.

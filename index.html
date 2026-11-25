@@ -322,7 +322,19 @@
           </div>
         </details>
         <details id="lid" class="more lid">
-          <summary>Under the lid: the noise map</summary>
+          <summary>Under the lid: the steps and the noise map</summary>
+          <p class="lever-help">What each player plays, step by step, as it plays. Point at a mark to read it. New take has one player play it another way and leaves the rest alone (a new tune brings along what answers it: its harmonies, the drums’ catches of it, a chord that fitted only the old one); lock the ones you want to keep, and New take of the rest changes all the others.</p>
+          <div class="lid-controls">
+            <span class="brush" role="group" aria-label="Which part of the piece">
+              <label>Show <select id="grid-section" aria-label="Show"><option value="">what is playing</option></select></label>
+              <button type="button" class="respond small" id="grid-back" aria-label="Earlier bars" title="Earlier bars">◂</button>
+              <button type="button" class="respond small" id="grid-on" aria-label="Later bars" title="Later bars">▸</button>
+            </span>
+            <button type="button" class="respond small" id="take-rest" disabled title="Every player that isn’t locked plays it another way, from the next bar">New take of the rest</button>
+          </div>
+          <div id="lanes" class="lanes" role="group" aria-label="The players"></div>
+          <canvas id="step-grid" class="noise-map" aria-label="The step grid: what each player plays, step by step"></canvas>
+          <h3 class="lid-head">The noise map</h3>
           <p class="lever-help">The music’s structured randomness. Above: how loosely each player plays, bar by bar (cool is tight, warm is loose), scaled by the Variation lever. Below: what the composer leans towards for each kind of choice. Drag across the map to paint bars tighter, or looser (hold Shift to paint the other way). The playing follows at once; the composer’s leans from the next time round.</p>
           <canvas id="noise-map" class="noise-map" aria-label="The noise map: players and the composer's choices across the bars of the piece"></canvas>
           <div class="lid-controls">

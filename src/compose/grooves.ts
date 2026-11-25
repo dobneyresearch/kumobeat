@@ -129,7 +129,7 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       // The shaker runs through everything: the amapiano heartbeat.
       for (let s = 0; s < 16; s++) perc(out, ctx, s, 70, s % 4 === 2 ? 0.55 : s % 2 ? 0.4 : 0.3);
       // Woodblocks and side stick in a syncopated conversation, one pattern a piece, answered on the second bar.
-      const pattern = makeRng(ctx.sketch.seed, 'amapiano/perc').int(0, 1);
+      const pattern = makeRng(ctx.pattern, 'amapiano/perc').int(0, 1);
       const call = pattern === 0 ? [3, 6, 10] : [2, 7, 11, 14];
       const answer = pattern === 0 ? [3, 6, 11, 14] : [2, 7, 10];
       for (const s of ctx.inSection % 2 ? answer : call) perc(out, ctx, s, s % 2 ? 76 : 77, 0.5);

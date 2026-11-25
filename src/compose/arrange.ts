@@ -45,7 +45,7 @@ export function planFor(ctx: BarContext): Plan {
   // Call and response is part of the song itself, so it answers even the first time; the rest waits.
   if (firstStatement(ctx)) return ctx.family.respond ? { ...none, echo: true, answers: true, oohs: ctx.family.oohs === 'chorus' && fullHook(ctx.section) } : none;
   const phrase = Math.floor(ctx.inSection / 2);
-  const rng = makeRng(ctx.sketch.seed, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
+  const rng = makeRng(ctx.pattern, `${ctx.section.id}/${ctx.sketch.chapter ?? 0}/arrange/${phrase}`);
   const r = ctx.intent.richness;
   // The style's appetite for arrangement (a piano alone in furniture music; layers of voices in a Celtic air).
   const lean = (1 + 0.6 * ctx.lean('arrange')) * (ctx.family.arrange ?? 1);

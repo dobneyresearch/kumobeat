@@ -36,6 +36,8 @@ export interface BarContext {
   inSection: number;
   chord: Chord;
   intent: Record<Dimension, number>;
+  /** The seed this player's patterns are drawn from (the piece's, or another take's: see take in compose.ts). */
+  pattern: number;
   /** A random stream for this bar and purpose, independent of every other. */
   rng(purpose: string): Rng;
   /**
@@ -62,6 +64,7 @@ export function barContext(
     inSection: bar - section.startBar,
     chord: chordAt(sketch, bar),
     intent,
+    pattern: sketch.seed,
     rng: (purpose) => makeRng(sketch.seed, `${section.id}/${bar}/${purpose}`),
     lean: (purpose) => phraseLean(sketch.seed + 7919 * (sketch.chapter ?? 0), bar * BAR, purpose),
   };
@@ -428,6 +431,10 @@ function walking(ctx: BarContext, root: number): NoteEvent[] {
 
 /** The piece's motif, planned once per sketch. */
 const motifs = new WeakMap<Sketch, Motif>();
+/** The tune a sketch is played with, where it isn't its own (another take of it). */
+export function setMotif(sketch: Sketch, motif: Motif): void {
+  motifs.set(sketch, motif);
+}
 function motifOf(sketch: Sketch): Motif {
   let m = motifs.get(sketch);
   if (!m) motifs.set(sketch, (m = planMotif(sketch)));
@@ -504,7 +511,7 @@ function leadIn(ctx: BarContext, notes: NoteEvent[], chance = 0.55): NoteEvent[]
 /** The riff for a bar: the piece's own, with the answer bar of each pair lightly changed. */
 function riff(ctx: BarContext, root: number): NoteEvent[] {
   const riffs = RIFFS[ctx.family.playing.bass]!;
-  const main = makeRng(ctx.sketch.seed, 'bass/riff').int(0, riffs.length - 1);
+  const main = makeRng(ctx.pattern, 'bass/riff').int(0, riffs.length - 1);
   const answer = ctx.inSection % 2 === 1;
   const vary = ctx.rng('bass/riff');
   // The end of a phrase turns to another of the style's riffs, and in a bold stretch (the noise map) any bar may.
@@ -580,7 +587,7 @@ function melodicBass(ctx: BarContext, root: number, kind: 'beat' | 'motown'): No
           [0, 2, 4, 6, 8, 11, 12, 14],
         ];
   // The piece's own rhythm; another on the last bar of a phrase, and a note dropped or added now and then.
-  const main = makeRng(ctx.sketch.seed, `bass/melodic/${kind}`).int(0, rhythms.length - 1);
+  const main = makeRng(ctx.pattern, `bass/melodic/${kind}`).int(0, rhythms.length - 1);
   let steps = rhythms[ctx.inSection % 4 === 3 ? (main + 1) % rhythms.length : main]!.filter((s, i) => i === 0 || !rng.chance(0.08 + 0.1 * (0.5 - ctx.intent.richness)));
   if (rng.chance(0.25 + 0.3 * ctx.intent.richness)) steps = [...new Set([...steps, rng.pick([5, 9, 13])])].sort((a, b) => a - b);
   const scale = ctx.sketch.scale;
@@ -640,7 +647,7 @@ function jamersonBass(ctx: BarContext, root: number): NoteEvent[] {
     [[0, 2, 'r'], [2, 1, 'g'], [3, 2, '5'], [6, 1, '6'], [7, 1, 'o'], [8, 2, 'r'], [11, 1, '5'], [12, 2, '6'], [14, 1, '5'], [15, 1, 'a']],
   ];
   const rng = ctx.rng('bass/jamerson');
-  const main = makeRng(ctx.sketch.seed, 'bass/jamerson/figure').int(0, figures.length - 1);
+  const main = makeRng(ctx.pattern, 'bass/jamerson/figure').int(0, figures.length - 1);
   const other = rng.chance(0.25 * (1 + ctx.lean('bass'))) || ctx.inSection % 4 === 3;
   const fig = figures[other ? (main + 1 + rng.int(0, 1)) % figures.length : main]!;
   const tones = ctx.chord.tones.slice(0, 4).map((t) => pc(t - ctx.chord.root));
@@ -686,7 +693,7 @@ function funkBass(ctx: BarContext, root: number): NoteEvent[] {
     [[0, 3, 0], [4, 1, -1], [6, 1, 12], [9, 1, 0], [10, 1, -1], [12, 2, 7], [15, 1, 10]],
     [[0, 2, 0], [2, 1, -1], [3, 1, 12], [8, 1, 0], [10, 1, 12], [11, 1, 0], [13, 1, 7], [14, 1, 10]],
   ];
-  const main = makeRng(ctx.sketch.seed, 'bass/funk/figure').int(0, figures.length - 1);
+  const main = makeRng(ctx.pattern, 'bass/funk/figure').int(0, figures.length - 1);
   const fig = figures[ctx.inSection % 2 === 1 ? (main + 1) % figures.length : main]!;
   const tones = ctx.chord.tones.slice(0, 4).map((t) => pc(t - ctx.chord.root));
   const out: NoteEvent[] = [];
@@ -723,7 +730,7 @@ const RIDDIMS: [step: number, length: number, degree: 'R' | '5' | '5-' | '8' | '
 ];
 
 function riddimBass(ctx: BarContext, root: number): NoteEvent[] {
-  const riff = RIDDIMS[makeRng(ctx.sketch.seed, 'bass/riddim').int(0, RIDDIMS.length - 1)]!;
+  const riff = RIDDIMS[makeRng(ctx.pattern, 'bass/riddim').int(0, RIDDIMS.length - 1)]!;
   const bar = riff[ctx.inSection % 2]!;
   const tones = ctx.chord.tones.map((t) => pc(t - ctx.chord.root));
   const third = tones.includes(3) ? 3 : 4;
@@ -932,7 +939,7 @@ function strummed(ctx: BarContext, style: Strummed): NoteEvent[] {
   // (The style's own patterns belong to its own playing, not to another rhythm guitarist's.)
   const own = style === ctx.family.playing.chords ? ctx.family.strums : undefined;
   const set = own ?? (loud ? STRUMS[style].loud : STRUMS[style].quiet);
-  const main = makeRng(ctx.sketch.seed, `chords/strum/${loud}`).int(0, set.length - 1);
+  const main = makeRng(ctx.pattern, `chords/strum/${loud}`).int(0, set.length - 1);
   // The fourth bar of a phrase: another pattern, so it turns round.
   const which = ctx.inSection % 4 === 3 && set.length > 1 ? (main + 1) % set.length : main;
   let pattern = ctx.section.kind === 'break' ? 'D---------------' : set[which]!;
@@ -1064,7 +1071,7 @@ export function chords(ctx: BarContext): NoteEvent[] {
       // One figure for the whole piece (a minimalist's cell, chosen once, never by the bar): up and back, the root
       // and fifth rocking, or up through the chord.
       const cells = [[0, 2, 3, 2], [0, 1, 2, 3], [0, 2, 1, 2], [0, 3, 2, 1]];
-      const cell = cells[makeRng(ctx.sketch.seed, 'ripple').int(0, cells.length - 1)]!;
+      const cell = cells[makeRng(ctx.pattern, 'ripple').int(0, cells.length - 1)]!;
       const tones = [root, root + fifth, root + 12, root + 12 + third];
       for (let k = 0; k < 8; k++) {
         const pitch = tones[cell[k % 4]!]!;
@@ -1103,7 +1110,7 @@ export function chords(ctx: BarContext): NoteEvent[] {
       [[0, 3], [3, 2], [7, 2], [10, 3], [14, 2]],
       [[0, 2], [4, 2], [6, 2], [10, 2], [12, 2], [14, 2]],
     ];
-    const main = makeRng(ctx.sketch.seed, 'chords/bossa').int(0, 1);
+    const main = makeRng(ctx.pattern, 'chords/bossa').int(0, 1);
     const vary = ctx.rng('chords/bossa/bar');
     const shape = ctx.inSection % 4 === 3 ? shapes[vary.int(2, 3)]! : shapes[main]!.filter((_, i) => i === 0 || !vary.chance(0.12));
     shape.forEach(([step, length], i) => add(step, length, (i === 0 ? 0.6 : 0.52) + 0.06 * (vary.next() - 0.5)));
@@ -1136,7 +1143,7 @@ export function chords(ctx: BarContext): NoteEvent[] {
     for (const [step, length, v] of shape) add(step, length, v + 0.06 * (rng.next() - 0.5));
   } else if (style === 'stabs') {
     // One rhythm for the piece; on the fourth bar of each phrase, a different one, so the loop never quite repeats.
-    const main = makeRng(ctx.sketch.seed, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1);
+    const main = makeRng(ctx.pattern, 'chords/rhythm').int(0, STAB_RHYTHMS.length - 1);
     const which = ctx.inSection % 4 === 3 ? (main + 1 + ctx.rng('chords/variant').int(0, STAB_RHYTHMS.length - 2)) % STAB_RHYTHMS.length : main;
     STAB_RHYTHMS[which]!.forEach(([step, length], i) => add(step, length, i === 0 ? 0.8 : 0.68));
   } else {

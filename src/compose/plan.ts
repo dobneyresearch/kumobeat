@@ -14,6 +14,13 @@ import type { PlannedSection, Sketch } from './types.ts';
 
 const BAR = 4 * PPQ;
 
+/** The players a new take can be asked of. */
+export const TAKES = ['drums', 'bass', 'rhythm', 'tune', 'arrange'] as const;
+export type Take = (typeof TAKES)[number];
+
+/** A sketch seeded for another take of something (the same one for none). */
+export const takeOf = <S extends { seed: number }>(sketch: S, take: number | undefined): S => (take ? { ...sketch, seed: sketch.seed + 104729 * take } : sketch);
+
 export interface PlanOptions {
   /** 0 dark – 1 bright; defaults to the family's mood. */
   mood?: number;
@@ -40,8 +47,11 @@ export interface PlanOptions {
   scatted?: boolean;
   /** Where the tune sits, lowest and highest note (the lead's range, range.ts; as written if not given). */
   tune?: [number, number];
-  /** New variations of the drums', bass's or rhythm's patterns (the tweakers): the tune is untouched. */
-  tweaks?: Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
+  /**
+   * Another take of a player's part: the drums, the bass, the rhythm, the arrangement round the tune (backing, accents),
+   * or the tune itself, which takes what follows it along (its harmonies, and any chord varied only where it fitted).
+   */
+  tweaks?: Partial<Record<Take, number>>;
   /** How much each chapter changes, 0 (it repeats exactly) to 1 (restless). Default 0.5. */
   evolve?: number;
   /** The key's home note (pitch class), instead of the style's own choice: set so a piece blends with the one before. */

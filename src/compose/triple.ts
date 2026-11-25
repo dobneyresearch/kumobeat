@@ -13,7 +13,7 @@ import type { Family } from '../families/types.ts';
 import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { guitarVoicing } from '../theory/guitar.ts';
 import { pc } from '../theory/pitch.ts';
-import { chordAt, planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { chordAt, planSketch, sketchIntent, type PlanOptions, takeOf } from './plan.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { clearHand, handFor, playHand } from './hand.ts';
 import { tuneBounds } from './range.ts';
@@ -320,7 +320,7 @@ function tripleChords(ctx: BarContext, meter: Meter): NoteEvent[] {
     const p = want === undefined ? undefined : [0, 1, 2, 3, 4, 5, 6, 7, 8].map((d) => all[0]! + d - 4).find((x) => x >= 40 && pc(x) === pc(want));
     return p ?? all[0]!;
   };
-  const low = held ? turned(makeRng(ctx.sketch.seed, 'triple/bassline').chance(0.6) ? 1 : 2) : all[0]!;
+  const low = held ? turned(makeRng(ctx.pattern, 'triple/bassline').chance(0.6) ? 1 : 2) : all[0]!;
   const pick = (st: number, pitch: number, v: number, length: number) => out.push({ tick: at(ctx.bar, st), length: length * STEP, pitch, velocity: Math.min(1, v), role: 'chords', voice: 'guitar', stroke: { dir: 'down', order: 0, finger: true } });
   const strum = (st: number, dir: 'down' | 'up', strings: number, v: number, length: number, mute?: 'dead') => {
     const top = all.slice(-strings);
@@ -414,7 +414,7 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   const sketch: Sketch = { ...planned, bpm: Math.round(tickBpm(meter, beatBpm)), meter: { name: meter, beatBpm } };
   // A later chapter carries the first chapter's tune (the same car), moved into its key and onto its chords.
   const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
-  const motif0 = first ? carryTriple(planTripleMotif({ ...first, meter: sketch.meter }, meter), first, sketch, meter) : planTripleMotif(sketch, meter);
+  const motif0 = first ? carryTriple(planTripleMotif(takeOf({ ...first, meter: sketch.meter }, options.tweaks?.tune), meter), first, sketch, meter) : planTripleMotif(takeOf(sketch, options.tweaks?.tune), meter);
   // Chords varied on repeats where the tune fits, and the silences, as in four-four (20 Nov).
   const varied: Sketch = { ...sketch, varied: varyHarmony(sketch, family, motif0, fullHook) };
   Object.assign(sketch, varied, { silences: planSilence(varied, family) });
@@ -424,9 +424,14 @@ export function composeTriple(family: Family, seed: number, options: PlanOptions
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * BAR), section);
+    // (Another take of a part: its own choices drawn afresh, as in four-four.)
+    const take = (part: 'drums' | 'bass' | 'rhythm' | 'arrange'): typeof ctx => {
+      const t = options.tweaks?.[part];
+      return t ? { ...ctx, pattern: takeOf(sketch, t).seed, rng: (purpose: string) => makeRng(takeOf(sketch, t).seed, `${part}/${ctx.section.id}/${b}/${purpose}`) } : ctx;
+    };
     const tune = tripleHook(ctx, motif, meter);
-    const band = [...tripleBass(ctx, meter, tune), ...tripleChords(ctx, meter)];
-    const events = [...tripleDrums(ctx, meter), ...band, ...tune, ...tripleBacking(ctx, motif, meter, tune, band)];
+    const band = [...tripleBass(take('bass'), meter, tune), ...tripleChords(take('rhythm'), meter)];
+    const events = [...tripleDrums(take('drums'), meter), ...band, ...tune, ...tripleBacking(take('arrange'), motif, meter, tune, band)];
     // The chords give way to the tune: a note a semitone from a tune note sounding with it is left out.
     const rubs = (e: NoteEvent) => tune.some((t) => t.tick < e.tick + e.length && e.tick < t.tick + t.length && [1, 11].includes(Math.abs(t.pitch - e.pitch) % 12));
     const kept = events.filter((e) => e.role !== 'chords' || !rubs(e)).sort((x, y) => x.tick - y.tick).map((e) => (jig ? { ...e, tick: lilted(e.tick, b), length: Math.max(STEP / 4, Math.min(e.length, (b + 1) * BAR - lilted(e.tick, b))) } : e));

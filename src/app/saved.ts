@@ -1,7 +1,7 @@
 // A saved piece (step 16): the recipe (style, seed, settings, key, scenery), your mix, and the notes themselves, so it
 // comes back as it was left (the author, 25 Nov). As a file it is JSON, read with suspicion: it may come from anyone.
 
-import { chordAt } from '../compose/plan.ts';
+import { chordAt, TAKES } from '../compose/plan.ts';
 import { ROLES, thaw, type Frozen, type FrozenChapter } from '../compose/frozen.ts';
 import type { Composition } from '../compose/compose.ts';
 import { SCENES } from '../compose/scenery.ts';
@@ -47,7 +47,7 @@ function steeringOf(x: unknown): Steering {
   const optional = (k: string) => (number(x[k], 0, 1) ? { [k]: x[k] } : {});
   const oneOf = (k: string, of: readonly unknown[]) => (of.includes(x[k]) ? { [k]: x[k] } : {});
   const parts = record(x.parts) ? Object.fromEntries(Object.entries(x.parts).filter(([k, v]) => ['bass', 'keys', 'drums'].includes(k) && text(v, 20))) : null;
-  const tweaks = record(x.tweaks) ? Object.fromEntries(Object.entries(x.tweaks).filter(([k, v]) => ['drums', 'bass', 'rhythm'].includes(k) && whole(v, 0, 1e6))) : null;
+  const tweaks = record(x.tweaks) ? Object.fromEntries(Object.entries(x.tweaks).filter(([k, v]) => (TAKES as readonly string[]).includes(k) && whole(v, 0, 1e6))) : null;
   const tune = Array.isArray(x.tune) && x.tune.length === 2 && x.tune.every((p) => whole(p, 24, 108)) && (x.tune[0] as number) < (x.tune[1] as number) ? { tune: [x.tune[0], x.tune[1]] } : {};
   return {
     energy: x.energy === null ? null : unit('energy', 0.5),

@@ -4,14 +4,14 @@ import { candyBar, dressBar, planStory } from './story.ts';
 import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { planSketch, sketchIntent, type PlanOptions } from './plan.ts';
+import { planSketch, sketchIntent, type PlanOptions, takeOf } from './plan.ts';
 import { arrange } from './arrange.ts';
 import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { clearHand, handFor, onceEach } from './hand.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
-import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif } from './players.ts';
+import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif, setMotif } from './players.ts';
 import { chordAt, sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
@@ -114,26 +114,27 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
   const planned = planSketch(family, seed, options);
   const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
-  const carried = first ? { ...planned, theme: themeOf(first), themeTonic: first.scale.tonic } : planned;
-  const motif = planMotif(carried);
+  const carried = first ? { ...planned, theme: themeOf(takeOf(first, options.tweaks?.tune)), themeTonic: first.scale.tonic } : planned;
+  const motif = planMotif(takeOf(carried, options.tweaks?.tune));
   // The chords varied on later passes, where the tune still fits them.
   const withChords: Sketch = { ...carried, varied: varyHarmony(carried, family, motif, fullHook) };
   // And where the music falls silent: stop-time, a pause, a cappella, a false ending.
   const sketch: Sketch = { ...withChords, silences: planSilence(withChords, family) };
+  if (options.tweaks?.tune) setMotif(sketch, motif);
   const intent = sketchIntent(family, sketch);
   const story = planStory(sketch, family);
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
-    const take = (part: 'drums' | 'bass' | 'rhythm'): typeof ctx => {
+    const take = (part: 'drums' | 'bass' | 'rhythm' | 'arrange'): typeof ctx => {
       const t = options.tweaks?.[part];
-      return t ? { ...ctx, rng: (purpose: string) => makeRng(sketch.seed + 104729 * t, `${part}/${ctx.section.id}/${b}/${purpose}`) } : ctx;
+      return t ? { ...ctx, pattern: takeOf(sketch, t).seed, rng: (purpose: string) => makeRng(takeOf(sketch, t).seed, `${part}/${ctx.section.id}/${b}/${purpose}`) } : ctx;
     };
     let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(ctx)];
     // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
     // for them).
-    events.push(...arrange(ctx, motif, events, !!family.palette.accent && family.palette.accent !== 'none' && !family.palette.passTune));
+    events.push(...arrange(take('arrange'), motif, events, !!family.palette.accent && family.palette.accent !== 'none' && !family.palette.passTune));
     if (family.palette.passTune) {
       // Which statement this is (the full-tune sections in order): the accent instrument takes the even ones; the
       // last, everyone together.
