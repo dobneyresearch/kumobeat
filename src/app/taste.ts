@@ -26,13 +26,17 @@ export interface Features {
 }
 
 /** How much each response says about the listener's taste. A skip early in a piece says more than one later. */
-export function signal(r: Pick<Response, 'kind' | 'pieceBar' | 'dial'>): number {
+export function signal(r: Pick<Response, 'kind' | 'pieceBar' | 'dial' | 'stars' | 'share'>): number {
   const weights: Partial<Record<ResponseKind, number>> = {
     keep: 2, record: 1.5, like: 1, groove: 1, calm: 0.8, stay: 0.5, again: 0.5, 'that-bit': 0.5, samey: -0.7, wrong: -0.4, off: -0.5, ugh: -0.5,
   };
   if (r.kind === 'skip') return (r.pieceBar ?? 0) < 8 ? -1 : -0.3;
   // The dial: how far from neutral it sat over the piece. A dial left at neutral says nothing.
   if (r.kind === 'dial') return Math.abs(r.dial ?? 0) < 0.05 ? 0 : 1.5 * (r.dial ?? 0);
+  // Stars are the listener's whole opinion of a track: three is neither way.
+  if (r.kind === 'stars') return [0, -2, -1, 0, 1.2, 2.2][r.stars ?? 0] ?? 0;
+  // Listened to its end: a little (they may only have been in the room). Left early is a skip's to say.
+  if (r.kind === 'heard') return (r.share ?? 0) >= 0.9 ? 0.2 : 0;
   return weights[r.kind] ?? 0;
 }
 
@@ -90,12 +94,17 @@ export function learn(responses: readonly Response[]): Taste {
     }
     if (r.kind === 'groove') moves.set(r.familyId, (moves.get(r.familyId) ?? 0) + 1);
   }
+  // (A track's stars changed: the last say.)
+  const rated = new Map<string, number>();
+  responses.forEach((r, i) => r.kind === 'stars' && rated.set(`${r.familyId}/${r.seed}`, i));
   responses.forEach((r, i) => {
+    if (r.kind === 'stars' && rated.get(`${r.familyId}/${r.seed}`) !== i) return;
     const s = signal(r);
     if (!s) return;
     const f = featuresFor(r);
     if (!f) return;
-    evidence++;
+    // (What it has to go on: what was said, not only what was sat through.)
+    if (Math.abs(s) >= 0.3) evidence++;
     // Newer responses count more: the last few dozen matter most.
     const recency = 0.985 ** (n - 1 - i);
     for (const [feature, value] of Object.entries(f) as [Feature, string][]) {

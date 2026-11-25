@@ -112,6 +112,8 @@ export interface Segment {
   composition: Composition;
   session: Session;
   style: Style;
+  /** The sound as it was built (what would be chosen now may be something else: a lead rejected since). */
+  sound?: Partial<SoundOptions>;
   /** The chapter playing at `fromBar`: an evolving piece moves to its next chapter each time round. */
   chapterAtStart: number;
   /** The piece bar (in that chapter) playing at `fromBar`. */
@@ -1046,7 +1048,7 @@ export class LivePlayer {
         );
     // The listener's balance, on every session as it's made.
     session.setTrims(this.trims, this.ctx.currentTime);
-    return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
+    return { fromBar, piece, steering, composition, session, style, sound: sameSound ? reuse.sound ?? s : s, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
   }
 
   /**
@@ -1076,8 +1078,7 @@ export class LivePlayer {
     for (const [n, c] of done.entries()) chapters[n] = await freeze(c, breathe);
     // (Steered while it was being written: not what is playing any more.)
     if (recipeKey(seg) !== key || JSON.stringify(seg.steering) !== JSON.stringify(steering)) return this.capture(seconds, breathe);
-    const { style: _, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>) }, piece.seed);
-    void _;
+    const s = seg.sound ?? soundOf(piece, seg.steering, seg.composition).sound;
     const instruments = Object.fromEntries(INSTRUMENT_CHOICES.flatMap((k) => (typeof s[k] === 'string' ? [[k, s[k] as string]] : [])));
     return { piece, steering: { ...steering, hook: steering.hook ?? (instruments.hook as SoundOptions['hook']), ...journey.key, tune: journey.tune ?? WRITTEN }, journey, place: { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template }, frozen: { key, chapters, scenes, wander: journey.wander, instruments } };
   }

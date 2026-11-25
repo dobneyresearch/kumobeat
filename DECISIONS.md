@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **Judging is parted from changing**: stars for a track, a thumb down for a part, silence noted; none of them alters the music | The author: "easier to listen than needing to drive so much… you want to down-mark a part but let it play" |
 | 25 Nov 2026 | **No more styles for the moment** (forty-four; a Bacharach-spirited one held) | The author: hold on it "rather than add more styles" |
 | 25 Nov 2026 | **Each style's tune has its own rhythms, mostly off the beat where the style is** (tresillo, dembow, claves, bells, triplets, threes) | The author: "a lot of our leads are on the beat"; every style had drawn on the same few rhythms |
 | 25 Nov 2026 | **The slip road and the driving controls are parked** | The author: "I don't think we need it at the moment" |

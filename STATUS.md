@@ -51,6 +51,8 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Your mix: Rhythm · Bass · Lead · Drums, Tempo | Listen (the dashboard) | | ▲ ▼ set your balance (or the tempo, gliding); each strip's meter shows its part playing. Change under each part: | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
 | ＋ Keep | Listen | K | Adds the piece with its notes, your settings and where you were to the Kept list (rename ✎, save as a file ⤓, remove ×) |
 | ⇩ Export | Listen; each kept piece | E | The piece from first bar to last: the mix at a loudness, stems, MIDI, the piece itself |
+| ☆ to ★★★★★, ♡ Keep | Listen (Tracks) | | Stars for the track playing and the last four; one gone by can be kept, notes and all |
+| Thumb down | Listen (by Change) | | Less of that part in future; this piece plays on. Again to take it back |
 | ↶ ↷ | Listen | Ctrl+Z, Ctrl+Shift+Z | Undo and redo: settings, your mix, the parts, the Kept list |
 | ↻ Carry on | Listen, when stopped | | The piece that was playing when the page was closed, or Stop pressed |
 | Open a piece from a file… | Listen (Kept) | | A `.kumobeat` file: kept, and played |
@@ -143,13 +145,13 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,743 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,747 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -250,6 +252,19 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**The listener's ear (25 Nov, evening).** The author: "easier to listen than needing to drive"; "down-mark a part but let it play".
+Judging parted from changing: stars on the Tracks list (`rate`; the last say counts; `signal` in taste.ts), a track heard
+through noted if somebody was there in the last twenty minutes (`heardThrough`; a little, and never counted as evidence), a thumb
+down by each Change (`thumbDown`: the rejection model, the piece held as it is), a track gone by kept from its autosave
+(`Track.saved`). Found by its check: a saved piece chose its lead afresh, so after a rejection could save another
+(`Segment.sound`). Agreed, not built: the words in the moment (Ugh, Cheesy, Dull), waiting for what the blind test's tags show.
+
+**Backing, grit, Anthem (25 Nov, evening; not yet heard).** Backing singers come forward where nobody sings over them (Motown's answers 8 dB
+under the lead, were 14), most in the last chorus, and sit 7.5 dB under the lead, not 9. A singer's own rasp on the notes they
+push, whatever the amps do (`Palette.voiceGrit`: funky soul, funk, British beat, anthem, ska, French chanson, soul
+ballad, Motown, country), after grunge's low voice "pretty cool". Anthem always its own rhythms (a quarter of its pieces had the
+common cells, lilting three-three-twos among them).
 
 **The hit factory, looked at again (25 Nov).** The critic (step 12) had kept triplets from being heard (Motown 12% composed, 2%
 played): fixed (`critic.test.ts`). Measured: it marks faults, not hooks ("singable" full marks in 94%, "nothing jarring" 99%);

@@ -30,7 +30,7 @@ import { BALANCE } from './app/balance.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
-import { forgetRejections, mostRejected, pickAvoiding, reject, rejectionWeight, type Rejected } from './app/rejections.ts';
+import { forgetRejections, mostRejected, pickAvoiding, reject, unreject, rejectionWeight, type Rejected } from './app/rejections.ts';
 import { makeRng } from './core/rng.ts';
 import { blendTonic } from './compose/plan.ts';
 import { SCENES, SCENE_ORDER, detourFrom, setSceneWelcome, type Scene } from './compose/scenery.ts';
@@ -416,6 +416,56 @@ function newTake(tweaks: NonNullable<Steering['tweaks']>, lane: Exclude<Lane, 'p
   return false;
 }
 
+/** The parts marked down in this piece (a thumb each), and what each was. */
+let thumbs: { seed: number; down: Map<TweakPart, string> } = { seed: -1, down: new Map() };
+const downNow = () => (thumbs.seed === seed ? thumbs.down : new Map<TweakPart, string>());
+
+/** What plays a part now, as the rejection model names it. */
+function playingNow(part: TweakPart): string {
+  if (part === 'lead') return steering().hook ?? hookFor(getFamily(familyId), seed);
+  const key = PART_KEY[part];
+  return String(steering().parts?.[key] ?? soundFor(getFamily(familyId), {}, seed).sound[key] ?? (key === 'keys' ? 'piano' : 'synth'));
+}
+
+/**
+ * Less of a part in the pieces to come, this one playing on as it is (25 Nov, the author: "you want to down-mark a part but
+ * let it play"); pressed again, taken back.
+ */
+function thumbDown(part: TweakPart): void {
+  if (!player?.playing) return;
+  const family = getFamily(familyId);
+  const down = new Map(downNow());
+  const was = down.get(part);
+  const value = was ?? playingNow(part);
+  // (Held as they are for this piece: what is drawn from now on leaves it out.)
+  const now = steering();
+  pieceHook ??= null;
+  if (pieceHook?.seed !== seed && !$<HTMLSelectElement>('#hook').value && leadMode === 'style') pieceHook = { seed, hook: now.hook ?? hookFor(family, seed) };
+  if (pieceParts?.seed !== seed) pieceParts = { seed, parts: now.parts ?? {}, tweaks: now.tweaks ?? {} };
+  if (was === undefined) {
+    reject(part, value, family.id);
+    down.set(part, value);
+  } else {
+    unreject(part, value, family.id);
+    down.delete(part);
+  }
+  thumbs = { seed, down };
+  rebase();
+  showThumbs();
+  showTaste();
+  const name = part === 'lead' ? (HOOK_NAMES[value as SoundOptions['hook']] ?? value) : (PART_WORDS[PART_KEY[part]]?.[value] ?? value);
+  const only = part !== 'lead' && !(ALTERNATIVES[PART_KEY[part]][value] ?? []).length;
+  say(was !== undefined ? `Taken back: the ${name} in ${family.name}.` : only ? `Noted: less of the ${name}. (${family.name} has no other ${part} to play instead yet, so it may still come.)` : `Less of the ${name} in ${family.name} from the next pieces; this one plays on.`, 4500);
+}
+
+function showThumbs(): void {
+  const on = !!player?.playing;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.strip-down')) {
+    b.disabled = !on;
+    b.setAttribute('aria-pressed', String(on && downNow().has(b.dataset.down as TweakPart)));
+  }
+}
+
 async function tweak(part: TweakPart): Promise<void> {
   if (!player?.playing) return;
   if (part !== 'lead' && locked().has(part)) {
@@ -531,6 +581,7 @@ function setPlaying(on: boolean): void {
   for (const id of ['#next', '#stay', '#keep', '#export', '#build', '#record', '#keep-last', '#tweak-rhythm', '#tweak-bass', '#tweak-lead', '#tweak-drums']) $<HTMLButtonElement>(id).disabled = !on;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.react, #scenery .scene')) b.disabled = !on;
   if (!on) setStaying(false);
+  showThumbs();
 }
 
 async function playPause(at?: { chapter: number; pieceBar: number }): Promise<void> {
@@ -778,6 +829,13 @@ interface Track {
   seconds: number;
   /** How long it did play, once over. */
   played?: number;
+  /** The listener's stars, 1–5. */
+  stars?: number;
+  /** Its settings as it played, for what is learned from it. */
+  steering: Steering;
+  /** Saved with its notes as it played (the autosave's), so it can be kept after it has gone by. */
+  saved?: SavedPiece;
+  kept?: boolean;
 }
 const LONGEST_TRACK = 400;
 let tracks: Track[] = [];
@@ -921,14 +979,48 @@ function readyNext(): void {
   }, slow ? 30000 : 8000);
 }
 
+/** When the listener last did anything: a track sat through with nobody there says nothing. */
+let lastHere = performance.now();
+for (const kind of ['pointerdown', 'keydown', 'wheel'] as const) addEventListener(kind, () => (lastHere = performance.now()), { capture: true, passive: true });
+/** How much of a track was listened to, nothing pressed (25 Nov: "easier to listen than needing to drive so much"). */
+function heardThrough(t: Track): void {
+  if (performance.now() - lastHere > 20 * 60 * 1000) return;
+  respond({ kind: 'heard', familyId: t.familyId, seed: t.seed, steering: t.steering, share: Math.round(100 * Math.min(1, (t.played ?? 0) / t.seconds)) / 100 });
+}
+
+/** Stars for a track, the one playing or one gone by; the same again takes them back. */
+function rate(t: Track, stars: number): void {
+  t.stars = t.stars === stars ? undefined : stars;
+  respond({ kind: 'stars', familyId: t.familyId, seed: t.seed, steering: t.steering, stars: t.stars ?? 0 });
+  showTaste();
+  renderTracks(true);
+  const name = getFamily(t.familyId).name;
+  say(t.stars ? `${name}: ${'★'.repeat(t.stars)}${'☆'.repeat(5 - t.stars)}. ${t.stars >= 4 ? 'More like that.' : t.stars <= 2 ? 'Less like that.' : 'Noted.'}${t.stars >= 4 && t.saved && !t.kept ? ' Keep it, beside the stars, if you’d like to hear it again.' : ''}` : `${name}: stars taken back.`, 4000);
+}
+
+/** A track kept after the event, as it was saved while it played. */
+async function keepTrack(t: Track): Promise<void> {
+  if (!t.saved || t.kept) return;
+  const p = { ...t.saved, id: `${t.familyId}-${t.seed}-${Date.now()}` };
+  t.kept = true;
+  await putPiece(p);
+  respond({ kind: 'keep', familyId: t.familyId, seed: t.seed, steering: t.steering });
+  history.did({ label: `Keep ${p.name}`, undo: async () => (await removePiece(p.id), (t.kept = false), renderTracks(true), renderLibrary()), redo: async () => (await putPiece(p), (t.kept = true), renderTracks(true), renderLibrary()) });
+  renderTracks(true);
+  await renderLibrary();
+  say(`Kept: ${p.name}, its notes and settings. It’s in the Kept list below.`, 4000);
+}
+
 function newPieceClock(): void {
   const now = performance.now();
   const last = tracks[tracks.length - 1];
   if (last && last.played === undefined) {
     last.played = (now - last.since) / 1000;
     countHeard(last.played);
+    heardThrough(last);
   }
-  tracks.push({ n: (last?.n ?? 0) + 1, familyId, seed, since: now, seconds: trackSeconds(familyId) });
+  tracks.push({ n: (last?.n ?? 0) + 1, familyId, seed, since: now, seconds: trackSeconds(familyId), steering: steering() });
+  showThumbs();
   if (tracks.length > 40) tracks = tracks.slice(-40);
   chooseNext();
   readyNext();
@@ -1523,6 +1615,11 @@ async function autosave(): Promise<void> {
     const saved = await savePiece();
     if (!saved) return;
     await putAuto(saved);
+    for (const t of tracks) {
+      if (t.familyId !== saved.familyId || t.seed !== saved.seed) continue;
+      t.saved = saved;
+      t.steering = saved.steering;
+    }
     // (Not if the next piece came in while it was being written: that is saved in its turn.)
     autoKey = player?.position()?.segment.piece === p ? key : '';
     autoPiece = p;
@@ -1986,6 +2083,7 @@ $<HTMLButtonElement>('#next').addEventListener('click', () => {
   void nextTrack('skip');
 });
 for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
+for (const b of document.querySelectorAll<HTMLButtonElement>('.strip-down')) b.addEventListener('click', () => thumbDown(b.dataset.down as TweakPart));
 showLeadMode();
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
   log('keep');
@@ -2148,7 +2246,7 @@ window.kumobeat = {
   player: () => player,
   perf: () => ({ ...perfReport(ctx, lite).data, sessionsAlive: sessionsAlive() }),
   road: () => ({ view, signs: roadSigns }),
-  tracks: () => ({ surprise, upNext, familyId, count: tracks.length, list: tracks.map((t) => ({ n: t.n, familyId: t.familyId, seconds: t.seconds, since: t.since })) }),
+  tracks: () => ({ surprise, upNext, familyId, count: tracks.length, list: tracks.map((t) => ({ n: t.n, familyId: t.familyId, seconds: t.seconds, since: t.since, stars: t.stars, saved: !!t.saved, kept: !!t.kept })) }),
   grid: () => ({ lines: gridView.shown }),
   noiseMap: () => ({ paint: NOISE_MAP.paint.size, reroll: NOISE_MAP.reroll, scale: NOISE_MAP.scale }),
   chooseStyle: (id: string) => chooseStyle(id),
@@ -2620,54 +2718,87 @@ function renderTracks(force = false): void {
   const playing = !!player?.playing;
   $('#tracks-empty').hidden = tracks.length > 0;
   if (!playing || !tracks.length) $('#countdown').hidden = true;
-  const rows: HTMLElement[] = [];
-  const row = (cls: string, n: string, name: string, time: string) => {
-    const li = document.createElement('li');
-    li.className = `track ${cls}`;
-    li.innerHTML = `<span class="track-n"></span><span class="track-name"></span><span class="track-time"></span>`;
-    li.querySelector('.track-n')!.textContent = n;
-    li.querySelector('.track-name')!.textContent = name;
-    li.querySelector('.track-time')!.textContent = time;
-    rows.push(li);
-    return li;
-  };
-  const earlier = tracks.slice(0, -1).slice(-4);
-  for (const tr of earlier) row('done', String(tr.n), getFamily(tr.familyId).name, clock(tr.played ?? 0));
-  const now = tracks[tracks.length - 1];
-  if (now) {
-    const secs = playing ? (t - now.since) / 1000 : (now.played ?? 0);
-    const staying = !!player?.staying;
-    const li = row(playing ? 'now' : 'done', String(now.n), getFamily(now.familyId).name, playing ? `${clock(secs)} / ${staying ? 'staying' : clock(now.seconds)}` : clock(secs));
-    // And on the road: the time left in this track.
-    const countdown = $('#countdown');
-    countdown.hidden = !playing;
-    if (playing) {
-      // (In full screen the style playing beside it.)
-      const id = player?.position()?.segment.piece.family.id ?? familyId;
-      $('#countdown .now-style').textContent = getFamily(id).name;
-      $('#countdown .now-left').textContent = staying ? 'staying' : `−${clock(Math.max(0, now.seconds - secs))}`;
-    }
-    if (playing) {
-      li.setAttribute('aria-current', 'true');
-      const bar = document.createElement('span');
-      bar.className = 'track-progress';
-      bar.style.setProperty('--done', `${Math.min(100, (100 * secs) / now.seconds).toFixed(1)}%`);
-      li.append(bar);
-    }
+  const shown = tracks.slice(-5);
+  const now = shown[shown.length - 1];
+  // (The rows are made again only when there is something new in them: a button made again under the pointer can't be
+  // pressed. The time moves in the row that is there.)
+  const key = JSON.stringify([playing, upNext, surprise, shown.map((x) => [x.n, x.stars, !!x.saved, x.kept, x === now ? 0 : x.played])]);
+  if (key !== tracksKey) {
+    tracksKey = key;
+    list.replaceChildren(...shown.map((tr) => trackRow(tr, playing && tr === now)), ...(playing && upNext ? [nextRow()] : []));
   }
-  if (playing && upNext) {
-    const li = document.createElement('li');
-    li.className = 'track next';
+  if (!now) return;
+  const secs = playing ? (t - now.since) / 1000 : (now.played ?? 0);
+  const staying = !!player?.staying;
+  const time = list.querySelector<HTMLElement>('.track.last .track-time');
+  const text = playing ? `${clock(secs)} / ${staying ? 'staying' : clock(now.seconds)}` : clock(secs);
+  if (time && time.textContent !== text) time.textContent = text;
+  list.querySelector<HTMLElement>('.track-progress')?.style.setProperty('--done', `${Math.min(100, (100 * secs) / now.seconds).toFixed(1)}%`);
+  // And on the road: the time left in this track.
+  const countdown = $('#countdown');
+  countdown.hidden = !playing;
+  if (playing) {
+    // (In full screen the style playing beside it.)
+    const id = player?.position()?.segment.piece.family.id ?? familyId;
+    $('#countdown .now-style').textContent = getFamily(id).name;
+    $('#countdown .now-left').textContent = staying ? 'staying' : `−${clock(Math.max(0, now.seconds - secs))}`;
+  }
+}
+let tracksKey = '';
+
+/** A track's row: its name, its stars, Keep if it can be, its time. */
+function trackRow(tr: Track, playing: boolean): HTMLElement {
+  const li = document.createElement('li');
+  li.className = `track ${playing ? 'now' : 'done'}${tr === tracks[tracks.length - 1] ? ' last' : ''}`;
+  if (playing) li.setAttribute('aria-current', 'true');
+  const span = (cls: string, text: string) => {
+    const x = document.createElement('span');
+    x.className = cls;
+    x.textContent = text;
+    return x;
+  };
+  const name = getFamily(tr.familyId).name;
+  const stars = document.createElement('span');
+  stars.className = 'stars';
+  stars.setAttribute('role', 'group');
+  stars.setAttribute('aria-label', `Stars for ${name}`);
+  for (let k = 1; k <= 5; k++) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'track-go';
-    b.title = 'Go to it now (N)';
-    b.textContent = `Up next: ${surprise ? '✦ ' : ''}${getFamily(upNext).name}${surprise ? ' (a surprise)' : ''} ⏭`;
-    b.addEventListener('click', () => $<HTMLButtonElement>('#next').click());
-    li.append(b);
-    rows.push(li);
+    b.className = 'star';
+    b.textContent = k <= (tr.stars ?? 0) ? '★' : '☆';
+    b.title = `${k} star${k > 1 ? 's' : ''}${tr.stars === k ? ' (press to take back)' : ''}`;
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(tr.stars === k));
+    b.addEventListener('click', () => rate(tr, k));
+    stars.append(b);
   }
-  list.replaceChildren(...rows);
+  li.append(span('track-n', String(tr.n)), span('track-name', name), stars);
+  const keepIt = document.createElement('button');
+  keepIt.type = 'button';
+  keepIt.className = 'track-keep';
+  keepIt.textContent = tr.kept ? '♥ Kept' : '♡ Keep';
+  keepIt.title = tr.kept ? 'In the Kept list below' : `Keep ${name}: its notes and settings as it played`;
+  keepIt.disabled = !!tr.kept;
+  // (The one playing has Keep of its own, with where it has got to.)
+  keepIt.hidden = playing || !tr.saved;
+  keepIt.addEventListener('click', () => void keepTrack(tr));
+  li.append(keepIt, span('track-time', clock(tr.played ?? 0)));
+  if (playing) li.append(span('track-progress', ''));
+  return li;
+}
+
+function nextRow(): HTMLElement {
+  const li = document.createElement('li');
+  li.className = 'track next';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'track-go';
+  b.title = 'Go to it now (N)';
+  b.textContent = `Up next: ${surprise ? '✦ ' : ''}${getFamily(upNext).name}${surprise ? ' (a surprise)' : ''} ⏭`;
+  b.addEventListener('click', () => $<HTMLButtonElement>('#next').click());
+  li.append(b);
+  return li;
 }
 
 (function tracksLoop() {

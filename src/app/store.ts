@@ -23,7 +23,9 @@ export type ResponseKind =
   // Ugh (19 Nov): Off renamed; 'off' kept for responses stored before.
   | 'ugh'
   // The like dial's summary for a piece.
-  | 'dial';
+  | 'dial'
+  // Stars for a whole track; and how much of it was listened to, nothing pressed (25 Nov).
+  | 'stars' | 'heard';
 
 /** A response, with where in the piece it happened: the first data for the taste model. */
 export interface Response {
@@ -36,6 +38,9 @@ export interface Response {
   /** For 'dial': how far above (to 1) or below (to −1) neutral the dial sat over the piece, and per section. */
   dial?: number;
   bySection?: Record<string, number>;
+  /** For 'stars': 1 to 5 (0: taken back). For 'heard': the share of the track played, 0–1. */
+  stars?: number;
+  share?: number;
   /** For 'wrong': what was sounding, so the harmony checks can learn what grates. */
   notes?: { pitch: number; role: string }[];
   chord?: string;

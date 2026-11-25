@@ -51,6 +51,18 @@ export function reject(what: Rejected, value: string, style: string, now = new D
   save();
 }
 
+/** Take back the last rejection of something (a thumb lifted). */
+export function unreject(what: Rejected, value: string, style: string): void {
+  const list = load();
+  for (let i = list.length - 1; i >= 0; i--) {
+    const r = list[i]!;
+    if (r.what === what && r.value === value && r.style === style) {
+      list.splice(i, 1);
+      return save();
+    }
+  }
+}
+
 export function rejections(): readonly Rejection[] {
   return load();
 }

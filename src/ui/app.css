@@ -1027,7 +1027,8 @@ kbd {
 .track {
   position: relative;
   display: grid;
-  grid-template-columns: 2.2em 1fr auto;
+  grid-template-columns: 2.2em minmax(0, 1fr) auto auto auto;
+  column-gap: 10px;
   align-items: center;
   padding: 6px 10px;
   border-radius: 8px;
@@ -1461,6 +1462,7 @@ kbd {
 .stage-row.driving .mixer .strip {
   width: 64px;
 }
+.mixer .strip > .strip-say,
 .mixer .strip > .tweak {
   box-sizing: border-box;
   width: 100%;
@@ -1623,6 +1625,7 @@ kbd {
   grid-row: 2;
   align-self: center;
 }
+.mixer.dials .strip > .strip-say,
 .mixer.dials .strip > .tweak,
 .mixer.dials .strip-auto,
 .mixer.dials .dial-next {
@@ -2006,4 +2009,111 @@ kbd {
 .lid-head {
   margin: 18px 0 4px;
   font-size: 1rem;
+}
+
+/* Stars on the tracks, and a thumb on each part (25 Nov). */
+.stars {
+  display: inline-flex;
+}
+.star {
+  border: 0;
+  background: none;
+  padding: 2px 1px;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.star:hover,
+.star:focus-visible {
+  color: #d99a1c;
+}
+.stars:has(.star[aria-pressed='true']) .star {
+  color: #d99a1c;
+}
+.track-keep {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--keep);
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.track-keep:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.track-keep[hidden] {
+  display: none;
+}
+.track .track-time {
+  grid-column: 5;
+}
+.strip-say {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+.mixer .strip .strip-say .tweak {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.strip-down {
+  flex: none;
+  width: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.strip-down svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  opacity: 0.75;
+}
+.strip-down:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.strip-down[aria-pressed='true'] {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .track {
+    grid-template-columns: 1.6em minmax(0, 1fr) auto auto;
+  }
+  .track .track-time {
+    grid-column: 4;
+  }
+  .track .track-keep {
+    grid-column: 2 / 5;
+    justify-self: start;
+    grid-row: 2;
+  }
+}
+.mixer .strip > .strip-say {
+  width: 100%;
+}
+@media (max-width: 660px) {
+  .mixer .strip .strip-say {
+    gap: 2px;
+  }
+  .mixer .strip .strip-say .tweak {
+    font-size: 0.66rem;
+    padding: 2px 0;
+  }
+  .strip-down {
+    width: 22px;
+  }
 }
