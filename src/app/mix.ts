@@ -3,7 +3,11 @@
 // dials were left when a track ended moves the style's own mix that way, most of the way each time, so one odd track
 // doesn't decide it and the same turn made again soon does.
 
-import { GROUPS, type Group, type Trims } from '../sound/session.ts';
+import { GROUPS as PARTS_OF_MIX, type Group, type Trims } from '../sound/session.ts';
+
+/** What the listener balances: the four groups, and the answers within the lead's (25 Nov). */
+export type MixGroup = Group | 'answers';
+export const GROUPS: readonly MixGroup[] = [...PARTS_OF_MIX, 'answers'];
 
 const KEY = 'kumobeat.mix';
 /** How much of a change is taken on each time. */
@@ -47,7 +51,7 @@ export function mixAfter(style: string, changes: Trims): Trims {
 }
 
 /** A track over, its dials left so: what changed in the style's mix. */
-export function learnMix(style: string, changes: Trims): Group[] {
+export function learnMix(style: string, changes: Trims): MixGroup[] {
   const was = learnedMix(style);
   const now = mixAfter(style, changes);
   const moved = GROUPS.filter((g) => (was[g] ?? 0) !== (now[g] ?? 0));

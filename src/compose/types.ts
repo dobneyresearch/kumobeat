@@ -21,6 +21,8 @@ export interface NoteEvent {
   sing?: Inflection;
   /** For a strummed chord (guitar): the stroke this note belongs to. */
   stroke?: Stroke;
+  /** An answer, nobody singing over it: brought up to the front, dB (25 Nov). */
+  front?: number;
 }
 
 export interface PlannedSection {

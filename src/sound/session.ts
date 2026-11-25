@@ -49,7 +49,9 @@ export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'per
  * for themselves"): four groups of parts, each with a trim in dB over the style's own mix, and a meter.
  */
 export type Group = 'rhythm' | 'bass' | 'lead' | 'drums';
-export type Trims = Partial<Record<Group, number>>;
+/** The answers: the backing singers and choir, and what answers the lead (horns, strings…). In the lead's group, and their own besides. */
+export type Trims = Partial<Record<Group | 'answers', number>>;
+export const ANSWERS: readonly Part[] = ['backing', 'accents'];
 export const GROUP_OF: Partial<Record<Part, Group>> = {
   kick: 'drums', clap: 'drums', snare: 'drums', hat: 'drums', shaker: 'drums', conga: 'drums', perc: 'drums', crash: 'drums',
   bass: 'bass', keys: 'rhythm', pad: 'rhythm', hook: 'lead', backing: 'lead', accents: 'lead',
@@ -656,12 +658,27 @@ export function buildSession(
   ) as Record<Group, AnalyserNode>;
   const partTrims = new Map<Part, GainNode>(PARTS.filter((p) => GROUP_OF[p]).map((p) => [p, ctx.createGain()]));
   const trimOf = (part: Part) => partTrims.get(part) ?? null;
+  // The answers' own fader, riding up where they answer.
+  const fronts = new Map<Part, GainNode>(ANSWERS.map((p) => [p, ctx.createGain()]));
+  const upUntil = new Map<Part, number>();
+  const bringUp = (part: Part, time: number, seconds: number, db: number): void => {
+    const g = fronts.get(part)?.gain;
+    if (!g) return;
+    const from = Math.max(ctx.currentTime, time - 0.02);
+    // (Still up from the one before: kept up.)
+    if (from < (upUntil.get(part) ?? -1)) g.cancelScheduledValues(from);
+    g.setTargetAtTime(10 ** (db / 20), from, 0.012);
+    const to = Math.max(upUntil.get(part) ?? 0, time + seconds + 0.12);
+    g.setTargetAtTime(1, to, 0.08);
+    upUntil.set(part, to);
+  };
   for (const part of PARTS) {
     const channel = mixer.channel(part, settings[part]);
     const trim = trimOf(part);
     const into = (n: AudioNode) => {
       if (!trim) return n.connect(channel.input);
-      n.connect(trim).connect(channel.input);
+      const front = fronts.get(part);
+      (front ? n.connect(front) : n).connect(trim).connect(channel.input);
       const stem = stemDesks.get(GROUP_OF[part]!);
       if (stem) trim.connect(stem.channel(part, settings[part]).input);
       trim.connect(meters[GROUP_OF[part]!]);
@@ -715,7 +732,7 @@ export function buildSession(
       const when = at ?? ctx.currentTime;
       Object.assign(levels, t);
       for (const [part, node] of partTrims) {
-        const db = levels[GROUP_OF[part]!] ?? 0;
+        const db = (levels[GROUP_OF[part]!] ?? 0) + (ANSWERS.includes(part) ? (levels.answers ?? 0) : 0);
         node.gain.cancelScheduledValues(when);
         node.gain.setTargetAtTime(10 ** (db / 20), when, 0.05);
       }
@@ -765,6 +782,7 @@ export function buildSession(
       // good at times (like a throw)"): a rake into every second phrase of a chorus, a squeal at the top of its last.
       const beat = where ? (where.tick % (4 * PPQ)) / PPQ : 0;
       const flourish = part === 'hook' && where?.kind === 'drop' ? flourishAt(where.phrase ?? -1, beat, note.duration) : undefined;
+      if (note.front) bringUp(part, time, note.duration, note.front);
       instruments[part].play({ ...note, pitch, time, vary: v, ...(flourish ? { flourish } : {}) });
       if (dub && where) dubThrow(part, time, where);
       // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair

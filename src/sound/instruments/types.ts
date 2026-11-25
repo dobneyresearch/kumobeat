@@ -3,6 +3,8 @@
 import type { Inflection, Stroke } from '../../core/inflection.ts';
 
 export interface Note {
+  /** An answer brought to the front, dB (NoteEvent.front): the part's fader rides up for it. */
+  front?: number;
   /** Audio-clock start time, seconds. */
   time: number;
   /** MIDI note number. Drums use General MIDI numbers to choose a sound. */

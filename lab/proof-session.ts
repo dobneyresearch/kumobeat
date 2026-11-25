@@ -40,6 +40,7 @@ export function buildSession(
     play(event, loopStart, where) {
       const time = loopStart + eventTime(event);
       session.playNote(event.part, {
+        ...(event.front ? { front: event.front } : {}),
         time,
         pitch: event.pitch,
         velocity: event.velocity,

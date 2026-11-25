@@ -33,7 +33,7 @@ async function render(id: string, seed: number, play: (g: Group | undefined) => 
       const t = partOf(e, style, f.palette.chords === 'pad');
       if (!t || !play(GROUP_OF[t.part])) continue;
       n++;
-      session.playNote(t.part, { time: 0.2 + (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: t.pitch, velocity: e.velocity, duration: e.length * tick * 0.95, sing: e.sing, ...(e.stroke ? { stroke: e.stroke } : {}), ...choirOf(e) }, { tick: e.tick, bar: b, phrase: b - s.startBar, kind: s.kind });
+      session.playNote(t.part, { time: 0.2 + (e.tick - s.startBar * 4 * PPQ) * tick + (e.stroke ? strumDelay(e.stroke) : 0), pitch: t.pitch, velocity: e.velocity, duration: e.length * tick * 0.95, sing: e.sing, ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.front ? { front: e.front } : {}), ...choirOf(e) }, { tick: e.tick, bar: b, phrase: b - s.startBar, kind: s.kind });
     }
   }
   if (!n) return -Infinity;

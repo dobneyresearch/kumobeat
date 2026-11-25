@@ -146,7 +146,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,757 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,758 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -260,6 +260,11 @@ through noted if somebody was there in the last twenty minutes (`heardThrough`; 
 down by each Change (`thumbDown`: the rejection model, the piece held as it is), a track gone by kept from its autosave
 (`Track.saved`). Found by its check: a saved piece chose its lead afresh, so after a rejection could save another
 (`Segment.sound`). Agreed, not built: the words in the moment (Ugh, Cheesy, Dull), waiting for what the blind test's tags show.
+
+**Answers (25 Nov, late; the author: "in call and response they should have similar volume levels").** An answer nobody sings over carries
+`front` (arrange.ts), and its part's own fader rides up for it (`bringUp` in session.ts; 6 dB for the singers, 8 for the horns, only while it
+lasts; saved with a piece): the singers 0-5 dB under the lead in most styles measured (were 12-25), the horns 0-7. A dial for them by the
+Lead's on the road was "in the wrong place and looks wrong": taken off, automatic first. (`answers` in Trims is there, unshown.)
 
 **How a phrase comes in (25 Nov, the author: "always the same start point - Bom-da-di-da-da-da").** Measured: 74% of tunes start on
 the one, 98% of phrases where the one before did. Now (`entryOf` in players.ts) some are held off and picked up late, some led into

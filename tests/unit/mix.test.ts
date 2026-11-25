@@ -72,3 +72,30 @@ describe('the other dials, learned', () => {
     expect(describeMix((id) => id)).toBe('');
   });
 });
+
+describe('answers (25 Nov)', () => {
+  it('are brought to the front only where nobody sings over them, and saved with a piece', async () => {
+    const { compose } = await import('../../src/compose/compose.ts');
+    const { freeze, thaw } = await import('../../src/compose/frozen.ts');
+    const { FAMILIES } = await import('../../src/families/index.ts');
+    let fronts = 0;
+    for (const id of ['motown', 'cafe-jazz', 'swing-crooner', 'soul', 'euro-pop']) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const c = compose(FAMILIES[id]!, seed);
+        const all = c.all();
+        const tune = all.filter((e) => e.role === 'hook');
+        for (const e of all.filter((x) => x.front)) {
+          fronts++;
+          expect(['backing', 'accents']).toContain(e.role);
+          const under = tune.reduce((n, t) => n + Math.max(0, Math.min(t.tick + t.length, e.tick + e.length) - Math.max(t.tick, e.tick)), 0);
+          expect(under / e.length, `${id} ${seed}`).toBeLessThan(0.5);
+        }
+        if (seed === 1) {
+          const t = thaw(JSON.parse(JSON.stringify(await freeze(c))), () => compose(FAMILIES[id]!, 99));
+          expect(t.all().filter((e) => e.front).length).toBe(all.filter((e) => e.front).length);
+        }
+      }
+    }
+    expect(fronts).toBeGreaterThan(100);
+  });
+});

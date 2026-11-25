@@ -23,7 +23,7 @@ export interface FrozenChapter {
   intent: IntentLayer[];
   voices: string[];
   /** How notes are sung or struck, each kind once. */
-  extras: Pick<NoteEvent, 'sing' | 'stroke'>[];
+  extras: Pick<NoteEvent, 'sing' | 'stroke' | 'front'>[];
   bars: StoredNote[][];
 }
 
@@ -47,8 +47,8 @@ export async function freeze(c: Composition, breathe: () => Promise<void> = asyn
           if (voice < 0) voice = voices.push(e.voice) - 1;
         }
         let extra = -1;
-        if (e.sing || e.stroke) {
-          const x = { ...(e.sing ? { sing: e.sing } : {}), ...(e.stroke ? { stroke: e.stroke } : {}) };
+        if (e.sing || e.stroke || e.front) {
+          const x = { ...(e.sing ? { sing: e.sing } : {}), ...(e.stroke ? { stroke: e.stroke } : {}), ...(e.front ? { front: e.front } : {}) };
           const key = JSON.stringify(x);
           extra = extraAt.get(key) ?? -1;
           if (extra < 0) {

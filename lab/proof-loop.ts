@@ -23,6 +23,8 @@ export interface LoopEvent {
   velocity: number;
   /** Length in 16th steps. */
   length: number;
+  /** An answer brought to the front, dB (NoteEvent.front). */
+  front?: number;
   /** Seconds from the loop start, with swing and groove applied. */
   time: number;
   /** Timing deviation from the grid, seconds (the groove). */

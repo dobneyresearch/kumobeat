@@ -13,6 +13,7 @@ import { MODES } from '../theory/scales.ts';
 export const FORMAT = 'kumobeat-piece';
 export const SAVED_VERSION = 1;
 const GROUPS: readonly Group[] = ['rhythm', 'bass', 'lead', 'drums'];
+const TRIMMED = [...GROUPS, 'answers'] as const;
 
 export interface SavedPiece {
   format: typeof FORMAT;
@@ -148,7 +149,7 @@ export function checkSaved(input: unknown): SavedPiece {
   if (!whole(x.seed, 0, 2 ** 31)) return no('it has no seed');
   const place = record(x.place) && whole(x.place.chapter, 0, 1000) && whole(x.place.pieceBar, 0, 2000) && text(x.place.section) ? { place: { chapter: x.place.chapter, pieceBar: x.place.pieceBar, section: x.place.section } } : {};
   const desk = record(x.desk) ? x.desk : {};
-  const trims = record(desk.trims) ? Object.fromEntries(GROUPS.flatMap((g) => (number((desk.trims as Record<string, unknown>)[g], -24, 24) ? [[g, (desk.trims as Record<string, number>)[g]]] : []))) : {};
+  const trims = record(desk.trims) ? Object.fromEntries(TRIMMED.flatMap((g) => (number((desk.trims as Record<string, unknown>)[g], -24, 24) ? [[g, (desk.trims as Record<string, number>)[g]]] : []))) : {};
   return {
     format: FORMAT,
     version: SAVED_VERSION,

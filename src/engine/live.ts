@@ -530,6 +530,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore 
     duration: (e.length / STEP) * sixteenth * 0.95,
     sing: seg.steering.singing === 'none' && e.sing && (e.role === 'backing' || (e.role === 'hook' && voiceLeads(seg.piece, seg.steering))) ? bare(e.sing) : e.sing,
     ...(e.stroke ? { stroke: e.stroke } : {}),
+    ...(e.front ? { front: e.front } : {}),
     ...choirOf(e),
   }, where);
 }

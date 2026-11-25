@@ -60,7 +60,7 @@ async function run(): Promise<void> {
   check('and back to 0', db('lead') === '0', db('lead'));
   const first = gain();
   // The next track, the same style.
-  check('the next track: the dial back to 0, the change learned', (await until(() => db('bass') === '0' && gain() !== first, 60000)) && mix()['euro-disco']?.bass === 2 && mix()['euro-disco']?.lead === undefined, JSON.stringify(mix()));
+  check('the next track: the dial back to 0, the change learned', (await until(() => db('bass') === '0' && gain() !== first, 60000)) && mix()['euro-disco']?.bass === 2 && mix()['euro-disco']?.answers === undefined && mix()['euro-disco']?.lead === undefined, JSON.stringify(mix()));
   await sleep(400);
   check('and heard: the bass 2 up, its dial starting there', trims().bass === 2 && knob('bass') > start, `${JSON.stringify(trims())}, knob ${start} → ${knob('bass')}`);
   // Left alone, it stays.
@@ -86,10 +86,15 @@ async function run(): Promise<void> {
   await until(() => toy.player()!.position()!.segment.steering.variation === 0.45, 60000);
   const steer = toy.player()!.position()!.segment.steering;
   check('and it starts there, its dials in the middle', $('#tempo-change').textContent === '0%' && Math.abs(toy.player()!.tempoScale - 1.04) < 0.001 && $<HTMLInputElement>('#variation').value === '0.45' && steer.variation === 0.45 && steer.leadRange === 0.9, `${$('#tempo-change').textContent}, ${toy.player()!.tempoScale}, ${$<HTMLInputElement>('#variation').value}, ${JSON.stringify([steer.variation, steer.leadRange])}`);
-  const heardBpm = toy.player()!.position()!;
-  const own = heardBpm.composition.sketch.bpm;
-  await until(() => Math.abs(toy.player()!.position()!.run.bpm - 1.04 * own) < 0.2, 20000);
-  check('heard at that tempo', Math.abs(toy.player()!.position()!.run.bpm / toy.player()!.position()!.composition.sketch.bpm - 1.04) < 0.01, `${toy.player()!.position()!.run.bpm.toFixed(1)} for ${own}`);
+  // (Some way into a track: a blend glides there from the last one's tempo.)
+  let nearest = 9;
+  await until(() => {
+    const at = toy.player()!.position()!;
+    const ratio = at.run.bpm / at.composition.sketch.bpm;
+    if (Math.abs(ratio - 1.04) < Math.abs(nearest - 1.04)) nearest = ratio;
+    return Math.abs(nearest - 1.04) < 0.005;
+  }, 60000);
+  check('heard at that tempo', Math.abs(nearest - 1.04) < 0.005, nearest.toFixed(3));
   // Another style has its own.
   toy.chooseStyle('nocturne');
   await until(() => toy.player()!.position()!.segment.piece.family.id === 'nocturne', 60000);

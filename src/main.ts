@@ -27,7 +27,7 @@ import type { Mode as ScaleMode } from './theory/scales.ts';
 import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
 import { BALANCE } from './app/balance.ts';
-import { describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
+import { describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, type MixGroup, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
@@ -1577,7 +1577,7 @@ async function runExport(): Promise<void> {
     const done = await exportPiece({
       piece: { family, seed: p.seed, ...(p.frozen ? { frozen: p.frozen } : {}) },
       steering: p.steering,
-      trims: Object.fromEntries((['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g) => [g, p.desk.paused.includes(g) ? -100 : (p.desk.trims[g] ?? 0)])) as Trims,
+      trims: Object.fromEntries(GROUP_LIST.map((g) => [g, p.desk.paused.includes(g as Group) ? -100 : (p.desk.trims[g] ?? 0)])) as Trims,
       tempoScale: p.desk.tempo,
       name: p.name,
       mix: on('#export-mix'),
@@ -2879,7 +2879,9 @@ try {
  * to do the switch out"). Each strip shows how loud its part is playing; ▲ and ▼ move it 1.5 dB in your mix (from
  * −12 to +6), kept for every piece to come and remembered in this browser.
  */
-const GROUP_LIST: readonly Group[] = ['rhythm', 'bass', 'lead', 'drums'];
+// (The answers have a level of their own, kept and learned as the others are, but no dial: by the Lead's on the road it was in
+// the wrong place, the author, 25 Nov; automatic first.)
+const GROUP_LIST: readonly MixGroup[] = ['rhythm', 'bass', 'lead', 'drums', 'answers'];
 /** The dials as turned in the track being heard; the next starts at its style's own balance (src/app/mix.ts). */
 let trims: Trims = {};
 /** Where they were when it began (a kept piece's own), so only what is changed is learned; whose track it is. */
@@ -2894,7 +2896,7 @@ try {
   // Nothing to clear.
 }
 
-function setTrim(g: Group, db: number): void {
+function setTrim(g: MixGroup, db: number): void {
   trims = { ...trims, [g]: toTrim(db) };
   player?.setTrims(heardTrims());
   showTrims();
@@ -2905,7 +2907,7 @@ const mixChanges = (): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, (tr
 /** The whole of a balance over the style's mix: what has been learned, and the dials. */
 const mixNow = (): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, (learnedMix(mixFor.style || familyId)[g] ?? 0) + (trims[g] ?? 0)])) as Trims;
 /** A balance as it is heard: a paused part silent. */
-const silenced = (t: Trims): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, pausedParts.has(g) ? -100 : (t[g] ?? 0)])) as Trims;
+const silenced = (t: Trims): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, pausedParts.has(g as Group) ? -100 : (t[g] ?? 0)])) as Trims;
 const heardTrims = (): Trims => silenced(mixNow());
 
 /**

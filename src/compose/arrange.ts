@@ -290,11 +290,14 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const last = [...ctx.sketch.sections].reverse().find((s) => fullHook(s) && s.kind !== 'break');
   const home = last?.id === ctx.section.id && ctx.sketch.sections.filter((s) => fullHook(s)).length > 1;
   for (const e of out) {
-    if (e.role !== 'backing' || e.voice === 'double') continue;
+    if ((e.role !== 'backing' || e.voice === 'double') && e.voice !== 'answer') continue;
     const under = lead.reduce((n, t) => n + Math.max(0, Math.min(t.tick + t.length, e.tick + e.length) - Math.max(t.tick, e.tick)), 0);
     const alone = under < 0.3 * e.length;
     const by = alone ? (home ? 1.75 : fullHook(ctx.section) ? 1.6 : 1.35) : home ? 1.15 : 1;
-    e.velocity = Math.max(e.velocity, Math.min(alone ? 0.84 : 0.9, e.velocity * by));
+    if (e.role === 'backing') e.velocity = Math.max(e.velocity, Math.min(alone ? 0.84 : 0.9, e.velocity * by));
+    // (And the singers' or the horns' own fader up for it, about level with the lead: "in call and response they should have
+    // similar volume levels", the author, later.)
+    if (alone) e.front = e.role === 'backing' ? 6 : 8;
   }
   // Everything ends in its bar: the next may be on another chord.
   for (const e of out) e.length = Math.min(e.length, (ctx.bar + 1) * BAR - e.tick - STEP / 8);
