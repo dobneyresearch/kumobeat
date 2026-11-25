@@ -76,6 +76,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | /lab/sound.html, /lab/timing.html, /lab/composer.html | Phase 0 proofs |
 | /lab/voices.html, /lab/guitar.html, /lab/elements.html | The synth voices, horns and percussion; the guitars; air and earth (each with `?auto=1` checks) |
 | /lab/hook.html | Blind A/B of hook sounds, with a tally |
+| /lab/critic-listen.html | Which would you keep? Twenty blind pairs: the critic's best of six against its worst |
 | /lab/photo.html | A photo to a style: its palette, where it lands, three styles with why |
 | /lab/road.html | The road view: every scene, a build and drop, signs, and each style's country, moving at 120 bpm |
 
@@ -142,7 +143,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,741 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,743 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -249,6 +250,15 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**The hit factory, looked at again (25 Nov).** The critic (step 12) had kept triplets from being heard (Motown 12% composed, 2%
+played): fixed (`critic.test.ts`). Measured: it marks faults, not hooks ("singable" full marks in 94%, "nothing jarring" 99%);
+it checks few of the plan's hit rules; nothing is rewritten; it has never been set against an ear. The blind test is ready:
+`lab/critic-listen.html` (20 pairs, best against worst of six, same lead and loudness; `check:critic-listen`), saved to
+`docs/feasibility/listening/critic-listen.json` with every measure, so a better one can be fitted. Arrangements grow (5.6
+layers to 9.3; the fullest section late in 80%) but the strip-back is a formula: nothing asks which part is strongest. Offered: the
+essence arc (score each part alone, open on the strongest, build, strip to two, home), rewriting the weak part by takes and
+locks, pauses and locks as signals; in funk, house and Motown first. Next: the author's ear on the pairs.
 
 **The tune's own rhythms (25 Nov, evening; `src/compose/feels.ts`; heard that evening: "the
 triplets are adding more interest").** The author: "a lot of our leads are on the

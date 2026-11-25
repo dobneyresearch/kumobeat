@@ -30,13 +30,17 @@ export interface RenderOptions {
   stems: boolean;
   /** At least this long, in whole times round. */
   seconds: number;
+  /** Only these of its bars (from, to), as if it began there. */
+  part?: (bars: readonly WrittenBar[]) => [number, number];
   /** 0–1 as it goes. */
   progress?: (done: number) => void;
   breathe?: () => Promise<void>;
 }
 
 export async function renderPiece(o: RenderOptions): Promise<Rendered> {
-  const { bars, seg } = writeOut(o.piece, o.steering, o.seconds);
+  const { bars: all, seg } = writeOut(o.piece, o.steering, o.seconds);
+  const [from0, to0] = o.part?.(all) ?? [0, all.length];
+  const bars = o.part ? all.slice(from0, to0).map((b) => ({ ...b, events: b.events.map((e) => ({ ...e, tick: e.tick - from0 * BAR })) })) : all;
   const tempo = writtenTempo(bars, o.tempoScale);
   const length = LEAD + tempo.ticksToSeconds(bars.length * BAR) + TAIL;
   const channels = o.stems ? 2 + 2 * GROUPS.length : 2;

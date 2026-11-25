@@ -10,6 +10,7 @@ import type { Composition } from './compose.ts';
 import { chordAt } from './plan.ts';
 import { fullHook } from './players.ts';
 import { FAMILIES } from '../families/index.ts';
+import { FEELS } from './feels.ts';
 
 const STEP = PPQ / 4;
 
@@ -59,10 +60,16 @@ export function critique(c: Composition): Critique {
   add('the hook sits on the chords', strong.length ? agree / strong.length : 0.5, 1.5);
 
   // Rhythm with some life: a little syncopation in the hook, not none and not a scramble.
-  const pattern = new Array(16).fill(0);
-  for (const n of notes) if (n.bar % 2 === 0) pattern[n.step] = 1;
+  // (A triplet is off the 16ths' grid, where the measure saw nothing, so it called a tune of them straight: in Motown
+  // it left one in six of those composed to be heard, 25 Nov. It has a lilt of its own:
+  // the usual mark for one, so it is neither sought nor shunned. And a style whose tune's own
+  // rhythms are far off the beat (feels.ts) isn't a scramble for being so.)
+  const pattern = new Array<number>(16).fill(0);
+  const tuplet = notes.some((n) => Math.abs(n.step - Math.round(n.step)) > 0.05);
+  for (const n of notes) if (n.bar % 2 === 0) pattern[Math.round(n.step) % 16] = 1;
   const sync = syncopation(pattern);
-  add('the hook has a lilt', sync === 0 ? 0.3 : sync <= 8 ? 1 : 1 - (sync - 8) / 10, 1);
+  const most = FEELS[sketch.familyId] ? 12 : 8;
+  add('the hook has a lilt', tuplet ? 0.8 : sync === 0 ? 0.3 : sync <= most ? 1 : 1 - (sync - most) / 10, 1);
 
   // Chords that suit the style: simple, as the author prefers, except where a style lives on richer harmony.
   const lean = FAMILIES[sketch.familyId]?.richness ?? 0;
