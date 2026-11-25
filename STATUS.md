@@ -154,7 +154,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
-check:sketch` renders all forty-four styles to −14 LUFS (a whole run of `9452b54` was going when this was written: see the git log for how it ended); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
+check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
 `check:sounds` plays every recorded set. `check:critic-listen` (6) is the blind test's page; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
