@@ -1877,3 +1877,39 @@ kbd {
 .slow .drive:not(:fullscreen) .elements {
   background: rgba(20, 22, 27, 0.78);
 }
+
+/* Saved pieces (25 Nov). */
+.kept-tool {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 6px;
+  cursor: pointer;
+}
+.kept-tool:hover,
+.kept-tool:focus-visible {
+  color: var(--ink);
+}
+.open-file {
+  display: inline-block;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.open-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.open-file:focus-within {
+  outline: 2px solid var(--accent);
+}
+.undo-redo {
+  display: inline-flex;
+  gap: 4px;
+}
+.resume {
+  font-weight: 600;
+}

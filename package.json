@@ -31,6 +31,7 @@
     "measure:balance": "bash tests/browser/run-page.sh lab/balance.html 1500 docs/feasibility/balance.json && python3 -I tools/make-balance.py",
     "check:lite-cost": "bash tests/browser/run-page.sh tests/browser/lite-cost.html 580",
     "check:session-cost": "bash tests/browser/run-page.sh tests/browser/session-cost.html 120",
+    "check:projects": "bash tests/browser/run-page.sh tests/browser/projects.html 300",
     "check:slow": "bash tests/browser/run-page.sh tests/browser/slow.html 180",
     "check:load-cost": "bash tests/browser/run-page.sh tests/browser/load-cost.html 180",
     "check:thrift": "bash tests/browser/run-page.sh tests/browser/thrift-level.html 400",

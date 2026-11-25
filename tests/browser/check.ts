@@ -198,6 +198,9 @@ async function toyCheck(): Promise<void> {
   // Keep.
   click('#keep');
   await sleep(100);
+  // (Its notes are written first, and the list read back.)
+  await until(() => doc.querySelectorAll('#library li').length >= 1);
+  await sleep(200);
   check('Keep adds the piece to the library', doc.querySelectorAll('#library li').length >= 1, `${doc.querySelectorAll('#library li').length} kept`);
 
   // Reactions: three distinct badges; each marks the moment and says what it did.

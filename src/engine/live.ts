@@ -6,6 +6,7 @@
 // Music plays in runs, each at one tempo. A piece at a new tempo starts a new run exactly where the old one stops,
 // on a bar line.
 
+import { freeze, thaw, type Frozen } from '../compose/frozen.ts';
 import { notePlayed, perf, timed } from './perf.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
@@ -45,6 +46,8 @@ export type Manoeuvre = 'lane' | 'tunnel' | 'turn' | 'fade';
 export interface Piece {
   family: Family;
   seed: number;
+  /** A saved piece's own notes (frozen.ts), instead of composing it afresh. */
+  frozen?: Frozen;
 }
 
 export interface Steering {
@@ -96,6 +99,9 @@ export type Tweaks = Partial<Record<'drums' | 'bass' | 'rhythm', number>>;
 
 /** The same sound and the same patterns? (For whether a change of steering needs a new segment.) */
 const sameParts = (a: Steering, b: Steering) => JSON.stringify(a.parts ?? {}) === JSON.stringify(b.parts ?? {}) && JSON.stringify(a.tweaks ?? {}) === JSON.stringify(b.tweaks ?? {});
+
+/** The choices of instrument a saved piece keeps (its levels and tones stay the app's own). */
+export const INSTRUMENT_CHOICES = ['hook', 'keys', 'bass', 'drums', 'perc', 'accent', 'amp', 'pad', 'guitarLead', 'singer'] as const satisfies readonly (keyof SoundOptions)[];
 
 /** What plays from one bar onwards: a piece, its steering, and how its bars map onto the run's bars. */
 export interface Segment {
@@ -197,12 +203,31 @@ export function loopBar(c: Composition, pieceBar: number): number {
   return start + ((pieceBar - end) % Math.max(1, end - start));
 }
 
+type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
+
+/** What a chapter is composed under (the scenery besides). */
+function recipeOf({ piece, steering, journey }: Composed) {
+  return { mood: steering.mood, ...journey.key, evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) };
+}
+
+/** The same, as a key: while it is what a saved piece was composed under, its notes are its own. (The mood only picks the key.) */
+const recipeKey = (seg: Composed): string => JSON.stringify({ ...recipeOf(seg), mood: 0 });
+
+/** Compose a chapter, or thaw it if the piece was saved with its notes. */
+function composeChapter(seg: Composed, chapter: number, scene: Scene, from: Scene | undefined): Composition {
+  const { piece } = seg;
+  const recipe = () => compose(piece.family, piece.seed, { ...recipeOf(seg), chapter, scene, from });
+  const saved = piece.frozen?.chapters[chapter];
+  if (saved && (saved.sketch.scene ?? 'motorway') === scene && piece.frozen!.key === recipeKey(seg)) return thaw(saved, recipe);
+  return recipe();
+}
+
 /** A chapter of the segment's piece, composed when first needed. */
 export function chapterOf(seg: Segment, chapter: number): Composition {
   if (chapter === seg.chapterAtStart) return seg.composition;
   let c = seg.chapters.get(chapter);
   if (!c) {
-    c = timed('compose', () => compose(seg.piece.family, seg.piece.seed, { mood: seg.steering.mood, ...seg.journey.key, chapter, evolve: seg.steering.evolve ?? 0.5, scene: sceneOf(seg, chapter), from: sceneOf(seg, chapter - 1), words: seg.steering.words || false, ...(scats(seg.piece, seg.steering) ? { scatted: true } : {}), ...(seg.journey.tune ? { tune: seg.journey.tune } : {}), ...(seg.steering.tweaks ? { tweaks: seg.steering.tweaks } : {}) }));
+    c = timed('compose', () => composeChapter(seg, chapter, sceneOf(seg, chapter), sceneOf(seg, chapter - 1)));
     applyLevers(c, seg.steering);
     seg.chapters.set(chapter, c);
   }
@@ -626,7 +651,7 @@ export class LivePlayer {
     // silence, and under a blend it left nothing strong playing (the author: "the immediate start point can leave the
     // music feeling off"). After a turn or a fade it starts afresh, from its intro.
     const fresh = how === 'turn' || how === 'fade';
-    const at = place ?? { chapter: 0, pieceBar: fresh ? 0 : compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
+    const at = place ?? { chapter: 0, pieceBar: fresh ? 0 : piece.frozen?.chapters[0] ? (piece.frozen.chapters[0].sketch.sections[1]?.startBar ?? 0) : compose(piece.family, piece.seed, { mood: steering.mood, tonic: steering.tonic }).sketch.sections[1]?.startBar ?? 0 };
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
     const toBpm = scaled(seg.composition.sketch.bpm);
@@ -882,11 +907,11 @@ export class LivePlayer {
   }
 
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: this.restless, scenes: new Map(), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: piece.frozen?.wander ?? this.restless, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
-    const composition = timed('compose', () => compose(piece.family, piece.seed, { mood: steering.mood, ...journey.key, chapter, evolve: steering.evolve ?? 0.5, scene, from: chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) }));
+    const composition = timed('compose', () => composeChapter({ piece, steering, journey }, chapter, scene, chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined));
     applyLevers(composition, steering);
-    const { style, sound: s } = soundFor(piece.family, { ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
+    const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
     const sung = s.hook === 'voice';
     if (sung) s.sings = composition.motif.segments.flat().map((n) => n.pitch);
     const sameSound =
@@ -922,6 +947,39 @@ export class LivePlayer {
     // The listener's balance, on every session as it's made.
     session.setTrims(this.trims, this.ctx.currentTime);
     return { fromBar, piece, steering, composition, session, style, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
+  }
+
+  /**
+   * The piece being heard, as it stands, for saving: its recipe (steering, key, tune, scenery) and its notes, from the
+   * first chapter to the one after this and for at least `seconds`.
+   */
+  async capture(seconds = 240, breathe: () => Promise<void> = async () => {}): Promise<{ piece: Piece; steering: Steering; journey: Journey; place: Place & { section: string }; frozen: Frozen } | null> {
+    const run = this.heardRun;
+    const pos = this.position();
+    if (!run || !pos) return null;
+    const piece = pos.segment.piece;
+    const seg = [...run.segments].reverse().find((s) => s.piece === piece && !s.build) ?? pos.segment;
+    const { journey } = seg;
+    const steering = { ...seg.steering };
+    const key = recipeKey(seg);
+    const scenes: [number, Scene][] = [];
+    const chapters: Frozen['chapters'] = {};
+    let held = 0;
+    const done: Composition[] = [];
+    for (let n = 0; n <= pos.chapter + 1 || (held < seconds && n < 12); n++) {
+      const scene = sceneOf(seg, n);
+      scenes.push([n, scene]);
+      const c = chapterOf(seg, n);
+      done.push(c);
+      held += (c.sketch.totalBars * 240) / c.sketch.bpm;
+    }
+    for (const [n, c] of done.entries()) chapters[n] = await freeze(c, breathe);
+    // (Steered while it was being written: not what is playing any more.)
+    if (recipeKey(seg) !== key || JSON.stringify(seg.steering) !== JSON.stringify(steering)) return this.capture(seconds, breathe);
+    const { style: _, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>) }, piece.seed);
+    void _;
+    const instruments = Object.fromEntries(INSTRUMENT_CHOICES.flatMap((k) => (typeof s[k] === 'string' ? [[k, s[k] as string]] : [])));
+    return { piece, steering: { ...steering, hook: steering.hook ?? (instruments.hook as SoundOptions['hook']), ...journey.key, tune: journey.tune ?? WRITTEN }, journey, place: { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template }, frozen: { key, chapters, scenes, wander: journey.wander, instruments } };
   }
 
   /** The listener's tempo, × each piece's own (0.8–1.25): from the next bar line, gliding there over two bars. */

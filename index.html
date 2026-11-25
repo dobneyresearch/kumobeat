@@ -164,8 +164,13 @@
       </section>
       <section class="transport" aria-label="Play, keep, record">
         <button id="play" class="play" type="button" aria-pressed="false" title="Play or stop (Space)">Play</button>
+        <button id="resume" class="respond resume" type="button" hidden></button>
         <div class="responses" role="group" aria-label="Respond">
-          <button id="keep" class="respond keep" type="button" disabled title="Save this piece, your settings and where you are (K)">＋ Keep</button>
+          <button id="keep" class="respond keep" type="button" disabled title="Keep this piece: its notes, your settings and where you are (K)">＋ Keep</button>
+          <span class="undo-redo" role="group" aria-label="Undo and redo">
+            <button id="undo" class="respond" type="button" disabled aria-label="Undo">↶</button>
+            <button id="redo" class="respond" type="button" disabled aria-label="Redo">↷</button>
+          </span>
           <button id="record" class="respond record" type="button" aria-pressed="false" disabled title="Record what you hear as a mastered WAV and a MIDI file (R)">● Record</button>
           <span class="keep-last" role="group" aria-label="Keep what you just heard">
             <button id="keep-last" class="respond record" type="button" disabled title="Keep what you just heard, as a mastered WAV and a MIDI file (J)">⟲ Keep that</button>
@@ -194,7 +199,8 @@
       <section class="library" aria-label="Kept pieces">
         <h2>Kept</h2>
         <ul id="library" class="kept"></ul>
-        <p id="empty" class="hint">Pieces you keep appear here, with your settings. Click one to play it again from where you kept it.</p>
+        <p id="empty" class="hint">Pieces you keep appear here, with their notes and your settings. Click one to play it again from where you kept it.</p>
+        <label class="respond small open-file">Open a piece from a file…<input id="open-file" type="file" accept=".kumobeat,application/json" /></label>
       </section>
       </div>
       <div id="panel-advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
@@ -348,7 +354,7 @@
 
 
       <p class="keys"><a href="credits.html">Credits and licences</a> · a private preview, for family and friends</p>
-      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> change it · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build</p>
+      <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>N</kbd> change it · <kbd>1</kbd>–<kbd>5</kbd> react (<kbd>L</kbd> love) · <kbd>↑</kbd> <kbd>↓</kbd> like dial · <kbd>S</kbd> stay · <kbd>K</kbd> keep · <kbd>R</kbd> record · <kbd>B</kbd> build · <kbd>Ctrl</kbd><kbd>Z</kbd> undo</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

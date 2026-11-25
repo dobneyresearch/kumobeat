@@ -11,7 +11,11 @@ import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
 import { BEAT, type Phase } from './engine/build-drop.ts';
 import { FAMILIES, family as getFamily } from './families/index.ts';
-import { keep, library, respond, forget, forgetTaste, tasteResponses, type Kept, type ResponseKind } from './app/store.ts';
+import { library, respond, responses, forgetTaste, tasteResponses, type ResponseKind } from './app/store.ts';
+import { getAuto, pieces, putAuto, putPiece, removePiece } from './app/pieces.ts';
+import { checkSaved, fileName, FORMAT, fromFile, MOST_BYTES, SAVED_VERSION, SavedError, toFile, type SavedPiece } from './app/saved.ts';
+import { heardSoFar, HEARD_SECONDS, newcomerPlaylist } from './app/newcomer.ts';
+import { History } from './core/history.ts';
 import { describe as describeTaste, learn } from './app/taste.ts';
 import { proposePiece, proposeStyle } from './app/propose.ts';
 import { REACTIONS, REACTION_ORDER, badgeSvg, type Reaction } from './ui/reactions.ts';
@@ -68,6 +72,13 @@ const SECTION_NAMES: Record<string, string> = {
 };
 
 let ctx: AudioContext | null = null;
+/** What changes are counted from (see rebase), and the wait for one to settle. */
+let baseline: Settings;
+let settling = 0;
+/** The saved piece opened, while it is the one playing: its notes are its own. */
+let opened: SavedPiece | null = null;
+/** An opened piece's singer and range, until they are changed (the listener's own choices are left alone). */
+let pieceVoice: { seed: number; singer?: Singers; leadRange?: number } | null = null;
 let player: LivePlayer | null = null;
 let recorder: Recorder | null = null;
 /** The stage shows the road (step 26) or the timeline. */
@@ -155,7 +166,7 @@ try {
   // The style's own, then.
 }
 /** Who sings what is heard (not the style coming next, which the label had shown through a blend). */
-const singerNow = (): Singers => singerChoice ?? (LOW_SINGER.includes((player?.playing ? player.position()?.segment.piece.family.id : undefined) ?? familyId) ? 'low' : 'high');
+const singerNow = (): Singers => (pieceVoice?.seed === seed ? pieceVoice.singer : singerChoice) ?? (LOW_SINGER.includes((player?.playing ? player.position()?.segment.piece.family.id : undefined) ?? familyId) ? 'low' : 'high');
 const SINGER_NAMES = { high: 'high', low: 'low', both: 'pair' } as const;
 /** Vocal clicked again goes round them. */
 const SINGER_AFTER = { low: 'high', high: 'both', both: 'low' } as const;
@@ -252,13 +263,17 @@ try {
 let pieceTune: { seed: number; tune: TuneBounds; mode?: ScaleMode } | null = null;
 
 function showLeadRange(): void {
-  const at = leadRange ?? leadRangeFor(getFamily(familyId));
+  const at = (pieceVoice?.seed === seed ? pieceVoice.leadRange : leadRange) ?? leadRangeFor(getFamily(familyId));
   $<HTMLInputElement>('#lead-range').value = String(at);
   $<HTMLButtonElement>('#lead-range-style').setAttribute('aria-pressed', String(leadRange === null));
 }
 
 async function setLeadRange(r: number | null): Promise<void> {
   leadRange = r;
+  if (pieceVoice) {
+    delete pieceVoice.leadRange;
+    if (r !== null) pieceVoice.leadRange = r;
+  }
   try {
     if (r === null) localStorage.removeItem('kumobeat.leadRange');
     else localStorage.setItem('kumobeat.leadRange', String(r));
@@ -294,6 +309,7 @@ $<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => void s
 /** Vocal clicked again: the other singer, kept for the pieces after. */
 async function swapSinger(): Promise<void> {
   singerChoice = SINGER_AFTER[singerNow()];
+  if (pieceVoice) pieceVoice.singer = singerChoice;
   try {
     localStorage.setItem('kumobeat.singer', singerChoice);
   } catch {
@@ -319,8 +335,7 @@ function steering(): Steering {
     words: wordsSetting(),
     ...singingSetting(),
     learned: $<HTMLSelectElement>('#learned').value === 'learned',
-    ...(singerChoice ? { singer: singerChoice } : {}),
-    ...(leadRange !== null ? { leadRange } : {}),
+    ...(pieceVoice?.seed === seed ? { ...(pieceVoice.singer ? { singer: pieceVoice.singer } : {}), ...(pieceVoice.leadRange !== undefined ? { leadRange: pieceVoice.leadRange } : {}) } : { ...(singerChoice ? { singer: singerChoice } : {}), ...(leadRange !== null ? { leadRange } : {}) }),
     ...(pieceTune?.seed === seed ? { tune: pieceTune.tune, ...(pieceTune.mode ? { mode: pieceTune.mode } : {}) } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
@@ -435,7 +450,7 @@ function markSkipped(): void {
 
 setSceneWelcome((s) => rejectionWeight('scene', s));
 
-const piece = (): Piece => ({ family: getFamily(familyId), seed });
+const piece = (): Piece => ({ family: getFamily(familyId), seed, ...(opened?.frozen && opened.seed === seed && opened.familyId === familyId ? { frozen: opened.frozen } : {}) });
 
 function log(kind: ResponseKind): void {
   const pos = player?.position();
@@ -525,9 +540,14 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   if (player.playing) {
     if (recorder?.recording) await toggleRecord();
     const summary = flushDial();
+    savePlace();
     player.stop();
     const last = tracks[tracks.length - 1];
-    if (last && last.played === undefined) last.played = (performance.now() - last.since) / 1000;
+    if (last && last.played === undefined) {
+      last.played = (performance.now() - last.since) / 1000;
+      countHeard(last.played);
+    }
+    void showResume();
     renderTracks(true);
     pending = [];
     build = null;
@@ -541,7 +561,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   $('#now').textContent = 'Composing…';
   // With Surprise me on, a fresh start is a surprise too (not when carrying on from a kept place).
   if (surprise && !at) {
-    familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, [], playlistNow());
+    familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, [], newcomerPlaylist(heardTracks, playlistNow(), skippedStyles));
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
   }
@@ -561,6 +581,8 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   newPieceClock();
   log('play');
   setPlaying(true);
+  void showResume();
+  rebase();
   nextFrame(draw);
 }
 
@@ -716,13 +738,32 @@ try {
 }
 const SURPRISE_TITLE = 'Surprise me: each next track in a style picked for you, from what you like (the one playing carries on; Change it goes to it now)';
 
+/** Tracks heard in this browser so far: a newcomer's first three are electronic (newcomer.ts). */
+let heardTracks = 3;
+try {
+  heardTracks = heardSoFar(localStorage.getItem('kumobeat.heard'), responses().length > 0 || library().length > 0);
+  localStorage.setItem('kumobeat.heard', String(heardTracks));
+} catch {
+  // (Nothing can be remembered, so every visit is the first.)
+  heardTracks = 0;
+}
+function countHeard(seconds: number): void {
+  if (seconds < HEARD_SECONDS || heardTracks >= 3) return;
+  heardTracks++;
+  try {
+    localStorage.setItem('kumobeat.heard', String(heardTracks));
+  } catch {
+    // For this visit.
+  }
+}
+
 /** What comes next: a surprise; or, in a DJ set, sometimes another style the listener likes; otherwise the same style. */
 /** The styles played lately, newest last (the one playing now included), so a surprise seldom goes back to them. */
 const recentStyles: string[] = [];
 function chooseNext(): void {
   if (recentStyles[recentStyles.length - 1] !== familyId) recentStyles.push(familyId);
   if (recentStyles.length > 4) recentStyles.shift();
-  upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1), playlistNow()) : familyId;
+  upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1), newcomerPlaylist(heardTracks + 1, playlistNow(), skippedStyles)) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
@@ -751,6 +792,7 @@ function chooseStyle(id: string): void {
   familyId = id;
   $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
   renderStyles();
+  rebase();
   void switchPiece(null, getFamily(familyId).name.toUpperCase(), manoeuvreFor(true));
 }
 
@@ -806,12 +848,16 @@ function readyNext(): void {
 function newPieceClock(): void {
   const now = performance.now();
   const last = tracks[tracks.length - 1];
-  if (last && last.played === undefined) last.played = (now - last.since) / 1000;
+  if (last && last.played === undefined) {
+    last.played = (now - last.since) / 1000;
+    countHeard(last.played);
+  }
   tracks.push({ n: (last?.n ?? 0) + 1, familyId, seed, since: now, seconds: trackSeconds(familyId) });
   if (tracks.length > 40) tracks = tracks.slice(-40);
   chooseNext();
   readyNext();
   renderTracks(true);
+  rebase();
 }
 
 /** How a new piece arrives in this mode: a style change travels further than another piece in the same style. */
@@ -1069,61 +1115,273 @@ function renderStyles(): void {
 }
 
 
-function renderLibrary(): void {
-  const items = library();
+// ---- Saved pieces (step 16): kept with their notes, opened, sent as files ------------------------------------------
+
+const breathe = () => new Promise<void>((r) => setTimeout(r, slow ? 40 : 0));
+
+/** The piece being heard, with its notes. */
+async function savePiece(): Promise<SavedPiece | null> {
+  const c = await player?.capture(240, breathe);
+  if (!c) return null;
+  const { family, seed: s } = c.piece;
+  return {
+    format: FORMAT,
+    version: SAVED_VERSION,
+    id: `${family.id}-${s}-${Date.now()}`,
+    name: opened?.seed === s && opened.familyId === family.id && opened.frozen === c.piece.frozen ? opened.name : `${family.name} #${s}`,
+    savedAt: new Date().toISOString(),
+    familyId: family.id,
+    seed: s,
+    steering: c.steering,
+    place: c.place,
+    desk: { tempo: tempoScale, trims, paused: [...pausedParts] },
+    frozen: c.frozen,
+  };
+}
+
+const placeWords = (p: SavedPiece) => (p.place ? ` · ${p.place.chapter > 0 ? `round ${p.place.chapter + 1}, ` : ''}${(SECTION_NAMES[p.place.section] ?? p.place.section).toLowerCase()}` : '');
+
+const history = new History(() => showHistory());
+function showHistory(): void {
+  const { undo: u, redo: r } = history.next;
+  const set = (id: string, what: string | null, word: string, keys: string) => {
+    const b = $<HTMLButtonElement>(id);
+    b.disabled = what === null;
+    b.title = what === null ? `Nothing to ${word.toLowerCase()} (${keys})` : `${word}: ${what} (${keys})`;
+  };
+  set('#undo', u, 'Undo', 'Ctrl+Z');
+  set('#redo', r, 'Redo', 'Ctrl+Shift+Z');
+}
+
+let libraryDrawn = 0;
+async function renderLibrary(): Promise<void> {
+  const draw = ++libraryDrawn;
+  const items = await pieces();
+  if (draw !== libraryDrawn) return;
   const list = $('#library');
   list.innerHTML = '';
   $('#empty').hidden = items.length > 0;
-  for (const k of items) {
+  for (const p of items) {
     const li = document.createElement('li');
-    const play = document.createElement('button');
-    play.type = 'button';
-    play.className = 'kept-play';
-    const where = k.place ? ` · ${k.place.chapter > 0 ? `round ${k.place.chapter + 1}, ` : ''}${(SECTION_NAMES[k.place.section] ?? k.place.section).toLowerCase()}` : '';
-    play.textContent = `${getFamily(k.familyId).name} #${k.seed}${where}`;
-    play.title = `Kept ${new Date(k.keptAt).toLocaleString()}`;
-    play.addEventListener('click', () => void playKept(k));
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'kept-remove';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label', `Remove ${play.textContent}`);
-    remove.addEventListener('click', () => {
-      forget(k.id);
-      renderLibrary();
-    });
-    li.append(play, remove);
+    const button = (cls: string, text: string, title: string, go: () => void) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = text;
+      b.title = title;
+      if (cls !== 'kept-play') b.setAttribute('aria-label', title);
+      b.addEventListener('click', go);
+      return b;
+    };
+    li.append(
+      button('kept-play', `${p.name}${placeWords(p)}`, `${getFamily(p.familyId).name}, kept ${new Date(p.savedAt).toLocaleString()}${p.frozen ? ', with its notes' : ' (its recipe only: from before notes were kept)'}`, () => void openPiece(p)),
+      button('kept-tool', '✎', `Rename ${p.name}`, () => void renamePiece(p)),
+      button('kept-tool', '⤓', `Save ${p.name} as a file`, () => download(p)),
+      button('kept-remove', '×', `Remove ${p.name}`, () => void dropPiece(p)),
+    );
     list.append(li);
   }
 }
 
-async function playKept(k: Kept): Promise<void> {
-  familyId = k.familyId;
-  seed = k.seed;
-  $<HTMLInputElement>('#mood').value = String(k.steering.mood);
-  $<HTMLInputElement>('#variation').value = String(k.steering.variation);
-  $<HTMLInputElement>('#follow').checked = k.steering.energy === null;
-  $<HTMLInputElement>('#energy').disabled = k.steering.energy === null;
-  if (k.steering.energy !== null) $<HTMLInputElement>('#energy').value = String(k.steering.energy);
-  $<HTMLSelectElement>('#hook').value = k.steering.hook ?? '';
-  $<HTMLInputElement>('#evolve').value = String(k.steering.evolve ?? 0.5);
-  $<HTMLInputElement>('#richness').value = String(k.steering.richness ?? 0.5);
-  $<HTMLInputElement>('#element').value = String(k.steering.element ?? 0.5);
-  $<HTMLSelectElement>('#words').value = k.steering.singing ?? (k.steering.words === 'plain' ? 'plain' : k.steering.words ? 'sung' : 'off');
-  // (Kept before the range slider: its tune as tunes were then written.)
-  pieceTune = { seed: k.seed, tune: k.steering.tune ?? WRITTEN, ...(k.steering.mode ? { mode: k.steering.mode } : {}) };
-  pieceTonic = k.steering.tonic === undefined ? null : { seed: k.seed, tonic: k.steering.tonic };
-  renderStyles();
-  const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
-  if (player?.playing) {
-    const tick = await player.switchTo(piece(), steering(), at, manoeuvreFor(true));
-    pending = [];
-    marks = [];
-    setStaying(false);
-    mark(tick, 'KEPT PIECE');
-  } else {
-    await playPause(at);
+async function keepPiece(): Promise<void> {
+  const p = await savePiece();
+  if (!p) return;
+  // Kept again: the one before gives way to it.
+  const before = (await pieces()).filter((x) => x.familyId === p.familyId && x.seed === p.seed);
+  const lasts = await putPiece(p);
+  for (const x of before) await removePiece(x.id);
+  if (before[0]) p.name = before[0].name;
+  if (before[0]) await putPiece(p);
+  history.did({
+    label: `Keep ${p.name}`,
+    undo: async () => {
+      await removePiece(p.id);
+      for (const x of before) await putPiece(x);
+      await renderLibrary();
+    },
+    redo: async () => {
+      await putPiece(p);
+      for (const x of before) await removePiece(x.id);
+      await renderLibrary();
+    },
+  });
+  flash('#keep');
+  await renderLibrary();
+  say(lasts ? `Kept: ${p.name}, its notes, your settings and where you were. It’s in the Kept list below.` : `Kept: ${p.name}, but this browser isn’t letting Kumobeat store anything, so only until the page is closed: save it as a file (⤓ in the Kept list) to have it for good.`, lasts ? 4000 : 10000);
+}
+
+async function dropPiece(p: SavedPiece): Promise<void> {
+  await removePiece(p.id);
+  history.did({ label: `Remove ${p.name}`, undo: async () => (await putPiece(p), renderLibrary()), redo: async () => (await removePiece(p.id), renderLibrary()) });
+  await renderLibrary();
+  say(`Removed ${p.name}. Undo brings it back.`, 5000);
+}
+
+async function renamePiece(p: SavedPiece): Promise<void> {
+  const name = prompt('A name for this piece', p.name)?.trim().slice(0, 80);
+  if (!name || name === p.name) return;
+  const set = async (n: string) => {
+    await putPiece({ ...p, name: n });
+    if (opened?.id === p.id) opened = { ...opened, name: n };
+    await renderLibrary();
+  };
+  await set(name);
+  history.did({ label: 'Rename', undo: () => set(p.name), redo: () => set(name) });
+}
+
+function download(p: SavedPiece): void {
+  const url = URL.createObjectURL(new Blob([toFile(p)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName(p);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** A piece from a file: kept, and played. */
+async function openFile(file: File): Promise<void> {
+  try {
+    if (file.size > MOST_BYTES) throw new SavedError('it is too big to be one');
+    const read = fromFile(await file.text());
+    // (A place of its own in the list, whatever the file says it is.)
+    const p = { ...read, id: `${read.familyId}-${read.seed}-${Date.now()}` };
+    await putPiece(p);
+    await renderLibrary();
+    await openPiece(p);
+  } catch (e) {
+    const why = e instanceof SavedError ? e.message : 'it couldn’t be read';
+    if (!(e instanceof SavedError)) console.error(e);
+    // (Under Play too: the line under the road is only there as it plays.)
+    say(`${file.name} can’t be opened: ${why}.`, 10000);
+    if (!player?.playing) $('#now').textContent = `${file.name} can’t be opened: ${why}.`;
   }
+}
+
+/** A saved piece as it was: its notes, its settings, your mix, from where it was kept. */
+async function openPiece(k: SavedPiece): Promise<void> {
+  if (switching) return;
+  switching = true;
+  try {
+    opened = k;
+    familyId = k.familyId;
+    seed = k.seed;
+    const st = k.steering;
+    showSteering(st);
+    $<HTMLSelectElement>('#hook').value = '';
+    pieceHook = st.hook ? { seed: k.seed, hook: st.hook } : null;
+    pieceParts = st.parts || st.tweaks ? { seed: k.seed, parts: st.parts ?? {}, tweaks: st.tweaks ?? {} } : { seed: k.seed, parts: {}, tweaks: {} };
+    pieceVoice = { seed: k.seed, ...(st.singer ? { singer: st.singer } : {}), ...(st.leadRange !== undefined ? { leadRange: st.leadRange } : {}) };
+    // (Kept before the range slider: its tune as tunes were then written.)
+    pieceTune = { seed: k.seed, tune: st.tune ?? WRITTEN, ...(st.mode ? { mode: st.mode } : {}) };
+    pieceTonic = st.tonic === undefined ? null : { seed: k.seed, tonic: st.tonic };
+    if (k.frozen) {
+      trims = { ...k.desk.trims };
+      pausedParts.clear();
+      for (const g of k.desk.paused) pausedParts.add(g);
+      player?.setTrims(heardTrims());
+      showTrims();
+    }
+    renderStyles();
+    showLeadMode();
+    showLeadRange();
+    const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
+    if (player?.playing) {
+      const tick = await player.switchTo(piece(), steering(), at, manoeuvreFor(true));
+      newPieceClock();
+      pending = [];
+      marks = [];
+      build = null;
+      setStaying(false);
+      mark(tick, 'KEPT PIECE');
+    } else {
+      await playPause(at ?? { chapter: 0, pieceBar: 0 });
+    }
+    if (k.frozen && tempoScale !== k.desk.tempo) {
+      setTempoScale(k.desk.tempo);
+      tempoFor = k.familyId;
+    }
+  } finally {
+    switching = false;
+    rebase();
+  }
+}
+
+/** Show a piece's settings on the controls. */
+function showSteering(st: Steering): void {
+  $<HTMLInputElement>('#mood').value = String(st.mood);
+  $<HTMLInputElement>('#variation').value = String(st.variation);
+  $<HTMLInputElement>('#follow').checked = st.energy === null;
+  $<HTMLInputElement>('#energy').disabled = st.energy === null;
+  if (st.energy !== null) $<HTMLInputElement>('#energy').value = String(st.energy);
+  $<HTMLInputElement>('#evolve').value = String(st.evolve ?? 0.5);
+  $<HTMLInputElement>('#richness').value = String(st.richness ?? 0.5);
+  $<HTMLInputElement>('#element').value = String(st.element ?? 0.5);
+  $<HTMLSelectElement>('#words').value = st.singing ?? (st.words === 'plain' ? 'plain' : st.words ? 'sung' : 'off');
+  $<HTMLSelectElement>('#learned').value = st.learned ? 'learned' : 'recorded';
+}
+
+// ---- Autosave: what was playing, to carry on with -----------------------------------------------------------------
+
+const AUTO_PLACE = 'kumobeat.autoPlace';
+let autoKey = '';
+let autoId = '';
+/** The piece itself: another saved copy of the same style and seed is another piece. */
+let autoPiece: Piece | null = null;
+let saving = false;
+/** Where the piece has got to (small, so it can be written at any moment, the page closing included). */
+function savePlace(): void {
+  const pos = player?.playing ? player.position() : null;
+  if (!pos || !autoId || !autoId.startsWith(`${pos.segment.piece.family.id}-${pos.segment.piece.seed}-`)) return;
+  try {
+    localStorage.setItem(AUTO_PLACE, JSON.stringify({ id: autoId, place: { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } }));
+  } catch {
+    // From where its notes were saved, then.
+  }
+}
+async function autosave(): Promise<void> {
+  const pos = player?.playing ? player.position() : null;
+  if (!pos || saving) return;
+  const { piece: p, steering: st } = pos.segment;
+  const key = JSON.stringify([p.family.id, p.seed, st, pos.chapter, tempoScale, trims, [...pausedParts]]);
+  if (key === autoKey && p === autoPiece) return savePlace();
+  saving = true;
+  try {
+    const saved = await savePiece();
+    if (!saved) return;
+    await putAuto(saved);
+    // (Not if the next piece came in while it was being written: that is saved in its turn.)
+    autoKey = player?.position()?.segment.piece === p ? key : '';
+    autoPiece = p;
+    autoId = saved.id;
+    savePlace();
+  } finally {
+    saving = false;
+  }
+}
+setInterval(() => void autosave().catch((e) => console.warn('Autosave:', e)), 5000);
+addEventListener('pagehide', savePlace);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) savePlace();
+});
+
+/** The piece that was playing when the page was closed (or Stop pressed), offered by Play. */
+async function showResume(): Promise<void> {
+  const b = $<HTMLButtonElement>('#resume');
+  const p = player?.playing ? null : await getAuto();
+  if (!p || player?.playing) {
+    b.hidden = true;
+    return;
+  }
+  try {
+    const at = JSON.parse(localStorage.getItem(AUTO_PLACE) ?? 'null') as { id: string; place: NonNullable<SavedPiece['place']> } | null;
+    if (at?.id === p.id) Object.assign(p, checkSaved({ ...p, place: at.place, frozen: undefined }), { frozen: p.frozen });
+  } catch {
+    // Where its notes were saved.
+  }
+  b.hidden = false;
+  b.textContent = `↻ Carry on: ${p.name}`;
+  b.title = `${p.name}${placeWords(p)}, as you left it`;
+  b.onclick = () => void openPiece(p);
 }
 
 // ---- Recording ----------------------------------------------------------------------------------------------
@@ -1556,14 +1814,18 @@ $<HTMLButtonElement>('#next').addEventListener('click', () => {
 for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
 showLeadMode();
 $<HTMLButtonElement>('#keep').addEventListener('click', () => {
-  const pos = player?.position();
-  const place = pos && pos.segment.piece.seed === seed ? { chapter: pos.chapter, pieceBar: pos.section.startBar, section: pos.section.template } : undefined;
-  keep(familyId, seed, { ...steering(), ...(pos?.segment.piece.seed === seed ? pos.segment.journey.key : {}), tune: (pos?.segment.piece.seed === seed ? pos.segment.journey.tune : undefined) ?? WRITTEN }, place);
   log('keep');
-  flash('#keep');
-  renderLibrary();
-  say(`Kept: ${getFamily(familyId).name} #${seed}, with your settings and where you were. It’s in the Kept list below.`);
+  void keepPiece();
 });
+$<HTMLInputElement>('#open-file').addEventListener('change', (e) => {
+  const input = e.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  // (So the same file can be chosen again.)
+  input.value = '';
+  if (file) void openFile(file);
+});
+$<HTMLButtonElement>('#undo').addEventListener('click', () => void undo());
+$<HTMLButtonElement>('#redo').addEventListener('click', () => void redo());
 $<HTMLButtonElement>('#stay').addEventListener('click', () => {
   if (!player?.playing) return;
   const on = !player.staying;
@@ -1604,6 +1866,14 @@ $<HTMLInputElement>('#variation-strip').addEventListener('input', () => {
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));
 $<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));
 document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
+    // (A box of text has its own undo.)
+    if (e.target instanceof HTMLInputElement && ['text', 'search'].includes(e.target.type)) return;
+    e.preventDefault();
+    void (e.key === 'y' || e.shiftKey ? redo() : undo());
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.repeat) return;
   const click = (id: string) => {
     e.preventDefault();
@@ -1664,7 +1934,8 @@ renderScenery();
 renderModes();
 drawMap(null);
 setDial(DIAL_REST);
-renderLibrary();
+void renderLibrary();
+void showResume();
 showTaste();
 $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
 drawIdle();
@@ -2257,7 +2528,10 @@ showTempo();
   if (pos) {
     const sk = pos.composition.sketch;
     const playing = pos.segment.piece.family.id;
-    if (tempoScale !== 1 && tempoFor !== null && playing !== tempoFor) setTempoScale(1);
+    if (tempoScale !== 1 && tempoFor !== null && playing !== tempoFor) {
+      setTempoScale(1);
+      rebase();
+    }
     const raw = pos.run.bpm;
     // In 3/4 and 6/8 the run's tempo counts ticks; the style's own beat is shown.
     const bpm = sk.meter ? sk.meter.beatBpm * (raw / sk.bpm) : raw;
@@ -2377,3 +2651,110 @@ const tempoAt = (bpm: number) => Math.max(0, Math.min(1, Math.log(bpm / TEMPO_SP
     nextFrame(stripDials);
   })();
 }
+
+// ---- Undo and redo (step 16): the settings, your mix, the parts, the Kept list ----------------------------------------
+
+/** Everything that can be set, as it stands. */
+interface Settings {
+  Mood: string;
+  Energy: string | null;
+  Variation: string;
+  'Each time round': string;
+  Richness: string;
+  'Earth ↔ air': string;
+  'Hook sound': string;
+  Singing: string;
+  'Lead sound': string;
+  Lead: LeadMode;
+  Singer: Singers | null;
+  Range: number | null;
+  Mix: Trims;
+  Pause: Group[];
+  Tempo: number;
+  Parts: typeof pieceParts;
+  'This piece’s lead': typeof pieceHook;
+  'This piece’s voice': typeof pieceVoice;
+}
+const SETTING: Partial<Record<keyof Settings, string>> = {
+  Mood: '#mood', Variation: '#variation', 'Each time round': '#evolve', Richness: '#richness', 'Earth ↔ air': '#element', 'Hook sound': '#hook', Singing: '#words', 'Lead sound': '#learned',
+};
+const value = (id: string) => $<HTMLInputElement | HTMLSelectElement>(id).value;
+function settings(): Settings {
+  const s = {
+    ...Object.fromEntries(Object.entries(SETTING).map(([k, id]) => [k, value(id)])),
+    Energy: $<HTMLInputElement>('#follow').checked ? null : value('#energy'),
+    Lead: leadMode, Singer: singerChoice, Range: leadRange, Mix: trims, Pause: [...pausedParts], Tempo: tempoScale,
+    Parts: pieceParts, 'This piece’s lead': pieceHook, 'This piece’s voice': pieceVoice,
+  };
+  return JSON.parse(JSON.stringify(s)) as Settings;
+}
+
+function applySettings(s: Settings): void {
+  for (const [k, id] of Object.entries(SETTING)) $<HTMLInputElement | HTMLSelectElement>(id).value = String(s[k as keyof Settings]);
+  $<HTMLInputElement>('#follow').checked = s.Energy === null;
+  $<HTMLInputElement>('#energy').disabled = s.Energy === null;
+  if (s.Energy !== null) $<HTMLInputElement>('#energy').value = s.Energy;
+  leadMode = s.Lead;
+  singerChoice = s.Singer;
+  leadRange = s.Range;
+  // (A piece's own, only while it is the one playing: they say which they belong to.)
+  pieceParts = s.Parts;
+  pieceHook = s['This piece’s lead'];
+  pieceVoice = s['This piece’s voice'];
+  trims = s.Mix;
+  pausedParts.clear();
+  for (const g of s.Pause) pausedParts.add(g);
+  try {
+    localStorage.setItem('kumobeat.leadMode', leadMode);
+    localStorage.setItem('kumobeat.trims', JSON.stringify(trims));
+    if (singerChoice) localStorage.setItem('kumobeat.singer', singerChoice);
+    else localStorage.removeItem('kumobeat.singer');
+    if (leadRange === null) localStorage.removeItem('kumobeat.leadRange');
+    else localStorage.setItem('kumobeat.leadRange', String(leadRange));
+  } catch {
+    // For this visit.
+  }
+  player?.setTrims(heardTrims());
+  showTrims();
+  showLeadMode();
+  showLeadRange();
+  if (tempoScale !== s.Tempo) setTempoScale(s.Tempo);
+  if (player?.playing) void player.steer(steering());
+  rebase();
+}
+
+/** What is set now is where changes are counted from (a new track's own settings aren't changes of the listener's). */
+function rebase(): void {
+  clearTimeout(settling);
+  baseline = settings();
+}
+/** After something is pressed, turned or typed: what it changed, if anything, can be undone. */
+function settleSoon(): void {
+  clearTimeout(settling);
+  settling = window.setTimeout(settle, 350);
+}
+function settle(): void {
+  clearTimeout(settling);
+  const now = settings();
+  const was = baseline;
+  const changed = (Object.keys(now) as (keyof Settings)[]).filter((k) => JSON.stringify(now[k] ?? null) !== JSON.stringify(was[k] ?? null));
+  if (!changed.length) return;
+  baseline = now;
+  // (Only what it changed is put back, so what a new track set since is left alone.)
+  const put = (from: Settings) => applySettings({ ...settings(), ...Object.fromEntries(changed.map((k) => [k, from[k] ?? null])) } as Settings);
+  history.did({ label: changed.join(', '), undo: () => put(was), redo: () => put(now) }, true);
+}
+for (const kind of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'] as const) document.addEventListener(kind, settleSoon, { capture: true, passive: true });
+
+async function undo(): Promise<void> {
+  // (What was just turned, and hasn't settled yet, is what is undone.)
+  settle();
+  const label = await history.undo();
+  say(label ? `Undone: ${label}.` : 'Nothing to undo.', 3000);
+}
+async function redo(): Promise<void> {
+  const label = await history.redo();
+  say(label ? `Done again: ${label}.` : 'Nothing to do again.', 3000);
+}
+showHistory();
+rebase();
