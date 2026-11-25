@@ -142,7 +142,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,737 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,741 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -225,20 +225,20 @@ where; a run that never reports ends at the limit with "No results arrived".
 starts and plays, every file found). The author approved the credits wording ("nice and open about who, what and why").
 
 *Waiting for the author:*
-1. Device tests of the 25 Nov build (below): the slow laptop with `?perf`, and Android Firefox (if recordings still fail,
-   the line under the dials and the meter's `recordingsTrouble` say which file, its size and why); the dials under a
-   thumb, full screen on a phone.
+1. The slow laptop with `?perf` (Android Firefox plays, 25 Nov); the dials under a thumb, full screen on a phone.
 2. The second guitar round (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and their own
    guitar (section 6 of it; saved only in `private/guitar/`).
 3. The consonants set from the 16 syllables recorded on 22 Nov, to hear (`lab/voices.html`, Latin sung; the syllable
    bench); more recordings only if a second round is wanted.
 4. An ear on what is marked not heard, below.
 
-*Next:* everything left on the plan for Phase 1 needs the author or other people: acceptance (17); the slip road (21) and
-the driving controls (26), which change what is heard and touched while driving, so left for their ear; the photo's scales
+*Next:* everything left on the plan for Phase 1 needs the author or other people: acceptance (17); the slip road (21) and the driving controls (26), parked (the author, 25 Nov: "I don't think we need it at the
+moment"); the photo's scales
 on real photos (34); the dial's search tried (27).
 
-*Next, with an ear:* the leads' levels (measured: metal and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
+*Heard (25 Nov):* Firefox on the Android phone plays now; metal's lead wanted 3 dB up (done).
+
+*Next, with an ear:* the leads' levels (measured on 24 Nov: metal, since raised, and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
 reggaeton and disco 14, grunge and afro-house 13.5, ska 13; most others 5–10); the organic leads' realism, still the
 hardest (country "plasticky" and jazz "electronic" have had a first fix); a higher range for Euro-disco if its lift feels
 flat (its minor verses and major choruses are untouched by the key ban: the relative minor, the same notes); a choir in
@@ -247,6 +247,18 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**The tune's own rhythms (25 Nov, evening; `src/compose/feels.ts`, not yet heard).** The author: "a lot of our leads are on the
+beat", and metal's lead "has a tendency to plod on 4/4". Measured: nearly every style drew its tune from the same cells, half
+its notes on the beat, nine in ten on plain 8ths, no triplets; reggaeton's lead had deep house's rhythm. Now a share of each
+style's pieces draws on its own: tresillo and dembow (reggaeton), claves (bossa), bells and threes (Afro house,
+amapiano), two-step's skip, broken beats (drum & bass), triplet flow (trap), funk 16ths, pushes (soul, pop, Motown),
+off-beats (ska, reggae), Charleston and quarter triplets (café jazz), laid-back and triplets (hip-hop, lo-fi). Anthem, dance
+anthem, country, the folk and classical styles as they were. Metal: gallops, triplets, threes, runs in sextuplets and 32nds (7.7
+notes a bar, was 5.3), sung without its quick notes, its lead 3 dB up (`levels.hook` 7, `hookTrim` 3: the author's dial).
+Chord parts (`FIGURES` in players.ts): held, off-beat, tresillo, pulse and the dance pads have three to five ways each; the soul
+ballad's roll four. A tune note held over the bar line is heard by what plays under it (`carried`).
+Saved pieces keep the notes they had.
 
 **Soaked (25 Nov, `ad06f89`):** 18 minutes full (drive, set, album) and 10 in Lite as a two-core device, on this machine: no audio
 lost, no late notes, no errors.

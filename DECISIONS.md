@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **Each style's tune has its own rhythms, mostly off the beat where the style is** (tresillo, dembow, claves, bells, triplets, threes) | The author: "a lot of our leads are on the beat"; every style had drawn on the same few rhythms |
+| 25 Nov 2026 | **The slip road and the driving controls are parked** | The author: "I don't think we need it at the moment" |
 | 25 Nov 2026 | **Stems are four groups and a glue stem, and add up to the mastered mix exactly** | The buses squeeze everything together, so groups rendered alone can't sum to the mix; what is shared is its own file. A stem per player can follow if asked for |
 | 25 Nov 2026 | **A saved piece is its recipe and its notes** | The author: a piece should stay as it was saved, however the composer changes; the instruments may still improve |
 | 25 Nov 2026 | **A first-time listener's first three tracks are electronic**, then random as ever | The author: electronic music is "more what you are expecting and has some punch"; some organic styles are "a little bit 'marmite'" and make a poor first impression |
