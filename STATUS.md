@@ -76,6 +76,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | /lab/sound.html, /lab/timing.html, /lab/composer.html | Phase 0 proofs |
 | /lab/voices.html, /lab/guitar.html, /lab/elements.html | The synth voices, horns and percussion; the guitars; air and earth (each with `?auto=1` checks) |
 | /lab/hook.html | Blind A/B of hook sounds, with a tally |
+| /lab/photo.html | A photo to a style: its palette, where it lands, three styles with why |
 | /lab/road.html | The road view: every scene, a build and drop, signs, and each style's country, moving at 120 bpm |
 
 ## What exists
@@ -141,13 +142,14 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,635 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,737 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
+`check:sounds` plays every recorded set. `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
 `measure:balance` writes the dials' starting places. `npm run check:soak` plays each listening mode for ten minutes in the real
@@ -232,8 +234,9 @@ starts and plays, every file found). The author approved the credits wording ("n
    bench); more recordings only if a second round is wanted.
 4. An ear on what is marked not heard, below.
 
-*Next, none of it needing an ear first:* acceptance (17) is people's; the step grid (14); player lanes (10); the slip road (21); the driving
-controls (26); the dial as a search (27); a photo to a style (34).
+*Next:* everything left on the plan for Phase 1 needs the author or other people: acceptance (17); the slip road (21) and
+the driving controls (26), which change what is heard and touched while driving, so left for their ear; the photo's scales
+on real photos (34); the dial's search tried (27).
 
 *Next, with an ear:* the leads' levels (measured: metal and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
 reggaeton and disco 14, grunge and afro-house 13.5, ska 13; most others 5–10); the organic leads' realism, still the
@@ -244,6 +247,21 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**Soaked (25 Nov, `ad06f89`):** 18 minutes full (drive, set, album) and 10 in Lite as a two-core device, on this machine: no audio
+lost, no late notes, no errors.
+
+**Under the lid (25 Nov, steps 10 and 14).** `src/ui/stepgrid.ts` and the lanes in main.ts; `Run.barPlan` (pure) is what both the
+playing and the grid read (`LivePlayer.look`). Takes: `TAKES` in plan.ts, `BarContext.pattern` (the seed a player's patterns
+come from), `setMotif`. Found by it: a rhythm's Change promised another pattern but 33 of 44 styles drew their rhythm from the
+piece's seed alone; now `newTake` tries takes until the notes differ, and says when there is only the one way (the count
+of styles with another rhythm in one try: 24; 17 have only the one in eight tries on three seeds). Three-four and six-eight had no takes at all; they have.
+
+**A photo to a style (25 Nov, step 34).** `src/app/photo.ts`, `lab/photo.html`: OKLab, five colours, six dimensions, three
+styles with why; a style opens in the toy by `/?style=nocturne&mood=0.2`.
+
+**The dial as a search (25 Nov, step 27).** `src/app/search.ts`, off until ticked (Advanced, "The dial searches"): judged
+every 25 s while the dial speaks, a step of 0.06 to 0.2, a home for each style; steered by hand, that is home.
 
 **Export (25 Nov, step 15).** `src/export/`: `render.ts` (a piece written out by `writeOut` in live.ts and rendered at 48 kHz
 in one pass, the mix and the groups together: the session's `stems`, a `clean` Mixer each, whose buses don't squeeze or

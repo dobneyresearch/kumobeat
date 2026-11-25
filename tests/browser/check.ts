@@ -576,10 +576,17 @@ async function toyCheck(): Promise<void> {
   const segDrums = position()!.segment;
   check('Drums: the other kit and a new take, the same piece', !!segDrums.steering.parts?.drums && (segDrums.steering.tweaks?.drums ?? 0) >= 1 && segDrums.piece === segBefore.piece, JSON.stringify({ parts: segDrums.steering.parts, tweaks: segDrums.steering.tweaks }));
   click('#tweak-bass');
+  // (A style with only the one rhythm says so instead: 17 have, 25 Nov.)
+  await until(() => (position()?.segment.steering.tweaks?.bass ?? 0) >= 1, 10000);
   click('#tweak-rhythm');
-  await until(() => (position()?.segment.steering.tweaks?.bass ?? 0) >= 1 && (position()?.segment.steering.tweaks?.rhythm ?? 0) >= 1, 10000);
+  let oneWay = '';
+  await until(() => {
+    const hint = doc.querySelector('#hint')!.textContent ?? '';
+    if (/^The rhythm/.test(hint) && !/another way/.test(hint)) oneWay = hint;
+    return (position()?.segment.steering.tweaks?.rhythm ?? 0) >= 1;
+  }, 10000);
   const segAll = position()!.segment;
-  check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && (segAll.steering.tweaks?.rhythm ?? 0) >= 1, JSON.stringify(segAll.steering.tweaks));
+  check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && ((segAll.steering.tweaks?.rhythm ?? 0) >= 1 || !!oneWay), `${JSON.stringify(segAll.steering.tweaks)} ${segAll.piece.family.id} ${oneWay}`);
   const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
   check('each tweak is remembered as a rejection', ['lead', 'drums', 'bass', 'rhythm'].every((w) => rejected.some((r) => r.what === w)), rejected.map((r) => r.what).join(', '));
   // Your mix: four strips with meters; ▲ and ▼ set the balance, remembered.
