@@ -14,6 +14,7 @@ import { FAMILIES, family as getFamily } from './families/index.ts';
 import { library, respond, responses, forgetTaste, tasteResponses, type ResponseKind } from './app/store.ts';
 import { getAuto, pieces, putAuto, putPiece, removePiece } from './app/pieces.ts';
 import { checkSaved, fileName, FORMAT, fromFile, MOST_BYTES, SAVED_VERSION, SavedError, toFile, type SavedPiece } from './app/saved.ts';
+import { DialSearch, type At } from './app/search.ts';
 import { heardSoFar, HEARD_SECONDS, newcomerPlaylist } from './app/newcomer.ts';
 import { History } from './core/history.ts';
 import { exportPiece, TARGETS } from './export/export.ts';
@@ -640,13 +641,66 @@ const colourMap = new ColourMap($<HTMLCanvasElement>('#colour-map'), {
   },
 });
 
-/** Steer to a place on the map (the map's drag, or the elements on the drive). */
-function steerTo(at: { x: number; y: number }): void {
+/** The mood and the energy set for a place on the map. */
+function aim(at: At): void {
   map.target = at;
   $<HTMLInputElement>('#mood').value = String(Math.round(at.x * 20) / 20);
   $<HTMLInputElement>('#follow').checked = false;
   $<HTMLInputElement>('#energy').disabled = false;
   $<HTMLInputElement>('#energy').value = String(Math.round(at.y * 20) / 20);
+}
+
+/**
+ * The dial as a search (step 27; off unless ticked under Advanced): in each style, where the listener has liked it best
+ * so far, and a little further each way while the dial is in use (search.ts).
+ */
+let searching = false;
+try {
+  searching = localStorage.getItem('kumobeat.search') === 'on';
+} catch {
+  // Off, then.
+}
+const searches = new Map<string, DialSearch>();
+function searchIn(id: string): DialSearch | null {
+  if (!searching) return null;
+  let s = searches.get(id);
+  if (!s) searches.set(id, (s = new DialSearch({ x: Number($<HTMLInputElement>('#mood').value), y: MAP_HOME_ENERGY })));
+  return s;
+}
+/** How long a place is heard before it is judged, seconds; how long after the dial was last moved it still speaks. */
+const JUDGE_SECONDS = 25;
+const SPEAKS_SECONDS = 8;
+let judging = { style: '', sum: 0, n: 0, since: 0 };
+setInterval(() => {
+  const pos = searching && player?.playing && !player.staying ? player.position() : null;
+  const now = performance.now();
+  const style = pos?.segment.piece.family.id ?? '';
+  if (!pos || style !== judging.style || style !== familyId) {
+    judging = { style, sum: 0, n: 0, since: now };
+    return;
+  }
+  // (Not while the last move is still arriving, nor when the dial has been left alone.)
+  if (now - judging.since > 4000 && (now - dial.movedAt < 1000 * SPEAKS_SECONDS || dial.level >= DIAL_HOLD) && dial.touched) {
+    judging.sum += dial.level > DIAL_REST ? (dial.level - DIAL_REST) / (1 - DIAL_REST) : (dial.level - DIAL_REST) / DIAL_REST;
+    judging.n++;
+  }
+  if (now - judging.since < 1000 * JUDGE_SECONDS) return;
+  const s = searchIn(style)!;
+  const was = s.at;
+  const to = s.judge(judging.n >= 3 ? judging.sum / judging.n : null);
+  judging = { style, sum: 0, n: 0, since: now };
+  if (!to) return;
+  aim(to);
+  steerSoon('THE DIAL');
+  rebase();
+  const words = [to.x - was.x > 0.03 ? 'brighter' : was.x - to.x > 0.03 ? 'darker' : '', to.y - was.y > 0.03 ? 'livelier' : was.y - to.y > 0.03 ? 'calmer' : ''].filter(Boolean).join(' and ');
+  if (words) say(`By your dial, a little ${words}.`, 4000);
+}, 1000);
+
+/** Steer to a place on the map (the map's drag, or the elements on the drive). */
+function steerTo(at: { x: number; y: number }): void {
+  aim(at);
+  searchIn(familyId)?.taken(at);
   if (!player?.playing) {
     say('Press Play, then steer.');
     return;
@@ -1985,6 +2039,17 @@ $<HTMLInputElement>('#variation-strip').addEventListener('input', () => {
 })();
 $<HTMLInputElement>('#evolve').addEventListener('input', () => steerSoon('EVOLVE'));
 $<HTMLSelectElement>('#hook').addEventListener('change', () => steerSoon('HOOK SOUND'));
+$<HTMLInputElement>('#search').checked = searching;
+$<HTMLInputElement>('#search').addEventListener('change', (e) => {
+  searching = (e.currentTarget as HTMLInputElement).checked;
+  searches.clear();
+  try {
+    localStorage.setItem('kumobeat.search', searching ? 'on' : 'off');
+  } catch {
+    // For this visit.
+  }
+  say(searching ? 'The dial searches: love it or change it as you listen, and the music drifts towards what you like.' : 'The dial no longer searches.', 5000);
+});
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
     // (A box of text has its own undo.)
@@ -2059,6 +2124,18 @@ void renderLibrary();
 void showResume();
 showTaste();
 $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
+{
+  // Opened on a style (?style=nocturne&mood=0.2, as the photo page does): that one first, for this visit.
+  const asked = new URLSearchParams(location.search);
+  const id = asked.get('style');
+  if (id && Object.hasOwn(FAMILIES, id)) {
+    familyId = id;
+    surprise = false;
+    const m = Number(asked.get('mood'));
+    $<HTMLInputElement>('#mood').value = String(asked.has('mood') && m >= 0 && m <= 1 ? m : (getFamily(id).intent.mood ?? 0.5));
+    renderStyles();
+  }
+}
 drawIdle();
 
 // A read-only handle for the browser checks.

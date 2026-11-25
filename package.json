@@ -34,6 +34,8 @@
     "check:projects": "bash tests/browser/run-page.sh tests/browser/projects.html 300",
     "check:export": "bash tests/browser/run-page.sh tests/browser/export.html 580",
     "check:lid": "bash tests/browser/run-page.sh tests/browser/lid.html 120",
+    "check:photo": "bash tests/browser/run-page.sh \"lab/photo.html?auto=1\" 60",
+    "check:search": "bash tests/browser/run-page.sh tests/browser/search.html 240",
     "check:slow": "bash tests/browser/run-page.sh tests/browser/slow.html 180",
     "check:load-cost": "bash tests/browser/run-page.sh tests/browser/load-cost.html 180",
     "check:thrift": "bash tests/browser/run-page.sh tests/browser/thrift-level.html 400",
