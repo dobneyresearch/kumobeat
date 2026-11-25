@@ -18,9 +18,9 @@
   "drums": -3.5
  },
  "lo-fi": {
-  "rhythm": -3.5,
-  "bass": -2.5,
-  "lead": -6.5,
+  "rhythm": -3,
+  "bass": -2,
+  "lead": -7,
   "drums": -3.5
  },
  "euro-pop": {
@@ -242,7 +242,7 @@
  "crescendo": {
   "rhythm": -12,
   "bass": -4.5,
-  "lead": -9,
+  "lead": -8.5,
   "drums": -1
  },
  "dance-anthem": {

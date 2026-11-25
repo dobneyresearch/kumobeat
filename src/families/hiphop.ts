@@ -49,6 +49,6 @@ export const LO_FI: Family = {
   forms: [['intro', 'verse', 'hook', 'verse', 'hook', 'outro']],
   grammar: { kick: 'boombapKick', snare: 'boombapSnare', hats: 'houseHats' },
   playing: { bass: 'locked', chords: 'held', perc: 'none' },
-  palette: { accent: 'vibes', drums: 'recorded', perc: 'none', chords: 'upright', hook: 'kalimba', bass: 'synth', warm: true, pump: false },
+  palette: { accent: 'vibes', drums: 'recorded', perc: 'none', chords: 'upright', hook: 'kalimba', bass: 'synth', warm: true, pump: false, levels: { kick: -1.5 } },
   intent: { mood: 0.8, order: 1, energy: 0.4 },
 };
