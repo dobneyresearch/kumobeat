@@ -1112,8 +1112,10 @@ export class LivePlayer {
 
   /** The listener's balance (dB per group over the style's mix): kept for every piece to come, and applied now. */
   private trims: Trims = {};
-  setTrims(t: Trims): void {
+  setTrims(t: Trims, comingOnly = false): void {
+    // (For the next track's sound only: the one playing keeps its own until it is over.)
     this.trims = { ...this.trims, ...t };
+    if (comingOnly) return;
     for (const run of this.runs) for (const seg of run.segments) seg.session.setTrims(this.trims);
   }
 

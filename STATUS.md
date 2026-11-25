@@ -146,13 +146,13 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,747 unit tests (25 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,752 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:mix` (12) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -260,6 +260,12 @@ through noted if somebody was there in the last twenty minutes (`heardThrough`; 
 down by each Change (`thumbDown`: the rejection model, the piece held as it is), a track gone by kept from its autosave
 (`Track.saved`). Found by its check: a saved piece chose its lead afresh, so after a rejection could save another
 (`Segment.sound`). Agreed, not built: the words in the moment (Ugh, Cheesy, Dull), waiting for what the blind test's tags show.
+
+**A style's balance, learned (25 Nov, the author: "mark that change for the style, but then put the changes back to zero for the
+next track").** `src/app/mix.ts`: where the volume dials were left when a track ended moves its style's own mix 60% of the way; the dials
+start the next at the middle, at what has been learned (`rollMix`, by the run heard; the next track's sound is made with its
+own). Up to +11 (was 6). Said under What Kumobeat has learned; Forget it clears it. A kept piece comes back at the balance it
+was kept with. Tempo, variation and range are not learned (asked).
 
 **Heard (25 Nov, later):** "too much fuzz" (perhaps one funky soul; the rasp left for review), and 'pschtt' and 'shhh' "a bit
 harsh": linked. The rasp lifted the breath and consonants and fizzed above 4.5 kHz: its top taken off (3.6 kHz, 9 dB less), set level with the

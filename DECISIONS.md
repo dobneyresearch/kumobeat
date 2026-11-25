@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **The volume dials belong to the track; what they say is learned for its style.** Up to +11 | The author: "mark that change for the style, but then put the changes back to zero… That way the system can learn the balances"; "to quote Spinal Tap - up to 11" |
 | 25 Nov 2026 | **Reggaeton at about 120** (was 96–104) | The author: "so it's more pop-y" |
 | 25 Nov 2026 | **Judging is parted from changing**: stars for a track, a thumb down for a part, silence noted; none of them alters the music | The author: "easier to listen than needing to drive so much… you want to down-mark a part but let it play" |
 | 25 Nov 2026 | **No more styles for the moment** (forty-four; a Bacharach-spirited one held) | The author: hold on it "rather than add more styles" |

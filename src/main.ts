@@ -27,6 +27,7 @@ import type { Mode as ScaleMode } from './theory/scales.ts';
 import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
 import { BALANCE } from './app/balance.ts';
+import { describeMix, forgetMix, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
 import { ORGANIC_LEADS, ORGANIC_ONLY, STYLE_HOOKS, LOW_SINGER, leadRangeFor, loadSetsFor, hookFor, soundFor } from './app/route.ts';
@@ -545,7 +546,7 @@ function showTaste(): void {
     : r.what === 'scene' ? `the ${(SCENES[r.value as Scene]?.name ?? r.value).toLowerCase()}`
     : `${PART_WORDS[r.what === 'rhythm' ? 'keys' : (r.what as PartKey)]?.[r.value] ?? r.value} in ${FAMILIES[r.style]?.name ?? r.style}`,
   );
-  const text = [words, less.length ? `Less often now: ${less.join(', ')}.` : ''].filter(Boolean).join(' ');
+  const text = [words, describeMix((id) => FAMILIES[id]?.name ?? id), less.length ? `Less often now: ${less.join(', ')}.` : ''].filter(Boolean).join(' ');
   $('#taste-box').hidden = !text;
   $('#taste').textContent = text;
 }
@@ -624,6 +625,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     if (recorder?.recording) await toggleRecord();
     const summary = flushDial();
     savePlace();
+    rollMix(null);
     player.stop();
     const last = tracks[tracks.length - 1];
     if (last && last.played === undefined) {
@@ -652,6 +654,9 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   // 23 Nov. And if it is slow, the listener is told what to try.)
   const slowStart = setTimeout(() => say(`Still composing (${perf.step || 'starting'})… If this doesn’t start, try adding ?quality=full to the address and reloading.`, 15000), 20000);
   try {
+    const own = learnedMix(familyId);
+    const first = openedMix?.seed === seed ? openedMix.trims : trims;
+    player.setTrims(silenced(Object.fromEntries(GROUP_LIST.map((g) => [g, (own[g] ?? 0) + (first[g] ?? 0)])) as Trims), true);
     await player.start(piece(), steering(), at);
   } catch (e) {
     clearTimeout(slowStart);
@@ -1104,6 +1109,8 @@ async function switchNow(kind: ResponseKind | null, label: string, how: Manoeuvr
   // In a key that blends with what's playing: the style's key sharing the most notes with it.
   const now = player.planAt(player.nextBar() * BAR);
   if (now) pieceTonic = { seed, tonic: blendTonic(getFamily(familyId), steering().mood, now.composition.sketch.scale) };
+  // (Its style's balance, as learned and as this track will leave it, for the new one's sound.)
+  player.setTrims(silenced(mixFor.style === familyId ? mixAfter(familyId, mixChanges()) : learnedMix(familyId)), true);
   const tick = await player.switchTo(piece(), steering(), undefined, how);
   newPieceClock();
   say(how === 'lane' ? why : `${why} Then ${MANOEUVRE_WORDS[how]}.`, how === 'lane' ? 3500 : 6000);
@@ -1311,7 +1318,7 @@ async function savePiece(): Promise<SavedPiece | null> {
     seed: s,
     steering: c.steering,
     place: c.place,
-    desk: { tempo: tempoScale, trims, paused: [...pausedParts] },
+    desk: { tempo: tempoScale, trims: mixNow(), paused: [...pausedParts] },
     frozen: c.frozen,
   };
 }
@@ -1454,11 +1461,12 @@ async function openPiece(k: SavedPiece): Promise<void> {
     pieceTune = { seed: k.seed, tune: st.tune ?? WRITTEN, ...(st.mode ? { mode: st.mode } : {}) };
     pieceTonic = st.tonic === undefined ? null : { seed: k.seed, tonic: st.tonic };
     if (k.frozen) {
-      trims = { ...k.desk.trims };
+      // (As it was kept: over what has been learned of the style since, which the dials start from.)
+      const own = learnedMix(k.familyId);
+      openedMix = { seed: k.seed, trims: Object.fromEntries(GROUP_LIST.map((g) => [g, (k.desk.trims[g] ?? 0) - (own[g] ?? 0)])) as Trims };
       pausedParts.clear();
       for (const g of k.desk.paused) pausedParts.add(g);
-      player?.setTrims(heardTrims());
-      showTrims();
+      if (player?.playing) player.setTrims(silenced(k.desk.trims), true);
     }
     renderStyles();
     showLeadMode();
@@ -1618,7 +1626,7 @@ async function autosave(): Promise<void> {
   const pos = player?.playing ? player.position() : null;
   if (!pos || saving) return;
   const { piece: p, steering: st } = pos.segment;
-  const key = JSON.stringify([p.family.id, p.seed, st, pos.chapter, tempoScale, trims, [...pausedParts]]);
+  const key = JSON.stringify([p.family.id, p.seed, st, pos.chapter, tempoScale, mixNow(), [...pausedParts]]);
   if (key === autoKey && p === autoPiece) return savePlace();
   saving = true;
   try {
@@ -2081,6 +2089,8 @@ $<HTMLButtonElement>('#play').addEventListener('click', () => {
 $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   forgetTaste();
   forgetRejections();
+  forgetMix();
+  player?.setTrims(heardTrims());
   showTaste();
   say('Forgotten: Kumobeat starts learning your taste afresh.');
 });
@@ -2855,29 +2865,63 @@ try {
  * to do the switch out"). Each strip shows how loud its part is playing; ▲ and ▼ move it 1.5 dB in your mix (from
  * −12 to +6), kept for every piece to come and remembered in this browser.
  */
-const TRIM_STEP = 1.5;
+const GROUP_LIST: readonly Group[] = ['rhythm', 'bass', 'lead', 'drums'];
+/** The dials as turned in the track being heard; the next starts at its style's own balance (src/app/mix.ts). */
 let trims: Trims = {};
+/** Where they were when it began (a kept piece's own), so only what is changed is learned; whose track it is. */
+let trimsAtStart: Trims = {};
+let mixFor: { style: string; run: number } = { style: '', run: -1 };
+/** A kept piece's balance, waiting for it to be heard. */
+let openedMix: { seed: number; trims: Trims } | null = null;
 try {
-  trims = JSON.parse(localStorage.getItem('kumobeat.trims') ?? '{}') as Trims;
+  // (Kept for every style, until 25 Nov.)
+  localStorage.removeItem('kumobeat.trims');
 } catch {
-  trims = {};
+  // Nothing to clear.
 }
 
 function setTrim(g: Group, db: number): void {
-  trims = { ...trims, [g]: Math.max(-12, Math.min(6, Math.round(db / TRIM_STEP) * TRIM_STEP)) };
-  try {
-    localStorage.setItem('kumobeat.trims', JSON.stringify(trims));
-  } catch {
-    // Not remembered.
-  }
+  trims = { ...trims, [g]: toTrim(db) };
   player?.setTrims(heardTrims());
   showTrims();
 }
 
-/** The listener's balance as it is heard: a paused part silent. */
-function heardTrims(): Trims {
-  return Object.fromEntries((['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g) => [g, pausedParts.has(g) ? -100 : (trims[g] ?? 0)])) as Trims;
+/** What the listener has changed in this track. */
+const mixChanges = (): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, (trims[g] ?? 0) - (trimsAtStart[g] ?? 0)])) as Trims;
+/** The whole of a balance over the style's mix: what has been learned, and the dials. */
+const mixNow = (): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, (learnedMix(mixFor.style || familyId)[g] ?? 0) + (trims[g] ?? 0)])) as Trims;
+/** A balance as it is heard: a paused part silent. */
+const silenced = (t: Trims): Trims => Object.fromEntries(GROUP_LIST.map((g) => [g, pausedParts.has(g) ? -100 : (t[g] ?? 0)])) as Trims;
+const heardTrims = (): Trims => silenced(mixNow());
+
+/**
+ * Another track is heard (or none, stopped): what was changed in the last is learned for its style, and the dials go back
+ * to the new one's own.
+ */
+function rollMix(next: { style: string; seed: number; run: number } | null): void {
+  const was = mixFor.style;
+  const changes = mixChanges();
+  const moved = was ? learnMix(was, changes) : [];
+  // (Turned before anything played: the first track's.)
+  const mine = next && openedMix?.seed === next.seed ? openedMix.trims : {};
+  const before = was || !next || openedMix ? {} : trims;
+  if (next) openedMix = null;
+  trims = { ...before, ...mine };
+  trimsAtStart = { ...mine };
+  mixFor = next ? { style: next.style, run: next.run } : { style: '', run: -1 };
+  if (next) player?.setTrims(heardTrims());
+  showTrims();
+  rebase();
+  if (!moved.length) return;
+  showTaste();
+  const own = learnedMix(was);
+  say(`${getFamily(was).name}: ${moved.map((g) => `${g} ${(own[g] ?? 0) > 0 ? '+' : (own[g] ?? 0) < 0 ? '−' : ''}${Math.abs(own[g] ?? 0)}`).join(', ')} is its balance for you now. The dials are back to the middle.`, 5000);
 }
+setInterval(() => {
+  const pos = player?.playing ? player.position() : null;
+  if (!pos || pos.run.startTime === mixFor.run) return;
+  rollMix({ style: pos.segment.piece.family.id, seed: pos.segment.piece.seed, run: pos.run.startTime });
+}, 250);
 
 /** A part paused (24 Nov): silent until pressed again, whatever is playing; its dial keeps its place. For this visit. */
 function pausePart(g: Group): void {
@@ -2901,8 +2945,8 @@ function showTrims(): void {
     b.title = off ? `Bring the ${g} back` : `Pause the ${g}: hear the music without it`;
     const db = trims[g] ?? 0;
     strip.querySelector('.strip-db')!.textContent = db === 0 ? '0' : `${db > 0 ? '+' : '−'}${Math.abs(db)}`;
-    strip.querySelector<HTMLButtonElement>('.trim-up')!.disabled = db >= 6;
-    strip.querySelector<HTMLButtonElement>('.trim-down')!.disabled = db <= -12;
+    strip.querySelector<HTMLButtonElement>('.trim-up')!.disabled = db >= TRIM_RANGE[1];
+    strip.querySelector<HTMLButtonElement>('.trim-down')!.disabled = db <= TRIM_RANGE[0];
   }
 }
 
@@ -3065,7 +3109,8 @@ showTempo();
 // ---- The strips as dials, two rows of four (24 Nov) -----------------------------------------------------------------
 
 /** A level on a volume dial: from 22 dB under the whole mix (or nothing) to a little over as loud as all of it. */
-const LEVEL_SPAN: [number, number] = [-22, 6];
+// (To twelve over the whole: a part turned up to eleven from where most sit.)
+const LEVEL_SPAN: [number, number] = [-24, 12];
 const levelAt = (db: number) => Math.max(0, Math.min(1, (db - LEVEL_SPAN[0]) / (LEVEL_SPAN[1] - LEVEL_SPAN[0])));
 /** Tempos on the tempo dial, BPM. */
 const TEMPO_SPAN: [number, number] = [55, 185];
@@ -3107,13 +3152,17 @@ const tempoAt = (bpm: number) => Math.max(0, Math.min(1, Math.log(bpm / TEMPO_SP
     // The volumes start where the style's own mix has each part (measured: app/balance.ts), and the listener's trim moves
     // them from there.
     ...(['rhythm', 'bass', 'lead', 'drums'] as Group[]).map((g): StripDial => {
-      const own = () => BALANCE[styleNow()]?.[g] ?? null;
+      // (The style's own, and what has been learned of the listener's balance for it.)
+      const own = () => {
+        const b = BALANCE[styleNow()]?.[g] ?? null;
+        return b === null ? null : b + (learnedMix(styleNow())[g] ?? 0);
+      };
       return {
         strip: `[data-group="${g}"]`,
         get: () => (own() === null ? 0 : levelAt(own()! + (trims[g] ?? 0))),
         set: (v) => setTrim(g, LEVEL_SPAN[0] + v * (LEVEL_SPAN[1] - LEVEL_SPAN[0]) - (own() ?? -12)),
         mark: () => (own() === null ? 0 : levelAt(own()!)),
-        say: () => `${trims[g] ?? 0} dB from the style's own`,
+        say: () => `${trims[g] ?? 0} dB from where the style starts`,
         step: TRIM_STEP / (LEVEL_SPAN[1] - LEVEL_SPAN[0]),
       };
     }),
@@ -3217,12 +3266,11 @@ function applySettings(s: Settings): void {
   pieceParts = s.Parts;
   pieceHook = s['This piece’s lead'];
   pieceVoice = s['This piece’s voice'];
-  trims = s.Mix;
+  trims = s.Mix ?? {};
   pausedParts.clear();
   for (const g of s.Pause) pausedParts.add(g);
   try {
     localStorage.setItem('kumobeat.leadMode', leadMode);
-    localStorage.setItem('kumobeat.trims', JSON.stringify(trims));
     if (singerChoice) localStorage.setItem('kumobeat.singer', singerChoice);
     else localStorage.removeItem('kumobeat.singer');
     if (leadRange === null) localStorage.removeItem('kumobeat.leadRange');
@@ -3257,7 +3305,9 @@ function settle(): void {
   if (!changed.length) return;
   baseline = now;
   // (Only what it changed is put back, so what a new track set since is left alone.)
-  const put = (from: Settings) => applySettings({ ...settings(), ...Object.fromEntries(changed.map((k) => [k, from[k] ?? null])) } as Settings);
+  // (The mix is a track's: undone in another, it is left alone.)
+  const track = mixFor.run;
+  const put = (from: Settings) => applySettings({ ...settings(), ...Object.fromEntries(changed.filter((k) => k !== 'Mix' || mixFor.run === track).map((k) => [k, from[k] ?? null])) } as Settings);
   history.did({ label: changed.join(', '), undo: () => put(was), redo: () => put(now) }, true);
 }
 for (const kind of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel'] as const) document.addEventListener(kind, settleSoon, { capture: true, passive: true });

@@ -602,8 +602,8 @@ async function toyCheck(): Promise<void> {
   drumsStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();
   const leadStrip = strips.find((st) => st.dataset.group === 'lead')!;
   leadStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
-  const saved = JSON.parse(win.localStorage.getItem('kumobeat.trims') ?? '{}') as Record<string, number>;
-  check('▲ and ▼ set your balance, shown and remembered', saved.drums === -3 && saved.lead === 1.5 && drumsStrip.querySelector('.strip-db')!.textContent === '−3', JSON.stringify(saved));
+  const saved = (toy()!.player() as unknown as { trims: Record<string, number> }).trims;
+  check('▲ and ▼ set your balance, shown and heard', saved.drums === -3 && saved.lead === 1.5 && drumsStrip.querySelector('.strip-db')!.textContent === '−3', JSON.stringify(saved));
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   drumsStrip.querySelector<HTMLButtonElement>('.trim-up')!.click();
   leadStrip.querySelector<HTMLButtonElement>('.trim-down')!.click();

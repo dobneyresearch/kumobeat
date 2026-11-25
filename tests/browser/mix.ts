@@ -1,0 +1,91 @@
+// A style's balance, learned (25 Nov): the dials turned in a track are learned for its style and go back to the middle for the
+// next; they go up to eleven; another style keeps its own; a kept piece comes back as it was. Run: npm run check:mix.
+import type { LivePlayer } from '../../src/engine/live.ts';
+
+export {};
+const results: { name: string; ok: boolean; detail: string }[] = [];
+const check = (name: string, ok: unknown, detail: unknown = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until(fn: () => unknown, ms = 20000): Promise<boolean> {
+  const start = performance.now();
+  while (performance.now() - start < ms) {
+    if (fn()) return true;
+    await sleep(40);
+  }
+  return false;
+}
+interface Toy { state: () => { playing: boolean; familyId: string }; player: () => LivePlayer | null; chooseStyle: (id: string) => void }
+async function run(): Promise<void> {
+  localStorage.clear();
+  localStorage.setItem('kumobeat.trims', '{"lead":6}');
+  await new Promise((r) => { const q = indexedDB.deleteDatabase('kumobeat'); q.onsuccess = q.onerror = q.onblocked = r; });
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'width:1200px;height:1000px';
+  frame.src = '/index.html?style=euro-disco&tracksec=14';
+  document.body.append(frame);
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  const win = frame.contentWindow as Window & typeof globalThis;
+  const errors: string[] = [];
+  win.addEventListener('error', (e) => errors.push(e.message));
+  win.addEventListener('unhandledrejection', (e) => errors.push(String((e.reason as Error)?.stack ?? e.reason)));
+  const toyOf = () => (win as unknown as { kumobeat?: Toy }).kumobeat;
+  await until(toyOf);
+  const toy = toyOf()!;
+  const doc = win.document;
+  const $ = <T extends HTMLElement>(s: string) => doc.querySelector<T>(s)!;
+  const strip = (g: string, what: string) => $<HTMLButtonElement>(`.strip[data-group="${g}"] ${what}`);
+  const db = (g: string) => strip(g, '.strip-db').textContent;
+  const knob = (g: string) => Number(strip(g, '.strip-knob').getAttribute('aria-valuenow'));
+  const trims = () => (toy.player() as unknown as { trims: Record<string, number> }).trims;
+  const mix = () => JSON.parse(localStorage.getItem('kumobeat.mix') ?? '{}') as Record<string, Record<string, number>>;
+  const gain = () => {
+    const seg = toy.player()!.position()!.segment;
+    return seg.session as unknown as object;
+  };
+  $('#play').click();
+  await until(() => toy.state().playing && toy.player()!.position());
+  await sleep(800);
+  check('it starts at the style’s own mix, not at an old setting', db('lead') === '0' && trims().lead === 0, `${db('lead')} ${JSON.stringify(trims())}`);
+  const start = knob('bass');
+  strip('bass', '.trim-up').click();
+  strip('bass', '.trim-up').click();
+  await sleep(300);
+  check('the bass turned up 3', db('bass') === '+3' && trims().bass === 3 && knob('bass') > start, `${db('bass')}, knob ${start} → ${knob('bass')}`);
+  for (let i = 0; i < 12; i++) strip('lead', '.trim-up').click();
+  await sleep(200);
+  check('it goes up to eleven', db('lead') === '+11' && trims().lead === 11 && strip('lead', '.trim-up').disabled, db('lead'));
+  for (let i = 0; i < 12; i++) strip('lead', '.trim-down').click();
+  while (db('lead') !== '0' && parseFloat(db('lead')!.replace('−', '-')) < 0) strip('lead', '.trim-up').click();
+  await sleep(200);
+  check('and back to 0', db('lead') === '0', db('lead'));
+  const first = gain();
+  // The next track, the same style.
+  check('the next track: the dial back to 0, the change learned', (await until(() => db('bass') === '0' && gain() !== first, 60000)) && mix()['euro-disco']?.bass === 2 && mix()['euro-disco']?.lead === undefined, JSON.stringify(mix()));
+  await sleep(400);
+  check('and heard: the bass 2 up, its dial starting there', trims().bass === 2 && knob('bass') > start, `${JSON.stringify(trims())}, knob ${start} → ${knob('bass')}`);
+  // Left alone, it stays.
+  const second = gain();
+  await until(() => gain() !== second, 60000);
+  await sleep(500);
+  check('left alone, it stays as it is', mix()['euro-disco']?.bass === 2 && db('bass') === '0' && trims().bass === 2, JSON.stringify(mix()));
+  // Another style has its own.
+  toy.chooseStyle('nocturne');
+  await until(() => toy.player()!.position()!.segment.piece.family.id === 'nocturne', 60000);
+  await sleep(600);
+  check('another style has its own', trims().bass === 0 && !mix().nocturne, JSON.stringify(trims()));
+  strip('rhythm', '.trim-down').click();
+  await sleep(300);
+  $('#play').click();
+  await until(() => !toy.state().playing);
+  check('Stop learns it too', mix().nocturne?.rhythm === -1, JSON.stringify(mix()));
+  check('and it is said, under what has been learned', /Euro-disco pop bass \+2/.test($('#taste').textContent!), $('#taste').textContent);
+  $('#forget-taste').click();
+  check('Forget it forgets', Object.keys(mix()).length === 0);
+  check('no page errors', !errors.length, errors.slice(0, 2).join(' | '));
+}
+const port = new URLSearchParams(location.search).get('report');
+void run()
+  .catch((e: unknown) => check('completed', false, (e as Error)?.stack ?? e))
+  .finally(() => {
+    if (port) void fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  });
