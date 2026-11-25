@@ -1471,6 +1471,9 @@ async function openPiece(k: SavedPiece): Promise<void> {
     renderStyles();
     showLeadMode();
     showLeadRange();
+    // (What was just set is the piece's, not something the listener changed: said at once, before the waiting below, where
+    // a slow machine took it for an undoable change.)
+    rebase();
     const at = k.place ? { chapter: k.place.chapter, pieceBar: k.place.pieceBar } : undefined;
     if (player?.playing) {
       const tick = await player.switchTo(piece(), steering(), at, manoeuvreFor(true));
@@ -2911,7 +2914,8 @@ function rollMix(next: { style: string; seed: number; run: number } | null): voi
   mixFor = next ? { style: next.style, run: next.run } : { style: '', run: -1 };
   if (next) player?.setTrims(heardTrims());
   showTrims();
-  rebase();
+  // (Only the dials are a new track's own: something else changed a moment ago is still the listener's, and undoable.)
+  baseline = { ...baseline, Mix: { ...trims } };
   if (!moved.length) return;
   showTaste();
   const own = learnedMix(was);

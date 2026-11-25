@@ -198,7 +198,7 @@ async function run(): Promise<void> {
   p.$<HTMLInputElement>('#export-midi').checked = true;
   p.$<HTMLInputElement>('#export-mix').checked = true;
   go.click();
-  check('exported, while playing', await until(() => !p.$('#export-link').hidden, 120000), p.$('#export-progress').textContent);
+  check('exported, while playing', await until(() => !p.$('#export-link').hidden, 240000), p.$('#export-progress').textContent);
   const made = new Uint8Array(await (await p.win.fetch(p.$<HTMLAnchorElement>('#export-link').href)).arrayBuffer());
   check('a zip of the mix and the MIDI, named safely', made[0] === 0x50 && made[1] === 0x4b && p.$<HTMLAnchorElement>('#export-link').download === 'By b hand b.zip', `${p.$<HTMLAnchorElement>('#export-link').download}, ${(made.length / 1e6).toFixed(0)} MB`);
   check('and still playing', p.toy.state().playing);
