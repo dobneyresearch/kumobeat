@@ -3,7 +3,8 @@
 Handover note, updated 25 November 2026 (the end of the seventh session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
-ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
+ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25 Nov)
+for somebody taking it on their own journey with their own Claude; no licence is set.
 
 ## In one paragraph
 

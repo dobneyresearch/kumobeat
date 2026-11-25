@@ -409,6 +409,17 @@ The newest and most important direction (19 Nov).
   been set against an ear (the blind test). **Offered:** the essence arc (find the strongest part, open on it, build, strip to two, home),
   rewriting the weak part by takes and locks, in funk, house and Motown first.
 
+### 18. Other people's journeys (25 Nov)
+
+- "I really like the idea that someone else with Claude could take key parts and move it in other and better directions. I'm not particularly
+  musical, but it would be astounding to hear what someone who is musical could do directing it with their own Claude. I know packaged software
+  makes people money, but I much prefer the share, improve and collaborate model."
+- **A licence, explored and not set** ("I don't want to set the licence yet, just explore what might be possible"): the author leans to open source,
+  acknowledged, with changes open too. Suggested: AGPL-3.0 with a required credit; music people make is theirs; sounds under their own
+  licences (the CC BY-SA drum kit is the awkward one). To be checked by somebody who knows.
+- **Drafted:** CLAUDE.md (house rules apart from taste) and README.md (good first journeys). Adding a style rehearsed in a fresh copy: one
+  new file and three entries. Not yet: loading another's settings or style; a second person trying it.
+
 ---
 
 ## Parked ideas and later phases
