@@ -4,6 +4,10 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **An answer nobody sings over comes up to about the lead's level by itself; no dial for it** | The author: "in call and response they should have similar volume levels"; the dial on the road was "in the wrong place and looks wrong… try with the automatic setting first" |
+| 25 Nov 2026 | **A phrase may be held off or led into early**, by the piece's plan; as written in the first statement and the last chorus, and throughout in the anthems, minimal, furniture music, the crescendo and triple time | The author: "the phrase always has the same start point". 98% of phrases began where the one before had |
+| 25 Nov 2026 | **Tempo, variation and range are learned by style as the volumes are** (60%; range whole) | The author: "saving the change to the dials for the other dials too" |
+| 25 Nov 2026 | **The castle and the backroad don't drive the band** | The author heard fuzz "moving towards the castle" |
 | 25 Nov 2026 | **The volume dials belong to the track; what they say is learned for its style.** Up to +11 | The author: "mark that change for the style, but then put the changes back to zero… That way the system can learn the balances"; "to quote Spinal Tap - up to 11" |
 | 25 Nov 2026 | **Reggaeton at about 120** (was 96–104) | The author: "so it's more pop-y" |
 | 25 Nov 2026 | **Judging is parted from changing**: stars for a track, a thumb down for a part, silence noted; none of them alters the music | The author: "easier to listen than needing to drive so much… you want to down-mark a part but let it play" |

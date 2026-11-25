@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 24 November 2026 (the end of the sixth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 25 November 2026 (the end of the seventh session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md).
@@ -14,10 +14,14 @@ into the next. Surprise me is on from the start and picks from your playlist (st
 The screen is a drive centre: the road runs into the music, with the four elements in its left corner (a compass that
 steers as the colour map does) and the Lead dial in its right (Auto, Piano, Vocal, Guitar, Random; Vocal again goes
 round the low singer, the high and the pair). Under it, two rows of four dials on dark grey: rhythm, bass, lead and
-drums (starting where each style's own mix has them, each with a pause, a meter and Change); tempo, variation (with how
-a voice sings: ooh aah, la-la, scat, words plain or sung), range (pop to opera; Auto is each style's own) and love it /
-change it. The style lists fold either side. Each song is a story: a close first verse, choruses that open out (a choir
-in parts in eleven styles), its own signature moment, harmony that now and then surprises, and never a change of key.
+drums (each with a pause, a meter, Change and a thumb down); tempo, variation (with how a voice sings: ooh aah, la-la,
+scat, words plain or sung), range (pop to opera; Auto is the style's start) and love it / change it. Each track starts at
+its style's own settings; what the listener turns (volumes up to +11, tempo, variation, range) is learned for that style and
+the dials go back. The style lists fold either side. Each song is a story: a close first verse, choruses that open out (a
+choir in parts in eleven styles), answers that come up to the lead's level where nobody sings over them, its own signature
+moment, harmony that now and then surprises, and never a change of key. The tune has its style's own rhythms (tresillo,
+claves, bells, triplets, pushes…) and its phrases don't all begin in the same place. Tracks can be given stars, kept (with
+their notes) after they have gone by, saved as files and exported (mix, stems, MIDI). A newcomer's first three are electronic.
 Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
 Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat.
 
@@ -42,13 +46,13 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Control | Where | Key | What it does |
 |---|---|---|---|
 | Play / Stop | Listen | Space | Starts driving through the tracks |
-| Full screen | Listen (⛶ on the road) | F | The road fills the screen, the dashboard floating over it; Esc or ⛶ to come back |
+| Full screen | Listen (⛶ on the road) | F | The road fills the screen, the dashboard floating over it, pause and play by the timer; Esc or ⛶ to come back |
 | The road / the timeline | Listen | V | The road: driving into the music, signposts for sections, rounds, exits and the next piece. The timeline: a block per beat |
 | Styles as turnings, Surprise me ✦ | Listen (either side of the road) | | A style: its next track from the next phrase line, and the tracks stay in it. Surprise me: a setting; each next track's style picked for you from your taste, shown as Up next |
 | Love it ↔ change it slider | Listen (the dashboard) | ↑ ↓ | Turn it as you listen. Low, more detours; high, it stays on course. Left alone it drifts back to rest |
 | Stay here / Move on | Listen (the dashboard, above the slider) | S | Loops the section you're in, and the track won't end, until pressed again |
 | Change it ⏭ | Listen (the dashboard, below the slider) | N | The next track (Up next), from the next phrase line. Also a rejection: of the style, or of a scene that arrived in the last eight bars, which then come up less often |
-| Your mix: Rhythm · Bass · Lead · Drums, Tempo | Listen (the dashboard) | | ▲ ▼ set your balance (or the tempo, gliding); each strip's meter shows its part playing. Change under each part: | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
+| The dials: rhythm, bass, lead, drums, tempo, variation, range | Listen (the dashboard) | | Turned by going round them (or the wheel, the arrow keys). They belong to the track: what is turned is learned for its style, and the next track starts at its own. Change under each part: | That part played another way from the next bar: the lead another instrument from the style's own; the rhythm another keyboard (grand, upright, electric piano) where it's on keys; the bass a double bass for a bass guitar or back; the drums the other kit; and always a new take of the pattern. Each press is a rejection: what was playing comes up less often |
 | ＋ Keep | Listen | K | Adds the piece with its notes, your settings and where you were to the Kept list (rename ✎, save as a file ⤓, remove ×) |
 | ⇩ Export | Listen; each kept piece | E | The piece from first bar to last: the mix at a loudness, stems, MIDI, the piece itself |
 | ⏸ ▶ | By the timer on the road, full screen too | Space, in full screen | Pause, and carry on from the same bar |
@@ -65,8 +69,8 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Reactions: ♥ Love, zz Samey, ⇄ Ugh | Advanced | 1–3 (L) | A badge at that moment. Samey takes a detour; Ugh swaps the tune instrument and goes somewhere of another colour |
 | Scenery | Advanced | | Motorway, Backroad, Hills, Lake, Castle, Clouds, Quarry, Forge: go there from the next phrase (the quarry only when asked for) |
 | Colour map, richness, earth ↔ air, Let go | Advanced | arrows | Drag to steer (across dark to bright, up calm to intense); tap a place to go there |
-| More controls | Advanced | B (build) | Energy, mood, each time round, chorus words, variation, hook sound, build and drop |
-| Under the lid: the noise map | Advanced | | Each player's looseness and the composer's leans across the bars; paint tighter or looser, re-roll, area size |
+| More controls | Advanced | B (build) | Energy, mood, each time round, the dial searches, chorus words, variation, hook sound, sound quality, build and drop |
+| Under the lid: the steps and the noise map | Advanced | | The step grid, two bars at a time, or any section; a new take and a lock for each player. Each player's looseness and the composer's leans across the bars; paint tighter or looser, re-roll, area size |
 
 **The lab pages**, for focused listening and checking (same server):
 
@@ -147,12 +151,12 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 ## Checks
 
 `npm run check:all` runs everything (about 45 minutes): 2,758 unit tests (25 Nov) and the browser checks in headless
-Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
+Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
-check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
+check:sketch` renders all forty-four styles to −14 LUFS (a whole run of `9452b54` was going when this was written: see the git log for how it ended); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:mix` (16) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6) is the blind test's page; `check:mix` (16) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -225,30 +229,37 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (the end of 24 Nov).** The last build was made for uploading (`549453b`; checked as the site serves it:
-starts and plays, every file found). The author approved the credits wording ("nice and open about who, what and why").
+**Where we are (the end of 25 Nov, the seventh session).** The build for uploading is the one made from the last commit (`npm run build`
+makes it again; `dist/` isn't in git). The author listened through the evening and reported as they went: the paragraphs below
+say what was heard. They are "liking driving a bit more now".
 
 *Waiting for the author:*
-1. The slow laptop with `?perf` (Android Firefox plays, 25 Nov); the dials under a thumb, full screen on a phone.
-2. The second guitar round (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and their own
-   guitar (section 6 of it; saved only in `private/guitar/`).
-3. The consonants set from the 16 syllables recorded on 22 Nov, to hear (`lab/voices.html`, Latin sung; the syllable
-   bench); more recordings only if a second round is wanted.
-4. An ear on what is marked not heard, below.
+1. The blind test of the critic (`lab/critic-listen.html`, about 20 minutes): whether its picks are theirs, and which words (Dull,
+   Cheesy, Ugh…) they reach for; the words in the moment and a better critic wait on it.
+2. An ear on tonight's last changes, none heard yet: answers up to the lead's level, phrases held off or led into early, the
+   singers' rasp without its fizz, the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
+3. The slow laptop with `?perf` (Android Firefox plays); the dials under a thumb and full screen on a phone; an export opened in music software; real photos at `/lab/photo.html`.
+4. The second guitar round (`lab/guitar-listen.html`) and their own guitar (section 6 of it; saved only in `private/guitar/`); the
+   consonants from their 16 syllables (`lab/voices.html`); the choir and the new jig.
 
-*Next:* everything left on the plan for Phase 1 needs the author or other people: acceptance (17); the slip road (21) and the driving controls (26), parked (the author, 25 Nov: "I don't think we need it at the
-moment"); the photo's scales
-on real photos (34); the dial's search tried (27).
+*Offered, not yet agreed:* the essence arc (find each piece's strongest part, open on it, build, strip back to two, home) and
+rewriting the weak part by takes, in funk, house and Motown first; triplets in more styles; the quiet leads up (24 Nov, under the
+whole: dance anthem 15 dB, trap 17 or more, the measurement's floor; reggae, reggaeton and disco 14, grunge and Afro house 13.5, ska 13;
+most others 5-10; reggaeton's starting place 15 on 25 Nov, before it was made faster).
 
-*Heard (25 Nov):* Firefox on the Android phone plays now; metal's lead wanted 3 dB up (done); the triplets add interest.
-*Held (25 Nov):* a Bacharach-spirited style (baion, pushed and triplet leads, odd phrases; then a bar of another length), "rather than
-add more styles" for now.
+*Held or parked (25 Nov):* new styles (a Bacharach-spirited one is thought through: baion, pushed and triplet leads, odd phrases, then a
+bar of another length); the slip road (21) and the driving controls (26); a dial for the answers (automatic first).
 
-*Next, with an ear:* the leads' levels (measured on 24 Nov: metal, since raised, and dance anthem about 15 dB under the whole, trap 17 or more (the measurement's floor), reggae,
-reggaeton and disco 14, grunge and afro-house 13.5, ska 13; most others 5–10); the organic leads' realism, still the
-hardest (country "plasticky" and jazz "electronic" have had a first fix); a higher range for Euro-disco if its lift feels
-flat (its minor verses and major choruses are untouched by the key ban: the relative minor, the same notes); a choir in
-six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering only if needed.
+*Left on the plan for Phase 1:* acceptance (17), with the author and then other people; the photo's scales on real photos (34); the dial's
+search tried (27).
+
+*Waiting on the words in the blind test, not built:* words in the moment (Ugh, Cheesy, Dull) that mark and don't change the music.
+
+*Next, with an ear:* the organic leads' realism, still the hardest (country "plasticky" and jazz "electronic" have had a first fix);
+a higher range for Euro-disco if its lift feels flat; a choir in six-eight (the soul ballad); Lite, by the laptop's numbers
+(pre-rendering if it is still too slow).
+
+*Heard and liked (25 Nov):* a Nocturne (Firefox on the Android phone plays now; metal's lead was asked up 3 dB, done); the triplets; grunge with grit on the lead and the low vocal.
 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
@@ -263,7 +274,9 @@ down by each Change (`thumbDown`: the rejection model, the piece held as it is),
 
 **Answers (25 Nov, late; the author: "in call and response they should have similar volume levels").** An answer nobody sings over carries
 `front` (arrange.ts), and its part's own fader rides up for it (`bringUp` in session.ts; 6 dB for the singers, 8 for the horns, only while it
-lasts; saved with a piece): the singers 0-5 dB under the lead in most styles measured (were 12-25), the horns 0-7. A dial for them by the
+lasts; saved with a piece): one piece a style, eleven styles: the singers level to 5 dB under the lead
+in ten (Afro house 7), the horns level to 7 under. (Before, by another method and on other pieces: Motown's singers 8 under, soul 12,
+the crooner 18, Euro pop 21; the horns weren't measured.) A dial for them by the
 Lead's on the road was "in the wrong place and looks wrong": taken off, automatic first. (`answers` in Trims is there, unshown.)
 
 **How a phrase comes in (25 Nov, the author: "always the same start point - Bom-da-di-da-da-da").** Measured: 74% of tunes start on
@@ -528,14 +541,16 @@ src/families/   the forty-four style recipes (house, hiphop, mellow, more, wider
 src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), the choir (choir.ts), the rhythm hand
                 (hand.ts), the tune's range (range.ts), chords varied
                 on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
-                players (triple.ts) and the hit-craft critic
-src/engine/     scheduler, timers, build and drop, the live player
+                players (triple.ts), the tune's rhythms by style (feels.ts), a piece's notes kept (frozen.ts) and the hit-craft critic
+src/engine/     scheduler, timers, build and drop, the live player (and a piece written out for export), the performance meter
 src/sound/      instruments (synths, classic synths, the voice and backing singers, the guitar), sampler, mixer
                 (with air and earth), effects, mastering, the sound session
-src/app/        routing from styles to sound, the kept library and responses, the taste model, proposals
-src/export/     WAV and MIDI writers, the recorder
+src/app/        routing from styles to sound, responses, the taste model, rejections, proposals, saved pieces (saved.ts, pieces.ts), a style's
+                balance and dials learned (mix.ts), the dial's search (search.ts), first tracks (newcomer.ts), slow devices (slow.ts),
+                a photo to a style (photo.ts)
+src/export/     WAV, MIDI and ZIP writers, the recorder, a piece rendered (render.ts), stems that add up (stems.ts)
 src/ui/         the road (road.ts) and each style's country (looks.ts), the dashboard dials (dials.ts), the noise map
-                panel (noisemap.ts), the colour map, the timeline (with reaction badges and the like line), reactions,
+                panel (noisemap.ts), the step grid (stepgrid.ts), the colour map, the timeline (with reaction badges and the like line), reactions,
                 round announcements
 lab/            the lab pages (voices.html, guitar.html, elements.html among them, each with ?auto=1 checks)
 tools/          sound fetching and conversion, audio and MIDI analysis

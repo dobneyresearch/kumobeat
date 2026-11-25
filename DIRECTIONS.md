@@ -121,6 +121,8 @@ The newest and most important direction (19 Nov).
 
 - From the first conversation: "building something complex (e.g. modern jazz) but then stripping back (James Brown)
   and finding that flow." On 19 Nov: "that's something we need to allow to happen."
+- **Measured (25 Nov):** the way out works (5.6 layers to 9.3, the fullest section late in 80% of pieces); the way back is a formula (a
+  breakdown is always chords and tune), and nothing asks which part is strongest, which was the James Brown idea. See 17.
 - **Now:** a dimension of the colour space (richness). Heading off the motorway builds up; coming back strips down to
   the groove and motif. Every style needs the full range (step 19), which also answers the newer styles' "very simple
   chords" and missing carries (fills, bass approaches, turnarounds, passing chords).
@@ -383,6 +385,30 @@ The newest and most important direction (19 Nov).
 - Listens in long sessions and reports per style; names favourites (20 Nov: funky soul, Euro-disco pop).
 - Firefox on a Linux desktop first; Chromium only if it's proven necessary.
 
+### 15. Plain is the ground (24 Nov)
+
+- Blind, the plain strum beat the ornate nine times of twelve: "a little bit of ornamentation is good at times (like a throw)".
+  Ornament and producer's moves are placed by the song's structure, never at random. Key changes banned inside a piece.
+- The interface: two rows of four dials, each starting where the style has it; a singer keeps their own octave; a choir in parts.
+
+### 16. Listening or driving; what the system can learn from either (25 Nov)
+
+- **Listening.** "Easier to listen than needing to drive so much… you want to down-mark a part but let it play": judging parted from
+  changing. Stars, a thumb down, listening through. Words in the moment (Ugh, Cheesy, Dull) wait for the blind test.
+- **And driving.** The same evening: "now we're getting into it I am starting to want to drive more", then "liking driving a bit more
+  now". A turn of a dial is an opinion: "mark that change for the style, but then put the changes back to zero… that way the system can
+  learn the balances". Then the other dials too.
+- **The lead's rhythm.** "A lot of our leads are on the beat"; then "the phrase always has the same start point". Tresillo, claves, bells
+  and triplets by style; phrases held off or led into.
+- **Call and response.** "OK if the lead is singing over the choir, but in call and response they should have similar volume levels." A dial
+  on the road was "in the wrong place and looks wrong": automatic first.
+
+### 17. The hit factory, looked at again (25 Nov)
+
+- Simple to complex, then strip to the strongest sounds: where are we, what is missing. The critic marks faults, not hooks, and has never
+  been set against an ear (the blind test). **Offered:** the essence arc (find the strongest part, open on it, build, strip to two, home),
+  rewriting the weak part by takes and locks, in funk, house and Motown first.
+
 ---
 
 ## Parked ideas and later phases
@@ -413,3 +439,5 @@ The newest and most important direction (19 Nov).
 | 20 Nov 2026 (night) | The producer's angles: a story in every song, surprises, complex into simple, four new styles, voice personas, no cheap key change; the dashboard |
 | 20 Nov 2026 (evening) | Keep that; the noise map under the lid; the road view, then a drive centre (styles as turnings, dials, each style's country); two tabs, Listen and Advanced; tracks of about 150 s; Surprise me as a setting; the tweakers and a rejection model |
 | 22 Nov 2026 | The lead sound as a side project (survey, DDSP-lite, the bench, Queen's echo); the Latin sung as words, not wah-wah |
+| 24 Nov 2026 | Plain is the ground, ornament placed by the song; key changes banned; two rows of dials; the choir in parts; the spoken pluck |
+| 25 Nov 2026 | Saved pieces, export, the step grid, the photo and the dial's search; slow devices; the tune's own rhythms, then how its phrases come in; the hit factory looked at again and a blind test of the critic; judging parted from changing; dials learned by style; answers up to the lead. Parked: the slip road, the driving controls. Held: new styles |

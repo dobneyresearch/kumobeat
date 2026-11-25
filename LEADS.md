@@ -330,3 +330,10 @@ A singer is never moved an octave to fit a tune (the high one, put down, sounded
 widened to it instead (`atHome`). The pair (`Duet`) sings an octave apart. A voice sings oohs and aahs alone, la-la,
 scat, or Latin-like words, plain or sung (the menu under Variation). Tried by measurement and waiting for an ear: how
 far under the mix the leads sit (STATUS).
+
+## 15. The tune's rhythms, its entries, the rasp and the answers (25 Nov)
+
+Rhythms by style are in `src/compose/feels.ts` (heard: "the triplets are adding more interest"; none in Anthem). Entries: `entryOf` in
+players.ts. 74% of tunes had started on the one and 98% of phrases where the one before had; after, about 70% of the phrases in middle choruses
+come in as written. Not heard. The singer's rasp (`Palette.voiceGrit`, nine styles) was "too much fuzz" and lifted the consonants: a 3.6 kHz
+low-pass, hisses eased 1.6-2 dB, the backing group without its s's; to be reviewed by ear. Answers: see STATUS.

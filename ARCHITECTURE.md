@@ -98,15 +98,17 @@ As built (19 Nov), with planned modules marked. The first plan's `players/`, `pl
 src/
   main.ts            the toy: wiring, the draw loop, the tabs, the tracks and Surprise me, the tweakers, responses,
                      the dial
-  app/               routing from styles to sound, the kept library and responses, the taste model, the rejection
-                     model (rejections.ts), proposals
+  app/               routing from styles to sound, responses, the taste model, the rejection model (rejections.ts),
+                     proposals; saved pieces (saved.ts, pieces.ts: IndexedDB, files); a style's balance and dials
+                     learned (mix.ts); the dial's search, first tracks, slow devices, a photo to a style
   core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: re-roll, area size,
                      paint), curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
   families/          the forty-four style recipes, by group (newer.ts: chanson, country, reggae, Britpop) (each with its own track length, `track`)
   compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts), the song
                      as a story (story.ts: section dress, moments, weave, unison, personas, the sameness measure),
-                     chords varied on repeats (harmony.ts), the hit-craft critic
+                     chords varied on repeats (harmony.ts), the tune's rhythms by style (feels.ts), a piece's notes kept
+                     and thawed (frozen.ts), the hit-craft critic
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
   engine/            the live player (runs, segments, chapters, morphs, detours), scheduler, timers, build and drop;
                      manoeuvres [planned, step 21]
@@ -115,9 +117,10 @@ src/
     fx/ mix/ master/ effects, channels and buses, offline mastering and loudness
     worklets/        AudioWorklet processors
     session.ts       instruments and mix for a style, playing notes by part; the hook rider [planned, step 18]
-  export/            WAV, MIDI, the recorder
+  export/            WAV, MIDI and ZIP, the recorder, a piece rendered off the clock (render.ts), stems that add up to
+                     the mix (stems.ts), export.worker.ts
   ui/                the road (road.ts) and each style's country (looks.ts), the dashboard dials (dials.ts), the
-                     noise map panel (noisemap.ts), the colour map, the timeline, reactions, rounds
+                     noise map panel (noisemap.ts), the step grid (stepgrid.ts), the colour map, the timeline, reactions, rounds
 lab/                 listening and checking pages
 public/sounds/       recorded sample sets, each with its manifest and licence; CREDITS.md
 public/brand/        logo, icons and share card
@@ -531,7 +534,9 @@ little, at about the same loudness (`check:elements`).
 ## 15. Export (`export/`)
 
 - **WAV mix:** offline render, mastered to the target loudness and true peak.
-- **Stems:** one offline render per player bus, post-effects, aligned from bar 1, plus the master.
+- **Stems:** one offline render per player bus, post-effects, aligned from bar 1, plus the master. (As built, 25 Nov: the four groups
+  through clean desks in the same render as the mix, following its gain, and a glue stem of what the buses add, so the
+  five sum to the master.)
 - **MIDI:** Standard MIDI File, type 1.
   - Track 0: tempo map, time signature, key signature, section markers (meta event `0x06`).
   - One track per player, named, with a program hint.
@@ -539,7 +544,7 @@ little, at about the same loudness (`check:elements`).
     density CC 24 (undefined controller numbers, so they don't trigger anything by default and can be mapped in the
     DAW).
   - "As played" includes timing deviations; "on the grid" removes them.
-- **Project:** JSON, as section 6.
+- **Project:** JSON, as section 6. (As built, 25 Nov: a saved piece, its recipe and its notes; section 6's multi-track project is the plan's.)
 
 ## 16. Views
 
