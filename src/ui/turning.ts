@@ -138,6 +138,7 @@ export function knobFace(size: number, sweep: number, places = 0): { svg: SVGSVG
   g.append(edge, cap, dot);
   svg.append(g);
   let shown = NaN;
+  let marked = NaN;
   let glow = 0;
   return {
     svg,
@@ -154,6 +155,8 @@ export function knobFace(size: number, sweep: number, places = 0): { svg: SVGSVG
       else lit[0]!.setAttribute('d', v > 0.004 ? ringArc(-sweep / 2, at(v), 55) : '');
     },
     mark: (v) => {
+      if (Math.abs(v - marked) < 0.0005) return;
+      marked = v;
       const a = ((at(v) - 90) * Math.PI) / 180;
       tick.setAttribute('d', `M ${(50 * Math.cos(a)).toFixed(1)} ${(50 * Math.sin(a)).toFixed(1)} L ${(61 * Math.cos(a)).toFixed(1)} ${(61 * Math.sin(a)).toFixed(1)}`);
     },

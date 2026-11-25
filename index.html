@@ -35,6 +35,7 @@
       </nav>
       <div id="panel-listen" role="tabpanel" aria-labelledby="tab-listen">
       <section class="stage" aria-label="What’s playing">
+        <p id="slow-note" class="slow-note" role="status" hidden></p>
         <div class="stage-row">
           <nav id="turns-left" class="turns turns-left" aria-label="Styles: turnings to the left"></nav>
           <div id="drive" class="drive">
@@ -265,7 +266,7 @@
                 <option value="full">Full</option>
                 <option value="lite">Lite (for phones and slower computers)</option>
               </select>
-              <span class="lever-help">Lite runs the sound lighter (a lower sample rate, a simpler mix, one backing singer) so slower devices keep up. Auto chooses Lite on phones, tablets and computers with few cores. A change takes effect when the page is reloaded.</span>
+              <span class="lever-help">Lite runs the sound lighter (a lower sample rate, a simpler mix, one backing singer) so slower devices keep up. Auto chooses Lite on phones, tablets and computers with few cores. A device too slow for that shows bars in place of the road; Full keeps the road. A change takes effect when the page is reloaded.</span>
             </label>
             <label class="lever">
               <span class="lever-name">Variation</span>

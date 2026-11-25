@@ -137,14 +137,15 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,526 unit tests (24 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,553 unit tests (25 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (88 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (**not run in the sixth session**: run it before the next release, as many
 mixes have changed); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:session-cost` and `check:lite-cost` time the audio work;
+`check:sounds` plays every recorded set. `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
+`check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
 `measure:balance` writes the dials' starting places. `npm run check:soak` plays each listening mode for ten minutes in the real
 app (`?modes=album` for one; `?minutes=` to change the time): no stalls, no gap of silence, the audio clock keeping
 up, tracks moving on, none past about 400 s. The browser checks can run side by side on other ports (`APP_PORT=5193
@@ -218,12 +219,13 @@ where; a run that never reports ends at the limit with "No results arrived".
 starts and plays, every file found). The author approved the credits wording ("nice and open about who, what and why").
 
 *Waiting for the author:*
-1. Device tests of that build: the slow laptop with `?perf` (two or three tracks; `sessionsAlive` is 1, or 2 around a
-   change. Before the fixes: 62 s of 192 behind, 16.7 s lost), Android Firefox's message, the dials under a thumb, full
-   screen on a phone.
+1. Device tests of the 25 Nov build (below): the slow laptop with `?perf`, and Android Firefox (if recordings still fail,
+   the line under the dials and the meter's `recordingsTrouble` say which file, its size and why); the dials under a
+   thumb, full screen on a phone.
 2. The second guitar round (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and their own
    guitar (section 6 of it; saved only in `private/guitar/`).
-3. Syllable recordings, for the consonants round (with opera's lessons).
+3. The consonants set from the 16 syllables recorded on 22 Nov, to hear (`lab/voices.html`, Latin sung; the syllable
+   bench); more recordings only if a second round is wanted.
 4. An ear on what is marked not heard, below.
 
 *Next, none of it needing an ear first:* projects (step 16: save, open, autosave, undo) and export (15: stems, loudness
@@ -239,6 +241,22 @@ six-eight (the soul ballad); Lite, by the laptop's numbers; phone pre-rendering 
 *Known and left:* single bars of chords borrowed from outside the key (`surprises`), kept when key changes were banned;
 on a machine busy with other work the audio can still drop out (34 s in 90 minutes of soak while tests ran; none when
 quiet).
+
+**Slow devices (25 Nov).** The author's results for the 24 Nov build: Android Firefox said EncodingError ("invalid
+content which cannot be decoded"); the laptop (2 cores, Lite) was worse: 49 s of 96 behind, 22.8 s lost, stalls to 6.2 s.
+Found: a style asked for all its recordings to be decoded at once (up to 290) and kept them for good (nocturne 306 MB in
+Lite, 460 in Full). Likely the cause of both, *not proven*: Firefox 161 on an Android emulator (2 GB) loaded them, with
+Android closing other apps for memory; the site's files are right (411 fetched, byte for byte). Made:
+- `src/sound/instruments/loading.ts`: two decoded at once in Lite (eight in Full); three tries, then left out, counted and
+  said, and the music plays; a failed set is tried again (it had been kept as failed). Lite's *thrift*: the two middle
+  strengths of a note, two takes of a drum, the first 5 s (3 for drums), one channel, five sets kept. Nocturne 58 MB.
+  Mixes within 1.1 dB of before (`check:thrift`; single parts up to 4 dB: boom-bap's keys, bossa nova's kick).
+- `src/app/slow.ts`: too slow a device (two cores or fewer; or, as it plays, 10 of 30 s behind and 1.5 s lost) is told, and
+  the road put away for bars in the drive centre, drawn 6 times a second; Full by name keeps the road. Remembered in Lite
+  until Sound quality is changed. `?cores=2` to see it.
+- Drawing: dials, meters and Advanced written only when they change or show. Drawing 51–58 ms a second to 11–12.
+- One core shared with three busy processes, one run each: nocturne 533 ms lost to 39, bossa nova 984 to 88; worst stall
+  1.2–1.3 s to 0.2–0.3 (the pieces differed). *Not yet on the laptop.* If it is still not enough: pre-rendering.
 
 **Built in the sixth session (24 Nov).** Heard: the rhythm guitar ("definitely better"), the interface as it went. Not
 heard unless said:

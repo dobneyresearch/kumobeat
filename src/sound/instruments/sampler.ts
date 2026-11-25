@@ -2,6 +2,7 @@
 // Pitched sets retune the nearest recorded note; kits play only exact matches (a drum is never retuned to fill a
 // gap). Repeated hits rotate through the recorded takes ("round-robin"), so they never sound machine-identical.
 
+import { recording, THRIFT_SECONDS, thinned, thrifty } from './loading.ts';
 import { noiseSource } from './types.ts';
 import { variation, velocityGain, type Instrument, type Note } from './types.ts';
 import type { Colour } from './types.ts';
@@ -62,10 +63,6 @@ export function heardFor(buffer: AudioBuffer): number {
 const cache = new Map<string, Promise<SampleSet>>();
 
 /**
- * Load a sample set from a folder with a manifest.json. Decoding uses an offline context at 48 kHz, so the
- * buffers suit both live playback and offline renders.
- */
-/**
  * The rate sample sets are decoded at: 48 kHz, or the live audio's own (Lite runs at 32 kHz; a buffer at another rate
  * is resampled on every note it plays).
  */
@@ -74,37 +71,51 @@ export function setDecodeRate(rate: number): void {
   decodeRate = rate;
 }
 
+/** In thrift, how many sets are kept for the next piece that wants one (what is playing has hold of its own). */
+const KEPT_SETS = 5;
+
+/**
+ * Load a sample set from a folder with a manifest.json (see loading.ts: a few files at a time, and one that can't be
+ * decoded left out). A set that isn't whole isn't kept, so it is tried again when next wanted.
+ */
 export function loadSampleSet(baseUrl: string): Promise<SampleSet> {
-  const key = `${baseUrl}@${decodeRate}`;
-  let set = cache.get(key);
-  if (!set) {
-    set = (async () => {
-      const response = await fetch(`${baseUrl}/manifest.json`);
-      if (!response.ok) throw new Error(`${baseUrl}/manifest.json: HTTP ${response.status}`);
-      const manifest = (await response.json()) as Manifest;
-      const decoder = new OfflineAudioContext(2, 1, decodeRate);
-      const samples = await Promise.all(
-        manifest.samples.map(async (s) => {
-          const r = await fetch(`${baseUrl}/${s.file}`);
-          if (!r.ok) throw new Error(`${baseUrl}/${s.file}: HTTP ${r.status}`);
-          const data = await r.arrayBuffer();
-          const buffer = await decoder.decodeAudioData(data);
-          return { pitch: s.pitch, velocity: s.velocity, rr: s.rr ?? 1, buffer, heard: heardFor(buffer) };
-        }),
-      );
-      const numberKeys = <T>(o: Record<string, T> = {}) =>
-        Object.fromEntries(Object.entries(o).map(([k, v]) => [Number(k), v])) as Record<number, T>;
-      return {
-        name: manifest.name,
-        kind: manifest.kind ?? 'pitched',
-        samples,
-        chokes: numberKeys(manifest.chokes),
-        names: numberKeys(manifest.names),
-        credit: `${manifest.name} by ${manifest.author}, ${manifest.license}`,
-      };
-    })();
-    cache.set(key, set);
+  const key = `${baseUrl}@${decodeRate}${thrifty() ? ' thrift' : ''}`;
+  const had = cache.get(key);
+  if (had) {
+    // (The most recently wanted last.)
+    cache.delete(key);
+    cache.set(key, had);
+    return had;
   }
+  const set = (async () => {
+    const response = await fetch(`${baseUrl}/manifest.json`);
+    if (!response.ok) throw new Error(`${baseUrl}/manifest.json: HTTP ${response.status}`);
+    const manifest = (await response.json()) as Manifest;
+    const kind = manifest.kind ?? 'pitched';
+    const rate = decodeRate;
+    const files = thrifty() ? thinned(manifest.samples, kind) : manifest.samples;
+    const loaded = await Promise.all(
+      files.map(async (s): Promise<Sample | null> => {
+        const buffer = await recording(`${baseUrl}/${s.file}`, rate, THRIFT_SECONDS[kind]);
+        return buffer && { pitch: s.pitch, velocity: s.velocity, rr: s.rr ?? 1, buffer, heard: heardFor(buffer) };
+      }),
+    );
+    const samples = loaded.filter((s) => s !== null);
+    if (samples.length < files.length) cache.delete(key);
+    const numberKeys = <T>(o: Record<string, T> = {}) =>
+      Object.fromEntries(Object.entries(o).map(([k, v]) => [Number(k), v])) as Record<number, T>;
+    return {
+      name: manifest.name,
+      kind,
+      samples,
+      chokes: numberKeys(manifest.chokes),
+      names: numberKeys(manifest.names),
+      credit: `${manifest.name} by ${manifest.author}, ${manifest.license}`,
+    };
+  })();
+  cache.set(key, set);
+  set.catch(() => cache.delete(key));
+  if (thrifty()) for (const old of [...cache.keys()].slice(0, Math.max(0, cache.size - KEPT_SETS))) cache.delete(old);
   return set;
 }
 
@@ -190,6 +201,8 @@ export class Sampler implements Instrument {
     if (this.set.kind === 'kit') {
       if (!this.layersByPitch.has(pitch)) return undefined;
     } else {
+      // (None, if none of the set's recordings could be decoded.)
+      if (!this.pitches.length) return undefined;
       source = this.pitches.reduce((best, p) => (Math.abs(p - pitch) < Math.abs(best - pitch) ? p : best));
     }
     const layers = this.layersByPitch.get(source)!;

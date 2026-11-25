@@ -1841,3 +1841,39 @@ kbd {
   font-weight: 600;
   margin-right: 8px;
 }
+
+/* Too slow for the road (25 Nov). */
+.slow-note {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent, #d9822b);
+  font-size: 0.9rem;
+}
+.view-switch button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.turns[hidden] {
+  display: none;
+}
+/* The bars in the drive centre: the compass and the lead's dial under them, not over them. */
+.slow .drive:not(:fullscreen) .view {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.slow .drive:not(:fullscreen) .timeline {
+  flex: 0 0 100%;
+}
+.slow .drive:not(:fullscreen) .elements,
+.slow .drive:not(:fullscreen) .drive-dials {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  --glass: rgba(20, 22, 27, 0.78);
+}
+.slow .drive:not(:fullscreen) .elements {
+  background: rgba(20, 22, 27, 0.78);
+}

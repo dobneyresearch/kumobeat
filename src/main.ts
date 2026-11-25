@@ -1,6 +1,8 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { tooFewCores, tooSlow } from './app/slow.ts';
+import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
@@ -510,6 +512,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player = new LivePlayer(ctx);
     player.lite = lite;
     setDecodeRate(ctx.sampleRate);
+    setThrift(lite);
     recorder = new Recorder(ctx, player.output);
     player.onPlay = (n) => recorder!.played(n);
     // Your mix, as you left it.
@@ -544,16 +547,17 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   }
   // (Anything that goes wrong starting is said, not swallowed: Firefox on Android sat at "Composing…" for ever,
   // 23 Nov. And if it is slow, the listener is told what to try.)
-  const slow = setTimeout(() => say(`Still composing (${perf.step || 'starting'})… If this doesn’t start, try adding ?quality=full to the address and reloading.`, 15000), 20000);
+  const slowStart = setTimeout(() => say(`Still composing (${perf.step || 'starting'})… If this doesn’t start, try adding ?quality=full to the address and reloading.`, 15000), 20000);
   try {
     await player.start(piece(), steering(), at);
   } catch (e) {
-    clearTimeout(slow);
+    clearTimeout(slowStart);
     $('#now').textContent = `Couldn’t start the music: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`;
     console.error(e);
     return;
   }
-  clearTimeout(slow);
+  clearTimeout(slowStart);
+  if (trouble.length) say(`${trouble.length} of the recordings couldn’t be loaded on this device, so some instruments may be missing (the last: ${trouble[trouble.length - 1]})`, 15000);
   newPieceClock();
   log('play');
   setPlaying(true);
@@ -796,7 +800,7 @@ function readyNext(): void {
   readying = window.setTimeout(() => {
     const { style, sound } = soundFor(getFamily(upNext), {});
     void loadSetsFor(style, sound).catch(() => undefined);
-  }, 8000);
+  }, slow ? 30000 : 8000);
 }
 
 function newPieceClock(): void {
@@ -991,7 +995,7 @@ function draw(): void {
   }
   marks = marks.filter((m) => m.tick > tick - 2 * BAR);
   // The road's signs are kept current either way (cheap); it's drawn when it shows.
-  drawRoadView(pos, plan);
+  if (!slow) drawRoadView(pos, plan);
   if (view === 'timeline') drawTimeline($<HTMLCanvasElement>('#timeline'), {
     tick,
     phaseAt,
@@ -1234,7 +1238,7 @@ function nextFrame(loop: () => void): void {
   requestAnimationFrame(function wait(now) {
     // Lite draws at 12 a second; and for half a minute after the audio last fell behind, at 8, so the sound gets the
     // processor (an old two-core laptop stuttered, 23 Nov: the page's drawing starved the audio thread).
-    const frame = now - perf.audioSlowAt < 30000 ? 125 : lite ? 83 : FRAME_MS;
+    const frame = slow ? 160 : now - perf.audioSlowAt < 30000 ? 125 : lite ? 83 : FRAME_MS;
     // (A few ms early is close enough: a 60 Hz screen's frames come every 16.7 ms.)
     if (now - (lastFrame.get(loop) ?? -Infinity) < frame - 4) return void requestAnimationFrame(wait);
     lastFrame.set(loop, now);
@@ -1269,6 +1273,8 @@ document.documentElement.classList.toggle('lite', lite);
     q.addEventListener('change', () => {
       try {
         localStorage.setItem('kumobeat.quality', q.value);
+        // (Judged afresh.)
+        localStorage.removeItem('kumobeat.slow');
       } catch {
         // Only for this visit.
       }
@@ -1276,6 +1282,37 @@ document.documentElement.classList.toggle('lite', lite);
     });
   }
 }
+
+// ---- Too slow for the drive (25 Nov) ----------------------------------------------------------------------------
+
+/**
+ * Too slow to run Kumobeat fully (the author): said, and the road put away for the bars, everything drawn less. Known
+ * from the cores, from last time (in Lite), or found as it plays; never when Full is asked for by name.
+ */
+let slow = false;
+function goSlow(): void {
+  if (slow || quality === 'full') return;
+  slow = true;
+  document.documentElement.classList.add('slow');
+  const note = $('#slow-note');
+  note.hidden = false;
+  note.textContent = `This device is too slow to run Kumobeat fully, so the road is off and the music shows as bars.${lite ? '' : ' Lite may play more smoothly: choose it at Sound quality, under Advanced, and reload the page.'}`;
+  const road = document.querySelector<HTMLButtonElement>('.view-switch [data-view="road"]')!;
+  road.disabled = true;
+  road.title = 'This device is too slow for the road (Sound quality: Full, under Advanced, brings it back)';
+  setView('timeline');
+}
+setInterval(() => {
+  if (slow || !player?.playing || !tooSlow(perf.lags)) return;
+  if (lite) {
+    try {
+      localStorage.setItem('kumobeat.slow', '1');
+    } catch {
+      // Found again next time.
+    }
+  }
+  goSlow();
+}, 2000);
 
 // ---- The performance meter (?perf in the address) ---------------------------------------------------------------
 
@@ -1604,7 +1641,7 @@ function drawIdle(): void {
   g.fillStyle = css.getPropertyValue('--muted').trim() || '#888';
   g.font = '600 15px system-ui, sans-serif';
   g.textAlign = 'center';
-  g.fillText('Press Play, and the music appears here as it’s made: one block per beat, height for energy.', canvas.clientWidth / 2, canvas.clientHeight / 2);
+  g.fillText(canvas.clientWidth > 720 ? 'Press Play, and the music appears here as it’s made: one block per beat, height for energy.' : 'Press Play: the music appears here', canvas.clientWidth / 2, canvas.clientHeight / 2);
 }
 
 const more = $<HTMLDetailsElement>('#more');
@@ -1714,19 +1751,23 @@ $<HTMLInputElement>('#map-scale').addEventListener('input', (e) => {
 
 
 function setView(v: View): void {
+  // (On a slow device there are only the bars; the choice for a faster day is kept.)
+  if (slow) v = 'timeline';
   view = v;
   try {
-    localStorage.setItem('kumobeat.view', v);
+    if (!slow) localStorage.setItem('kumobeat.view', v);
   } catch {
     // Not remembered.
   }
   $('#road').hidden = v !== 'road';
   $('#timeline').hidden = v !== 'timeline';
   // The drive centre: the styles as turnings either side of the road, in place of the list below.
-  $('#turns-left').hidden = v !== 'road';
-  $('#turns-right').hidden = v !== 'road';
-  $('#styles-section').hidden = v === 'road';
-  document.querySelector('.stage-row')!.classList.toggle('driving', v === 'road');
+  // (A slow device's bars sit in the drive centre as the road would: its styles and playlist are there.)
+  const driving = v === 'road' || slow;
+  $('#turns-left').hidden = !driving;
+  $('#turns-right').hidden = !driving;
+  $('#styles-section').hidden = driving;
+  document.querySelector('.stage-row')!.classList.toggle('driving', driving);
   for (const b of document.querySelectorAll<HTMLButtonElement>('.view-switch button')) b.setAttribute('aria-checked', String(b.dataset.view === v));
   if (!player?.playing) drawIdle();
 }
@@ -1784,6 +1825,16 @@ function drawRoadIdle(): void {
 }
 
 setView(view);
+{
+  let known = false;
+  try {
+    known = lite && localStorage.getItem('kumobeat.slow') === '1';
+  } catch {
+    // By its cores, then.
+  }
+  const cores = Number(new URLSearchParams(location.search).get('cores')) || navigator.hardwareConcurrency;
+  if (known || tooFewCores(cores)) goSlow();
+}
 // At rest, the road is drawn again when its size changes (the page settling, the window resized).
 // (On the next frame: drawing here changes the canvas, and so what is being observed.)
 new ResizeObserver(() => {
@@ -1953,7 +2004,8 @@ const dials: Dial[] = [
 ];
 for (const d of dials) $('#dash').append(d.element);
 (function dashLoop() {
-  for (const d of dials) d.update();
+  // (Only while Advanced is open.)
+  if (!$('#panel-advanced').hidden) for (const d of dials) d.update();
   nextFrame(dashLoop);
 })();
 renderTurns();
@@ -2131,7 +2183,9 @@ const shown: Record<Group, number> = { rhythm: 0, bass: 0, lead: 0, drums: 0 };
     const rms = m?.[g] ?? 0;
     const level = rms > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(rms) + 48) / 48)) : 0;
     shown[g] = Math.max(level, shown[g] - 0.02);
-    strip.querySelector<HTMLElement>('.strip-meter > span')!.style.height = `${(shown[g] * 100).toFixed(1)}%`;
+    const height = `${(shown[g] * 100).toFixed(1)}%`;
+    const bar = strip.querySelector<HTMLElement>('.strip-meter > span')!;
+    if (bar.style.height !== height) bar.style.height = height;
   }
   nextFrame(meterLoop);
 })();
@@ -2314,8 +2368,11 @@ const tempoAt = (bpm: number) => Math.max(0, Math.min(1, Math.log(bpm / TEMPO_SP
       const v = d.get();
       face.point(v);
       face.mark(d.mark());
+      const said = d.say();
+      // (Written only when they change: each writing costs the page, 25 Nov.)
+      if (el.getAttribute('aria-valuetext') === said) continue;
       el.setAttribute('aria-valuenow', String(Math.round(100 * v)));
-      el.setAttribute('aria-valuetext', d.say());
+      el.setAttribute('aria-valuetext', said);
     }
     nextFrame(stripDials);
   })();

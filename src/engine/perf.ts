@@ -6,6 +6,8 @@
 // - how long composing a chapter and building a guitar note take.
 // Always counting (it costs next to nothing); shown with ?perf in the address.
 
+import { trouble } from '../sound/instruments/loading.ts';
+
 interface Timing {
   n: number;
   total: number;
@@ -28,6 +30,8 @@ export const perf = {
   audioBehind: 0,
   audioChecks: 0,
   audioSlowWindows: 0,
+  /** Each of the last seconds' lag, ms (0 when it kept up), newest last: slow.ts judges the device by them. */
+  lags: [] as number[],
   compose: timing(),
   guitar: timing(),
   session: timing(),
@@ -85,6 +89,8 @@ export function watch(ctx: BaseAudioContext): void {
     if ((ctx as AudioContext).state === 'running' && a > audio) {
       perf.audioChecks++;
       const behind = (w - wall) - 1000 * (a - audio);
+      perf.lags.push(behind > 30 ? behind : 0);
+      if (perf.lags.length > 60) perf.lags.shift();
       // (A little jitter is the timers'; 30 ms in a second is the audio thread falling behind.)
       if (behind > 30) {
         perf.audioSlowWindows++;
@@ -119,6 +125,9 @@ export function report(ctx: BaseAudioContext | null, lite = false): { lines: str
     composeMs: { n: perf.compose.n, mean: Math.round(mean(perf.compose)), max: Math.round(perf.compose.max) },
     sessionMs: { n: perf.session.n, mean: Math.round(mean(perf.session)), max: Math.round(perf.session.max) },
     guitarNoteMs: { n: perf.guitar.n, mean: +mean(perf.guitar).toFixed(2), max: +perf.guitar.max.toFixed(1) },
+    /** Recordings that couldn't be had (loading.ts), and why. */
+    recordingsFailed: trouble.length,
+    recordingsTrouble: trouble.slice(-3),
     drawMs: { n: perf.draw.n, mean: +mean(perf.draw).toFixed(2), max: Math.round(perf.draw.max), perSecond: minutes ? Math.round(perf.draw.total / (minutes * 60)) : 0 },
   };
   const lines = [
@@ -129,6 +138,7 @@ export function report(ctx: BaseAudioContext | null, lite = false): { lines: str
     `Composing a chapter: ${data.composeMs.mean} ms (worst ${data.composeMs.max}, ${data.composeMs.n}×)`,
     `Building the sound: ${data.sessionMs.mean} ms (worst ${data.sessionMs.max}, ${data.sessionMs.n}×)`,
     `A guitar note: ${data.guitarNoteMs.mean} ms (worst ${data.guitarNoteMs.max}, ${data.guitarNoteMs.n}×)`,
+    ...(trouble.length ? [`Recordings that wouldn’t decode: ${trouble.length} (${trouble[trouble.length - 1]})`] : []),
     `Drawing: ${data.drawMs.mean} ms a frame (worst ${data.drawMs.max}), ${data.drawMs.perSecond} ms in each second`,
   ];
   return { lines, data };

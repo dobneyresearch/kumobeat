@@ -19,7 +19,9 @@ interface Toy {
 
 async function soak(): Promise<void> {
   const frame = document.createElement('iframe');
-  frame.src = `/index.html${new URLSearchParams(location.search).get('quality') ? `?quality=${new URLSearchParams(location.search).get('quality')}` : ''}`;
+  // (?quality=lite and ?cores=2 are passed on, to soak as a slower device.)
+  const asked = new URLSearchParams([...params].filter(([k]) => k === 'quality' || k === 'cores'));
+  frame.src = `/index.html${asked.size ? `?${asked}` : ''}`;
   frame.style.width = '1000px';
   frame.style.height = '900px';
   document.body.append(frame);

@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Nov 2026 | **A device too slow says so, and shows bars in place of the road** (two cores or fewer, or found as it plays; Full by name keeps the road) | The author, from the slow laptop: say "this device will be too slow to run Kumobeat fully" and "turn off the drive option (just use the bars)" |
 | 24 Nov 2026 | **No change of key inside a piece, of any kind** | The author: cheesy. Home note and mode are fixed when a piece starts. (A minor verse on the relative minor is the same key, and stays) |
 | 24 Nov 2026 | **Plain is the ground, ornament the spice** | Blind, the plain strum beat the ornate one nine times of twelve: "a little bit of ornamentation is good at times (like a throw)". Ornaments are placed by the song, never by chance |
 | 24 Nov 2026 | **Lite is always an album** | A blend plays two tracks at once, too much for a slow device |
