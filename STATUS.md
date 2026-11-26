@@ -304,7 +304,12 @@ the last chorus in about 60% of those with the tune. Over 440 pieces: own tune 6
 (2 or more in 259 of 297), its span 4.5 against the hook's 8.1; back under the last chorus in 171 of 297. Found on the way and fixed: a
 verse's notes between the beats rubbed against walking basses (bossa, café jazz), so it gives way to the bass now (`verseGivesWay`); the
 other mode's chords had lost the flat-ninth guard; the turn home is a plain V7.
-Next: other watermarks a long session would catch (offered); chords chosen for the hook; a climbing pre-chorus.
+Next: chords chosen for the hook; a climbing pre-chorus.
+
+**Hidden watermarks, measured (26 Nov; `docs/feasibility/watermarks.md`).** 528 pieces, twelve of each style. Nearly always: a two-bar
+intro (89%; an intro 100%); even-length sections (100%); the hook a four-bar call and answer (92%); the bass on the root on the one (the
+median piece 100%); an outro (93%); the first chord home (88%). Varied enough: forms (290 in 528), tempo, mode, length, phrase entries,
+signature moments, silences, fills. Waiting for the author: which to vary, by shares per piece.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being
