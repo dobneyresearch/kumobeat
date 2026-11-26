@@ -235,8 +235,10 @@ makes it again; `dist/` isn't in git). The author listened through the evening a
 say what was heard. They are "liking driving a bit more now".
 
 *Waiting for the author:*
-00. **The hook first, blind and short, round two** (`lab/hook-listen.html`, fifteen pairs of one chorus, 12-21 s each; any answer can be
-   changed): with the hook games. Round one (eight pairs, the hooks before the games, `hook-listen-v1.json`): no difference in four, the
+00. **The hook first, round two done** (eight of fifteen, 26 Nov): the hook first in five, all "clearly"; chords first in three (two
+   "clearly"). Seven of the eight hook-first versions had triplet rhythms, including two of the three that lost. The author: "definitely the
+   variation ones this time that work better - the off-the-beat feel." Five of eight is no proof by itself (chance gives it often);
+   with the clear answers and the author's own read, taken as a yes. Round two's page stays (`lab/hook-listen.html`). Round one (eight pairs, the hooks before the games, `hook-listen-v1.json`): no difference in four, the
    hook first in one, chords first in two (one more pressed by mistake). The author: "the value here again is the variation".
 0. An ear on the verse over a long session (the author decided on it: see below). The blind page (`lab/verse-listen.html`) stays, eight
    of fifteen done; its clips are too long to judge a hand-over by (offered: the last four bars of the verse into four of the chorus).
