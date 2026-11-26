@@ -1,10 +1,10 @@
 # Kumobeat: where we are
 
-Handover note, updated 25 November 2026 (the end of the seventh session). Read this first when picking the project back up. The plan is in
+Handover note, updated 26 November 2026 (the end of the eighth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
-ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25 Nov)
-for somebody taking it on their own journey with their own Claude; no licence is set.
+ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25-26 Nov)
+for somebody taking it on their own journey with their own Claude; no licence is set (explored: see DIRECTIONS 18).
 
 ## In one paragraph
 
@@ -21,7 +21,10 @@ its style's own settings; what the listener turns (volumes up to +11, tempo, var
 the dials go back. The style lists fold either side. Each song is a story: a close first verse, choruses that open out (a
 choir in parts in eleven styles), answers that come up to the lead's level where nobody sings over them, its own signature
 moment, harmony that now and then surprises, and never a change of key. The tune has its style's own rhythms (tresillo,
-claves, bells, triplets, pushes…) and its phrases don't all begin in the same place. Tracks can be given stars, kept (with
+claves, bells, triplets, pushes…) and its phrases don't all begin in the same place. Much is decided by the piece, sometimes
+so and sometimes not, so a long session hears no watermark: how it begins (straight in, two, four or eight bars), a four- or eight-bar
+hook, a hook written first with its chords found for it and a rhythmic game (triplets, dots, snaps, pushes, three against two), a verse
+with a tune of its own, in a darker mode, coming back under the last chorus. Tracks can be given stars, kept (with
 their notes) after they have gone by, saved as files and exported (mix, stems, MIDI). A newcomer's first three are electronic.
 Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
 Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat.
@@ -230,25 +233,26 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (the end of 25 Nov, the seventh session).** The build for uploading is the one made from the last commit (`npm run build`
-makes it again; `dist/` isn't in git). The author listened through the evening and reported as they went: the paragraphs below
-say what was heard. They are "liking driving a bit more now".
+**Where we are (the end of 26 Nov, the eighth session).** The build for uploading is the one made from the last commit (`npm run build`
+makes it again; `dist/` isn't in git). The author worked away from Kumobeat for much of the day: what was built came from the watermark
+measure and two short blind pages, and the author will listen to it in a long session.
 
 *Waiting for the author:*
-00. **The hook first, round two done** (eight of fifteen, 26 Nov): the hook first in five, all "clearly"; chords first in three (two
-   "clearly"). Seven of the eight hook-first versions had triplet rhythms, including two of the three that lost. The author: "definitely the
-   variation ones this time that work better - the off-the-beat feel." Five of eight is no proof by itself (chance gives it often);
-   with the clear answers and the author's own read, taken as a yes. Round two's page stays (`lab/hook-listen.html`). Round one (eight pairs, the hooks before the games, `hook-listen-v1.json`): no difference in four, the
-   hook first in one, chords first in two (one more pressed by mistake). The author: "the value here again is the variation".
-0. An ear on the verse over a long session (the author decided on it: see below). The blind page (`lab/verse-listen.html`) stays, eight
-   of fifteen done; its clips are too long to judge a hand-over by (offered: the last four bars of the verse into four of the chorus).
-1. The blind test of the critic (`lab/critic-listen.html`, about 20 minutes): whether its picks are theirs, and which words (Dull,
-   Cheesy, Ugh…) they reach for; the words in the moment and a better critic wait on it.
-2. An ear on tonight's last changes, none heard yet: answers up to the lead's level, phrases held off or led into early, the
-   singers' rasp without its fizz, the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
-3. The slow laptop with `?perf` (Android Firefox plays); the dials under a thumb and full screen on a phone; an export opened in music software; real photos at `/lab/photo.html`.
-4. The second guitar round (`lab/guitar-listen.html`) and their own guitar (section 6 of it; saved only in `private/guitar/`); the
+1. **A long session** (the real test of 26 Nov's work, none heard in the app yet): the verse's own tune and darker mode, the intros, the
+   eight-bar hooks, hook first with its games in 22 styles and games in other hooks. Does variety come through without a new watermark
+   (triplets now 16% of hook notes, were 6%)?
+2. Blind pages done in part, to finish only if wanted: `lab/hook-listen.html` (round two: the hook first in five of eight, all clearly),
+   `lab/verse-listen.html` (six of eight to the new; its clips too long to judge a hand-over), `lab/critic-listen.html` (not started;
+   the words in the moment and a better critic wait on it).
+3. 25 Nov's changes, still not heard: answers up to the lead's level, phrases held off or led into early, the singers' rasp without its
+   fizz, the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
+4. Phones and other devices: the dials under a thumb and full screen on a phone; an export opened in music software; real photos at
+   `/lab/photo.html`. (Lite on the slow laptop: decided, left as it is.)
+5. The second guitar round (`lab/guitar-listen.html`) and their own guitar (section 6 of it; saved only in `private/guitar/`); the
    consonants from their 16 syllables (`lab/voices.html`); the choir and the new jig.
+
+*Offered, next:* the other watermarks measured (the bass on the root on the one; even-length sections, the Bacharach idea; the outro and
+the first chord home) by shares; a climbing pre-chorus; the verse's view in the arrangement too (half time, a closer voice).
 
 *Offered, not yet agreed:* the essence arc (find each piece's strongest part, open on it, build, strip back to two, home) and
 rewriting the weak part by takes, in funk, house and Motown first; triplets in more styles; the quiet leads up (24 Nov, under the
@@ -618,8 +622,9 @@ except the early drive centre, the tracks and the mixer.
 src/core/       time, seeded randomness, noise, the order field and its settings under the lid (noisemap.ts), curves, the
                 intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
-src/families/   the forty-four style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk)
-src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), the choir (choir.ts), the rhythm hand
+src/families/   the forty-four style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk), the verse's and the hook's
+                shares (verse.ts)
+src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), the hook first (hookfirst.ts), the choir (choir.ts), the rhythm hand
                 (hand.ts), the tune's range (range.ts), chords varied
                 on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
                 players (triple.ts), the tune's rhythms by style (feels.ts), a piece's notes kept (frozen.ts) and the hit-craft critic
