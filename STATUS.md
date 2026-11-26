@@ -282,7 +282,8 @@ down by each Change (`thumbDown`: the rejection model, the piece held as it is),
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being
 thought about (open source, acknowledged, changes open too); nothing decided. The drum kit is CC BY-SA 3.0, the piano CC BY 3.0, the rest
-CC0 or Iowa's "without restrictions".
+CC0 or Iowa's "without restrictions". (26 Nov, the author: songs containing the share-alike kit must use its licence, or those
+sounds be replaced: said on the credits page, in CREDITS.md and in the Export window. The credits page had said the opposite.)
 
 **Answers (25 Nov, late; the author: "in call and response they should have similar volume levels").** An answer nobody sings over carries
 `front` (arrange.ts), and its part's own fader rides up for it (`bringUp` in session.ts; 6 dB for the singers, 8 for the horns, only while it

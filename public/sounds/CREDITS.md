@@ -22,6 +22,8 @@ Everything not listed here is synthesised in code.
 | `harmonica/` | Hohner Special 20 harmonicas in C and F, 17 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `ocarina/` | Ocarina, with vibrato, 10 recordings | VCSL | Versilian Studios and contributors | CC0 |
 
+**Share-alike.** Songs made with Kumobeat that contain the drum kit's sounds (and every piece uses at least its crash cymbal) must be shared under the same licence, CC BY-SA 3.0, crediting Alexander Holm's Salamander Drumkit. If that is unacceptable, replace those sounds with others before you publish. Exported MIDI and saved pieces contain no recordings, so they are not affected.
+
 The wind samples are named an octave low in their sources (middle C as "C3"); the build corrects this, checked by
 pitch detection.
 

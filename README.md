@@ -12,7 +12,8 @@ the interesting part, and why this file exists: **what would somebody who *is* m
 
 > **Draft, and not yet licensed.** How this might be shared is still being thought about; sharing, improving and collaborating is the
 > aim. Until a licence is chosen, this is for reading and talking about, and permission hasn't been given to copy or publish it. The
-> recorded sounds have their own licences.
+> recorded sounds have their own licences; the drum kit's is share-alike, which reaches songs made with it (see the
+> [credits](public/credits.html)).
 
 ## Hear it
 
