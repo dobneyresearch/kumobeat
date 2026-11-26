@@ -151,7 +151,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,785 unit tests (26 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,786 unit tests (26 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -309,7 +309,15 @@ Next: chords chosen for the hook; a climbing pre-chorus.
 **Hidden watermarks, measured (26 Nov; `docs/feasibility/watermarks.md`).** 528 pieces, twelve of each style. Nearly always: a two-bar
 intro (89%; an intro 100%); even-length sections (100%); the hook a four-bar call and answer (92%); the bass on the root on the one (the
 median piece 100%); an outro (93%); the first chord home (88%). Varied enough: forms (290 in 528), tempo, mode, length, phrase entries,
-signature moments, silences, fills. Waiting for the author: which to vary, by shares per piece.
+signature moments, silences, fills. The author chose the intro and the hook (26 Nov), now by the piece:
+- **The intro** (plan.ts): the style's shortest in about 45%, four bars in 25%, eight in 15%, straight in (an intro of no bars) in 15%,
+  never straight in for the dance styles (made for mixing) or where what comes first is instrumental; a long intro is shortened if
+  it would push the full hook past about 35 s. Over 528 pieces: two bars 264, four 150, eight 60, straight in 54. Found by the app
+  check: a saved piece with an intro of no bars was refused as damaged; it is accepted now (only for an intro).
+- **The hook's shape** (players.ts, `hookShape`): eight bars in about 35% of pieces, A A B A, the third phrase the same rhythm a third
+  higher (2.9 semitones on average); four-bar call and answer in 60% (was 92%), eight bars in 40%.
+- The full hook within 40 s in 527 of 528 (country with two verses first, 43 s, as before).
+**Hook first, chords after: not built.** The chords are still chosen first (the style's progression) and the hook fitted to them.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being

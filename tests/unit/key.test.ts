@@ -35,7 +35,7 @@ describe('a piece never changes key', () => {
     for (const f of Object.values(FAMILIES)) {
       for (const seed of [1, 2, 3]) {
         const { sketch } = compose(f, seed);
-        for (const s of sketch.sections) {
+        for (const s of sketch.sections.filter((x) => x.bars > 0)) {
           // (A verse in its other view, on the same home note, by its own mode: 26 Nov.)
           const scale = s.harmony === 'verse' && sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
           const out = Array.from({ length: s.bars }, (_, i) => chordAt(sketch, s.startBar + i)).filter((c) => c.tones.some((t) => !scale.contains(pc(t))));

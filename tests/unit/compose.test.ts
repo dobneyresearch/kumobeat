@@ -54,7 +54,7 @@ describe.each(cases)('$label', ({ f, seed }) => {
       const role = e.role === 'backing' || e.role === 'accents' ? 'hook' : e.role === 'texture' && f.palette.padUnder ? 'chords' : e.role;
       expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(role);
     }
-    for (const s of c.sketch.sections) {
+    for (const s of c.sketch.sections.filter((x) => x.bars > 0)) {
       for (const role of s.roles) {
         if (role === 'texture' && s.kind !== 'drop' && s.kind !== 'break') continue;
         const has = events.some((e) => e.role === role && e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
@@ -131,13 +131,16 @@ describe.each(cases)('$label', ({ f, seed }) => {
     }
   });
 
-  it('catches the ear early: a short intro with a taste of the hook at once, and the full hook within 40 seconds', () => {
+  it('catches the ear early: straight in, or an intro with a taste of the hook at once, and the full hook within 40 seconds', () => {
+    // (How it begins is the piece's, 26 Nov: straight in now and then, the style's shortest intro mostly, sometimes four or eight
+    // bars. Straight in never in the dance styles.)
     const intro = c.sketch.sections[0]!;
     expect(intro.kind).toBe('intro');
-    expect(intro.bars).toBe(Math.min(...f.sections[intro.template]!.bars));
+    const shortest = Math.min(...f.sections[intro.template]!.bars);
+    expect([f.group === 'Dance' || f.meter || !c.sketch.sections[1]?.roles.includes('hook') ? shortest : 0, shortest, Math.max(shortest, 4), Math.max(shortest, 8)]).toContain(intro.bars);
     const firstHook = events.find((e) => e.role === 'hook')!;
     const seconds = (firstHook.tick / PPQ) * (60 / c.sketch.bpm);
-    expect(seconds).toBeLessThan(1);
+    if (intro.bars <= shortest) expect(seconds).toBeLessThan(1);
     const fullStart = c.sketch.sections.find(fullHook)!.startBar * BAR;
     expect((fullStart / PPQ) * (60 / c.sketch.bpm)).toBeLessThan(40);
   });

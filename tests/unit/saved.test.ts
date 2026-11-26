@@ -77,3 +77,19 @@ describe('a saved piece as a file', () => {
     expect(checkSaved(fromFile(toFile(piece)))).toEqual(fromFile(toFile(piece)));
   });
 });
+
+describe('a piece that starts straight in (26 Nov)', () => {
+  it('is saved and opened again, its intro of no bars and all', async () => {
+    const id = 'motown';
+    const seed = Array.from({ length: 60 }, (_, i) => i + 1).find((x) => compose(FAMILIES[id]!, x).sketch.sections[0]!.bars === 0)!;
+    expect(seed).toBeDefined();
+    const c = compose(FAMILIES[id]!, seed);
+    const cold: SavedPiece = { ...piece, familyId: id, seed, frozen: { ...piece.frozen!, chapters: { 0: await freeze(c) } } };
+    const back = fromFile(toFile(cold));
+    expect(back.frozen!.chapters[0]!.sketch.sections[0]!.bars).toBe(0);
+    // (Any other section of no bars is still damage.)
+    const broken = JSON.parse(toFile(cold));
+    broken.frozen.chapters[0].sketch.sections[1].bars = 0;
+    expect(() => fromFile(JSON.stringify(broken))).toThrow(SavedError);
+  });
+});

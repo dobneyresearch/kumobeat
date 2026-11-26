@@ -14,7 +14,8 @@ describe('the choir (24 Nov)', () => {
     let moves = 0, steps = 0, par = 0, bars = 0;
     for (const seed of SEEDS) {
       const { sketch } = compose(FAMILIES[id]!, seed);
-      for (const s of sketch.sections) {
+      // (A piece that starts straight in has an intro of no bars.)
+      for (const s of sketch.sections.filter((x) => x.bars > 0)) {
         const chords = Array.from({ length: s.bars }, (_, i) => chordAt(sketch, s.startBar + i));
         const v = lead(chords);
         expect(v.length, `${seed} ${s.id}`).toBe(s.bars);

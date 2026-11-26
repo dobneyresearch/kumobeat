@@ -46,6 +46,7 @@ own listener's words, and not rewrite what is there.
 - Everything is decided from a seed, so a piece can be composed again exactly. Use `makeRng(seed, 'what it is for')`; never
   `Math.random` in `src/compose/` or `src/families/`.
 - A saved piece keeps its notes (`frozen.ts`). A change to the composer may change new pieces, never saved ones.
+- An intro may have no bars (a piece that starts straight in): code that walks the sections should allow it.
 - Ticks, not seconds, in composition: 960 to the quarter, 3840 to a bar of four-four, 240 to a 16th.
 - Variation must be *structured*: by the noise map, the phrase and the section, not a fresh roll per note.
 

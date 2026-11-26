@@ -119,6 +119,19 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
   const firstHook = form.findIndex((n) => isPayoff(family, n));
+  // How the piece begins, by the piece (26 Nov, a watermark: 89% had a two-bar intro, and every piece an intro): straight in
+  // now and then (never in the dance styles, made for mixing), the style's shortest mostly, sometimes four bars or eight.
+  // Its own stream, so nothing else a seed plays moves.
+  const introRng = makeRng(seed, `plan/${family.id}/intro`);
+  const introDraw = introRng.next();
+  const dance = family.group === 'Dance';
+  // (Straight in only where what comes first carries the tune: a cold start into an instrumental verse waited 23 s for it.)
+  const tuneNext = !!form[1] && templateOf(family, form[1]).roles.includes('hook');
+  const introBars = (t: { bars: number[] }) => {
+    const shortest = Math.min(...t.bars);
+    const x = dance || !tuneNext ? 0.15 + 0.85 * introDraw : introDraw;
+    return x < 0.15 ? 0 : x < 0.6 ? shortest : x < 0.85 ? Math.max(shortest, 4) : Math.max(shortest, 8);
+  };
   form.forEach((name, i) => {
     const t = templateOf(family, name);
     const pick = rng.pick(t.bars);
@@ -127,7 +140,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     const chapterPick = crng.pick(t.bars);
     const bars =
       t.kind === 'intro'
-        ? options.intro === 'long' ? Math.max(...t.bars) : shortest
+        ? options.intro === 'long' ? Math.max(...t.bars) : chapter === 0 && !detour && !family.meter ? introBars(t) : shortest
         : evolve > 0 && crng.chance(evolve) ? chapterPick : i < firstHook ? shortest : pick;
     // A detour is a short stretch through the piece's hook: from the first section with the full hook, and once 16
     // bars have passed after the intro, the road goes back. (Starting with the verses, detours could end before the
@@ -137,6 +150,17 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     sections.push({ id: `${name}-${i}`, template: name, kind: t.kind, startBar: bar, bars, roles: [...t.roles], ...(t.harmony ? { harmony: t.harmony } : {}) });
     bar += bars;
   });
+  // The full hook still within about 35 seconds (hit craft): a longer intro that would push it later is the style's shortest.
+  const first = sections.find((s) => isPayoff(family, s.template));
+  if (sections[0]?.kind === 'intro' && first && (first.startBar * 240) / bpm > 35) {
+    const shortest = Math.min(...templateOf(family, sections[0].template).bars);
+    const by = sections[0].bars - shortest;
+    if (by > 0) {
+      sections[0] = { ...sections[0], bars: shortest };
+      for (const s of sections.slice(1)) s.startBar -= by;
+      bar -= by;
+    }
+  }
   // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
   const chords: Chord[] = prog.degrees.map((d) =>
     noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes), d, scale, tonic),
@@ -169,6 +193,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(ownTune ? { ownVerse: true } : {}),
+    // The hook's shape, by the piece (26 Nov, a watermark: 92% a four-bar call and answer): eight bars in some, A A B A.
+    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-shape`).chance(0.35) ? { hookShape: 'long' as const } : {}),
     ...(viewMode && viewProg
       ? {
           verseMode: viewMode,

@@ -387,7 +387,9 @@ async function toyCheck(): Promise<void> {
   const turned = await until(() => lastSwitch()?.how === 'turn', 5000);
   const sw = lastSwitch();
   check('an album turns to the next track: it ends, a breath, a fresh start', turned && !!sw && sw.start - sw.at >= 0.3, sw ? `${(sw.start - sw.at).toFixed(2)} s between` : 'no switch');
-  const restarted = await until(() => toy()!.player()!.runCount === 1 && /Intro/.test(state().now), 25000);
+  // (From its beginning: an intro, or straight in, 26 Nov.)
+  const fromTheTop = () => toy()!.player()!.runCount === 1 && (/Intro/.test(state().now) || (position()!.composition.sketch.sections[0]!.bars === 0 && position()!.pieceBar < 4));
+  const restarted = await until(fromTheTop, 25000);
   check('the next track starts from its intro', restarted, state().now);
   click('#modes [data-mode="set"]');
   [...doc.querySelectorAll<HTMLButtonElement>('#styles .chip')].find((b) => b.textContent === 'Euro pop')!.click();
@@ -400,7 +402,7 @@ async function toyCheck(): Promise<void> {
   await toy()!.player()!.switchTo(here.piece, here.steering, undefined, 'fade');
   const fade = lastSwitch();
   check('a track can fade out, with a moment of silence before the next', fade?.how === 'fade' && fade.start - fade.at >= 1.4, fade ? `${(fade.start - fade.at).toFixed(2)} s of silence` : 'none');
-  const faded = await until(() => toy()!.player()!.runCount === 1 && /Intro/.test(state().now), 40000);
+  const faded = await until(fromTheTop, 40000);
   check('and the next starts afresh', faded, state().now);
   click('#modes [data-mode="drive"]');
 

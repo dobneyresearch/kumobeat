@@ -1613,8 +1613,15 @@ export function planMotif(sketch: Sketch): Motif {
     return out;
   };
   const { chords: cs, barsPerChord } = sketch.progression;
-  const cycleBars = Math.max(4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
-  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(best, 2 * k));
+  // Eight bars where the piece's hook is long: A A B A, its third phrase the contrast, the same rhythm a third higher, so it is
+  // still the same tune (26 Nov: a four-bar call and answer in 92% of pieces was a watermark).
+  const long = sketch.hookShape === 'long';
+  const cycleBars = Math.max(long ? 8 : 4, Math.ceil((cs.length * barsPerChord) / 2) * 2);
+  const higher = best.map((p) => {
+    const i = inRange.indexOf(p);
+    return i < 0 ? p : inRange[Math.min(inRange.length - 1, i + 2)]!;
+  });
+  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(long && k === 2 ? higher : best, 2 * k));
   // A phrase never starts an octave or more from where the one before ended (24 Nov, reggae into the hills: 62 then 76):
   // its first note an octave nearer, if that's in range.
   for (let k = 1; k < phrases.length; k++) {

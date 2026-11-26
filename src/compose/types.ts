@@ -58,6 +58,8 @@ export interface Sketch {
   verse?: { chords: Chord[]; barsPerChord: number };
   /** The verses' mode, on the same home note, when the verse is the song's other view (26 Nov). Never the chorus's key moved. */
   verseMode?: import('../theory/scales.ts').Mode;
+  /** The hook's shape (26 Nov): a four-bar call and answer, or eight bars, the third phrase a contrast (A A B A). */
+  hookShape?: 'long';
   /** The verse has a tune of its own (the style's `ownVerse`). */
   ownVerse?: boolean;
   /** The middle eight's chords, for sections with harmony 'bridge'. */

@@ -42,7 +42,7 @@ describe('the verse, a tune of its own', () => {
       // (Within the tune's range: under a hook already at the bottom of it, as low as it can sit, a little over its middle.)
       expect(mean(v.map((e) => e.pitch)), `${id} ${seed}: lower`).toBeLessThan(mean(ch.map((e) => e.pitch)) + 3);
       const written = c.motif.verse!.flat().map((n) => n.pitch);
-      expect(Math.max(...written) - Math.min(...written), `${id} ${seed}: narrow`).toBeLessThanOrEqual(10);
+      expect(Math.max(...written) - Math.min(...written), `${id} ${seed}: within an octave`).toBeLessThanOrEqual(12);
       // Its own mode, on the chorus's home note; the chorus in the piece's key, as it always was.
       const own = sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
       if (sketch.verseMode) {

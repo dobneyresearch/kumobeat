@@ -82,7 +82,7 @@ function chapterOf(x: unknown, familyId: string): FrozenChapter {
   if (!Array.isArray(sections) || !sections.length || sections.length > 100) damaged();
   let at = 0;
   for (const q of sections as unknown[]) {
-    if (!record(q) || !text(q.id) || !text(q.template) || q.startBar !== at || !whole(q.bars, 1, 400) || !Array.isArray(q.roles)) return damaged();
+    if (!record(q) || !text(q.id) || !text(q.template) || q.startBar !== at || !whole(q.bars, q.kind === 'intro' ? 0 : 1, 400) || !Array.isArray(q.roles)) return damaged();
     at += q.bars;
   }
   if (at !== s.totalBars) damaged();
