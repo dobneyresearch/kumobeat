@@ -18,7 +18,7 @@ import { avoidNotes, isChordTone } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { brightness } from '../theory/scales.ts';
 import { choir } from './choir.ts';
-import { firstStatement, fullHook, type BarContext, type Motif } from './players.ts';
+import { firstStatement, fullHook, refit, type BarContext, type Motif } from './players.ts';
 import type { NoteEvent } from './types.ts';
 
 const STEP = PPQ / 4;
@@ -106,6 +106,36 @@ function harmony(ctx: BarContext, tune: NoteEvent[]): NoteEvent[] {
     // On the twin guitar (metal) or with the backing singers.
     const twin = !!ctx.family.palette.twin;
     out.push({ tick: n.tick, length: n.length, pitch: choice, velocity: n.velocity * (twin ? 0.85 : 0.72), role: twin ? 'accents' : 'backing', voice: 'harmony', sing });
+  }
+  return out;
+}
+
+/** The last of a piece's choruses (of two or more). */
+function lastChorus(ctx: BarContext): boolean {
+  const choruses = ctx.sketch.sections.filter((s) => fullHook(s) && s.kind !== 'break');
+  return choruses.length > 1 && choruses[choruses.length - 1]!.id === ctx.section.id && !ctx.sketch.chapter;
+}
+
+/**
+ * The verse's tune under the last chorus, sung by the backing group: moved onto the chorus's chords (keeping its shape), an
+ * octave down if it would sit on the hook, and a note left out wherever it would rub against the hook sounding with it.
+ */
+function reprise(ctx: BarContext, verse: { step: number; length: number; pitch: number }[][], tune: NoteEvent[]): NoteEvent[] {
+  const k = ctx.inSection % (verse.length * 2);
+  const phrase = verse[Math.floor(k / 2)]!;
+  const half = k % 2;
+  const notes = refit(ctx, phrase.filter((n) => Math.floor(n.step / 16) === half).map((n) => ({ ...n, step: n.step - half * 16 })));
+  const tuneLow = tune.length ? Math.min(...tune.map((n) => n.pitch)) : 127;
+  const down = notes.some((n) => n.pitch > tuneLow - 3) ? -12 : 0;
+  const out: NoteEvent[] = [];
+  for (const n of notes) {
+    const tick = at(ctx, n.step);
+    const length = Math.max(STEP, Math.round(n.length * STEP * 0.9));
+    const pitch = n.pitch + down;
+    if (pitch < 48) continue;
+    const over = tune.filter((t) => t.tick < tick + length && t.tick + t.length > tick);
+    if (over.some((t) => rubs(pitch, t.pitch) || pc(pitch) === pc(t.pitch))) continue;
+    out.push({ tick, length, pitch, velocity: 0.55, role: 'backing', voice: 'counter', sing: { vowel: backingVowel(ctx), vibrato: 0.4 } });
   }
   return out;
 }
@@ -250,6 +280,8 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const plan = planFor(ctx);
   const tune = events.filter((e) => e.role === 'hook' && !e.sing?.ghost);
   const out: NoteEvent[] = [];
+  // (What is sung under the hook on purpose: the verse's tune in the last chorus. Never brought to the front.)
+  const underneath = new Set<NoteEvent>();
   // The choir, where the style has one and the song has come to it: in place of the oohs and the counter-melody (one
   // set of singers at a time), under the harmony.
   const singing = choir(ctx);
@@ -273,9 +305,16 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
         out.push({ tick: Math.max(ctx.bar * BAR, n.tick + Math.round((rough.next() - 0.5) * STEP * 0.8)), length: n.length, pitch, velocity: Math.min(1, n.velocity * 0.85), role: 'backing', voice: 'harmony', sing: { ...(n.sing ?? {}), vibrato: 0 } });
       }
     }
-  } else if (tune.length) {
-    if (plan.harmony) out.push(...harmony(ctx, tune));
-    if (plan.counter) out.push(...counter(ctx, tune, motif, carried));
+  } else if (tune.length || (motif.verse && lastChorus(ctx))) {
+    // The last chorus brings the verse's tune back under the hook, the song's two ideas together (26 Nov), in place of the
+    // counter-melody.
+    const reprised = motif.verse && lastChorus(ctx) ? reprise(ctx, motif.verse, [...carried, ...tune]) : null;
+    if (plan.harmony && tune.length) out.push(...harmony(ctx, tune));
+    if (reprised) {
+      out.push(...reprised);
+      for (const e of reprised) underneath.add(e);
+    }
+    else if (plan.counter) out.push(...counter(ctx, tune, motif, carried));
     if (plan.oohs) out.push(...oohs(ctx));
   }
   if (responding ? groupTurn && plan.echo : !tune.length && plan.echo) out.push(...echo(ctx, motif, responding && tune.length ? Math.min(10, Math.ceil(end / 2) * 2 + 1) : 4));
@@ -290,7 +329,7 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const last = [...ctx.sketch.sections].reverse().find((s) => fullHook(s) && s.kind !== 'break');
   const home = last?.id === ctx.section.id && ctx.sketch.sections.filter((s) => fullHook(s)).length > 1;
   for (const e of out) {
-    if ((e.role !== 'backing' || e.voice === 'double') && e.voice !== 'answer') continue;
+    if (((e.role !== 'backing' || e.voice === 'double') && e.voice !== 'answer') || underneath.has(e)) continue;
     const under = lead.reduce((n, t) => n + Math.max(0, Math.min(t.tick + t.length, e.tick + e.length) - Math.max(t.tick, e.tick)), 0);
     const alone = under < 0.3 * e.length;
     const by = alone ? (home ? 1.75 : fullHook(ctx.section) ? 1.6 : 1.35) : home ? 1.15 : 1;

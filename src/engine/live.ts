@@ -538,7 +538,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore 
 /** What plays a piece: its style's instruments, as saved with it, or as steered. */
 function soundOf(piece: Piece, steering: Steering, composition: Composition) {
   const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
-  if (s.hook === 'voice') s.sings = composition.motif.segments.flat().map((n) => n.pitch);
+  if (s.hook === 'voice') s.sings = [...composition.motif.segments.flat(), ...(composition.motif.verse?.flat() ?? [])].map((n) => n.pitch);
   return { style, sound: s };
 }
 

@@ -56,6 +56,10 @@ export interface Sketch {
   progression: { chords: Chord[]; barsPerChord: number; notes: number; note?: string };
   /** The verses' chords, for sections with harmony 'verse' (a verse in another colour from the chorus). */
   verse?: { chords: Chord[]; barsPerChord: number };
+  /** The verses' mode, on the same home note, when the verse is the song's other view (26 Nov). Never the chorus's key moved. */
+  verseMode?: import('../theory/scales.ts').Mode;
+  /** The verse has a tune of its own (the style's `ownVerse`). */
+  ownVerse?: boolean;
   /** The middle eight's chords, for sections with harmony 'bridge'. */
   bridge?: { chords: Chord[]; barsPerChord: number };
   /** Which chapter of an evolving piece this is (0: as first composed). */

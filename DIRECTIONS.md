@@ -420,6 +420,16 @@ The newest and most important direction (19 Nov).
 - **Drafted:** CLAUDE.md (house rules apart from taste) and README.md (good first journeys). Adding a style rehearsed in a fresh copy: one
   new file and three entries. Not yet: loading another's settings or style; a second person trying it.
 
+### 19. A song built around its idea; two views in one song (26 Nov)
+
+- "Often bands will write a hook or theme and then construct the song around that idea - is that how we're constructing the music, or are
+  we more generic than that? Secondly, bands often seem to blend two 'views' or styles together, so you might get the classic upbeat chorus
+  with the hook, but they might run a verse as something mournful in a slightly different mode - blending the two ideas together to a
+  unified piece… or am I mistaken (which I can easily be)?"
+- Not mistaken. Found: a hook a piece, but over stock chords, and verses only a fragment of it. Built for three styles: the verse's own tune,
+  the verse in a darker mode in half the pieces, the two together in the last chorus. The key ban narrowed to what was cheesy: the lift.
+- Open: the chords found for the hook; a pre-chorus that climbs; the verse's view in arrangement too (half-time, a closer voice).
+
 ---
 
 ## Parked ideas and later phases

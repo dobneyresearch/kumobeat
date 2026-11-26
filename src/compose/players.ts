@@ -12,7 +12,7 @@ import type { ChordPlaying, Family } from '../families/types.ts';
 import { avoidNotes, isChordTone, type Chord } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
 import { GRAMMARS, type Pattern } from '../theory/rhythm.ts';
-import { brightness } from '../theory/scales.ts';
+import { brightness, Scale } from '../theory/scales.ts';
 import { guitarVoicing, powerChord, ukeVoicing } from '../theory/guitar.ts';
 import { rhythmFor } from '../families/rhythm.ts';
 import { voiceLead } from '../theory/voicing.ts';
@@ -57,8 +57,10 @@ export function barContext(
   sectionOverride?: PlannedSection,
 ): BarContext {
   const section = sectionOverride ?? sectionAt(sketch, bar);
+  // A verse in its other view plays in its own mode, on the same home note: every player's scale is the verse's there.
+  const viewed = section.harmony === 'verse' && sketch.verseMode ? { ...sketch, scale: new Scale(sketch.scale.tonic, sketch.verseMode) } : sketch;
   return {
-    sketch,
+    sketch: viewed,
     family,
     bar,
     section,
@@ -1427,6 +1429,8 @@ function cryScore(pitches: number[], rhythm: [number, number][]): number {
 type HookNote = { step: number; length: number; pitch: number };
 
 export interface Motif {
+  /** The verse's own tune, where the style has one (26 Nov): its phrases over the verse's chords. */
+  verse?: HookNote[][];
   /**
    * Two-bar phrases covering the whole chord cycle: the same rhythm and contour each time (repetition), fitted to
    * the chords beneath, with the last one resolving (the changed ending). A four-bar cycle has a call and an answer.
@@ -1650,7 +1654,86 @@ export function planMotif(sketch: Sketch): Motif {
   const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
   const a = segments[0]!;
   const b = segments[segments.length - 1]!;
-  return { segments, a, b };
+  const verse = sketch.ownVerse && !sketch.meter ? planVerse(sketch, segments) : undefined;
+  return { segments, a, b, ...(verse ? { verse } : {}) };
+}
+
+// ---- The verse's own tune (26 Nov) ---------------------------------------------------------------------------------
+
+/**
+ * The verse's rhythms, two bars each: nearer to speech than a hook (more short notes, many on one pitch, coming in after
+ * the one) or, under a busy hook, sparer and longer. Each ends on a held note.
+ */
+const VERSE_TALK: [number, number][][] = [
+  [[2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 4], [18, 2], [20, 2], [22, 2], [24, 8]],
+  [[0, 2], [2, 2], [4, 2], [6, 2], [8, 4], [16, 2], [18, 2], [20, 2], [22, 2], [24, 8]],
+  [[2, 1], [3, 1], [4, 2], [6, 2], [8, 2], [10, 6], [18, 2], [20, 2], [22, 2], [24, 2], [26, 6]],
+  [[4, 2], [6, 2], [8, 2], [10, 2], [12, 4], [20, 2], [22, 2], [24, 8]],
+];
+const VERSE_SPARE: [number, number][][] = [
+  [[0, 6], [6, 2], [8, 8], [20, 4], [24, 8]],
+  [[2, 2], [4, 8], [16, 4], [20, 4], [24, 8]],
+  [[0, 4], [4, 4], [8, 8], [18, 2], [20, 12]],
+];
+
+/**
+ * The verse's tune: written after the hook, as its opposite (lower, narrower, more notes on one pitch, contrasting in how
+ * busy it is), over the verse's own chords and mode, its last phrase ending open on the chorus's V so it leans into it.
+ */
+function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
+  const rng = makeRng(sketch.seed, 'verse/tune');
+  const scale = sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
+  const { chords, barsPerChord } = sketch.verse ?? sketch.progression;
+  const chordFor = (step: number, offsetBars: number) => chords[Math.floor((Math.floor(step / 16) + offsetBars) / barsPerChord) % chords.length]!;
+  const hookNotes = hookPhrases.flat();
+  const hookMean = hookNotes.reduce((a, n) => a + n.pitch, 0) / hookNotes.length;
+  const perPhrase = hookNotes.length / hookPhrases.length;
+  const pool = perPhrase <= 7 ? VERSE_TALK : perPhrase >= 10 ? VERSE_SPARE : [...VERSE_TALK, ...VERSE_SPARE];
+  const rhythm = pool[rng.int(0, pool.length - 1)]!;
+  // The lower part of where the tune is sung, up to just under the hook's middle; within the tune's range (the listener's,
+  // and the singer's), so under a hook already sung at the bottom of it the verse sits level with it.
+  const all = tuneTones({ ...sketch, scale });
+  const under = all.filter((p) => p <= hookMean - 1);
+  const tones = under.length >= 5 ? under : all.slice(0, 5);
+  const strong = mainNotes(rhythm);
+  let best: number[] = [];
+  let bestScore = -Infinity;
+  for (let c = 0; c < 48; c++) {
+    let i = rng.int(1, Math.max(1, tones.length - 3));
+    const raw = rhythm.map((_, k) => {
+      if (k > 0) i = Math.max(0, Math.min(tones.length - 1, i + rng.pick([0, 0, 0, 1, -1, 1, -1, 2, -2])));
+      return tones[i]!;
+    });
+    let score = 0;
+    raw.forEach((p, k) => {
+      if (strong[k]) score += isChordTone(chordFor(rhythm[k]![0], 0), p) ? 3 : -2;
+      if (k > 0) score += p === raw[k - 1] ? 1 : Math.abs(p - raw[k - 1]!) <= 2 ? 1 : Math.abs(p - raw[k - 1]!) > 4 ? -3 : 0;
+    });
+    const span = Math.max(...raw) - Math.min(...raw);
+    score += span <= 7 ? 3 : -(span - 7);
+    if (score > bestScore) [best, bestScore] = [raw, score];
+  }
+  const cycleBars = Math.max(4, Math.ceil((chords.length * barsPerChord) / 2) * 2);
+  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) =>
+    rhythm.map(([step, length], j) => {
+      const chord = chordFor(step, 2 * k);
+      const want = best[j]!;
+      const avoid = avoidNotes(chord);
+      const options = strong[j] ? tones.filter((p) => isChordTone(chord, p)) : tones.filter((p) => !avoid.has(pc(p)));
+      const pitch = options.length ? options.reduce((x, p) => (Math.abs(p - want) < Math.abs(x - want) ? p : x), options[0]!) : want;
+      return { step, length, pitch };
+    }),
+  );
+  // Open at the end, never on its home note: on the turn home (the chorus's V) its root or fifth; over another chord, the
+  // chorus's fifth or second where the chord has them, otherwise any of its notes but home.
+  const last = phrases[phrases.length - 1]!;
+  const end = last[last.length - 1]!;
+  const turn = chordFor(end.step, cycleBars - 2);
+  const home = pc(sketch.scale.tonic);
+  const leaning = [pc(home + 7), pc(home + 2)].filter((x) => turn.tones.some((t) => pc(t) === x));
+  const open = all.filter((p) => (leaning.length ? leaning.includes(pc(p)) : isChordTone(turn, p) && pc(p) !== home));
+  if (open.length) end.pitch = open.reduce((x, p) => (Math.abs(p - end.pitch) < Math.abs(x - end.pitch) ? p : x), open[0]!);
+  return phrases;
 }
 
 /** Is the tune phrased with the beat (a sharp-beat style) rather than across it? */
@@ -1676,7 +1759,7 @@ function droneAvoid(sketch: Sketch): number[] {
   return [pc(t + 1), pc(t + 8)];
 }
 
-function refit<N extends { step: number; length: number; pitch: number }>(ctx: BarContext, notes: N[]): N[] {
+export function refit<N extends { step: number; length: number; pitch: number }>(ctx: BarContext, notes: N[]): N[] {
   const range = tuneTones(ctx.sketch);
   const avoid = new Set([...avoidNotes(ctx.chord), ...droneAvoid(ctx.sketch)]);
   const out: N[] = [];
@@ -1762,6 +1845,15 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const inCycle = ctx.inSection % cycle;
   const segment = Math.floor(inCycle / 2);
   const full = fullHook(ctx.section);
+  // A verse with a tune of its own sings that, every phrase of it, low and close (26 Nov).
+  if (motif.verse && ctx.section.template === 'verse' && !full) {
+    const vCycle = motif.verse.length * 2;
+    const vIn = ctx.inSection % vCycle;
+    const vPhrase = motif.verse[Math.floor(vIn / 2)]!;
+    const vHalf = vIn % 2;
+    const vNotes = vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch }));
+    return phrased(ctx, vNotes, 0.66, vPhrase);
+  }
   // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space.
   if (!full && segment !== 0) return [];
   const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;

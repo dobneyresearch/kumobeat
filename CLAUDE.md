@@ -66,6 +66,7 @@ own listener's words, and not rewrite what is there.
 |---|---|
 | A style: tempo, chords, form, feel, instruments | `src/families/*.ts` (a recipe, about 50 lines; `types.ts` explains every field) |
 | The rhythms a style's tune is drawn from | `src/compose/feels.ts` |
+| The verse's own tune (`planVerse`), its other mode (`plan.ts`), back under the last chorus (`reprise` in `arrange.ts`) | `src/compose/players.ts` and those |
 | The tune, bass, chords, drums, how a phrase comes in | `src/compose/players.ts`, `grooves.ts`; `triple.ts` for three-four and six-eight |
 | The plan of a piece; sections as a story; silence | `src/compose/plan.ts`, `forms.ts`, `story.ts`, `silence.ts` |
 | Chords on repeats; backing, answers, counter-melodies; the choir | `src/compose/harmony.ts`, `arrange.ts`, `choir.ts` |
@@ -106,7 +107,8 @@ be a project of their own.
 ## Taste (the author's: yours may differ)
 
 - Plain is the ground, ornament the spice; ornament and producer's moves are placed by the song's structure, never at random.
-- No change of key inside a piece. Clap-roll build-ups are cheesy when they recur.
+- No lifting the same song up a key to keep it going (cheesy). A verse in another mode on the same home note is allowed. Clap-roll
+  build-ups are cheesy when they recur.
 - Natural, recorded instruments over plinky synths; simple chords over rich ones; variation about 0.7 (not "plastic cookie cutter").
 - The lead matters most: off the beat where the style is, sung in a pop range, phrasing with the beat as a singer does.
 - A story in each song; choruses that open out; answers about level with the lead where nobody sings over them.

@@ -5,6 +5,7 @@ import { SCENES, type Scene } from '../../src/compose/scenery.ts';
 import { keyFor } from '../../src/engine/live.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 import { pc } from '../../src/theory/pitch.ts';
+import { Scale } from '../../src/theory/scales.ts';
 
 // Key changes banned outright (24 Nov, the author: "cheesy… still happening in a couple of styles").
 describe('a piece never changes key', () => {
@@ -35,7 +36,9 @@ describe('a piece never changes key', () => {
       for (const seed of [1, 2, 3]) {
         const { sketch } = compose(f, seed);
         for (const s of sketch.sections) {
-          const out = Array.from({ length: s.bars }, (_, i) => chordAt(sketch, s.startBar + i)).filter((c) => c.tones.some((t) => !sketch.scale.contains(pc(t))));
+          // (A verse in its other view, on the same home note, by its own mode: 26 Nov.)
+          const scale = s.harmony === 'verse' && sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
+          const out = Array.from({ length: s.bars }, (_, i) => chordAt(sketch, s.startBar + i)).filter((c) => c.tones.some((t) => !scale.contains(pc(t))));
           expect(out.length / s.bars, `${f.id} ${seed} ${s.id}`).toBeLessThanOrEqual(0.5);
         }
       }

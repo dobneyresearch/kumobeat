@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verses, old and new</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .pair { margin: 20px 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .one { display: grid; gap: 10px; align-content: start; }
+      .one .play { font-size: 1.1rem; padding: 14px; }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .row button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+      .row button[aria-pressed='true'], .choose button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .choose { margin: 16px 0 10px; justify-content: center; }
+      .choose button { font-size: 0.95rem; padding: 9px 16px; }
+      .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+      .bar span { display: block; height: 100%; width: 0; background: var(--accent); }
+      @media (max-width: 620px) { .two { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>Which would you keep?</h1>
+        <p class="tagline">Kumobeat · fifteen pairs, about fifteen minutes: the verse</p>
+      </header>
+      <p class="lever-help">
+        The same piece twice, the same lead, at the same loudness: once as it was, once with the new verse (a tune of its own,
+        and sometimes in a darker mode) or the new last chorus. Which is which is hidden. Play each and say which you would rather
+        hear again. The words under each are there if one comes to mind. It saves as you go.
+      </p>
+      <p id="status" role="status">Getting ready…</p>
+      <div id="pair"></div>
+      <div id="result"></div>
+    </main>
+    <script type="module" src="./verse-listen.ts"></script>
+  </body>
+</html>

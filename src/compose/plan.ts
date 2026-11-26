@@ -143,7 +143,13 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   );
   // The middle eight's chords: another progression of the style, or the main one started from its middle.
   // The verses' own colour, where the style has one (the minor verse under a major chorus).
-  const verseProg = family.verseProgressions?.length ? weighted(family.verseProgressions, makeRng(seed, `plan/${family.id}/verse/${chapter}`).next()) : null;
+  // The verse as the song's other view (26 Nov): in some pieces, a darker mode on the same home note, its chords that mode's,
+  // turning back on the chorus's own V at the end so the chorus is reached as home. Its own stream, so nothing else moves.
+  const viewRng = makeRng(seed, `plan/${family.id}/view`);
+  const viewMode = family.ownVerse && viewRng.chance(family.ownVerse.view) ? viewRng.pick(VIEWS[mode] ?? [null]) : null;
+  const viewProg = viewMode ? VIEW_PROGRESSIONS[viewMode]![viewRng.int(0, VIEW_PROGRESSIONS[viewMode]!.length - 1)]! : null;
+  if (viewMode) for (const s of sections) if (s.template === 'verse' && !s.harmony) s.harmony = 'verse';
+  const verseProg = viewProg ? null : family.verseProgressions?.length ? weighted(family.verseProgressions, makeRng(seed, `plan/${family.id}/verse/${chapter}`).next()) : null;
   const bridgeProg = others.length ? weighted(others, makeRng(seed, `plan/${family.id}/bridge/${chapter}`).next()) : null;
   const bridgeChords = bridgeProg
     ? bridgeProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, bridgeProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], bridgeProg.notes), d, scale, tonic))
@@ -159,6 +165,16 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     totalBars: bar,
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
+    ...(family.ownVerse ? { ownVerse: true } : {}),
+    ...(viewMode && viewProg
+      ? {
+          verseMode: viewMode,
+          verse: {
+            chords: [...viewProg.slice(0, -1).map((d) => diatonicChord(new Scale(tonic, viewMode), d, prog.notes)), turnHome(scale, tonic, prog.notes)],
+            barsPerChord: 1,
+          },
+        }
+      : {}),
     ...(verseProg ? { verse: { chords: verseProg.degrees.map((d) => noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, verseProg.notes) : chordOn(new Scale(tonic, d[1]), d[0], verseProg.notes), d, scale, tonic)), barsPerChord: verseProg.barsPerChord } } : {}),
     chapter,
     ...(options.words ? { words: options.words } : {}),
@@ -171,6 +187,20 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     // home exactly as it was first heard: head, travel, head.
     motifVariant: scene.hook === 'developed' || (!detour && !(options.from && options.from !== 'motorway') && crng.chance(0.5 * evolve)) ? chapter : 0,
   };
+}
+
+/** The verse's darker view of each chorus mode (on the same home note). */
+const VIEWS: Partial<Record<Mode, Mode[]>> = { ionian: ['aeolian', 'dorian'], mixolydian: ['dorian', 'aeolian'], lydian: ['dorian'], aeolian: ['phrygian'], dorian: ['aeolian'] };
+/** The view's progressions, four bars, degrees from 0; the last bar is the turn home (the chorus's V). */
+const VIEW_PROGRESSIONS: Partial<Record<Mode, number[][]>> = {
+  aeolian: [[0, 5, 3, 4], [0, 6, 5, 4], [0, 3, 0, 4], [0, 2, 5, 4]],
+  dorian: [[0, 3, 0, 4], [0, 6, 3, 4], [0, 2, 3, 4]],
+  phrygian: [[0, 1, 0, 4], [0, 6, 1, 4], [0, 5, 1, 4]],
+};
+/** The chorus's V, major (the minor chorus borrows it, as the Andalusian cadence does): the verse turns home on it. */
+function turnHome(scale: Scale, tonic: number, notes: number): Chord {
+  const v = diatonicChord(scale, 4, notes);
+  return v.intervals[1] === 4 ? v : chordOn(new Scale(tonic, 'harmonicMinor'), 4, notes);
 }
 
 /**

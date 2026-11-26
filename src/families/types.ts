@@ -228,6 +228,13 @@ export interface Family {
    * minor (vi–IV–V–vi) under a major chorus, the 70s pop lift.
    */
   verseProgressions?: Progression[];
+  /**
+   * The verse has a tune of its own, the hook's opposite (low, narrow, near to speech, leaning into the chorus), and comes
+   * back under the last chorus (26 Nov, the author: "bands will write a hook or theme and then construct the song around
+   * that idea"). `view`: the share of pieces whose verses are in another mode on the same home note, darker than the
+   * chorus ("you might get the classic upbeat chorus with the hook, but they might run a verse as something mournful").
+   */
+  ownVerse?: { view: number };
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';
