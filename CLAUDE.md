@@ -4,6 +4,12 @@ Kumobeat composes music live in the browser and lets a listener steer it. TypeSc
 note is composed by code in `src/compose/` (no model writes the music) and played by code in `src/sound/`: synthesis, recorded instruments,
 and a few instruments whose tone is a small model learned from recordings (`public/models/`).
 
+**What it is for.** The listener never writes music. They steer by mood and by journey: a road with scenery (the castle, the lake, the
+quarry), a colour map from dark to bright and calm to intense, styles as turnings, dials, "love it" and "change it", stars and thumbs. The
+composer turns that into notes, and the app learns what the listener likes. A new control should be something a non-musician can feel and
+name ("brighter", "less busy", "stay here"), not a note, a chord symbol or a scale. Driving the notes directly (the step grid, takes and
+locks) is there under Advanced for those who want it, as a way in rather than the point.
+
 This file has two halves. **House rules** keep the thing working, legal and honest: keep them in any branch. **Taste** is what one
 listener likes: on your own branch, replace it with yours. (Draft, November 2026.)
 
@@ -69,6 +75,25 @@ own listener's words, and not rewrite what is there.
 | Instruments, the voice, guitars; the mix | `src/sound/instruments/`, `src/sound/session.ts` |
 | Playing live, blends, steering | `src/engine/live.ts` |
 | The app | `src/main.ts`, `index.html`, `src/ui/` |
+
+## Voices: how the singing works (not obvious from the code)
+
+There are no real lyrics and no recorded singers. The voice is synthesised (`src/sound/instruments/voice.ts`): a throat's buzz shaped by the
+mouth's resonances into vowels, with consonants made as bursts, hisses and closures, and a singer's moves (scoops, slides, vibrato that grows
+on a held note, strain at the top of the range). Those moves (`sing()`) are borrowed by every instrument that can bend a note.
+
+What it sings is chosen by the listener (the menu under Variation):
+- **Ooh, aah**: vowels alone. **La-la**: a syllable a note. **Scat**: jazz syllables (doo-bee, ba-da), most in the jazz-rooted styles.
+- **Words, plain** and **Words, sung** (the default): Latin-like words (`src/compose/words.ts`), lorem ipsum and old Latin, long out of
+  copyright. The meaning is beside the point (the author: "words don't matter… but they help set a pattern"). Each piece has its own chorus
+  line, the same syllables on the same notes every time, so the hook is learned as a sung line is. Stress falls on strong beats by Latin's own
+  rule, consonants carry over onto the next vowel ("lo-re-mip-sum"), and runs of la-la and an open "ooh" on a long last note are mixed in.
+  "Sung" adds the singer's bends; "plain" leaves them out.
+
+Singers: a low and a high lead, or the pair an octave apart (Vocal on the Lead dial, pressed again); a singer keeps their own octave. Backing
+singers answer the lead and sing oohs under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes in some
+(`Palette.voiceGrit`). The hardest unsolved part is realism: consonants were the big step ("wah-wah" before), and real words in English would
+be a project of their own.
 
 ## Adding a style (tried, 25 Nov)
 

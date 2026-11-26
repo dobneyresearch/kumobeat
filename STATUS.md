@@ -256,6 +256,12 @@ search tried (27).
 
 *Waiting on the words in the blind test, not built:* words in the moment (Ugh, Cheesy, Dull) that mark and don't change the music.
 
+*Lite, left as it is (26 Nov, the author: "better, but still glitched at moments, particularly during transitions. We may need to leave low
+power 'as is' instead of chasing more").* The laptop's `?perf` for the 25 Nov build (2.9 minutes, 2 cores, Lite, bars): 7.0 s behind in all
+(was 22.8 s in 96 s), the worst stall 0.45 s (was 6.2 s), 12 late notes of 4,182. Left: a new track's sound built in one go (222-276 ms,
+the likely glitch at a change), and drawing at 92 ms a second (seven loops at 6 a second each, 2.1 ms a frame). Pre-rendering would be the
+next step if ever wanted.
+
 *Next, with an ear:* the organic leads' realism, still the hardest (country "plasticky" and jazz "electronic" have had a first fix);
 a higher range for Euro-disco if its lift feels flat; a choir in six-eight (the soul ballad); Lite, by the laptop's numbers
 (pre-rendering if it is still too slow).

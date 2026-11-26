@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 26 Nov 2026 | **Lite is left as it is**: better, with glitches at changes of track | The author: "we may need to leave low power 'as is' instead of chasing more". On the 2-core laptop, 7 s behind in 2.9 minutes (was 22.8 in 1.6), the worst stall 0.45 s (was 6.2) |
 | 25 Nov 2026 | **An answer nobody sings over comes up to about the lead's level by itself; no dial for it** | The author: "in call and response they should have similar volume levels"; the dial on the road was "in the wrong place and looks wrong… try with the automatic setting first" |
 | 25 Nov 2026 | **A phrase may be held off or led into early**, by the piece's plan; as written in the first statement and the last chorus, and throughout in the anthems, minimal, furniture music, the crescendo and triple time | The author: "the phrase always has the same start point". 98% of phrases began where the one before had |
 | 25 Nov 2026 | **Tempo, variation and range are learned by style as the volumes are** (60%; range whole) | The author: "saving the change to the dials for the other dials too" |
