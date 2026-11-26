@@ -5,7 +5,8 @@ import { buildKeeps, buildStep } from '../engine/build-drop.ts';
 import { stopsDead, type Consonant, type Inflection, type Manner, type Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
-import { FEELS, mainNotes, SUNG_TRIPLETS, TRIPLETS } from './feels.ts';
+import { CHARLESTON, FEELS, mainNotes, PUSHED, SUNG_TRIPLETS, TRIPLETS } from './feels.ts';
+import { HOOK_GAMES } from '../families/verse.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { ChordPlaying, Family } from '../families/types.ts';
@@ -1340,15 +1341,43 @@ const GAMES: [number, number][][] = [
   [[0, 6], [6, 6], [12, 4], [16, 6], [22, 6], [28, 4]],
   // A turn round the note, then a leap and a fall (classical ornament as the hook).
   [[0, 2], [2, 1], [3, 1], [4, 4], [8, 6], [14, 2], [16, 2], [18, 1], [19, 1], [20, 12]],
+  // Across the beat in 8ths, three and three and two.
+  [[0, 3], [3, 3], [6, 2], [8, 3], [11, 3], [14, 2], [16, 3], [19, 3], [22, 10]],
+  // On the 'and' each time: every note off the beat.
+  [[2, 2], [6, 2], [10, 4], [18, 2], [22, 2], [26, 6]],
+  // A push into each bar: the last 8th of the bar before, held.
+  [[0, 2], [2, 2], [4, 2], [6, 8], [14, 2], [16, 2], [18, 2], [20, 2], [22, 10]],
 ];
+
+/**
+ * A hook's game (26 Nov): off the beat mostly, triplets now and then (they had been over half the games: a new watermark in the
+ * making), and the style's own rhythms where it has them, so a style keeps its accent.
+ */
+function hookGame(sketch: Sketch, rng: Rng): [number, number][] {
+  const own = FEELS[sketch.familyId]?.cells ?? [];
+  const triplets = sketch.familyId !== 'anthem' && rng.chance(0.3);
+  const pool = triplets ? [...TRIPLETS, ...SUNG_TRIPLETS] : [...GAMES, ...PUSHED, ...CHARLESTON, ...own];
+  const cell = pool[rng.int(0, pool.length - 1)]!;
+  // Where the style answers its tune (crooners, harmony groups): the line done by the third beat of each bar, so there is room for
+  // the answer.
+  if (FAMILIES[sketch.familyId]?.rhythms !== 'open') return cell;
+  return cell.filter(([st]) => st % 16 < 9).map(([st, len]): [number, number] => [st, Math.max(1, Math.min(len, 9 - (st % 16)))]);
+}
+
+/** Whether a hook over chords chosen first plays a game with its rhythm (its own stream). */
+const gamed = (sketch: Sketch): boolean => !sketch.meter && !AS_WRITTEN.has(sketch.familyId) && makeRng(sketch.seed, 'hook/game').chance(HOOK_GAMES);
 
 export function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
   // A hook written first plays a game with its rhythm, most of the time: triplets, dots, snaps, over the bar, after the one, three
   // against two.
-  if (sketch.hookFirst && rng.chance(0.75)) {
-    const pool = [...GAMES, ...TRIPLETS, ...SUNG_TRIPLETS];
-    return pool[rng.int(0, pool.length - 1)]!;
+  if (sketch.hookFirst && rng.chance(0.75)) return hookGame(sketch, rng);
+  // A hook over chords chosen first plays one now and then too (its own stream: the rest of the style's hooks stay as they were).
+  // Not where the tune is a crowd's or a machine's.
+  if (gamed(sketch)) {
+    const games = makeRng(sketch.seed, 'hook/game');
+    games.next();
+    return hookGame(sketch, games);
   }
   // The style's own rhythms, most of the time where it has them (feels.ts).
   const own = FEELS[sketch.familyId];
@@ -1955,7 +1984,10 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
   const manner = mannerOf(ctx, straight);
   // (Not a line already in triplets: chopped into 16ths, it lost its triplets and doubled its notes; nor a hook written first,
   // whose rhythm is its game: a hemiola chopped into repeats was no longer three against two, 26 Nov.)
-  if (!straight && manner !== 'held' && !ctx.sketch.hookFirst && !written.some((n) => n.step % 1 !== 0 || n.length % 1 !== 0)) notes = chopped(ctx, notes, manner);
+  // (A hook whose rhythm is a game, or in triplets, keeps it; but scat asked for by the listener re-rhythms whatever it sings.)
+  const triplets = written.some((n) => n.step % 1 !== 0 || n.length % 1 !== 0);
+  const game = triplets || !!ctx.sketch.hookFirst || gamed(ctx.sketch);
+  if (!straight && manner !== 'held' && (!game || (manner === 'scat' && ctx.sketch.scatted))) notes = chopped(ctx, notes, manner);
   // The chorus's words, in place of the section's syllables (scat keeps its own): each note its syllable, a note
   // sung again (scat-style re-rhythming) carrying on its vowel.
   const lyric = words && manner !== 'scat' ? notes.map((n) => (n.from !== undefined ? words[n.from] : undefined)) : null;
@@ -1964,8 +1996,12 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
   notes.forEach((n, i) => {
     const last = i === notes.length - 1;
     const strong = n.step % 4 === 0;
-    // Left out now and then: a short, weak note in the middle of the bar.
-    if (!strong && !last && i > 0 && n.length <= 1 && free(0.07)) return;
+    // Left out now and then: a short, weak note in the middle of the bar. (The note after it then can't slide from it.)
+    // (Not in a hook whose rhythm is a game: its short notes are the game.)
+    if (!game && !strong && !last && i > 0 && n.length <= 1 && free(0.07)) {
+      if (singing[i + 1]?.slideFrom !== undefined) singing[i + 1] = { ...singing[i + 1]!, slideFrom: undefined };
+      return;
+    }
     // Accents with the beat; with a sharp beat, harder, and the off-beat 8ths (where the skank and the open hats are)
     // leaning in too.
     const accent = beat

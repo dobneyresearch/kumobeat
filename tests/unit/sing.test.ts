@@ -60,8 +60,8 @@ describe('the tune, sung', () => {
         if (e.sing?.slideFrom) {
           expect(Math.abs(e.sing.slideFrom)).toBeLessThanOrEqual(5);
           expect(e.sing.slideFrom).not.toBe(0);
-          // The note it slides from sounds just before it, at that pitch.
-          const before = hook.filter((x) => x.tick < e.tick && x.tick >= e.tick - 4 * STEP);
+          // The note it slides from sounds up to it, at that pitch (a dotted quarter held into it too: a hook's game, 26 Nov).
+          const before = hook.filter((x) => x.tick < e.tick && x.tick + x.length >= e.tick - STEP);
           expect(before.some((x) => x.pitch === e.pitch + e.sing!.slideFrom!), `slide into ${e.pitch} at ${e.tick}`).toBe(true);
         }
       }

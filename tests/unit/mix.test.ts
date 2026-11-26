@@ -83,7 +83,8 @@ describe('answers (25 Nov)', () => {
       for (let seed = 1; seed <= 6; seed++) {
         const c = compose(FAMILIES[id]!, seed);
         const all = c.all();
-        const tune = all.filter((e) => e.role === 'hook');
+        // (Scat's ghost notes are hardly sung: the arrangement takes them for a rest, as here.)
+        const tune = all.filter((e) => e.role === 'hook' && !e.sing?.ghost);
         for (const e of all.filter((x) => x.front)) {
           fronts++;
           expect(['backing', 'accents']).toContain(e.role);

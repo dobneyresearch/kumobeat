@@ -92,7 +92,7 @@ function moves(family: Family): Set<string> {
  * bars, or eight where the hook is long). Unchanged for a piece that chooses its chords first.
  */
 export function hookFirst(sketch: Sketch, family: Family): Sketch {
-  if (!sketch.hookFirst || sketch.meter) return sketch;
+  if (!sketch.hookFirst || sketch.meter || sketch.newChords) return sketch;
   const scale = sketch.scale;
   const tonic = scale.tonic;
   // (The rhythm as the tune will have it: the same stream planMotif draws it from.)
@@ -131,7 +131,8 @@ export function hookFirst(sketch: Sketch, family: Family): Sketch {
   const style = moves(family);
   const noise = makeRng(sketch.seed, 'hook/first/chords');
   const at = Array.from({ length: bars }, (_, b) =>
-    vocab.map((d, i) => fits(b, chords[i]!) + (b === 0 && typeof d === 'number' && d === 0 ? 2 : 0) + (b === bars - 1 && pc(chords[i]!.root) === pc(tonic) ? 1.5 : 0) + 0.4 * (noise.next() - 0.5)),
+    // (A style whose chorus is the lift out of a minor verse opens it on the home chord: Euro-disco's major chorus.)
+    vocab.map((d, i) => fits(b, chords[i]!) + (b === 0 && typeof d === 'number' && d === 0 ? (family.verseProgressions?.length ? 100 : 2) : 0) + (b === bars - 1 && pc(chords[i]!.root) === pc(tonic) ? 1.5 : 0) + 0.4 * (noise.next() - 0.5)),
   );
   const step = (a: number, b: number) => {
     if (a === b) return -0.8;

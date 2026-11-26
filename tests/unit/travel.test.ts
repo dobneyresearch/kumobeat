@@ -20,9 +20,12 @@ describe('head, travel, head', () => {
       let total = 0;
       for (let seed = 1; seed <= 20; seed++) {
         const f = FAMILIES['euro-pop']!;
+        // (Chords-first pieces: a hook written first has chords of its own, and a detour's are the style's, a change of another kind.)
+        if (compose(f, seed).sketch.hookFirst) continue;
         const own = compose(f, seed, { chapter: variant, evolve: 0 }).motif.a.map((n) => n.pitch);
         const dev = compose(f, seed, { chapter: variant, evolve: 0, scene: 'backroad' }).motif.a.map((n) => n.pitch);
-        total += own.reduce((t, p, i) => t + Math.abs(p - dev[i]!), 0);
+        // (A whole phrase moved an octave to fit the range is the same tune: not travel.)
+        total += Math.min(...[-12, 0, 12].map((k) => own.reduce((t, p, i) => t + Math.abs(p - dev[i]! - k), 0)));
       }
       return total;
     };
@@ -38,7 +41,8 @@ describe('catches', () => {
         const c = compose(f, seed);
         for (let b = 0; b < c.sketch.totalBars; b++) {
           const ev = c.bar(b);
-          const a = ev.filter((e) => e.voice === 'answer');
+          // (The keys' catches: the group's and the horns' answers come in the tune's rests by design.)
+          const a = ev.filter((e) => e.voice === 'answer' && e.role === 'chords');
           if (a.length) {
             answers++;
             expect(ev.some((e) => e.role === 'hook'), `${f.id} bar ${b}`).toBe(false);

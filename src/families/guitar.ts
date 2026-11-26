@@ -16,8 +16,6 @@ export const BRITISH_BEAT: Family = {
     'A mid-60s British beat group: a jangly strummed guitar with the chk on 2 and 4, a lead guitar singing on top, a melodic bass, a tight kit, bright major chords and the flat seventh (I–IV–V, I–♭VII–IV)',
   tempo: [123, 131], // About 127, near Britpop's (23 Nov, the author).
   swing: [0, 0.05],
-  // The hook written first and the chords found for it, in some pieces (26 Nov: the trial's three).
-  hookFirst: 0.4,
   modes: ['ionian', 'mixolydian'],
   tonics: [7, 9, 2, 4, 0], // G, A, D, E, C: the guitar's keys
   progressions: [

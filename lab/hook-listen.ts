@@ -40,7 +40,8 @@ try {
 }
 
 /** Chords first, as most pieces are; or the hook first, its chords found for it. */
-const chordsFirst = (f: Family): Family => ({ ...f, hookFirst: undefined });
+// (Not hook first at all: since 26 Nov every style with the verse writes some hooks first unless told not to.)
+const chordsFirst = (f: Family): Family => ({ ...f, hookFirst: 0 });
 const hookFirst = (f: Family): Family => ({ ...f, hookFirst: 1 });
 
 /** The fifteen pairs, the same every time: five pieces of each style. */

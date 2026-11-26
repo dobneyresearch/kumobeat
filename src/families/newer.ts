@@ -77,8 +77,6 @@ export const COUNTRY: Family = {
     'Nashville and the open road: the train beat on a brushed snare, the bass walking root to fifth, an acoustic strum, a twangy guitar, fiddle and harmonica on the tune, three chords and a lot of sky',
   tempo: [100, 124],
   swing: [0.04, 0.1],
-  // The hook written first and the chords found for it, in some pieces (26 Nov: the trial's three).
-  hookFirst: 0.4,
   modes: ['ionian', 'mixolydian'],
   tonics: [7, 2, 9, 4, 0], // G, D, A, E, C
   progressions: [

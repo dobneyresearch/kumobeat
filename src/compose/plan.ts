@@ -7,6 +7,7 @@ import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
+import { HOOK_FIRST } from '../families/verse.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import { isPayoff, templateOf, varyForm } from './forms.ts';
 import { SCENES, slideBars, type Scene } from './scenery.ts';
@@ -114,7 +115,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const form = varyForm(rng.pick(family.forms), family, formRng, moves);
   // A chapter may move to another progression of the same kind.
   const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
-  if (others.length && (detour ? scene.otherChords : crng.chance(0.6 * evolve))) prog = weighted(others, crng.next());
+  const moved = others.length > 0 && (detour ? !!scene.otherChords : crng.chance(0.6 * evolve));
+  if (moved) prog = weighted(others, crng.next());
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
@@ -193,7 +195,9 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(ownTune ? { ownVerse: true } : {}),
-    ...(family.hookFirst && !family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(family.hookFirst) ? { hookFirst: true } : {}),
+    // (Another progression on purpose, for a detour or a later time round: a hook written first leaves it be, and travels.)
+    ...(moved ? { newChords: true as const } : {}),
+    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(hookFirstShare(family)) ? { hookFirst: true } : {}),
     // The hook's shape, by the piece (26 Nov, a watermark: 92% a four-bar call and answer): eight bars in some, A A B A.
     ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-shape`).chance(0.35) ? { hookShape: 'long' as const } : {}),
     ...(viewMode && viewProg
@@ -218,6 +222,9 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     motifVariant: scene.hook === 'developed' || (!detour && !(options.from && options.from !== 'motorway') && crng.chance(0.5 * evolve)) ? chapter : 0,
   };
 }
+
+/** How many of a style's pieces write the hook first: its own share, or every style with the verse's at HOOK_FIRST (26 Nov). */
+export const hookFirstShare = (family: Family): number => family.hookFirst ?? (family.ownVerse ? HOOK_FIRST : 0);
 
 /** The verse's darker view of each chorus mode (on the same home note). */
 const VIEWS: Partial<Record<Mode, Mode[]>> = { ionian: ['aeolian', 'dorian'], mixolydian: ['dorian', 'aeolian'], lydian: ['dorian'], aeolian: ['phrygian'], dorian: ['aeolian'] };

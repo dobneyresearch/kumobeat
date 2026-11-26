@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 26 Nov 2026 | **Hook games everywhere, by shares**: hook first in about 40% of pieces in the 22 styles with the verse; a game in about 15% of the rest's hooks; triplets a third of the games | Round two, blind: the hook first with games five of eight, all clearly; the author: "the off-the-beat feel" |
 | 26 Nov 2026 | **The hook first and its chords found for it, as a variation**: about 40% of pieces in Motown, British beat and country; the rest chords first | The author: "bands will write a hook or theme and then construct the song around that idea"; "keep it as a variation option" |
 | 26 Nov 2026 | **How a piece begins, and its hook's shape, vary by the piece**: straight in, two, four or eight bars; a four-bar call and answer or eight bars, A A B A | Measured watermarks (89% a two-bar intro, 92% a four-bar hook); the author chose these two first |
 | 26 Nov 2026 | **Variation decided by the piece, sometimes yes and sometimes no**: the verse's own tune in about 70%, another mode in about 40%, the verse under the last chorus in about 60%, in 22 styles | The author: one way every time "leads to a hidden watermark in the music that you start to notice" over a long session |

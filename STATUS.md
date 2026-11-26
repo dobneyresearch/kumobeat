@@ -151,7 +151,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,791 unit tests (26 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,810 unit tests (26 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -334,6 +334,18 @@ line, after the one, three against two, a turn; or triplets), and a third of its
 higher). Plain 8ths, quarters and halves on the grid: Motown 58% of its notes to 40%, British beat 54% to 49%, country 85% to 44%; triplets
 18-36% of notes (were 0-11%). A later chorus no longer re-rhythms a line in triplets or a hook written first (a hemiola chopped into repeats
 was no longer three against two): eight other styles' triplet pieces change with it.
+**Spread (26 Nov, after round two: "the off-the-beat feel").** Hook first in about 40% of pieces in every style with the verse (22;
+`HOOK_FIRST`, `hookFirstShare`); a hook over chords chosen first plays a game in about 15% in every style but the anthems and machines
+(`HOOK_GAMES`, its own stream); the games wider and triplets a third of them, not over half (pushes, three-three-two, every note on the
+'and', a push into each bar; the style's own rhythms too). In call-and-response styles a game's line is done by the third beat, leaving room
+for the answer. A game's short notes are never dropped in performance, and a later chorus keeps its rhythm (scat asked for by the listener
+still re-rhythms a line not in triplets). Over 528 pieces: hook first 91 (was 9); notes plain on the grid 53% (60%), in triplets 16% (6%).
+Hook-first progressions: different in nearly every piece, main notes chord tones 81-100% (Euro-disco and Britpop lowest: their chorus
+must open on the home chord). Found and fixed on the way: the bass now gives way to a verse's tune, not the tune to the bass (another take
+of the bass had changed the tune); a note left out in performance can't be slid from; a detour or later time round that changes the chords on
+purpose keeps them (`newChords`); the blind page's chords-first version is chords first. Checks corrected: catches counts the keys only;
+the travel check ignores a whole-phrase octave shift and hook-first pieces; scat's ghosts over eight pieces. One `check:projects` run failed
+"a first chapter's notes as saved" and passed when run again: watch for it.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being
