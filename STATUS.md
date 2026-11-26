@@ -157,7 +157,7 @@ the track list, Surprise me, Change it pressed twice, the mixer and its Change b
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6) and `check:verse-listen` (5) are the blind tests' pages; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (4) are the blind tests' pages; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -235,6 +235,8 @@ makes it again; `dist/` isn't in git). The author listened through the evening a
 say what was heard. They are "liking driving a bit more now".
 
 *Waiting for the author:*
+00. **The hook first, blind and short** (`lab/hook-listen.html`, fifteen pairs of one chorus, 12-14 s each, about ten minutes): a piece's
+   chorus with its chords chosen first, against its hook written first and chords found for it (Motown, British beat, country).
 0. An ear on the verse over a long session (the author decided on it: see below). The blind page (`lab/verse-listen.html`) stays, eight
    of fifteen done; its clips are too long to judge a hand-over by (offered: the last four bars of the verse into four of the chorus).
 1. The blind test of the critic (`lab/critic-listen.html`, about 20 minutes): whether its picks are theirs, and which words (Dull,
