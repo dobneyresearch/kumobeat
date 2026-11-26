@@ -4,6 +4,7 @@
 // random but with consideration").
 
 import { houseSections } from './house.ts';
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 /**
@@ -13,6 +14,8 @@ import type { Family } from './types.ts';
  */
 export const DILLA: Family = {
   id: 'dilla',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Dilla swing',
   group: 'Hip-hop',
   description:
@@ -91,6 +94,8 @@ export const G_FUNK: Family = {
  */
 export const DISCO_FUNK: Family = {
   id: 'disco-funk',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Disco funk',
   group: 'Dance',
   description:
@@ -135,6 +140,8 @@ export const DISCO_FUNK: Family = {
  */
 export const POP_FUNK: Family = {
   id: 'pop-funk',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Pop funk',
   group: 'Soul & funk',
   description:

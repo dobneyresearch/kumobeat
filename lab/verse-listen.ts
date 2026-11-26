@@ -44,7 +44,7 @@ try {
 export function pairs(): Answer[] {
   const out: Answer[] = [];
   for (const style of STYLES) {
-    const family = FAMILIES[style]!;
+    const family = trial(FAMILIES[style]!);
     const rng = makeRng(20261126 + VERSION, `verse-listen/${style}`);
     const viewed: number[] = [];
     const plain: number[] = [];
@@ -66,11 +66,13 @@ export function pairs(): Answer[] {
 
 /** As it was: the style without its verse's own tune. */
 const before = (f: Family): Family => ({ ...f, ownVerse: undefined });
+/** As first tried (26 Nov): every verse its own tune, half in another mode; the pairs as they were heard. */
+const trial = (f: Family): Family => ({ ...f, ownVerse: { tune: 1, view: 0.5 } });
 
 /** The verse and four bars into what follows it; or two bars before the last chorus to its end. At −16 LUFS. */
 async function clip(p: Answer, fresh: boolean, ctx: BaseAudioContext): Promise<AudioBuffer> {
   const own = FAMILIES[p.style]!;
-  const family = fresh ? own : before(own);
+  const family = fresh ? trial(own) : before(own);
   const steering: Steering = { energy: null, mood: own.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: false, hook: hookFor(own, p.seed) };
   const r = await renderPiece({
     piece: { family, seed: p.seed },
@@ -249,7 +251,7 @@ if (params.get('auto') === '1' && port) {
     try {
       const kept = localStorage.getItem(KEY);
       check('fifteen pairs, the same every time, the new one first about half the time', ALL.length === 15 && new Set(ALL.map((p) => p.id)).size === 15 && JSON.stringify(pairs()) === JSON.stringify(ALL) && Math.abs(ALL.filter((p) => p.fresh === 'A').length - 7.5) <= 4, `new first in ${ALL.filter((p) => p.fresh === 'A').length}; views ${ALL.map((p) => p.view ?? '-').join(' ')}`);
-      check('the old is the old: no verse tune', !compose(before(FAMILIES.motown!), ALL[0]!.seed).motif.verse && !!compose(FAMILIES[ALL[0]!.style]!, ALL[0]!.seed).motif.verse);
+      check('the old is the old: no verse tune', !compose(before(FAMILIES.motown!), ALL[0]!.seed).motif.verse && !!compose(trial(FAMILIES[ALL[0]!.style]!), ALL[0]!.seed).motif.verse);
       const levels: string[] = [];
       let level = true;
       let differ = true;

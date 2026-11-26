@@ -429,6 +429,10 @@ The newest and most important direction (19 Nov).
 - Not mistaken. Found: a hook a piece, but over stock chords, and verses only a fragment of it. Built for three styles: the verse's own tune,
   the verse in a darker mode in half the pieces, the two together in the last chorus. The key ban narrowed to what was cheesy: the lift.
 - Open: the chords found for the hook; a pre-chorus that climbs; the verse's view in arrangement too (half-time, a closer voice).
+- **The hidden watermark** (later that day): "where this actually becomes noticeable is on a long session of listening across multiple
+  songs - my ear catches the 'same-iness' over time… being in one mode all the time is fine for one-offs - we're doing well on the music -
+  but it leads to a hidden watermark in the music that you start to notice - which would then suggest sometimes yes, sometimes no is the
+  better answer." A rule for every device, not only this one: whatever a piece always does, a session hears. Built as shares by piece.
 
 ---
 

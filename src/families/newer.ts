@@ -2,6 +2,7 @@
 // Country and Reggae and BritPop"), each in the spirit of the music, not anyone's songs, and each built with the song
 // as a story from the start (story.ts) and the harmony's surprises where the style likes them (harmony.ts).
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 /**
@@ -11,6 +12,8 @@ import type { Family } from './types.ts';
  */
 export const FRENCH_CHANSON: Family = {
   id: 'french-chanson',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'French chanson',
   group: 'Folk',
   description:
@@ -66,6 +69,8 @@ export const FRENCH_CHANSON: Family = {
  */
 export const COUNTRY: Family = {
   id: 'country',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Country',
   group: 'Folk',
   description:
@@ -109,6 +114,8 @@ export const COUNTRY: Family = {
  */
 export const REGGAE: Family = {
   id: 'reggae',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Reggae',
   group: 'Pop & global',
   description:
@@ -161,6 +168,8 @@ export const REGGAE: Family = {
  */
 export const BRITPOP: Family = {
   id: 'britpop',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Britpop',
   group: 'Guitar bands',
   description:
@@ -212,6 +221,8 @@ export const BRITPOP: Family = {
  */
 export const CLASSIC_CHANSON: Family = {
   id: 'classic-chanson',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Classic chanson',
   group: 'Folk',
   description:

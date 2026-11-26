@@ -1693,8 +1693,9 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
   // The lower part of where the tune is sung, up to just under the hook's middle; within the tune's range (the listener's,
   // and the singer's), so under a hook already sung at the bottom of it the verse sits level with it.
   const all = tuneTones({ ...sketch, scale });
+  // (About a sixth at most: the six notes of the scale under the hook's middle; under a hook sung low, the lowest five.)
   const under = all.filter((p) => p <= hookMean - 1);
-  const tones = under.length >= 5 ? under : all.slice(0, 5);
+  const tones = under.length >= 6 ? under.slice(-6) : all.slice(0, 5);
   const strong = mainNotes(rhythm);
   let best: number[] = [];
   let bestScore = -Infinity;
@@ -1711,6 +1712,8 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
     });
     const span = Math.max(...raw) - Math.min(...raw);
     score += span <= 7 ? 3 : -(span - 7);
+    // (Low: under a hook sung at the bottom of the range, as near the bottom as the verse can sit.)
+    score -= (0.6 * raw.reduce((a, p) => a + p - tones[0]!, 0)) / raw.length;
     if (score > bestScore) [best, bestScore] = [raw, score];
   }
   const cycleBars = Math.max(4, Math.ceil((chords.length * barsPerChord) / 2) * 2);
@@ -1731,7 +1734,10 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
   const turn = chordFor(end.step, cycleBars - 2);
   const home = pc(sketch.scale.tonic);
   const leaning = [pc(home + 7), pc(home + 2)].filter((x) => turn.tones.some((t) => pc(t) === x));
-  const open = all.filter((p) => (leaning.length ? leaning.includes(pc(p)) : isChordTone(turn, p) && pc(p) !== home));
+  const fits = (p: number) => (leaning.length ? leaning.includes(pc(p)) : isChordTone(turn, p) && pc(p) !== home);
+  const near = all.filter((p) => p >= tones[0]! - 2 && p <= tones[tones.length - 1]! + 2 && fits(p));
+  // (Near where the verse is sung; failing that, anywhere in the range, so it is never left on the home note.)
+  const open = near.length ? near : all.filter(fits);
   if (open.length) end.pitch = open.reduce((x, p) => (Math.abs(p - end.pitch) < Math.abs(x - end.pitch) ? p : x), open[0]!);
   return phrases;
 }
@@ -1851,7 +1857,9 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     const vIn = ctx.inSection % vCycle;
     const vPhrase = motif.verse[Math.floor(vIn / 2)]!;
     const vHalf = vIn % 2;
-    const vNotes = vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch }));
+    // (Onto the chord that is really playing: a cycle of three chords runs across the verse's four-bar phrases, and a borrowed
+    // chord may stand in for one.)
+    const vNotes = refit(ctx, vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch })));
     return phrased(ctx, vNotes, 0.66, vPhrase);
   }
   // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space.

@@ -2,6 +2,7 @@
 // (furniture music)"): styles in the spirit of those sounds, not anyone's music. Both live at the air end of the
 // palette: wide, slow, with space between the notes and a long hall around them; no drums.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const FURNITURE: Family = {
@@ -47,6 +48,8 @@ export const FURNITURE: Family = {
 
 export const CELTIC: Family = {
   id: 'celtic-air',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Celtic air',
   group: 'Mellow',
   description:

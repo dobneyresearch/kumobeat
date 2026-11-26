@@ -1,0 +1,143 @@
+{
+ "name": "verse-listen",
+ "version": 1,
+ "saved": "2026-11-26T11:20:18.199Z",
+ "answers": {
+  "motown/96137/verse": {
+   "id": "motown/96137/verse",
+   "style": "motown",
+   "seed": 96137,
+   "part": "verse",
+   "view": "aeolian",
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 112
+  },
+  "euro-pop/22720/verse": {
+   "id": "euro-pop/22720/verse",
+   "style": "euro-pop",
+   "seed": 22720,
+   "part": "verse",
+   "view": "phrygian",
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 137
+  },
+  "british-beat/26399/verse": {
+   "id": "british-beat/26399/verse",
+   "style": "british-beat",
+   "seed": 26399,
+   "part": "verse",
+   "view": "dorian",
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 103
+  },
+  "motown/5664/verse": {
+   "id": "motown/5664/verse",
+   "style": "motown",
+   "seed": 5664,
+   "part": "verse",
+   "view": null,
+   "fresh": "B",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 96
+  },
+  "euro-pop/77307/verse": {
+   "id": "euro-pop/77307/verse",
+   "style": "euro-pop",
+   "seed": 77307,
+   "part": "verse",
+   "view": null,
+   "fresh": "B",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "b2",
+   "seconds": 64
+  },
+  "british-beat/74618/verse": {
+   "id": "british-beat/74618/verse",
+   "style": "british-beat",
+   "seed": 74618,
+   "part": "verse",
+   "view": null,
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 137
+  },
+  "motown/51333/verse": {
+   "id": "motown/51333/verse",
+   "style": "motown",
+   "seed": 51333,
+   "part": "verse",
+   "view": "dorian",
+   "fresh": "B",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a1",
+   "seconds": 53
+  },
+  "euro-pop/23913/verse": {
+   "id": "euro-pop/23913/verse",
+   "style": "euro-pop",
+   "seed": 23913,
+   "part": "verse",
+   "view": "phrygian",
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   },
+   "choice": "a2",
+   "seconds": 65
+  },
+  "british-beat/38291/verse": {
+   "id": "british-beat/38291/verse",
+   "style": "british-beat",
+   "seed": 38291,
+   "part": "verse",
+   "view": "dorian",
+   "fresh": "A",
+   "words": {
+    "a": [],
+    "b": []
+   }
+  },
+  "motown/69268/verse": {
+   "id": "motown/69268/verse",
+   "style": "motown",
+   "seed": 69268,
+   "part": "verse",
+   "view": null,
+   "fresh": "B",
+   "words": {
+    "a": [],
+    "b": []
+   }
+  }
+ }
+}

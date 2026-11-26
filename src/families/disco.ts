@@ -3,10 +3,13 @@
 // guitar scratch, strings sweeping and punching. The Swedish pop of the late 70s put that under a pumping piano and
 // stacked backing harmonies, minor-tinged verses lifting into big major choruses.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const DISCO: Family = {
   id: 'disco',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Disco',
   group: 'Dance',
   description:
@@ -46,6 +49,8 @@ export const DISCO: Family = {
 
 export const EURO_DISCO: Family = {
   id: 'euro-disco',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Euro-disco pop',
   group: 'Pop & global',
   description:

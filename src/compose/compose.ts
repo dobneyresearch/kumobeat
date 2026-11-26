@@ -15,6 +15,8 @@ import { bass, barContext, buildPlan, catches, chords, drums, fullHook, hook, pl
 import { chordAt, sectionAt } from './plan.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
+import { Scale } from '../theory/scales.ts';
+import { isChordTone } from '../theory/chords.ts';
 
 export interface Composition {
   sketch: Sketch;
@@ -67,6 +69,38 @@ function clearArrangement(events: NoteEvent[], carried: NoteEvent[]): NoteEvent[
   const others = events.filter((e) => e.role === 'chords' && e.voice !== 'answer');
   const rubsChords = (e: NoteEvent) => others.some((x) => Math.min(e.tick + e.length, x.tick + x.length) - Math.max(e.tick, x.tick) >= STEP / 2 && [1, 11].includes(Math.abs(e.pitch - x.pitch) % 12));
   return events.filter((e) => (e.role === 'chords' && e.voice === 'answer' ? !rub(e) && !rubsChords(e) : (e.role !== 'backing' && e.role !== 'accents') || !rub(e)));
+}
+
+/**
+ * The verse's own tune gives way to the bass (26 Nov): nearer to speech, it has more notes between the beats than a hook, and a
+ * walking bass passes under them. A note a semitone from a bass note sounding with it moves to the nearest note of the
+ * section's scale that is clear of the bass (within a third), or is left out. And the verse sung under the last chorus keeps
+ * clear of the hook as it finally stands (a unison, a second or a seventh with it: left out).
+ */
+function verseGivesWay(events: NoteEvent[], sketch: Sketch, s: import('./types.ts').PlannedSection): NoteEvent[] {
+  const STEP = PPQ / 4;
+  const over = (a: NoteEvent, b: NoteEvent, by: number) => Math.min(a.tick + a.length, b.tick + b.length) - Math.max(a.tick, b.tick) >= by;
+  const reprise = events.filter((e) => e.voice === 'reprise');
+  let out = events;
+  if (reprise.length) {
+    const tune = events.filter((e) => e.role === 'hook');
+    const clash = (e: NoteEvent) => tune.some((t) => over(e, t, STEP / 2) && [0, 1, 2, 10, 11].includes((((e.pitch - t.pitch) % 12) + 12) % 12));
+    out = out.filter((e) => e.voice !== 'reprise' || !clash(e));
+  }
+  if (!sketch.ownVerse || s.template !== 'verse') return out;
+  const scale = s.harmony === 'verse' && sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
+  const bass = out.filter((e) => e.role === 'bass');
+  const BAR = 4 * PPQ;
+  const rubs = (e: NoteEvent, p: number) => bass.some((b) => over(e, b, STEP / 2) && [1, 11].includes(Math.abs(p - b.pitch) % 12));
+  return out.flatMap((e) => {
+    if (e.role !== 'hook' || !rubs(e, e.pitch)) return [e];
+    // (On the beat, a note of the chord.)
+    const onBeat = (e.tick % BAR) % PPQ === 0;
+    const chord = chordAt(sketch, Math.floor(e.tick / BAR));
+    const near = [1, -1, 2, -2, 3, -3, 4, -4].map((d) => e.pitch + d).find((p) => scale.contains(p) && !rubs(e, p) && (!onBeat || isChordTone(chord, p)));
+    // (Moved, it is sung straight onto its new note: no slide or scoop from where it was.)
+    return near === undefined ? [] : [{ ...e, pitch: near, ...(e.sing ? { sing: { ...e.sing, slideFrom: undefined, scoop: undefined } } : {}) }];
+  });
 }
 
 /**
@@ -176,7 +210,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     for (const e of placed) if (e.role === 'bass' && e.tick + e.length > barEnd && clashes(e.pitch)) e.length = Math.max(PPQ / 8, barEnd - e.tick);
     const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
     const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
-    const done = applySilence(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played, carried), carried), section ? undefined : sketch.silences?.[b], b);
+    const done = applySilence(verseGivesWay(clearArrangement(yieldToTune(sketch.tune ? underTheTune(played) : played, carried), carried), sketch, s), section ? undefined : sketch.silences?.[b], b);
     return onceEach(done);
   };
   const bar = (b: number) => play(b);

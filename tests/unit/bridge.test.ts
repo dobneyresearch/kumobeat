@@ -39,7 +39,9 @@ describe('the turnaround into a new chapter', () => {
         const dom = dominantOf(into);
         // (Unless the chord doesn't change: then the bar is left as it was.)
         const same = chordAt(now.sketch, bar).symbol === into.symbol;
-        if (chordsLate.length && !same) expect(chordsLate.every((e) => dom.tones.some((t) => pc(t) === pc(e.pitch))), `${f.id} ${scene}`).toBe(true);
+        // (Or, where the bar already is that dominant, the chord it leads into anticipated on the last 8th, as bossa comping does.)
+        const anticipated = (e: { tick: number; pitch: number }) => e.tick >= bar * BAR + 14 * STEP && into.tones.some((t) => pc(t) === pc(e.pitch));
+        if (chordsLate.length && !same) expect(chordsLate.every((e) => dom.tones.some((t) => pc(t) === pc(e.pitch)) || anticipated(e)), `${f.id} ${scene}`).toBe(true);
       }
     }
   });

@@ -151,7 +151,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,766 unit tests (26 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,785 unit tests (26 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -235,8 +235,8 @@ makes it again; `dist/` isn't in git). The author listened through the evening a
 say what was heard. They are "liking driving a bit more now".
 
 *Waiting for the author:*
-0. **The verse, blind** (`lab/verse-listen.html`, fifteen pairs, about fifteen minutes): the same piece as it was and with its new
-   verse (or last chorus); whether the verse in another mode is the cheesy kind or not.
+0. An ear on the verse over a long session (the author decided on it: see below). The blind page (`lab/verse-listen.html`) stays, eight
+   of fifteen done; its clips are too long to judge a hand-over by (offered: the last four bars of the verse into four of the chorus).
 1. The blind test of the critic (`lab/critic-listen.html`, about 20 minutes): whether its picks are theirs, and which words (Dull,
    Cheesy, Ugh…) they reach for; the words in the moment and a better critic wait on it.
 2. An ear on tonight's last changes, none heard yet: answers up to the lead's level, phrases held off or led into early, the
@@ -293,7 +293,18 @@ verse played only its first half, softer; four styles had a verse in another col
   chords that mode's, turning home on the chorus's V. Never the chorus moved up (the author: the cheesy kind is "the same song, but you just
   kick it up a key… a classic time filler"; a mode change in the verse is allowed, to be heard).
 - The verse's tune back under the last chorus, sung by the group, behind the hook, never rubbing against it (all 40 pieces in each).
-Next, if the ear says yes: chords chosen for the hook (rather than the hook for the chords), and the other styles.
+Blind, eight pairs (26 Nov): the new chosen in six (four of five in another mode), mostly "slightly"; A chosen seven times of eight, so
+proof of nothing. The author: "I think I like the variation, but I get caught listening to the verse, not the transition", and then "I want
+the variation included. Where this actually becomes noticeable is on a long session of listening across multiple songs - my ear catches the
+'same-iness' over time… being in one mode all the time is fine for one-offs… but it leads to a hidden watermark in the music that you start
+to notice - which would then suggest sometimes yes, sometimes no is the better answer."
+**So, in 22 styles** (every 4/4 style whose verse has the tune, but the anthem; `VERSE` in families/verse.ts): its own tune in about 70% of
+pieces, another mode in about 40% (not where a style's verse has its own colour already: Euro-disco, Britpop, Classic chanson), back under
+the last chorus in about 60% of those with the tune. Over 440 pieces: own tune 68%, other mode 34%; the verse 5.8 semitones lower on average
+(2 or more in 259 of 297), its span 4.5 against the hook's 8.1; back under the last chorus in 171 of 297. Found on the way and fixed: a
+verse's notes between the beats rubbed against walking basses (bossa, café jazz), so it gives way to the bass now (`verseGivesWay`); the
+other mode's chords had lost the flat-ninth guard; the turn home is a plain V7.
+Next: other watermarks a long session would catch (offered); chords chosen for the hook; a climbing pre-chorus.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being

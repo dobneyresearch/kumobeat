@@ -2,6 +2,7 @@
 // rhythms ("starting to feel like it needs more styles and rhythms"). Each brings a groove of its own: the
 // two-step's skip, a breakbeat, half time with hi-hat rolls, the log drum and shaker, the dembow's 3+3+2.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const UK_GARAGE: Family = {
@@ -138,6 +139,8 @@ export const AMAPIANO: Family = {
 
 export const REGGAETON: Family = {
   id: 'reggaeton',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Reggaeton',
   group: 'Pop & global',
   description: 'The dembow: boom-ch-boom-chick, a 3+3+2 strum on piano, a bass on the same lilt, and a marimba tune',

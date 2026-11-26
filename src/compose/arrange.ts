@@ -135,7 +135,7 @@ function reprise(ctx: BarContext, verse: { step: number; length: number; pitch: 
     if (pitch < 48) continue;
     const over = tune.filter((t) => t.tick < tick + length && t.tick + t.length > tick);
     if (over.some((t) => rubs(pitch, t.pitch) || pc(pitch) === pc(t.pitch))) continue;
-    out.push({ tick, length, pitch, velocity: 0.55, role: 'backing', voice: 'counter', sing: { vowel: backingVowel(ctx), vibrato: 0.4 } });
+    out.push({ tick, length, pitch, velocity: 0.55, role: 'backing', voice: 'reprise', sing: { vowel: backingVowel(ctx), vibrato: 0.4 } });
   }
   return out;
 }
@@ -308,7 +308,7 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   } else if (tune.length || (motif.verse && lastChorus(ctx))) {
     // The last chorus brings the verse's tune back under the hook, the song's two ideas together (26 Nov), in place of the
     // counter-melody.
-    const reprised = motif.verse && lastChorus(ctx) ? reprise(ctx, motif.verse, [...carried, ...tune]) : null;
+    const reprised = motif.verse && lastChorus(ctx) && makeRng(ctx.sketch.seed, 'verse/reprise').chance(0.6) ? reprise(ctx, motif.verse, [...carried, ...tune]) : null;
     if (plan.harmony && tune.length) out.push(...harmony(ctx, tune));
     if (reprised) {
       out.push(...reprised);
@@ -346,5 +346,5 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   const choirNotes = new Set(singing);
   const others = out.filter((e) => !choirNotes.has(e));
   const clear = (e: NoteEvent) => !choirNotes.has(e) || !others.some((x) => Math.min(x.tick + x.length, e.tick + e.length) - Math.max(x.tick, e.tick) >= STEP / 2 && [1, 11].includes(Math.abs(x.pitch - e.pitch) % 12));
-  return out.filter((e) => clear(e) && (e.voice === 'harmony' || e.voice === 'counter' || !sounding(e).some((t) => interval(t.pitch, e.pitch) === 1 || interval(t.pitch, e.pitch) === 11)));
+  return out.filter((e) => clear(e) && (e.voice === 'harmony' || e.voice === 'counter' || e.voice === 'reprise' || !sounding(e).some((t) => interval(t.pitch, e.pitch) === 1 || interval(t.pitch, e.pitch) === 11)));
 }

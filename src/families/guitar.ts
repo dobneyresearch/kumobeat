@@ -3,18 +3,19 @@
 // guitar is rhythm as much as harmony (the chk on 2 and 4, palm mutes), as the voice's consonants are; the lead
 // sings on top, bending and shaking as a singer would.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const BRITISH_BEAT: Family = {
   id: 'british-beat',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'British beat',
   group: 'Guitar bands',
   description:
     'A mid-60s British beat group: a jangly strummed guitar with the chk on 2 and 4, a lead guitar singing on top, a melodic bass, a tight kit, bright major chords and the flat seventh (I–IV–V, I–♭VII–IV)',
   tempo: [123, 131], // About 127, near Britpop's (23 Nov, the author).
   swing: [0, 0.05],
-  // A verse with its own tune; in half the pieces in another mode, darker (26 Nov: the trial's three styles).
-  ownVerse: { view: 0.5 },
   modes: ['ionian', 'mixolydian'],
   tonics: [7, 9, 2, 4, 0], // G, A, D, E, C: the guitar's keys
   progressions: [
@@ -50,6 +51,8 @@ export const BRITISH_BEAT: Family = {
 
 export const GRUNGE: Family = {
   id: 'grunge',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Grunge',
   group: 'Guitar bands',
   description:
@@ -87,6 +90,8 @@ export const GRUNGE: Family = {
 
 export const METAL: Family = {
   id: 'metal',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Metal',
   group: 'Guitar bands',
   description:

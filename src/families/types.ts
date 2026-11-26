@@ -233,8 +233,11 @@ export interface Family {
    * back under the last chorus (26 Nov, the author: "bands will write a hook or theme and then construct the song around
    * that idea"). `view`: the share of pieces whose verses are in another mode on the same home note, darker than the
    * chorus ("you might get the classic upbeat chorus with the hook, but they might run a verse as something mournful").
+   * `tune`: the share of pieces whose verse has its own tune (the rest sing the hook's call, as before), so it is sometimes
+   * so and sometimes not (the author, later: one way every time "leads to a hidden watermark in the music that you start
+   * to notice"). See VERSE in plan.ts.
    */
-  ownVerse?: { view: number };
+  ownVerse?: { tune: number; view: number };
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';

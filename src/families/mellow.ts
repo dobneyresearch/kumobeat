@@ -2,6 +2,7 @@
 // be known as café music"; ska "would be cool". Bossa and café jazz bring swung eighths and a walking bass; ska its
 // off-beat skank. All three use the recorded kit.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 const songSections: Family['sections'] = {
@@ -14,6 +15,8 @@ const songSections: Family['sections'] = {
 
 export const BOSSA_NOVA: Family = {
   id: 'bossa-nova',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Bossa nova',
   group: 'Mellow',
   description: 'Rio in the early sixties: the clave on a side stick, a soft surdo kick, a bass that anticipates the beat, gentle piano comping and a flute tune over major sevenths',
@@ -49,6 +52,8 @@ export const BOSSA_NOVA: Family = {
 
 export const CAFE_JAZZ: Family = {
   id: 'cafe-jazz',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Café jazz',
   group: 'Mellow',
   description: 'A small jazz group in the corner of a café: swung ride and brushes, a walking bass, piano comping on the Charleston rhythm and a tenor sax tune',
@@ -85,6 +90,8 @@ export const CAFE_JAZZ: Family = {
 
 export const SKA: Family = {
   id: 'ska',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Ska',
   group: 'Pop & global',
   description: 'Jamaica, 1964, by way of 2 Tone: the skank on every off-beat, a walking bass, kick on 1 and 3, rimshots on 2 and 4, a trumpet and trombone on the tune, bright and bouncing',

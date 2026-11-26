@@ -1,17 +1,18 @@
 // Euro pop, Afro house and nu-disco: added to widen the range (17 November 2026).
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const EURO_POP: Family = {
   id: 'euro-pop',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Euro pop',
   group: 'Pop & global',
   description:
     'Dance chanson in the European tradition: a minor key with a borrowed major V pulling home (the Andalusian cadence), piano, a soft pluck, verse, build and chorus',
   tempo: [116, 126],
   swing: [0.02, 0.06],
-  // A verse with its own tune; in half the pieces in another mode, darker (26 Nov: the trial's three styles).
-  ownVerse: { view: 0.5 },
   modes: ['aeolian', 'phrygian'],
   tonics: [9, 4, 2, 11, 7], // A, E, D, B, G minor
   progressions: [

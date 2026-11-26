@@ -12,17 +12,25 @@ import { Scale } from '../../src/theory/scales.ts';
 // song around that idea… you might get the classic upbeat chorus with the hook, but they might run a verse as something
 // mournful in a slightly different mode - blending the two ideas together to a unified piece").
 const BAR = 3840;
-const STYLES = ['motown', 'euro-pop', 'british-beat'];
-const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+const STYLES = Object.values(FAMILIES).filter((f) => f.ownVerse).map((f) => f.id);
+const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 describe('the verse, a tune of its own', () => {
   it.each(STYLES)('%s: lower, narrower and nearer to speech than the hook, in its own mode where it has one, the key never moved', (id) => {
     const f = FAMILIES[id]!;
     let viewed = 0;
+    let tuned = 0;
     for (const seed of SEEDS) {
       const c = compose(f, seed);
       const { sketch } = c;
+      if (sketch.verseMode) viewed++;
+      if (!c.motif.verse) {
+        // (Sometimes the verse sings the hook's call, as before: then in the verse's mode, if it has one.)
+        if (sketch.verseMode) for (const s of sketch.sections.filter((x) => x.template === 'verse')) expect(s.harmony).toBe('verse');
+        continue;
+      }
+      tuned++;
       const hook = c.all().filter((e) => e.role === 'hook');
       const inS = (s: { startBar: number; bars: number }) => hook.filter((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
       const verses = sketch.sections.filter((s) => s.template === 'verse');
@@ -31,14 +39,13 @@ describe('the verse, a tune of its own', () => {
       const v = verses.flatMap(inS);
       const ch = choruses.flatMap(inS);
       expect(v.length, `${id} ${seed}`).toBeGreaterThan(0);
-      // (Within the tune's range: under a hook already at the bottom of it, level.)
-      expect(mean(v.map((e) => e.pitch)), `${id} ${seed}: lower`).toBeLessThan(mean(ch.map((e) => e.pitch)) + 1);
+      // (Within the tune's range: under a hook already at the bottom of it, as low as it can sit, a little over its middle.)
+      expect(mean(v.map((e) => e.pitch)), `${id} ${seed}: lower`).toBeLessThan(mean(ch.map((e) => e.pitch)) + 3);
       const written = c.motif.verse!.flat().map((n) => n.pitch);
-      expect(Math.max(...written) - Math.min(...written), `${id} ${seed}: narrow`).toBeLessThanOrEqual(9);
+      expect(Math.max(...written) - Math.min(...written), `${id} ${seed}: narrow`).toBeLessThanOrEqual(10);
       // Its own mode, on the chorus's home note; the chorus in the piece's key, as it always was.
       const own = sketch.verseMode ? new Scale(sketch.scale.tonic, sketch.verseMode) : sketch.scale;
       if (sketch.verseMode) {
-        viewed++;
         expect(sketch.verseMode).not.toBe(sketch.scale.mode);
         for (const s of verses) expect(s.harmony).toBe('verse');
       }
@@ -51,9 +58,11 @@ describe('the verse, a tune of its own', () => {
       expect(pc(last.pitch), `${id} ${seed}: open`).not.toBe(pc(sketch.scale.tonic));
       if (sketch.verseMode) expect([pc(sketch.scale.tonic + 7), pc(sketch.scale.tonic + 2)], `${id} ${seed}: on the V`).toContain(pc(last.pitch));
     }
-    // About half the pieces take the other view.
-    expect(viewed, id).toBeGreaterThanOrEqual(3);
-    expect(viewed, id).toBeLessThanOrEqual(9);
+    // Sometimes so and sometimes not (the author: one way every time is "a hidden watermark"): its own tune in most pieces, the
+    // other view in fewer, where the style's modes have one.
+    expect(tuned, id).toBeGreaterThanOrEqual(6);
+    expect(tuned, id).toBeLessThanOrEqual(15);
+    expect(viewed, id).toBeLessThanOrEqual(12);
   });
 
   it('comes back under the last chorus, sung by the group, never rubbing against the hook', () => {
@@ -66,7 +75,7 @@ describe('the verse, a tune of its own', () => {
         const last = choruses.at(-1)!;
         const all = c.all();
         const inLast = (e: { tick: number }) => e.tick >= last.startBar * BAR && e.tick < (last.startBar + last.bars) * BAR;
-        const under = all.filter((e) => inLast(e) && e.role === 'backing' && e.voice === 'counter');
+        const under = all.filter((e) => inLast(e) && e.role === 'backing' && e.voice === 'reprise');
         const hook = all.filter((e) => inLast(e) && e.role === 'hook');
         if (under.length) reprised++;
         for (const e of under) {
@@ -75,13 +84,15 @@ describe('the verse, a tune of its own', () => {
         }
       }
     }
-    expect(reprised).toBeGreaterThanOrEqual(20);
+    // (In some of the last choruses, not all.)
+    expect(reprised).toBeGreaterThanOrEqual(60);
+    expect(reprised).toBeLessThan(STYLES.length * SEEDS.length * 0.7);
   });
 
   it('only in the styles that have it; a saved piece keeps its verse', async () => {
     for (const f of Object.values(FAMILIES)) if (!f.ownVerse) expect(compose(f, 1).motif.verse, f.id).toBeUndefined();
     const id = 'motown';
-    const seed = SEEDS.find((s) => compose(FAMILIES[id]!, s).sketch.verseMode)!;
+    const seed = SEEDS.find((s) => compose(FAMILIES[id]!, s).sketch.verseMode && compose(FAMILIES[id]!, s).motif.verse)!;
     const c = compose(FAMILIES[id]!, seed);
     const t = thaw(JSON.parse(JSON.stringify(await freeze(c))), () => compose(FAMILIES[id]!, 99));
     expect(t.sketch.verseMode).toBe(c.sketch.verseMode);

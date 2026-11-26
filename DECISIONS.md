@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 26 Nov 2026 | **Variation decided by the piece, sometimes yes and sometimes no**: the verse's own tune in about 70%, another mode in about 40%, the verse under the last chorus in about 60%, in 22 styles | The author: one way every time "leads to a hidden watermark in the music that you start to notice" over a long session |
 | 26 Nov 2026 | **The cheesy key change is the lift: the same song moved up a key. A verse in another mode on the same home note is allowed**, to be heard | The author: "the cheesy bit is really where you have what's basically the same song, but you just kick it up a key… a classic time filler… if you can avoid this then we can listen" |
 | 26 Nov 2026 | **A verse has a tune of its own, and comes back under the last chorus** (Motown, Euro pop, British beat first) | The author: "bands will write a hook or theme and then construct the song around that idea"; "blending the two ideas together to a unified piece" |
 | 26 Nov 2026 | **Lite is left as it is**: better, with glitches at changes of track | The author: "we may need to leave low power 'as is' instead of chasing more". On the 2-core laptop, 7 s behind in 2.9 minutes (was 22.8 in 1.6), the worst stall 0.45 s (was 6.2) |

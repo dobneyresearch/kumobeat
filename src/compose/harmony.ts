@@ -99,7 +99,7 @@ export function varyHarmony(sketch: Sketch, family: Family, motif: Motif, fullHo
   sketch.sections.forEach((s, k) => {
     // (Not under a verse in its own colour: the tune there is refitted to it already.)
     // (Nor under a verse with a tune of its own: it was written to its chords, 26 Nov.)
-    if (s.kind === 'intro' || s.kind === 'build' || s.harmony === 'verse' || (s.template === 'verse' && family.ownVerse)) return;
+    if (s.kind === 'intro' || s.kind === 'build' || s.harmony === 'verse' || (s.template === 'verse' && sketch.ownVerse)) return;
     const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : sketch.progression;
     const passBars = chords.length * barsPerChord;
     if (passBars < 2) return;

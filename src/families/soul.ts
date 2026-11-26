@@ -3,10 +3,13 @@
 // syncopated bass, guitar as rhythm (chops, the chicken scratch: the guitar's consonants), horns and strings picking
 // out the accents, backing singers answering the lead.
 
+import { VERSE } from './verse.ts';
 import type { Family } from './types.ts';
 
 export const MOTOWN: Family = {
   id: 'motown',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Motown',
   group: 'Soul & funk',
   // Rebuilt from scratch on 20 Nov (the author: "Motown still doesn't sound like Motown at all… too much dull chords…
@@ -17,8 +20,6 @@ export const MOTOWN: Family = {
     'Mid-60s Detroit: the snare on every beat with the tambourine and claps on two and four, a busy syncopated bass full of pickups and octave pops, a guitar chopping the backbeat, gospel chords, a harmony group under every chorus answering a lead who cries out',
   tempo: [116, 132],
   swing: [0.06, 0.12],
-  // A verse with its own tune; in half the pieces in another mode, darker (26 Nov: the trial's three styles).
-  ownVerse: { view: 0.5 },
   modes: ['ionian', 'mixolydian'],
   tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
   progressions: [
@@ -71,6 +72,8 @@ export const MOTOWN: Family = {
  */
 export const WALL_OF_SOUND: Family = {
   id: 'wall-of-sound',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Wall of sound',
   group: 'Soul & funk',
   description:
@@ -115,6 +118,8 @@ export const WALL_OF_SOUND: Family = {
 
 export const SWING_CROONER: Family = {
   id: 'swing-crooner',
+  // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
+  ownVerse: VERSE,
   name: 'Swing crooner',
   group: 'Mellow',
   description:
