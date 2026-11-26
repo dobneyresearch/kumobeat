@@ -28,7 +28,8 @@ interface Answer {
   words: { a: string[]; b: string[] };
   seconds?: number;
 }
-const VERSION = 1;
+// (2: the hook-first hooks play games with their rhythm, 26 Nov; the first round's answers are in hook-listen-v1.json.)
+const VERSION = 2;
 const KEY = `kumobeat.hook-listen-${VERSION}`;
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 let answers: Record<string, Answer> = {};
@@ -107,7 +108,7 @@ function keep(): void {
     // For this visit.
   }
   clearTimeout(saving);
-  saving = window.setTimeout(() => void fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name: 'hook-listen', version: VERSION, saved: new Date().toISOString(), answers }) }).catch(() => undefined), 400);
+  saving = window.setTimeout(() => void fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name: `hook-listen-v${VERSION}`, version: VERSION, saved: new Date().toISOString(), answers }) }).catch(() => undefined), 400);
 }
 
 const ALL = pairs();
@@ -120,7 +121,7 @@ function show(): void {
   if (!next) return result();
   const p = (answers[next.id] ??= next);
   now = performance.now();
-  $('#status').textContent = `${FAMILIES[p.style]!.name}, a chorus · pair ${done() + 1} of ${ALL.length}`;
+  $('#status').textContent = `${FAMILIES[p.style]!.name}, a chorus · pair ${ALL.indexOf(next) + 1} of ${ALL.length}`;
   const pair = document.createElement('div');
   pair.className = 'pair';
   const two = document.createElement('div');
@@ -191,6 +192,31 @@ function show(): void {
     choose.append(b);
   }
   pair.append(two, choose);
+  // A wrong press put right (26 Nov, the author: "I mis-pressed on item 4"): any answer can be taken back and heard again.
+  const answered = ALL.filter((x) => answers[x.id]?.choice);
+  if (answered.length) {
+    const redo = document.createElement('details');
+    redo.className = 'redo';
+    const sum = document.createElement('summary');
+    sum.textContent = 'Change an answer';
+    const row = document.createElement('div');
+    row.className = 'row';
+    answered.forEach((x) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.redo = x.id;
+      b.textContent = `${ALL.indexOf(x) + 1}. ${FAMILIES[x.style]!.name}`;
+      b.addEventListener('click', () => {
+        delete answers[x.id]!.choice;
+        delete answers[x.id]!.seconds;
+        keep();
+        show();
+      });
+      row.append(b);
+    });
+    redo.append(sum, row);
+    pair.append(redo);
+  }
   $('#pair').replaceChildren(pair);
   void clipFor(p, 'a').then(() => clipFor(p, 'b')).then(() => {
     const after = ALL.find((x) => x.id !== p.id && !answers[x.id]?.choice);
@@ -248,6 +274,10 @@ if (params.get('auto') === '1' && port) {
         levels.push(`${p.id} ${l.map((x) => x.toFixed(1)).join('/')} LUFS ${x1.duration.toFixed(1)}/${x2.duration.toFixed(1)} s`);
       }
       check('short (a hook’s time round), the same loudness, and different', level && differ, levels.join('; '));
+      answers = Object.fromEntries(ALL.slice(0, 3).map((p) => [p.id, { ...p, choice: 'a1' as const }]));
+      show();
+      document.querySelector<HTMLButtonElement>(`[data-redo="${ALL[1]!.id}"]`)!.click();
+      check('a wrong press taken back: that pair comes again', !answers[ALL[1]!.id]!.choice && /pair 2 of 15/.test($('#status').textContent!), $('#status').textContent);
       answers = Object.fromEntries(ALL.slice(0, 14).map((p) => [p.id, { ...p, choice: 'a1' as const }]));
       show();
       document.querySelector<HTMLButtonElement>('[data-choice="b2"]')!.click();

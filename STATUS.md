@@ -157,7 +157,7 @@ the track list, Surprise me, Change it pressed twice, the mixer and its Change b
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (4) are the blind tests' pages; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -235,8 +235,9 @@ makes it again; `dist/` isn't in git). The author listened through the evening a
 say what was heard. They are "liking driving a bit more now".
 
 *Waiting for the author:*
-00. **The hook first, blind and short** (`lab/hook-listen.html`, fifteen pairs of one chorus, 12-14 s each, about ten minutes): a piece's
-   chorus with its chords chosen first, against its hook written first and chords found for it (Motown, British beat, country).
+00. **The hook first, blind and short, round two** (`lab/hook-listen.html`, fifteen pairs of one chorus, 12-21 s each; any answer can be
+   changed): with the hook games. Round one (eight pairs, the hooks before the games, `hook-listen-v1.json`): no difference in four, the
+   hook first in one, chords first in two (one more pressed by mistake). The author: "the value here again is the variation".
 0. An ear on the verse over a long session (the author decided on it: see below). The blind page (`lab/verse-listen.html`) stays, eight
    of fifteen done; its clips are too long to judge a hand-over by (offered: the last four bars of the verse into four of the chorus).
 1. The blind test of the critic (`lab/critic-listen.html`, about 20 minutes): whether its picks are theirs, and which words (Dull,
@@ -325,6 +326,12 @@ a tune and implying a chord in each bar (its main notes a third, fifth or sixth 
 own chords, moving as its progressions move (a best path, seeded a little). Over 40 pieces a style: 13-17 hook-first; every one a different
 progression (12-17); its main notes already chord tones in 91-100%; 85-91% of the line heard as written; the first chord home in about
 half (chords first: 88%). The rest choose chords first, as before. Another take of the tune writes a new one over the chords found.
+**Hook games (26 Nov; the author: hook-first pieces "very much on the beat… the hook can do a bit more… borrow for something more classical
+or with triplets or other hook games").** A hook written first takes a game for its rhythm in about 75% (dotted, the Scotch snap, over the bar
+line, after the one, three against two, a turn; or triplets), and a third of its lines are sequences (a figure, then again a step lower or
+higher). Plain 8ths, quarters and halves on the grid: Motown 58% of its notes to 40%, British beat 54% to 49%, country 85% to 44%; triplets
+18-36% of notes (were 0-11%). A later chorus no longer re-rhythms a line in triplets or a hook written first (a hemiola chopped into repeats
+was no longer three against two): eight other styles' triplet pieces change with it.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being

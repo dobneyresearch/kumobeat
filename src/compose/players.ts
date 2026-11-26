@@ -5,7 +5,7 @@ import { buildKeeps, buildStep } from '../engine/build-drop.ts';
 import { stopsDead, type Consonant, type Inflection, type Manner, type Vowel } from '../core/inflection.ts';
 import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
-import { FEELS, mainNotes } from './feels.ts';
+import { FEELS, mainNotes, SUNG_TRIPLETS, TRIPLETS } from './feels.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { ChordPlaying, Family } from '../families/types.ts';
@@ -1323,8 +1323,33 @@ const CLOSERS: [number, number][][] = [
   [[0, 6], [6, 10]],
 ];
 
+/**
+ * Hook games, for a hook written first (26 Nov, the author: hook-first pieces "very much on the beat… the hook can do a bit more…
+ * borrow for something more classical or with triplets or other hook games"). Two bars each.
+ */
+const GAMES: [number, number][][] = [
+  // Dotted, as a classical theme is: long-short, long-short, then held.
+  [[0, 3], [3, 1], [4, 3], [7, 1], [8, 8], [16, 3], [19, 1], [20, 3], [23, 1], [24, 8]],
+  // The Scotch snap: short on the beat, long after it.
+  [[0, 1], [1, 3], [4, 1], [5, 3], [8, 8], [16, 1], [17, 3], [20, 4], [24, 8]],
+  // Over the bar line: the line arrives early, held into the next bar.
+  [[0, 4], [4, 2], [6, 4], [10, 4], [14, 6], [20, 2], [22, 10]],
+  // After the one: a breath on the downbeat, then in.
+  [[2, 2], [4, 2], [6, 6], [12, 2], [14, 2], [18, 2], [20, 2], [22, 10]],
+  // Three against two (a hemiola): dotted quarters across the bar.
+  [[0, 6], [6, 6], [12, 4], [16, 6], [22, 6], [28, 4]],
+  // A turn round the note, then a leap and a fall (classical ornament as the hook).
+  [[0, 2], [2, 1], [3, 1], [4, 4], [8, 6], [14, 2], [16, 2], [18, 1], [19, 1], [20, 12]],
+];
+
 export function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
+  // A hook written first plays a game with its rhythm, most of the time: triplets, dots, snaps, over the bar, after the one, three
+  // against two.
+  if (sketch.hookFirst && rng.chance(0.75)) {
+    const pool = [...GAMES, ...TRIPLETS, ...SUNG_TRIPLETS];
+    return pool[rng.int(0, pool.length - 1)]!;
+  }
   // The style's own rhythms, most of the time where it has them (feels.ts).
   const own = FEELS[sketch.familyId];
   if (own && rng.chance(own.share)) return own.cells[rng.int(0, own.cells.length - 1)]!;
@@ -1928,7 +1953,9 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
   const legato = beat ? 0.5 + 0.2 * rng.next() : croon ? 1 : 0.75 + 0.3 * rng.next();
   const out: NoteEvent[] = [];
   const manner = mannerOf(ctx, straight);
-  if (!straight && manner !== 'held') notes = chopped(ctx, notes, manner);
+  // (Not a line already in triplets: chopped into 16ths, it lost its triplets and doubled its notes; nor a hook written first,
+  // whose rhythm is its game: a hemiola chopped into repeats was no longer three against two, 26 Nov.)
+  if (!straight && manner !== 'held' && !ctx.sketch.hookFirst && !written.some((n) => n.step % 1 !== 0 || n.length % 1 !== 0)) notes = chopped(ctx, notes, manner);
   // The chorus's words, in place of the section's syllables (scat keeps its own): each note its syllable, a note
   // sung again (scat-style re-rhythming) carrying on its vowel.
   const lyric = words && manner !== 'scat' ? notes.map((n) => (n.from !== undefined ? words[n.from] : undefined)) : null;

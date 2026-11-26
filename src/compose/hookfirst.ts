@@ -22,6 +22,8 @@ export function freeLine(rhythm: [number, number][], tones: number[], scale: Sca
   const scored: { pitches: number[]; score: number }[] = [];
   for (let c = 0; c < 64; c++) {
     let i = rng.int(2, Math.max(2, tones.length - 3));
+    // (A third are sequences, a classical game: a figure of three or four notes, then again a step lower or higher.)
+    const sequence = rng.chance(0.33) ? { cell: rng.int(3, 4), by: rng.pick([-1, -1, 1]) } : null;
     const shape = rng.chance(0.5) ? null : rng.int(0, 3);
     const span = rng.int(3, 7);
     const low = rng.int(0, Math.max(0, tones.length - 1 - span));
@@ -34,7 +36,13 @@ export function freeLine(rhythm: [number, number][], tones: number[], scale: Sca
       const y = [Math.sin(Math.PI * x), 1 - x, x, 1 - Math.sin(Math.PI * x)][shape]!;
       return tones[Math.max(0, Math.min(tones.length - 1, Math.round(low + span * y) + rng.pick([-1, 0, 0, 1])))]!;
     });
-    let score = 0;
+    if (sequence && pitches.length >= 2 * sequence.cell) {
+      for (let k = sequence.cell; k < pitches.length; k++) {
+        const j = tones.indexOf(pitches[k - sequence.cell]!) + sequence.by;
+        pitches[k] = tones[Math.max(0, Math.min(tones.length - 1, j))]!;
+      }
+    }
+    let score = sequence ? 1.5 : 0;
     pitches.forEach((p, k) => {
       if (k > 0) {
         const d = Math.abs(p - pitches[k - 1]!);
