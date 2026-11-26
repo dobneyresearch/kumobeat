@@ -151,7 +151,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,786 unit tests (26 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,791 unit tests (26 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -317,7 +317,12 @@ signature moments, silences, fills. The author chose the intro and the hook (26 
 - **The hook's shape** (players.ts, `hookShape`): eight bars in about 35% of pieces, A A B A, the third phrase the same rhythm a third
   higher (2.9 semitones on average); four-bar call and answer in 60% (was 92%), eight bars in 40%.
 - The full hook within 40 s in 527 of 528 (country with two verses first, 43 s, as before).
-**Hook first, chords after: not built.** The chords are still chosen first (the style's progression) and the hook fitted to them.
+**Hook first, chords after (26 Nov; the author: "keep it as a variation option"; `src/compose/hookfirst.ts`; not yet heard).** In about
+40% of pieces in Motown, British beat and country (`hookFirst` in a recipe), the hook's line is written with no chords under it, shaped as
+a tune and implying a chord in each bar (its main notes a third, fifth or sixth apart), then a chord a bar is found for it from the style's
+own chords, moving as its progressions move (a best path, seeded a little). Over 40 pieces a style: 13-17 hook-first; every one a different
+progression (12-17); its main notes already chord tones in 91-100%; 85-91% of the line heard as written; the first chord home in about
+half (chords first: 88%). The rest choose chords first, as before. Another take of the tune writes a new one over the chords found.
 
 **Copy settings (25 Nov, late; Advanced, at the bottom).** `src/app/settings-report.ts`: what was learned by style, turned down, starred and set,
 and the build's commit, as text to paste to somebody; shown as well as copied, nothing sent, no kept pieces' names. **A licence** is being

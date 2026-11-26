@@ -93,3 +93,15 @@ describe('a piece that starts straight in (26 Nov)', () => {
     expect(() => fromFile(JSON.stringify(broken))).toThrow(SavedError);
   });
 });
+
+describe('a piece whose hook was written first (26 Nov)', () => {
+  it('is saved and opened again with its line and the chords found for it', async () => {
+    const id = 'motown';
+    const seed = Array.from({ length: 60 }, (_, i) => i + 1).find((x) => compose(FAMILIES[id]!, x).sketch.hookFirst)!;
+    const c = compose(FAMILIES[id]!, seed);
+    const kept: SavedPiece = { ...piece, familyId: id, seed, frozen: { ...piece.frozen!, chapters: { 0: await freeze(c) } } };
+    const back = fromFile(toFile(kept)).frozen!.chapters[0]!;
+    expect(back.sketch.hookLine).toEqual(c.sketch.hookLine);
+    expect(back.sketch.progression.chords.map((x) => x.symbol)).toEqual(c.sketch.progression.chords.map((x) => x.symbol));
+  });
+});

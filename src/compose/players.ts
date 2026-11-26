@@ -1323,7 +1323,7 @@ const CLOSERS: [number, number][][] = [
   [[0, 6], [6, 10]],
 ];
 
-function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
+export function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
   // The style's own rhythms, most of the time where it has them (feels.ts).
   const own = FEELS[sketch.familyId];
@@ -1460,7 +1460,7 @@ function scoreMotif(pitches: number[], strong: boolean[], chordsAt: (i: number) 
 
 /** The hook's motif for the whole sketch: chosen once, from many candidates, so the hook is the same every time. */
 /** The scale's notes the tune may use: G4 down to D4 at the bottom, up to A5, out of the tinkly top register. */
-function tuneTones(sketch: Sketch): number[] {
+export function tuneTones(sketch: Sketch): number[] {
   const scale = sketch.scale;
   const [lo, hi] = tuneBounds(sketch);
   // (Every scale note in the range, where a range is given: from three steps under the tonic, as written, a piece in B
@@ -1483,7 +1483,8 @@ export function themeOf(sketch: Sketch): number[] {
   const inRange = tuneTones(sketch);
   const { chords: cs, barsPerChord } = sketch.progression;
   const chordFor = (step: number) => cs[Math.floor(Math.floor(step / 16) / barsPerChord) % cs.length]!;
-  // (As planMotif writes the first chapter's tune: the same rhythm and the same pitches.)
+  // (As planMotif writes the first chapter's tune: the same rhythm and the same pitches; a hook written first, its own line.)
+  if (sketch.hookLine?.seed === sketch.seed) return sketch.hookLine.pitches.map((p) => degreeFromTonic(sketch, p));
   return writeTune(rhythm, inRange, base, plaintive, (k) => chordFor(rhythm[k]![0])).map((p) => degreeFromTonic(sketch, p));
 }
 
@@ -1561,6 +1562,9 @@ export function planMotif(sketch: Sketch): Motif {
     const outside = (shift: number) => mapped.filter((p) => p + shift < lo || p + shift > hi).length;
     const shift = [0, -12, 12].reduce((best, x) => (outside(x) < outside(best) ? x : best), 0);
     best = mapped.map((p) => inRange.reduce((x, n) => (Math.abs(n - (p + shift)) < Math.abs(x - (p + shift)) ? n : x), inRange[0]!));
+  } else if (sketch.hookLine?.seed === sketch.seed && sketch.hookLine.pitches.length === rhythm.length && !sketch.motifVariant) {
+    // Written first, before the chords were found for it (hookfirst.ts).
+    best = [...sketch.hookLine.pitches];
   } else {
     best = writeTune(rhythm, inRange, rng, plaintive, (k) => chordFor(rhythm[k]![0]));
   }

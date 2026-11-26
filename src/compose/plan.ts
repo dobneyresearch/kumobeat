@@ -193,6 +193,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(ownTune ? { ownVerse: true } : {}),
+    ...(family.hookFirst && !family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(family.hookFirst) ? { hookFirst: true } : {}),
     // The hook's shape, by the piece (26 Nov, a watermark: 92% a four-bar call and answer): eight bars in some, A A B A.
     ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-shape`).chance(0.35) ? { hookShape: 'long' as const } : {}),
     ...(viewMode && viewProg
@@ -263,7 +264,7 @@ export function diatonicChord(scale: Scale, degree: number, notes: number): Chor
  * A ninth chord whose ninth is a semitone above its root (the flat ninth that darker modes give some degrees) is
  * played as a seventh instead, as a player would: the flat ninth rubs against the bass.
  */
-function noFlatNinth(chord: Chord, d: number | readonly [number, Mode], scale: Scale, tonic: number): Chord {
+export function noFlatNinth(chord: Chord, d: number | readonly [number, Mode], scale: Scale, tonic: number): Chord {
   if (chord.tones.length < 5 || !chord.tones.some((t) => (t - chord.root + 12) % 12 === 1)) return chord;
   return typeof d === 'number' ? diatonicChord(scale, d, 4) : chordOn(new Scale(tonic, d[1]), d[0], 4);
 }

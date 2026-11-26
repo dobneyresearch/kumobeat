@@ -20,6 +20,8 @@ export const MOTOWN: Family = {
     'Mid-60s Detroit: the snare on every beat with the tambourine and claps on two and four, a busy syncopated bass full of pickups and octave pops, a guitar chopping the backbeat, gospel chords, a harmony group under every chorus answering a lead who cries out',
   tempo: [116, 132],
   swing: [0.06, 0.12],
+  // The hook written first and the chords found for it, in some pieces (26 Nov: the trial's three).
+  hookFirst: 0.4,
   modes: ['ionian', 'mixolydian'],
   tonics: [0, 5, 7, 2, 10], // C, F, G, D, B♭
   progressions: [

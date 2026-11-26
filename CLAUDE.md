@@ -68,6 +68,7 @@ own listener's words, and not rewrite what is there.
 | A style: tempo, chords, form, feel, instruments | `src/families/*.ts` (a recipe, about 50 lines; `types.ts` explains every field) |
 | The rhythms a style's tune is drawn from | `src/compose/feels.ts` |
 | The verse's own tune (`planVerse`), its other mode (`plan.ts`), back under the last chorus (`reprise` in `arrange.ts`) | `src/compose/players.ts` and those |
+| The hook written first and chords found for it, in some pieces | `src/compose/hookfirst.ts` |
 | The tune, bass, chords, drums, how a phrase comes in | `src/compose/players.ts`, `grooves.ts`; `triple.ts` for three-four and six-eight |
 | The plan of a piece; sections as a story; silence | `src/compose/plan.ts`, `forms.ts`, `story.ts`, `silence.ts` |
 | Chords on repeats; backing, answers, counter-melodies; the choir | `src/compose/harmony.ts`, `arrange.ts`, `choir.ts` |

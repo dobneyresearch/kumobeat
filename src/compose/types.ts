@@ -60,6 +60,11 @@ export interface Sketch {
   verseMode?: import('../theory/scales.ts').Mode;
   /** The hook's shape (26 Nov): a four-bar call and answer, or eight bars, the third phrase a contrast (A A B A). */
   hookShape?: 'long';
+  /** The hook was written first and the chords found for it (26 Nov): its line, as pitches, and the seed it was written for (another
+   * take of the tune has another seed, and is written over the chords found). */
+  hookLine?: { seed: number; pitches: number[] };
+  /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */
+  hookFirst?: boolean;
   /** The verse has a tune of its own (the style's `ownVerse`). */
   ownVerse?: boolean;
   /** The middle eight's chords, for sections with harmony 'bridge'. */

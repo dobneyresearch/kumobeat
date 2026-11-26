@@ -6,6 +6,7 @@ import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions, takeOf } from './plan.ts';
 import { arrange } from './arrange.ts';
+import { hookFirst } from './hookfirst.ts';
 import { composeTriple } from './triple.ts';
 import { applySilence, planSilence } from './silence.ts';
 import { rhythmFor } from '../families/rhythm.ts';
@@ -146,8 +147,9 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   // Three-four and six-eight have their own players.
   if (family.meter) return composeTriple(family, seed, options);
   // A later chapter carries the piece's theme: the tune of its first chapter, in this chapter's key and chords.
-  const planned = planSketch(family, seed, options);
-  const first = options.chapter ? planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }) : null;
+  // (A piece that writes its hook first has its chords found for it: every chapter alike.)
+  const planned = hookFirst(planSketch(family, seed, options), family);
+  const first = options.chapter ? hookFirst(planSketch(family, seed, { ...options, chapter: 0, scene: undefined, from: undefined }), family) : null;
   const carried = first ? { ...planned, theme: themeOf(takeOf(first, options.tweaks?.tune)), themeTonic: first.scale.tonic } : planned;
   const motif = planMotif(takeOf(carried, options.tweaks?.tune));
   // The chords varied on later passes, where the tune still fits them.

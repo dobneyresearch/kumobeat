@@ -238,6 +238,11 @@ export interface Family {
    * to notice"). See VERSE in plan.ts.
    */
   ownVerse?: { tune: number; view: number };
+  /**
+   * The share of pieces whose hook is written first and the chords found for it, as a band builds a song on its idea (26 Nov,
+   * the author: "keep it as a variation option"); the rest choose the chords first, from the style's progressions.
+   */
+  hookFirst?: number;
   /** Three-four (the waltz) or six-eight (the jig): composed by the triple-time players (compose/triple.ts). The
    * tempo range is then in the style's own beats (quarters in 3/4, dotted quarters in 6/8). */
   meter?: '3/4' | '6/8';
