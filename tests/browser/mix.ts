@@ -100,6 +100,27 @@ async function run(): Promise<void> {
     return Math.abs(nearest - 1.04) < 0.005;
   }, 60000);
   check('heard at that tempo', Math.abs(nearest - 1.04) < 0.005, nearest.toFixed(3));
+  // The lead (27 Nov): tried and turned straight back, nothing is held against it; turned, it plays this track only, unless fixed.
+  const leadRejections = () => (JSON.parse(localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[]).filter((x) => x.what === 'lead').length;
+  const r0 = leadRejections();
+  $<HTMLButtonElement>('#lead-dial [data-lead="piano"]').click();
+  await sleep(300);
+  const r1 = leadRejections();
+  $<HTMLButtonElement>('#lead-dial [data-lead="style"]').click();
+  await sleep(300);
+  check('a lead tried and turned straight back is not held against it', r1 === r0 + 1 && leadRejections() === r0, `${r0} → ${r1} → ${leadRejections()}`);
+  $<HTMLButtonElement>('#lead-dial [data-lead="piano"]').click();
+  await sleep(300);
+  const onPiano = gain();
+  check('unfixed, the next track starts on Auto', (await until(() => gain() !== onPiano && $('#lead-now').textContent === 'Auto', 60000)) && $('#lead-fix') && !$<HTMLInputElement>('#lead-fix').checked, $('#lead-now').textContent);
+  $<HTMLButtonElement>('#lead-dial [data-lead="piano"]').click();
+  $<HTMLInputElement>('#lead-fix').click();
+  await sleep(300);
+  const fixed = gain();
+  check('fixed, it stays for the next', (await until(() => gain() !== fixed, 60000)) && $('#lead-now').textContent === 'Piano' && localStorage.getItem('kumobeat.leadFixed') === '1', `${$('#lead-now').textContent} ${localStorage.getItem('kumobeat.leadFixed')}`);
+  $<HTMLInputElement>('#lead-fix').click();
+  $<HTMLButtonElement>('#lead-dial [data-lead="style"]').click();
+  await sleep(300);
   // Another style has its own.
   toy.chooseStyle('nocturne');
   await until(() => toy.player()!.position()!.segment.piece.family.id === 'nocturne', 60000);

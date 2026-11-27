@@ -62,7 +62,13 @@ export function proposePiece(o: ProposeOptions): Proposal {
  * the same style; a liked style's weight, e^(3 × its leaning), had brought it back every other track). By how many
  * tracks ago: the one before this, then two, then three.
  */
-export const RECENT_WEIGHT = [0.08, 0.25, 0.5];
+export const RECENT_WEIGHT = [0.08, 0.2, 0.4, 0.6, 0.8];
+/**
+ * A group just heard is held back too (27 Nov, the author: "I seemed to get stuck in Dance and then repeating styles… it feels unbalanced
+ * as a listener expecting to roughly around the styles"; measured for a dance-leaning taste, 72% of tracks were Dance, up to fifteen in a
+ * row): the last track's group, and the two before it.
+ */
+export const GROUP_RECENT = [0.3, 0.6, 0.85];
 
 export function proposeStyle(taste: Taste, current: string, random: () => number = Math.random, explore = 0.3, skipped: ReadonlySet<string> = new Set(), recent: readonly string[] = [], playlist: ReadonlySet<string> | null = null): string {
   // The listener's playlist (24 Nov): nothing outside it, ever; with only the style playing on it, that one again.
@@ -77,7 +83,9 @@ export function proposeStyle(taste: Taste, current: string, random: () => number
     const ago = recent.length - 1 - recent.lastIndexOf(id);
     return recent.includes(id) ? (RECENT_WEIGHT[ago] ?? 1) : 1;
   };
-  const avoided = (id: string) => rejectionWeight('style', id) * lately(id);
+  const heard = [...recent, current];
+  const groupLately = (id: string) => heard.slice(-3).reverse().reduce((w, x, k) => (FAMILIES[x]?.group === FAMILIES[id]!.group ? w * GROUP_RECENT[k]! : w), 1);
+  const avoided = (id: string) => rejectionWeight('style', id) * lately(id) * groupLately(id);
   if (random() < explore || taste.evidence < 3) {
     const w = ids.map(avoided);
     let x = random() * w.reduce((a, b) => a + b, 0);
@@ -85,8 +93,9 @@ export function proposeStyle(taste: Taste, current: string, random: () => number
     return ids[ids.length - 1]!;
   }
   // Softmax over the style leanings: liked styles come up most, unknown ones still do.
-  // A style's own leaning, and its group's: liking bossa nova says something about café jazz.
-  const weights = ids.map((id) => avoided(id) * Math.exp(3 * ((taste.leaning.get(`style:${id}`) ?? 0) + 1.2 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
+  // A style's own leaning, and its group's: liking bossa nova says something about café jazz. (Gentler since 27 Nov: a group liked
+  // came round so often it was heard more, starred more, and came round more still.)
+  const weights = ids.map((id) => avoided(id) * Math.exp(2 * ((taste.leaning.get(`style:${id}`) ?? 0) + 0.6 * (taste.leaning.get(`group:${FAMILIES[id]!.group}`) ?? 0))));
   let x = random() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < ids.length; i++) if ((x -= weights[i]!) < 0) return ids[i]!;
   return ids[ids.length - 1]!;

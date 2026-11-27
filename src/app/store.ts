@@ -88,6 +88,20 @@ export function respond(r: Omit<Response, 'at'>): void {
   write(RESPONSES, [...all, { ...r, at: new Date().toISOString() }].slice(-2000));
 }
 
+/** The latest response of a kind for a style since a time taken back (a switch, then straight back: trying things, 27 Nov). */
+export function withdraw(kind: ResponseKind, familyId: string, since: string): void {
+  const all = read<Response[]>(RESPONSES, []);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const r = all[i]!;
+    if (r.at < since) break;
+    if (r.kind === kind && r.familyId === familyId) {
+      all.splice(i, 1);
+      write(RESPONSES, all);
+      return;
+    }
+  }
+}
+
 export function responses(): Response[] {
   return read<Response[]>(RESPONSES, []);
 }

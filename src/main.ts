@@ -11,7 +11,7 @@ import { describeRound, ordinal } from './ui/rounds.ts';
 import { fullHook } from './compose/players.ts';
 import { BEAT, type Phase } from './engine/build-drop.ts';
 import { FAMILIES, family as getFamily } from './families/index.ts';
-import { library, respond, responses, forgetTaste, tasteResponses, type ResponseKind } from './app/store.ts';
+import { library, respond, responses, forgetTaste, tasteResponses, withdraw, type ResponseKind } from './app/store.ts';
 import { getAuto, pieces, putAuto, putPiece, removePiece } from './app/pieces.ts';
 import { checkSaved, fileName, FORMAT, fromFile, MOST_BYTES, SAVED_VERSION, SavedError, toFile, type SavedPiece } from './app/saved.ts';
 import { DialSearch, type At } from './app/search.ts';
@@ -103,6 +103,8 @@ let recordingSince = 0;
 const recordings: Recording[] = [];
 /** The styles skipped with Change it this visit: greyed on the road; Surprise me won't pick them. */
 const skippedStyles = new Set<string>();
+/** When each style was skipped with Change it, so choosing it again soon takes the skip back. */
+const skippedAt = new Map<string, number>();
 /** The parts paused (see pausePart). */
 const pausedParts = new Set<Group>();
 /**
@@ -156,12 +158,21 @@ const LEAD_MODES = ['style', 'piano', 'voice', 'guitar', 'random'] as const;
 type LeadMode = (typeof LEAD_MODES)[number];
 const LEAD_MODE_NAMES: Record<LeadMode, string> = { style: 'Auto', piano: 'Piano', voice: 'Vocal', guitar: 'Guitar', random: 'Random' };
 let leadMode: LeadMode = 'style';
+/**
+ * Fix (27 Nov, the author: "when changing the lead, the next song also plays with the changed lead. If we could add a 'fix' tickbox on
+ * the lead changer so that it will only stick if the 'fix' is checked, but otherwise would continue on Auto"): unticked, a lead turned
+ * to plays for this track, and the next starts on Auto.
+ */
+let leadFixed = false;
 try {
+  leadFixed = localStorage.getItem('kumobeat.leadFixed') === '1';
   const saved = localStorage.getItem('kumobeat.leadMode') as LeadMode | null;
-  if (saved && LEAD_MODES.includes(saved)) leadMode = saved;
+  if (leadFixed && saved && LEAD_MODES.includes(saved)) leadMode = saved;
 } catch {
   // The style's own, then.
 }
+/** The last lead turned away from (a rejection), so turning straight back takes it back: trying things isn't disliking (27 Nov). */
+let leadTried: { from: LeadMode; value: string; style: string; at: number } | null = null;
 /**
  * Who sings (24 Nov): the style's own singer (low for the styles mostly sung by men) until Vocal is clicked again,
  * which swaps to the other and is kept.
@@ -170,7 +181,8 @@ type Singers = 'high' | 'low' | 'both';
 let singerChoice: Singers | null = null;
 try {
   const saved = localStorage.getItem('kumobeat.singer');
-  if (saved === 'high' || saved === 'low' || saved === 'both') singerChoice = saved;
+  // (Kept between visits only with the lead fixed, 27 Nov.)
+  if (localStorage.getItem('kumobeat.leadFixed') === '1' && (saved === 'high' || saved === 'low' || saved === 'both')) singerChoice = saved;
 } catch {
   // The style's own, then.
 }
@@ -206,7 +218,8 @@ function showLeadMode(): void {
   const turnable = document.querySelector('#lead-knob');
   turnable?.setAttribute('aria-valuenow', String(LEAD_MODES.indexOf(leadMode)));
   turnable?.setAttribute('aria-valuetext', LEAD_MODE_NAMES[leadMode]);
-  const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
+  // (Just Vocal when it is the style's own singer; the singer named only when the listener has chosen another, 27 Nov.)
+  const named = (m: LeadMode) => (m === 'voice' && leadMode === 'voice' && singerChoice ? `Vocal · ${SINGER_NAMES[singerNow()]}` : LEAD_MODE_NAMES[m]);
   const now = document.querySelector<HTMLElement>('#lead-now');
   if (now) now.textContent = named(leadMode);
   const box = document.querySelector<HTMLElement>('#lead-dial');
@@ -239,7 +252,14 @@ async function setLeadMode(m: LeadMode): Promise<void> {
   const family = getFamily(familyId);
   const current = steering().hook ?? hookFor(family, seed);
   // Leaving the style's own or a random pick is a rejection of it; the fixed settings (piano, vocal, guitar) aren't.
-  if (player?.playing && (leadMode === 'style' || leadMode === 'random')) reject('lead', current, familyId);
+  // Turned straight back (within a minute, the same track): only trying, so the rejection is taken back.
+  if (leadTried && leadTried.from === m && leadTried.style === familyId && performance.now() - leadTried.at < 60000) {
+    unreject('lead', leadTried.value, leadTried.style);
+    leadTried = null;
+  } else if (player?.playing && (leadMode === 'style' || leadMode === 'random')) {
+    reject('lead', current, familyId);
+    leadTried = { from: leadMode, value: current, style: familyId, at: performance.now() };
+  }
   leadMode = m;
   try {
     localStorage.setItem('kumobeat.leadMode', leadMode);
@@ -253,7 +273,7 @@ async function setLeadMode(m: LeadMode): Promise<void> {
   const hook = steering().hook ?? hookFor(family, seed);
   const tick = await player.steer(steering());
   mark(tick, 'LEAD');
-  say(`Lead: ${LEAD_MODE_NAMES[leadMode]} (${HOOK_NAMES[hook]}), from the next bar and for the pieces after${$<HTMLSelectElement>('#hook').value ? ' (your choice under Advanced still wins)' : ''}.`, 5000);
+  say(`Lead: ${LEAD_MODE_NAMES[leadMode]} (${HOOK_NAMES[hook]}), from the next bar${leadFixed || leadMode === 'style' ? ' and for the pieces after' : '; the next track starts on Auto (tick Fix to keep it)'}${$<HTMLSelectElement>('#hook').value ? ' (your choice under Advanced still wins)' : ''}.`, 5000);
   showTaste();
 }
 
@@ -308,6 +328,22 @@ async function setLeadRange(r: number | null): Promise<void> {
     step: 1 / (LEAD_MODES.length - 1),
   });
 }
+{
+  // Fix: the lead kept for the tracks after (27 Nov).
+  const fix = $<HTMLInputElement>('#lead-fix');
+  fix.checked = leadFixed;
+  fix.addEventListener('change', () => {
+    leadFixed = fix.checked;
+    try {
+      localStorage.setItem('kumobeat.leadFixed', leadFixed ? '1' : '0');
+      localStorage.setItem('kumobeat.leadMode', leadMode);
+      if (singerChoice) localStorage.setItem('kumobeat.singer', singerChoice);
+    } catch {
+      // For this visit.
+    }
+    say(leadFixed ? `Lead fixed: ${LEAD_MODE_NAMES[leadMode]} for the tracks after too.` : 'Lead not fixed: each new track starts on Auto.', 4000);
+  });
+}
 $<HTMLInputElement>('#lead-range').addEventListener('change', (e) => void setLeadRange(Number((e.target as HTMLInputElement).value)));
 $<HTMLButtonElement>('#lead-range-style').addEventListener('click', () => {
   // (Back to where the style starts; pressed there, what has been learned of it is let go, for the style's own.)
@@ -328,7 +364,7 @@ async function swapSinger(): Promise<void> {
   if (!player?.playing) return;
   const tick = await player.steer(steering());
   mark(tick, 'SINGER');
-  say(`${singerChoice === 'both' ? 'The two singers together' : `The ${singerChoice} singer`}, from the next bar and for the pieces after.`, 5000);
+  say(`${singerChoice === 'both' ? 'The two singers together' : `The ${singerChoice} singer`}, from the next bar${leadFixed ? ' and for the pieces after' : '; the next track goes back to the style’s own (tick Fix to keep it)'}.`, 5000);
 }
 
 function steering(): Steering {
@@ -512,6 +548,7 @@ function rejectWhatsPlaying(): void {
   if (sketch.scene && sketch.scene !== 'motorway' && into < 8) reject('scene', sketch.scene, familyId);
   else {
     reject('style', pos.segment.piece.family.id, pos.segment.piece.family.id);
+    skippedAt.set(pos.segment.piece.family.id, Date.now());
     // Greyed on the road for the rest of the visit, and Surprise me leaves it alone (the author, 22 Nov).
     skippedStyles.add(pos.segment.piece.family.id);
     markSkipped();
@@ -913,14 +950,22 @@ function countHeard(seconds: number): void {
 const recentStyles: string[] = [];
 function chooseNext(): void {
   if (recentStyles[recentStyles.length - 1] !== familyId) recentStyles.push(familyId);
-  if (recentStyles.length > 4) recentStyles.shift();
+  if (recentStyles.length > 8) recentStyles.shift();
   upNext = surprise || (listening() === 'set' && Math.random() < 0.35) ? proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles.slice(0, -1), newcomerPlaylist(heardTracks + 1, playlistNow(), skippedStyles)) : familyId;
 }
 
 /** A style chosen: played from the next phrase line. Surprise me is a setting instead: the next tracks are picked. */
 function chooseStyle(id: string): void {
-  // Chosen again on purpose: no longer skipped.
+  // Chosen again on purpose: no longer skipped. Within ten minutes of Change it, that was only trying something else: the
+  // rejection and the skip are taken back (27 Nov).
   if (skippedStyles.delete(id)) markSkipped();
+  const tried = skippedAt.get(id);
+  if (tried !== undefined && Date.now() - tried < 600000) {
+    unreject('style', id, id);
+    withdraw('skip', id, new Date(tried - 2000).toISOString());
+    skippedAt.delete(id);
+    showTaste();
+  }
   if (id === 'surprise') {
     surprise = !surprise;
     try {
@@ -2164,10 +2209,23 @@ $<HTMLButtonElement>('#keep-last').addEventListener('click', () => void keepLast
 $<HTMLButtonElement>('#next').addEventListener('click', () => {
   // (Not when a change is already on its way: that press does nothing.)
   const last = player?.lastSwitch;
-  if (player?.playing && !switching && !(last && ctx && ctx.currentTime < last.start + 0.5)) rejectWhatsPlaying();
+  const able = player?.playing && !switching && !(last && ctx && ctx.currentTime < last.start + 0.5);
+  // After three or more tracks of one group, Change it says "enough of this for now", not "I don't like it" (27 Nov, the author: stuck
+  // in Dance "makes me want to switch, without it necessarily meaning I don't like it - it's just too much of one thing").
+  const enough = !!able && enoughOfOne();
+  if (able && !enough) rejectWhatsPlaying();
+  if (enough) {
+    say(`Something else: enough ${getFamily(familyId).group} for now (not counted against it).`, 4000);
+    if (surprise) upNext = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles, playlistNow());
+  }
   if (heldAt !== null) void hold(false);
-  void nextTrack('skip');
+  void nextTrack(enough ? null : 'skip');
 });
+/** Whether the last three tracks (this one too) were all of one group. */
+function enoughOfOne(): boolean {
+  const last = tracks.slice(-3);
+  return last.length === 3 && last.every((t) => FAMILIES[t.familyId]?.group === getFamily(familyId).group);
+}
 for (const part of ['rhythm', 'bass', 'lead', 'drums'] as TweakPart[]) $<HTMLButtonElement>(`#tweak-${part}`).addEventListener('click', () => void tweak(part));
 for (const b of document.querySelectorAll<HTMLButtonElement>('.strip-down')) b.addEventListener('click', () => thumbDown(b.dataset.down as TweakPart));
 showLeadMode();
@@ -3139,6 +3197,13 @@ let dialSerial = 0;
 const dialsAt = () => ({ tempo: tempoScale, variation: Number($<HTMLInputElement>('#variation').value), range: leadRange });
 let dialsStart = { tempo: 1, variation: VARIATION, range: null as number | null };
 function rollDials(next: string | null): void {
+  // The lead back on Auto for the next track, unless it is fixed (27 Nov).
+  if (next && !leadFixed && (leadMode !== 'style' || singerChoice)) {
+    leadMode = 'style';
+    singerChoice = null;
+    pieceHook = null;
+    showLeadMode();
+  }
   const was = dialsFor;
   const at = dialsAt();
   if (was) {

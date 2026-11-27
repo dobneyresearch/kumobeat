@@ -50,7 +50,7 @@
             <div class="drive-dials">
               <div class="drive-dial lead-panel" title="What plays the lead: turn it, or click a name (Vocal again for the other singer)">
                 <div class="lead-knob"><div id="lead-knob" class="knob" tabindex="0" role="slider" aria-label="What plays the lead" aria-valuemin="0" aria-valuemax="4"></div><div id="lead-dial" role="radiogroup" aria-label="What plays the lead"></div></div>
-                <span class="drive-dial-name">Lead <span id="lead-now"></span></span>
+                <span class="drive-dial-name">Lead <span id="lead-now"></span><label class="lead-fix" title="Fix: keep this lead for the tracks after. Unticked, each new track starts on Auto"><input type="checkbox" id="lead-fix" />Fix</label></span>
               </div>
             </div>
             <span id="countdown" class="countdown" hidden title="Time left in this track"><span class="now-style"></span><span class="now-left"></span></span>
@@ -151,7 +151,7 @@
               </select>
             </div>
             <div class="strip range-strip">
-              <span class="strip-name">Range</span>
+              <span class="strip-name">Lead range</span>
               <label class="dial" title="Where the lead sits and how it is sung: Pop, a pop singer's range, breathier, finding each note; to Opera and instruments, the full range, trained, a full vibrato. The singer changes from the next bar; the tune's range from the next track.">
                 <span class="dial-end">opera</span>
                 <input id="lead-range" type="range" min="0" max="1" step="0.05" orient="vertical" aria-label="The lead's range, pop to opera or instrumental" />

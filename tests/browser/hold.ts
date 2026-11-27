@@ -47,6 +47,8 @@ async function run(): Promise<void> {
   const seed = p.toy.state().seed;
   btn.click();
   await until(() => ctxOf().state === 'suspended', 2000);
+  // (Read once the timer has been drawn since the pause: before, it could still show the second just gone.)
+  await sleep(400);
   const tick = p.toy.player()!.position()!.tick;
   const left = p.$('#countdown .now-left').textContent;
   await sleep(9000);

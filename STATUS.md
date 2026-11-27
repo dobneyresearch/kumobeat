@@ -50,6 +50,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 | Control | Where | Key | What it does |
 |---|---|---|---|
 | Play / Stop | Listen | Space | Starts driving through the tracks |
+| Lead dial and Fix | Listen (on the road) | | Auto, Piano, Vocal, Guitar, Random; Vocal again for the other singer. Fix keeps it for the tracks after; unticked, each new track starts on Auto |
 | Full screen | Listen (⛶ on the road) | F | The road fills the screen, the dashboard floating over it, pause and play by the timer; Esc or ⛶ to come back |
 | The road / the timeline | Listen | V | The road: driving into the music, signposts for sections, rounds, exits and the next piece. The timeline: a block per beat |
 | Styles as turnings, Surprise me ✦ | Listen (either side of the road) | | A style: its next track from the next phrase line, and the tracks stay in it. Surprise me: a setting; each next track's style picked for you from your taste, shown as Up next |
@@ -154,13 +155,13 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,810 unit tests (26 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,812 unit tests (27 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (17) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (20) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -236,6 +237,21 @@ where; a run that never reports ends at the limit with "No results arrived".
 **Where we are (the end of 26 Nov, the eighth session).** The build for uploading is the one made from the last commit (`npm run build`
 makes it again; `dist/` isn't in git). The author worked away from Kumobeat for much of the day: what was built came from the watermark
 measure and two short blind pages, and the author will listen to it in a long session.
+
+*Heard (27 Nov, a longer listen):* "Sounds good. I like being able to drive." Then:
+- **Stuck in Dance, styles repeating.** Measured for a dance-leaning taste and the author's playlist: 72% Dance, the next track in the same
+  group 53%, runs of up to fifteen. Now (`propose.ts`): the group just heard held back (the last three tracks, `GROUP_RECENT`), the taste's
+  pull gentler, styles remembered for eight tracks: 39% Dance (9 of 34 styles on the playlist), the same group next 11%, the longest run 4,
+  a style back within six 7%. And after three tracks of one group, Change it says "enough of this for now" and holds nothing against
+  the style (the author: it "makes me want to switch, without it necessarily meaning I don't like it").
+- **The lead kept for the next track.** A Fix box by the lead's name on the road: unticked, a lead (or singer) turned to plays this track
+  and the next starts on Auto; ticked, kept, between visits too. Vocal says just "Vocal" for the style's own singer, its name only when the
+  listener has chosen another.
+- **Range is "Lead range".**
+- **Trying things isn't disliking.** A lead turned away from and back within a minute takes its rejection back; a style skipped with Change
+  it and chosen again within ten minutes takes its rejection and skip back (`withdraw` in store.ts).
+- Copy settings from the session (afro-house, disco and swing crooner turned down while stuck in Dance; the taste leaning to dance
+  styles): the first real use of it.
 
 *Waiting for the author:*
 1. **A long session** (the real test of 26 Nov's work, none heard in the app yet): the verse's own tune and darker mode, the intros, the

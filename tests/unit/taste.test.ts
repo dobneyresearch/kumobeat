@@ -122,7 +122,8 @@ describe('the taste model', () => {
       firsts += scores[0]!;
       fifths += scores[4]!;
     }
-    expect(fifths).toBeGreaterThan(firsts * 1.3);
+    // (Less steeply since 27 Nov: a group liked is held back after it has played, so the session goes round the styles.)
+    expect(fifths).toBeGreaterThan(firsts * 1.1);
   });
 
   // Surprise me with a strong favourite (23 Nov, the author: the same style came round too often): it still comes up
@@ -146,5 +147,41 @@ describe('the taste model', () => {
     }
     expect(back / 300).toBeLessThan(0.12);
     expect(favourite / 300).toBeGreaterThan(1 / Object.keys(FAMILIES).length);
+  });
+
+  // Around the styles (27 Nov, the author: "I seemed to get stuck in Dance and then repeating styles… it feels unbalanced"; measured, a
+  // dance-leaning taste had 72% Dance and runs of fifteen): a liked group comes up most, but seldom twice running, never on and on.
+  it('a surprise goes round the groups, even with a favourite group', () => {
+    const history: Response[] = ['nu-disco', 'nu-disco', 'afro-house', 'uk-garage', 'disco'].map((id, i) => ({ ...r('stars', id, i + 1), stars: 5 }) as Response);
+    const taste = learn(history);
+    let dance = 0;
+    let same = 0;
+    let longest = 0;
+    let n = 0;
+    for (let t = 0; t < 10; t++) {
+      const rng = makeRng(t, 'groups');
+      const random = () => rng.next();
+      const recent: string[] = [];
+      let style = 'euro-house';
+      let run = 1;
+      for (let i = 0; i < 60; i++) {
+        recent.push(style);
+        if (recent.length > 8) recent.shift();
+        const next = proposeStyle(taste, style, random, 0.3, new Set(), recent.slice(0, -1));
+        const g = FAMILIES[next]!.group;
+        if (g === 'Dance') dance++;
+        if (g === FAMILIES[style]!.group) {
+          same++;
+          run++;
+        } else run = 1;
+        longest = Math.max(longest, run);
+        n++;
+        style = next;
+      }
+    }
+    expect(dance / n).toBeLessThan(0.45);
+    expect(dance / n).toBeGreaterThan(9 / 44);
+    expect(same / n).toBeLessThan(0.2);
+    expect(longest).toBeLessThanOrEqual(5);
   });
 });

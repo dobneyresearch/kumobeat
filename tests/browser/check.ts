@@ -566,7 +566,8 @@ async function toyCheck(): Promise<void> {
   for (let i = 0; i < 4; i++) {
     vocal().click();
     await until(() => position()?.segment.steering.hook === 'voice', 10000);
-    said.push(doc.querySelector('#lead-now')!.textContent!.replace('Vocal · ', ''));
+    // (Just "Vocal" for the style's own singer, the high one here, 27 Nov.)
+    said.push(doc.querySelector('#lead-now')!.textContent!.replace('Vocal · ', '').replace(/^Vocal$/, 'high'));
     await sleep(300);
   }
   const pairPlays = await until(() => (position()?.segment.steering as { singer?: string }).singer === (said[3] === 'pair' ? 'both' : said[3]), 10000);

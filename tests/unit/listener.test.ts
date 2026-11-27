@@ -40,3 +40,17 @@ describe('stars and silence', () => {
     setRejections([]);
   });
 });
+
+describe('trying things (27 Nov)', () => {
+  it('a skip taken back is gone, and only that one', async () => {
+    const store = await import('../../src/app/store.ts');
+    const mem = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    const since = new Date(Date.now() - 1000).toISOString();
+    store.respond({ kind: 'skip', familyId: 'disco', seed: 1, steering: { energy: null, mood: 0.5, variation: 0.7 } });
+    store.respond({ kind: 'skip', familyId: 'soul', seed: 2, steering: { energy: null, mood: 0.5, variation: 0.7 } });
+    store.withdraw('skip', 'disco', since);
+    expect(store.responses().map((x) => x.familyId)).toEqual(['soul']);
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+});

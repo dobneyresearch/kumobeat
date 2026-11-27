@@ -2172,3 +2172,27 @@ kbd {
 .settings-text[hidden] {
   display: none;
 }
+
+/* Fix, by the lead's name (27 Nov): keep the lead for the tracks after. */
+.lead-fix {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  font-weight: 500;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.lead-fix input {
+  margin: 0;
+  width: 12px;
+  height: 12px;
+  accent-color: #ffb347;
+}
+/* (The lead's name a fixed width, so the panel and its knob don't move as it changes: Auto, Piano, Vocal · high.) */
+.lead-panel #lead-now {
+  display: inline-block;
+  min-width: 6.6em;
+  text-align: left;
+  white-space: nowrap;
+}
