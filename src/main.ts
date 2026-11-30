@@ -5,6 +5,7 @@ import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
+import { AHEAD as RENDER_AHEAD } from './engine/ahead.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
 import { compose, type Composition } from './compose/compose.ts';
 import { describeRound, ordinal } from './ui/rounds.ts';
@@ -648,6 +649,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   if (!player) {
     player = new LivePlayer(ctx);
     player.lite = lite;
+    if (renderAhead) player.renderAhead(RENDER_AHEAD);
     setDecodeRate(ctx.sampleRate);
     setThrift(lite);
     recorder = new Recorder(ctx, player.output);
@@ -1856,12 +1858,22 @@ function nextFrame(loop: () => void): void {
 
 /** Whether this device looks slow: a phone or tablet, or a computer with few cores or little memory. */
 function slowDevice(): boolean {
-  const nav = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } };
-  const mobile = nav.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(nav.userAgent);
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return handheld() || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+/** A phone or a tablet. */
+function handheld(): boolean {
+  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+  const mobile = nav.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod|Mobile|Silk|Tablet/i.test(nav.userAgent);
   // (An iPad asks for the desktop site and calls itself a Mac: a Mac with a touch screen is one.)
   const ipad = /Macintosh/.test(nav.userAgent) && navigator.maxTouchPoints > 1;
-  return mobile || ipad || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+  return mobile || ipad;
 }
+/**
+ * Rendering ahead on phones and tablets (30 Nov, ahead.ts): the music made a few seconds ahead into finished audio, so a busy moment
+ * or a pause on the main thread can't break it. `?ahead=1` or `?ahead=0` to choose.
+ */
+const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));
 let quality = 'auto';
 try {
   quality = localStorage.getItem('kumobeat.quality') ?? 'auto';

@@ -297,6 +297,20 @@ it once). Firefox allows the audio worklets only on a secure page ("e.audioWorkl
 The speed meter's **Send to this computer** posts its report to `private/perf/` (ignored by git). A new address for this computer needs a
 new certificate (openssl, subjectAltName IP).
 
+*The phone, measured (30 Nov):* the author's phone (Android 13, 8 cores, Firefox 160, Lite chosen) glitched mid-track and at the change.
+`?perf`: one late note in 4,206, main-thread stalls to 0.31 s, building the next track's sound 150-231 ms, 0.2 s of output latency. `?measure`
+(`src/app/measure.ts`: a chorus of five styles rendered offline, whole, idle and part by part): 8-31% of real time, no part heavy. So the
+sound was never too much for the phone: playing live was the trouble (notes handed over a quarter second ahead from a main thread that
+paused for longer; a phone's audio thread with little room for a busy moment).
+
+**Rendering ahead on phones and tablets (30 Nov; `src/engine/ahead.ts`; the author: "Build it, and specifically for phones and tablets").**
+The player schedules 4.5 s ahead of what is heard (`LivePlayer.renderAhead`; what is heard, the road and the timeline, as ever), its sessions
+record (`Recorded`), and every 2 s of music is rendered offline with a 2 s run-in (reverb and held notes already sounding) and played as
+finished audio through the player's own bus (fades, blends and pause as before), cross-faded over 30 ms. On for phones and tablets
+(`handheld()`), `?ahead=1` or `?ahead=0` to choose; the speed meter reports the chunks. `check:ahead` (8): heard 6.3 s after Play, 19 chunks at
+234 ms each (worst 383), the nearest 2.2 s before needed, none late or skipped, no gap within a track, pause, Stop silent at once. The
+plucks are decoded once and shared. On the phone: not yet heard. Dials and changes land about 4.5 s later than on a computer.
+
 *Next chapter: the phone, the photo, sensing* (the author: they "will all need to be mobile based"). Starts with the phone's `?perf`
 through a change of track. Waiting for the author: that report; then the dials under a thumb and full screen on a phone, and an export
 opened in music software.

@@ -8,6 +8,7 @@
 
 import { freeze, thaw, type Frozen } from '../compose/frozen.ts';
 import { notePlayed, perf, timed } from './perf.ts';
+import { Recorded, Renderer, type Recipe } from './ahead.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { HOOK_RANGE, isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
@@ -663,6 +664,23 @@ export class LivePlayer {
     this.out.connect(ctx.destination);
   }
 
+  /**
+   * Rendering ahead (phones and tablets, 30 Nov; ahead.ts): the player schedules `seconds` ahead of what is heard, its sessions record,
+   * and the music is rendered in chunks offline and played as finished audio. What is heard (position) is as ever.
+   */
+  private ahead = 0;
+  private renderer: Renderer | null = null;
+  renderAhead(seconds: number): void {
+    this.ahead = seconds;
+    this.renderer?.close();
+    this.renderer = seconds > 0 ? new Renderer(this.ctx, seconds, import.meta.env.BASE_URL, (c, snd) => modelsFor(c, snd ?? {}) as Promise<Recipe['models'] | null>) : null;
+  }
+  get rendering(): boolean {
+    return this.ahead > 0;
+  }
+  /** The clock the player schedules by: the audio's, ahead by as much as it renders ahead. */
+  private readonly sched = (): number => this.ctx.currentTime + this.ahead;
+
   get playing(): boolean {
     return this.runs.length > 0;
   }
@@ -692,7 +710,7 @@ export class LivePlayer {
     this.out.gain.setValueAtTime(1, this.ctx.currentTime);
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
-    this.runs = [new Run(seg, this.ctx.currentTime + 0.1, workerTimer(), () => this.ctx.currentTime, bus, undefined, this.tell)];
+    this.runs = [new Run(seg, this.sched() + 0.1, workerTimer(), this.sched, bus, undefined, this.tell)];
   }
 
   /** The sound down, or back up, over a few hundredths of a second: for pausing without a click. */
@@ -703,7 +721,8 @@ export class LivePlayer {
   }
 
   stop(): void {
-    for (const r of this.runs) r.stop();
+    // (Rendered ahead, what was already rendered is let go at once: it would play on under the next start.)
+    for (const r of this.runs) r.stop(this.ahead ? 0 : 3000);
     this.runs = [];
     this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
   }
@@ -796,7 +815,7 @@ export class LivePlayer {
       const fromBpm = run.scheduler.tempo.bpmAt(boundary);
       run.scheduler.setTempo(run.scheduler.tempo.withGlide(boundary, bars * BAR, toBpm));
       const startTime = run.scheduler.timeOf(boundary);
-      const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
+      const next = new Run(seg, startTime, workerTimer(), this.sched, bus, TempoMap.constant(fromBpm).withGlide(0, bars * BAR, toBpm), this.tell);
       // The old piece: its hook leaves first, everything else at the halfway swap, easing down in the bar before.
       run.silences = [...run.silences, { roles: ['hook'], from: boundaryBar + quarter, to: Infinity }];
       run.cutoff = Math.min(run.cutoff, (boundaryBar + 2 * quarter) * BAR);
@@ -858,7 +877,7 @@ export class LivePlayer {
       fader.linearRampToValueAtTime(0.0001, end);
       startTime = end + 1.5;
     }
-    const next = new Run(seg, startTime, workerTimer(), () => this.ctx.currentTime, bus, TempoMap.constant(toBpm), this.tell);
+    const next = new Run(seg, startTime, workerTimer(), this.sched, bus, TempoMap.constant(toBpm), this.tell);
     this.runs.push(next);
     retire(this.lite ? startTime - 0.1 : end + 2);
     this.lastSwitch = { how, at: end, start: startTime };
@@ -1036,18 +1055,22 @@ export class LivePlayer {
     const sameSound =
       reuse && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
-    if (!sameSound) await prepareSessions(this.ctx);
+    // (Rendered ahead, the sound is built in each chunk's own context, not here.)
+    if (!sameSound && !this.renderer) await prepareSessions(this.ctx);
     // The wooden guitars' real plucks, in the background (they play once they've arrived).
-    if (!sameSound) void preparePlucks(this.ctx, import.meta.env.BASE_URL);
+    if (!sameSound && !this.renderer) void preparePlucks(this.ctx, import.meta.env.BASE_URL);
     // (What it needs loaded first, then the building itself, timed for the performance meter.)
     perf.step = 'loading the recorded instruments';
     const sets = sameSound ? null : await loadSetsFor(style, s);
     perf.step = 'loading the learned instrument';
-    const models = sameSound ? null : await modelsFor(this.ctx, s);
+    const models = sameSound || this.renderer ? null : await modelsFor(this.ctx, s);
     perf.step = 'building the sound';
+    const recipe = { style, sound: s, sets: sets!, bpm: composition.sketch.bpm, variation: steering.variation, seed: piece.seed, lite: this.lite };
     const session = sameSound
       ? reuse.session
-      : timed('session', () =>
+      : this.renderer
+        ? new Recorded(recipe, bus.input, this.renderer)
+        : timed('session', () =>
           buildSession(this.ctx, bus.input, {
             realtime: true,
             style,
@@ -1061,7 +1084,7 @@ export class LivePlayer {
           }),
         );
     // The listener's balance, on every session as it's made.
-    session.setTrims(this.trims, this.ctx.currentTime);
+    session.setTrims(this.trims, this.renderer ? undefined : this.ctx.currentTime);
     return { fromBar, piece, steering, composition, session, style, sound: sameSound ? reuse.sound ?? s : s, chapterAtStart: chapter, pieceBarAtStart, chapters: new Map(), journey };
   }
 

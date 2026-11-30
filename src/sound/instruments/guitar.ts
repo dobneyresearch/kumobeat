@@ -382,16 +382,21 @@ const plucking = new WeakMap<BaseAudioContext, Promise<void>>();
  * Fetch the real plucks (the click of a nail leaving the string, its harmonics taken out) for the wooden guitars,
  * once per context. Until they arrive, or if they can't be had, the guitar plays without them.
  */
+let decoded: Promise<{ pitch: number; gain: number; buffer: AudioBuffer }[]> | null = null;
 export function preparePlucks(ctx: BaseAudioContext, base: string): Promise<void> {
   const had = plucking.get(ctx);
   if (had) return had;
   const p = (async () => {
     try {
-      const m = (await (await fetch(`${base}models/plucks/manifest.json`)).json()) as { plucks: { pitch: number; file: string; gain: number }[] };
-      const list = await Promise.all(m.plucks.map(async (c) => ({ pitch: c.pitch, gain: c.gain, buffer: await ctx.decodeAudioData(await (await fetch(`${base}models/plucks/${c.file}`)).arrayBuffer()) })));
-      plucks.set(ctx, list);
+      // (Decoded once and shared: a decoded sound plays in any context, and rendering ahead makes one every couple of seconds, 30 Nov.)
+      decoded ??= (async () => {
+        const m = (await (await fetch(`${base}models/plucks/manifest.json`)).json()) as { plucks: { pitch: number; file: string; gain: number }[] };
+        return Promise.all(m.plucks.map(async (c) => ({ pitch: c.pitch, gain: c.gain, buffer: await ctx.decodeAudioData(await (await fetch(`${base}models/plucks/${c.file}`)).arrayBuffer()) })));
+      })();
+      plucks.set(ctx, await decoded);
     } catch {
       // (Without them: the learned string alone.)
+      decoded = null;
     }
   })();
   plucking.set(ctx, p);
