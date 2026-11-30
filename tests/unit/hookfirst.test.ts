@@ -42,13 +42,14 @@ describe('the hook first, then its chords', () => {
       expect(JSON.stringify(compose(f, seed).all())).toBe(JSON.stringify(c.all()));
     }
     console.log(`HOOKFIRST ${id}: ${first} of ${SEEDS.length} pieces; ${found.size} different progressions found; first chord home in ${home}; the line kept as written ${Math.round((100 * kept) / notes)}%; its main notes already chord tones ${Math.round((100 * strongFit) / strong)}%`);
-    expect(first).toBeGreaterThanOrEqual(8);
-    expect(first).toBeLessThanOrEqual(26);
+    expect(first).toBeGreaterThanOrEqual(16);
+    // (About 65% since 30 Nov.)
+    expect(first).toBeLessThanOrEqual(34);
     expect(found.size).toBeGreaterThanOrEqual(Math.min(5, first));
     // (Not always home first: a watermark, 88% of pieces.)
     expect(home / first).toBeGreaterThanOrEqual(0.25);
     // (Lower where the style's chorus must open on the home chord: Euro-disco, Britpop.)
-    expect(kept / notes).toBeGreaterThanOrEqual(0.65);
+    expect(kept / notes).toBeGreaterThanOrEqual(0.6);
     expect(strongFit / strong).toBeGreaterThanOrEqual(0.65);
   });
 

@@ -1452,7 +1452,7 @@ function rhythmsFor(sketch: Sketch): [number, number][][] {
  * the longest note is the cry, reached by a leap up to the top of the line, and the notes after it sigh down by
  * step. Applied to a candidate before it is scored.
  */
-function cry(pitches: number[], rhythm: [number, number][], inRange: number[], plaintive: boolean, rng: Rng): number[] {
+export function cry(pitches: number[], rhythm: [number, number][], inRange: number[], plaintive: boolean, rng: Rng): number[] {
   if (!plaintive) return pitches;
   const longest = rhythm.reduce((best, [, len], k) => (len >= rhythm[best]![1] ? k : best), 0);
   if (longest === 0) return pitches;
@@ -1470,7 +1470,7 @@ function openScore(pitches: number[]): number {
 }
 
 /** How well a candidate cries out: its longest note the highest, leapt up to, sighing down after. */
-function cryScore(pitches: number[], rhythm: [number, number][]): number {
+export function cryScore(pitches: number[], rhythm: [number, number][]): number {
   const longest = rhythm.reduce((best, [, len], k) => (len >= rhythm[best]![1] ? k : best), 0);
   const p = pitches[longest]!;
   let score = 0;
@@ -1715,6 +1715,22 @@ export function planMotif(sketch: Sketch): Motif {
   if (third !== undefined && Math.abs(answerPitches[lastIndex - 1]! - third) >= 12) {
     const by = answerPitches[lastIndex - 1]! > third ? -12 : 12;
     if ([lastIndex - 1, lastIndex].every((k) => inRange.includes(answerPitches[k]! + by))) for (const k of [lastIndex - 1, lastIndex]) answerPitches[k]! += by;
+  }
+  // The catch not on a repeated note (30 Nov, the author: the hook's "da-da-da-di-DA often repeats the end note for the DA, so the
+  // 'catch' of the hook firstly sounds similar, but second starts to grate through repetition"; measured, a phrase ended so in 42-73% of
+  // pieces): the note before steps into the last, from above where it can, a chord tone if it falls on the beat. One piece in ten keeps it.
+  if (!makeRng(sketch.seed, 'hook/ending').chance(0.1)) {
+    phrases.forEach((p, k) => {
+      const L = p.length - 1;
+      if (L < 1 || p[L] !== p[L - 1]) return;
+      const chord = chordFor(rhythm[L - 1]![0], 2 * k);
+      const avoid = new Set([...avoidNotes(chord), ...drone]);
+      const fits = (n: number) => n !== p[L] && Math.abs(n - p[L]!) <= 4 && (strong[L - 1] ? isChordTone(chord, n) : !avoid.has(pc(n))) && (L < 2 || n !== p[L - 2] || Math.abs(n - p[L]!) <= 2);
+      const above = inRange.filter((n) => n > p[L]! && fits(n));
+      const below = inRange.filter((n) => n < p[L]! && fits(n));
+      const pick = above[0] ?? below[below.length - 1];
+      if (pick !== undefined) p[L - 1] = pick;
+    });
   }
   const segments = phrases.map((pitches) => rhythm.map(([step, length], k) => ({ step, length, pitch: pitches[k]! })));
   const a = segments[0]!;

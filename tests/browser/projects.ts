@@ -213,7 +213,13 @@ async function run(): Promise<void> {
   const name = p.$('#resume').textContent;
   p.$('#resume').click();
   check('Carry on plays it', await until(() => p.toy.state().playing && p.toy.player()!.position()) && p.$('#resume').hidden, name);
-  check('a first chapter’s notes as saved', JSON.stringify((await captured(p)).chapters[0]!.bars) === JSON.stringify(changed.frozen.chapters[0]!.bars));
+  {
+    const got = (await captured(p)).chapters[0]!;
+    const want = changed.frozen.chapters[0]!;
+    const differ = want.bars.map((b, i) => (JSON.stringify(b) === JSON.stringify(got.bars[i]) ? -1 : i)).filter((i) => i >= 0);
+    const first = differ[0];
+    check('a first chapter’s notes as saved', !differ.length && got.bars.length === want.bars.length, `${got.bars.length}/${want.bars.length} bars; ${differ.length} differ${first !== undefined ? `, first ${first}: ${JSON.stringify(want.bars[first]).slice(0, 160)} / ${JSON.stringify(got.bars[first]).slice(0, 160)}` : ''}`);
+  }
   p.$('#play').click();
   check('offered again once stopped', await until(() => !p.$('#resume').hidden));
   check('no page errors', !errors.length, errors.slice(0, 3).join(' | '));

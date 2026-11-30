@@ -96,7 +96,8 @@ describe('the voice persona', () => {
       const c = compose(FAMILIES['britpop']!, seed);
       const story = planStory(c.sketch, FAMILIES['britpop']!);
       const pitches = (d: string) => c.all().filter((e) => e.role === 'hook' && c.sketch.sections.some((s) => story.dress[s.id] === d && e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR)).map((e) => e.pitch);
-      if (mean(pitches('close')) < mean(pitches('open')) - 6) lower++;
+      // (Four semitones: a verse with its own tune sits low already, 30 Nov.)
+      if (mean(pitches('close')) < mean(pitches('open')) - 4) lower++;
     }
     expect(lower).toBeGreaterThan(0);
     const pop = compose(FAMILIES['euro-pop']!, 1);

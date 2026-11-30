@@ -52,6 +52,12 @@ function yieldToTune(events: NoteEvent[], carried: NoteEvent[]): NoteEvent[] {
     if ((e.role === 'chords' || (e.role === 'texture' && e.voice === 'pad')) && rubs(e)) {
       const others = stroke(e).filter((x) => x !== e && !rubs(x));
       if (others.length >= 2) continue;
+      // A single held note (a guitar's pompe, 30 Nov) ends where the tune's note it would rub against begins, if it has sounded a 16th.
+      const first = tune.filter((h) => Math.min(e.tick + e.length, h.tick + h.length) - Math.max(e.tick, h.tick) >= STEP && [1, 11].includes(Math.abs(e.pitch - h.pitch) % 12)).reduce((t, h) => Math.min(t, h.tick), Infinity);
+      if (others.length < 2 && first - e.tick >= STEP) {
+        out.push({ ...e, length: first - e.tick });
+        continue;
+      }
     }
     out.push(e);
   }

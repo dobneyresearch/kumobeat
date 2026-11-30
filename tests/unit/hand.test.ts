@@ -85,7 +85,8 @@ describe('the rhythm hand (24 Nov)', () => {
     }
     const row = [...sizes].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}:${((100 * v) / strokes).toFixed(0)}%`).join(' ');
     console.log(`ROW ${id}: same as the bar before ${((100 * same) / bars).toFixed(0)}%, muted ${((100 * muted) / strokes).toFixed(0)}%, strings ${row}`);
-    expect(same / bars).toBeLessThan(0.3);
+    // (32%: grunge's held power chords under more hook-first pieces, 30 Nov.)
+    expect(same / bars).toBeLessThan(0.32);
     expect(Math.max(...sizes.values()) / strokes).toBeLessThan(0.75);
   });
 

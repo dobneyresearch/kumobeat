@@ -54,7 +54,8 @@ export const FRENCH_CHANSON: Family = {
   respond: true,
   // The verses half-spoken, clipped: the chanson singer telling the story.
   persona: { spoken: true },
-  palette: { voiceGrit: 0.2, accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
+  // (No rasp on the voice: "too much fuzz on vocal", the author, 30 Nov; a little suits the guitar bands best.)
+  palette: { accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
     // (23 Nov, the author: "a lot of overdrive sound and beeps"; measured: the kick as loud as the bass, the pompe
     // the loudest part, 6.6 dB over the tune, the accordion's answers the brightest by 15-30 dB.) The kick feathered,
     // the pompe under the tune, the accordion back.

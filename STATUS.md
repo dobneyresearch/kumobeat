@@ -253,6 +253,19 @@ measure and two short blind pages, and the author will listen to it in a long se
 - Copy settings from the session (afro-house, disco and swing crooner turned down while stuck in Dance; the taste leaning to dance
   styles): the first real use of it.
 
+*Heard (30 Nov, a longer listen; "I like the variety more than the simpler hooks"):*
+- **Hook first by default**: about 65% of pieces (was 40%) in the 22 styles with the verse; the rest chords first, simpler.
+- **The catch on a repeated note** ("da-da-da-di-DA often repeats the end note for the DA… starts to grate through repetition"): a phrase
+  ended so in 42-73% of pieces by group; now the note before steps into it, a chord tone on the beat, one piece in ten keeps it: 3-21%.
+- **French chanson's vocal**: no rasp ("too much fuzz on vocal"; a little suits the guitar bands best).
+- Found on the way: a hook written first hadn't Motown's cry (now it has); a guitar's single held note (French chanson's pompe) didn't give
+  way to the tune (now it ends where the rub would begin); where a chorus must open on the home chord (Britpop, Euro-disco), the line
+  written first now starts on that chord's notes (Britpop's main notes on the chords 65% to 95%). `check:projects` "a first chapter's notes
+  as saved" failed a second time (26 and 30 Nov) and passed twice after: it plays a different piece each run; it now says where any
+  difference is. Still to find.
+- Android, a longer run: the first song fine, the change between tracks ran out of power. Asked for: the remaining watermarks, a climbing
+  pre-chorus, the darker verse in the arrangement; then the photo to music and the sensing app ideas.
+
 *Waiting for the author:*
 1. **A long session** (the real test of 26 Nov's work, none heard in the app yet): the verse's own tune and darker mode, the intros, the
    eight-bar hooks, hook first with its games in 22 styles and games in other hooks. Does variety come through without a new watermark

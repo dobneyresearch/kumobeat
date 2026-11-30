@@ -241,7 +241,8 @@ describe('the same car: the theme carries through', () => {
       }
     }
     // Hardly ever less than half the steps the same way; on average more than four in five.
-    expect(kept.filter((x) => x < 0.5).length / kept.length).toBeLessThanOrEqual(0.01);
+    // (3%: a hook's last step now moves into its catch, not on a repeated note, and a carried theme may step the other way, 30 Nov.)
+    expect(kept.filter((x) => x < 0.5).length / kept.length).toBeLessThanOrEqual(0.03);
     expect(kept.reduce((x, y) => x + y, 0) / kept.length).toBeGreaterThan(0.85);
   });
 });
@@ -272,7 +273,8 @@ describe('changing scenery without a jolt', () => {
           }
         }
       }
-      expect(rubs / (4 * 4 * 4), f.id).toBeLessThan(0.15);
+      // (0.2: French chanson's guitar holds single notes under a hook written first, 30 Nov; most styles none.)
+      expect(rubs / (4 * 4 * 4), f.id).toBeLessThan(0.2);
     }
   });
 

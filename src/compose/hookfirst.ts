@@ -10,13 +10,14 @@ import { avoidNotes, chordOn, isChordTone, type Chord } from '../theory/chords.t
 import { pc } from '../theory/pitch.ts';
 import { Scale, type Mode } from '../theory/scales.ts';
 import { diatonicChord, noFlatNinth } from './plan.ts';
-import { hookRhythm, tuneTones } from './players.ts';
+import { cry, cryScore, hookRhythm, tuneTones } from './players.ts';
+import { FAMILIES } from '../families/index.ts';
 import type { Sketch } from './types.ts';
 
 type Degree = number | readonly [number, Mode];
 
 /** A hook's line with no chords under it: 64 candidates, scored as a tune; one of the best three. */
-export function freeLine(rhythm: [number, number][], tones: number[], scale: Scale, rng: Rng): number[] {
+export function freeLine(rhythm: [number, number][], tones: number[], scale: Scale, rng: Rng, plaintive = false, homeFirst = false): number[] {
   const steady = new Set([0, scale.mode === 'ionian' || scale.mode === 'mixolydian' || scale.mode === 'lydian' ? 4 : 3, 7].map((x) => pc(scale.tonic + x)));
   const strong = rhythm.map(([st, len]) => st % 4 === 0 || len >= 4);
   const scored: { pitches: number[]; score: number }[] = [];
@@ -42,7 +43,9 @@ export function freeLine(rhythm: [number, number][], tones: number[], scale: Sca
         pitches[k] = tones[Math.max(0, Math.min(tones.length - 1, j))]!;
       }
     }
-    let score = sequence ? 1.5 : 0;
+    // (A plaintive style's cry, as a hook over chords chosen first has it: Motown, the soul ballad.)
+    if (plaintive) pitches.splice(0, pitches.length, ...cry(pitches, rhythm, tones, true, rng));
+    let score = (sequence ? 1.5 : 0) + (plaintive ? cryScore(pitches, rhythm) : 0);
     pitches.forEach((p, k) => {
       if (k > 0) {
         const d = Math.abs(p - pitches[k - 1]!);
@@ -56,7 +59,9 @@ export function freeLine(rhythm: [number, number][], tones: number[], scale: Sca
     if (peak > 0 && peak < pitches.length - 1) score += 3;
     // Settling at its ends on the key's steady notes; strong notes elsewhere free (the chords will be found for them).
     const firstStrong = strong.indexOf(true);
-    if (firstStrong >= 0 && steady.has(pc(pitches[firstStrong]!))) score += 2;
+    // (Where the chorus must open on the home chord, its first bar's main notes on that chord: Britpop, Euro-disco.)
+    if (firstStrong >= 0 && steady.has(pc(pitches[firstStrong]!))) score += homeFirst ? 6 : 2;
+    if (homeFirst) score -= 3 * pitches.filter((p, k) => rhythm[k]![0] < 16 && (rhythm[k]![0] % 8 === 0 || rhythm[k]![1] >= 4) && !steady.has(pc(p))).length;
     if (steady.has(pc(pitches.at(-1)!))) score += 2;
     score -= 0.5 * pitches.slice(1).filter((p, k) => p === pitches[k]).length;
     // A hook implies its chords: within each bar, the notes on its main beats (one and three, and those held) a third, fifth or
@@ -98,7 +103,7 @@ export function hookFirst(sketch: Sketch, family: Family): Sketch {
   // (The rhythm as the tune will have it: the same stream planMotif draws it from.)
   const rhythm = hookRhythm(sketch, makeRng(sketch.seed, 'hook/motif'));
   const tones = tuneTones(sketch);
-  const line = freeLine(rhythm, tones, scale, makeRng(sketch.seed, 'hook/first'));
+  const line = freeLine(rhythm, tones, scale, makeRng(sketch.seed, 'hook/first'), FAMILIES[sketch.familyId]?.melody === 'plaintive', !!family.verseProgressions?.length);
   const long = sketch.hookShape === 'long';
   const bars = long ? 8 : 4;
   // The whole cycle's notes, bar by bar: the line in each two-bar phrase (the third a third higher where the hook is long), the
