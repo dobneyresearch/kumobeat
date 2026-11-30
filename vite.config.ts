@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
@@ -129,6 +129,10 @@ export default defineConfig(({ command, isPreview }) => ({
   define: { __KUMOBEAT_BUILD__: JSON.stringify(commit()) },
   plugins: [labSave(), ownSave('voice'), ownSave('guitar'), perfSave()],
   server: { port: 5180, strictPort: true },
+  // Served to the home network over https (`npm run phone`): Firefox allows the audio worklets only on a secure page, and a phone on
+  // the network isn't this computer (30 Nov: "e.audioWorklet is undefined"). The certificate is made for this computer and kept in
+  // private/cert/ (ignored by git); the phone is asked once to accept it.
+  preview: existsSync('private/cert/key.pem') ? { https: { key: readFileSync('private/cert/key.pem'), cert: readFileSync('private/cert/cert.pem') } } : {},
   build: { target: 'es2022' },
   test: {
     include: ['tests/unit/**/*.test.ts'],
