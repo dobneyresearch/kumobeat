@@ -1933,7 +1933,18 @@ if (new URLSearchParams(location.search).has('perf')) {
     const r = JSON.stringify({ ...perfReport(ctx ?? null, lite).data, sessionsAlive: sessionsAlive() }, null, 1);
     void navigator.clipboard?.writeText(r).then(() => (copy.textContent = 'Copied'), () => (text.textContent = r));
   });
-  box.append(text, copy);
+  // Sent to the computer serving the page, on the home network (`npm run phone`): no email, nothing leaves the network (30 Nov).
+  const send = document.createElement('button');
+  send.type = 'button';
+  send.textContent = 'Send to this computer';
+  send.addEventListener('click', () => {
+    const r = JSON.stringify({ ...perfReport(ctx ?? null, lite).data, sessionsAlive: sessionsAlive(), sent: new Date().toISOString() });
+    send.textContent = 'Sending…';
+    void fetch('/__perf', { method: 'POST', body: r })
+      .then((x) => (send.textContent = x.ok ? 'Sent' : 'Not served from your computer'))
+      .catch(() => (send.textContent = 'Not served from your computer'));
+  });
+  box.append(text, copy, send);
   document.body.append(box);
   setInterval(() => (text.textContent = perfReport(ctx ?? null, lite).lines.join('\n')), 500);
 }

@@ -291,6 +291,10 @@ changes, the choir in parts, the jig, the timpani and side drum, the fills and l
 *Held back (30 Nov, the author):* the consonants from the 16 recorded syllables and the second guitar round ("overtaken by progress in
 general"); the critic's blind test.
 
+*From the phone to this computer (30 Nov):* `npm run phone` builds and serves the app to the home network (it prints the address, e.g.
+http://192.168.68.63:4173/kumobeat/?perf); the speed meter's **Send to this computer** posts its report to `private/perf/` (ignored by
+git). Plain http on the home network: enough for audio and the report; the sensors (microphone, motion) will need https there.
+
 *Next chapter: the phone, the photo, sensing* (the author: they "will all need to be mobile based"). Starts with the phone's `?perf`
 through a change of track. Waiting for the author: that report; then the dials under a thumb and full screen on a phone, and an export
 opened in music software.

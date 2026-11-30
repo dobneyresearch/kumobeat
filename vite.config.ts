@@ -73,6 +73,45 @@ function ownSave(what: 'voice' | 'guitar'): Plugin {
   };
 }
 
+/**
+ * The speed meter's report sent from a phone on the home network (30 Nov, the author: no email on mobile devices; "can I use the local
+ * wifi network as a private website so the phone uses that?"). `npm run phone` serves the built app to the network; the meter's "Send to
+ * this computer" posts here, and the report is kept in private/perf/ (ignored by git: it names the phone). Development and preview only.
+ */
+function perfSave(): Plugin {
+  const take = (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => {
+    if (req.method !== 'POST') {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
+    let body = '';
+    req.on('data', (chunk: Buffer) => {
+      body += chunk.toString();
+      if (body.length > 200_000) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body) as object;
+        const dir = join(process.cwd(), 'private', 'perf');
+        mkdirSync(dir, { recursive: true });
+        const name = `perf-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+        writeFileSync(join(dir, name), JSON.stringify(data, null, 1));
+        res.statusCode = 200;
+        res.end(name);
+      } catch {
+        res.statusCode = 400;
+        res.end('bad report');
+      }
+    });
+  };
+  return {
+    name: 'kumobeat-perf-save',
+    configureServer: (server) => void server.middlewares.use('/__perf', take),
+    configurePreviewServer: (server) => void server.middlewares.use('/__perf', take),
+  };
+}
+
 /** Which commit this is, for Copy settings (a change not committed says so). */
 function commit(): string {
   try {
@@ -87,7 +126,7 @@ export default defineConfig(({ command }) => ({
   // Shared from https://dobneyresearch.com/kumobeat/ (22 Nov): the build lives under that path; development at the root.
   base: command === 'build' ? '/kumobeat/' : '/',
   define: { __KUMOBEAT_BUILD__: JSON.stringify(commit()) },
-  plugins: [labSave(), ownSave('voice'), ownSave('guitar')],
+  plugins: [labSave(), ownSave('voice'), ownSave('guitar'), perfSave()],
   server: { port: 5180, strictPort: true },
   build: { target: 'es2022' },
   test: {
