@@ -85,6 +85,51 @@ function clearArrangement(events: NoteEvent[], carried: NoteEvent[]): NoteEvent[
  * section's scale that is clear of the bass (within a third), or is left out. And the verse sung under the last chorus keeps
  * clear of the hook as it finally stands (a unison, a second or a seventh with it: left out).
  */
+/**
+ * The bass on another note of the chord now and then (30 Nov, a watermark: the bass on the root on the one in nearly every bar): in a
+ * piece that does it, on some chord changes the bass's first note is the chord's third or fifth (whichever is nearer the root it would
+ * have played, within its range), as a bass player walks a line through inversions. Placed by the bar, the same every time.
+ */
+function bassMoves(events: NoteEvent[], sketch: Sketch, b: number, family: Family): NoteEvent[] {
+  if (!sketch.bassMoves || b === 0) return events;
+  const chord = chordAt(sketch, b);
+  if (chord.symbol === chordAt(sketch, b - 1).symbol || !makeRng(sketch.seed, `bass-moves/${b}`).chance(0.45)) return events;
+  const BAR = 4 * PPQ;
+  const low = bassLowest(family);
+  // (Clear of everything sounding with it: on the chord's third, a tune note a semitone off it rubbed, where the root hadn't.)
+  const clear = (e: NoteEvent, p: number) => !events.some((x) => x !== e && x.role !== 'drums' && x.role !== 'bass' && Math.min(x.tick + x.length, e.tick + e.length) - Math.max(x.tick, e.tick) >= PPQ / 8 && [1, 11].includes(Math.abs(x.pitch - p) % 12));
+  return events.map((e) => {
+    // (Not a note held into the next bar: its chord may not have that note.)
+    if (e.role !== 'bass' || e.tick !== b * BAR || e.tick + e.length > (b + 1) * BAR) return e;
+    const others = chord.tones.slice(1, 3).map((t) => pc(t));
+    const options = [-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7].map((d) => e.pitch + d).filter((p) => p >= low && p <= Math.max(52, e.pitch) && others.includes(pc(p)) && clear(e, p));
+    if (!options.length) return e;
+    return { ...e, pitch: options.reduce((x, p) => (Math.abs(p - e.pitch) < Math.abs(x - e.pitch) ? p : x)) };
+  });
+}
+
+/**
+ * The bass gives way to a leaning note (a minor ninth over the bass is harsh, not tender; and the tune is the piece's own, whatever
+ * take the bass is): a bass note sounding from before it stops where it begins; one starting with it moves to another note of the
+ * chord, clear of it.
+ */
+function leanGivesWay(events: NoteEvent[], sketch: Sketch, family: Family): NoteEvent[] {
+  const leans = events.filter((e) => e.voice === 'lean');
+  if (!leans.length) return events;
+  const STEP = PPQ / 4;
+  const BAR = 4 * PPQ;
+  const rub = (b: NoteEvent, p: number) => leans.find((l) => Math.min(b.tick + b.length, l.tick + l.length) - Math.max(b.tick, l.tick) >= STEP / 2 && [1, 11].includes(Math.abs(l.pitch - p) % 12));
+  return events.flatMap((b) => {
+    if (b.role !== 'bass') return [b];
+    const l = rub(b, b.pitch);
+    if (!l) return [b];
+    if (l.tick - b.tick >= STEP) return [{ ...b, length: l.tick - b.tick }];
+    const chord = chordAt(sketch, Math.floor(b.tick / BAR));
+    const p = [-5, -4, -3, 3, 4, 5, 7, -7].map((d) => b.pitch + d).find((q) => q >= bassLowest(family) && chord.tones.slice(0, 3).some((t) => pc(t) === pc(q)) && !rub(b, q));
+    return p === undefined ? [] : [{ ...b, pitch: p }];
+  });
+}
+
 function verseGivesWay(events: NoteEvent[], sketch: Sketch, s: import('./types.ts').PlannedSection, family: Family): NoteEvent[] {
   const STEP = PPQ / 4;
   const over = (a: NoteEvent, b: NoteEvent, by: number) => Math.min(a.tick + a.length, b.tick + b.length) - Math.max(a.tick, b.tick) >= by;
@@ -219,7 +264,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
     const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
     // (The bass gives way to a verse's tune first, so what the arrangement then clears is against the bass as it ends up.)
-    const done = applySilence(clearArrangement(yieldToTune(verseGivesWay(sketch.tune ? underTheTune(played) : played, sketch, s, family), carried), carried), section ? undefined : sketch.silences?.[b], b);
+    const done = applySilence(clearArrangement(yieldToTune(leanGivesWay(verseGivesWay(bassMoves(sketch.tune ? underTheTune(played) : played, sketch, b, family), sketch, s, family), sketch, family), carried), carried), section ? undefined : sketch.silences?.[b], b);
     return onceEach(done);
   };
   const bar = (b: number) => play(b);

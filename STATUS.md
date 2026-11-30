@@ -155,7 +155,7 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,812 unit tests (27 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,815 unit tests (30 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
@@ -263,22 +263,43 @@ measure and two short blind pages, and the author will listen to it in a long se
   written first now starts on that chord's notes (Britpop's main notes on the chords 65% to 95%). `check:projects` "a first chapter's notes
   as saved" failed a second time (26 and 30 Nov) and passed twice after: it plays a different piece each run; it now says where any
   difference is. Still to find.
-- Android, a longer run: the first song fine, the change between tracks ran out of power. Asked for: the remaining watermarks, a climbing
-  pre-chorus, the darker verse in the arrangement; then the photo to music and the sensing app ideas.
+- Android, a longer run: the first song fine, the change between tracks ran out of power. The next chapter of work, together: the phone
+  (measure with `?perf`, Lite there, the next track's sound built bit by bit, pre-rendered tracks if need be), the photo to music, and the
+  sensing app ideas (an app that can feel and listen).
+- **Built after it (30 Nov; none heard), each by the piece** (`shapeForm`, `preChords`, `developOf` in plan.ts; `bassMoves`, `leanGivesWay`
+  in compose.ts; the pre-chorus and the development in `hook()`), measured over 528 pieces (`shape.test.ts`):
+  - **A pre-chorus** in some pieces of the styles that sing their verses (not the dance styles): four bars before each chorus that follows
+    a verse, chords climbing to the chorus's V (IV-V, ii-IV-V, vi-IV-V; in minor iv-V, VI-VII-V), the call's opening figure a step higher
+    each bar, the energy rising: 13% of all pieces. Dropped before the first chorus if it would push it past 38 s.
+  - **Watermarks:** a one-bar tag after the first chorus (a section of odd length: 23% of pieces, was none); some pieces end on their last
+    chorus (an outro 78%, was 93%); a loop of four starting halfway round (the first chord home 71%, was 88%); the bass on the chord's third or
+    fifth on some chord changes, clear of everything sounding (the root on the one 84% of bars, was nearly all).
+  - **The darker verse** in half time and sung closer, in about half the pieces where the verse takes its darker mode (44 of 528).
+  - **The theme developed, as a classical theme is** (the author: "bringing more of that theme complexity into some of the more basic
+    styles"): in 29% of pieces, the answer turned upside down in a middle chorus, the last chorus's last phrase in long notes, a leaning
+    note (an appoggiatura) into each cadence after the first statement (77 pieces). Not the anthems and the machines.
+  - Found and fixed on the way: a leaning note chopped by a later chorus's re-rhythming was left off its chord (left whole now); the bass
+    gives way to a leaning note (not the tune to the bass: a new take of the bass had changed the tune); a long note held past its phrase hung
+    into the next section (a backing note of negative length); the old rule moving a phrase's first note an octave nearer made an octave leap
+    inside the phrase (the whole phrase moves now where it fits); an eight-bar hook's raised third phrase stays at its own height where it
+    would leap; the pre-chorus's chords aren't varied on repeats; the mixer's ducking, refused by Firefox while a curve ran (`check:lid` now
+    and then), skips that duck instead of throwing. Checks taught the appoggiatura (voice 'lean'), a one-bar tag, a developed theme's call.
 
-*Waiting for the author:*
-1. **A long session** (the real test of 26 Nov's work, none heard in the app yet): the verse's own tune and darker mode, the intros, the
-   eight-bar hooks, hook first with its games in 22 styles and games in other hooks. Does variety come through without a new watermark
-   (triplets now 16% of hook notes, were 6%)?
-2. Blind pages done in part, to finish only if wanted: `lab/hook-listen.html` (round two: the hook first in five of eight, all clearly),
-   `lab/verse-listen.html` (six of eight to the new; its clips too long to judge a hand-over), `lab/critic-listen.html` (not started;
-   the words in the moment and a better critic wait on it).
-3. 25 Nov's changes, still not heard: answers up to the lead's level, phrases held off or led into early, the singers' rasp without its
-   fizz, the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
-4. Phones and other devices: the dials under a thumb and full screen on a phone; an export opened in music software; real photos at
-   `/lab/photo.html`. (Lite on the slow laptop: decided, left as it is.)
-5. The second guitar round (`lab/guitar-listen.html`) and their own guitar (section 6 of it; saved only in `private/guitar/`); the
-   consonants from their 16 syllables (`lab/voices.html`); the choir and the new jig.
+*Waiting for the author (listening, 30 Nov):*
+1. **A long session in the app** for everything since 26 Nov, none heard there in its latest form: the verse's own tune and darker mode
+   (now half time in some), intros and hook shapes, hook first in most pieces with its games, the catch stepping into its last note, the
+   pre-chorus, tags, endings on the last chorus, the bass on other chord notes, the theme developed. Is there variety without a new watermark?
+2. **25 Nov's changes, never heard:** answers up to the lead's level, phrases held off or led into early, the singers' rasp without its fizz
+   and the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
+3. **The consonants from your own 16 syllables** (recorded 22 Nov; `lab/voices.html`, Latin sung; the syllable bench
+   `lab/syllables.html`): you heard the stops alike and the "s" not there yet, before they were set from your recordings.
+4. **The second guitar round** (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and your own guitar (its
+   section 6; saved only in `private/guitar/`).
+5. **Never heard:** the choir in parts (eleven styles); the new jig; the learned instruments (`lab/learned.html`, Advanced, Lead sound:
+   Learned); the timpani and side drum (Crescendo); the carries in the newer styles; transitions since 19 Nov (the three listening modes).
+6. **Blind pages, only if wanted:** the critic's (`lab/critic-listen.html`, not started); the verse's (eight of fifteen) and the hook's
+   (eight of fifteen) can stay as they are.
+7. **Devices:** an export opened in music software; the dials under a thumb and full screen on a phone (with the phone chapter).
 
 *Offered, next:* the other watermarks measured (the bass on the root on the one; even-length sections, the Bacharach idea; the outro and
 the first chord home) by shares; a climbing pre-chorus; the verse's view in the arrangement too (half time, a closer voice).

@@ -33,7 +33,7 @@ export interface PlannedSection {
   bars: number;
   roles: Role[];
   /** 'bridge': the middle eight's chords; 'verse': the verse progression (see Sketch.verse). */
-  harmony?: 'bridge' | 'verse';
+  harmony?: 'bridge' | 'verse' | 'pre';
 }
 
 export interface Sketch {
@@ -63,6 +63,15 @@ export interface Sketch {
   /** The hook was written first and the chords found for it (26 Nov): its line, as pitches, and the seed it was written for (another
    * take of the tune has another seed, and is written over the chords found). */
   hookLine?: { seed: number; pitches: number[] };
+  /** The pre-chorus's chords, climbing to the chorus's V (sections with harmony 'pre', 30 Nov). */
+  pre?: { chords: Chord[]; barsPerChord: number };
+  /** Now and then on a chord change the bass starts on the chord's third or fifth, not its root (30 Nov, a watermark). */
+  bassMoves?: boolean;
+  /** The darker verse in half time, the singer closer (30 Nov). */
+  verseHalf?: boolean;
+  /** The theme developed as classical themes are, in some pieces (30 Nov): the answer upside down in a middle chorus, the last
+   * phrase in long notes, a leaning note into each cadence. */
+  develop?: { invert: boolean; augment: boolean; lean: boolean };
   /** This chapter moved to another of the style's progressions on purpose (a detour, a later time round). */
   newChords?: boolean;
   /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */

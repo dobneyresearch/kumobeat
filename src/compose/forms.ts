@@ -11,6 +11,10 @@ export const SHARED_SECTIONS: Record<string, SectionTemplate> = {
   bridge: { bars: [8], intent: { energy: [0.55, 0.7], tension: [0.4, 0.8] }, roles: ['drums', 'bass', 'chords', 'texture'], harmony: 'bridge' },
   // A breakdown to the chords and the whole hook, softly: the tune laid bare.
   strip: { bars: [4, 8], intent: { energy: [0.3, 0.4] }, roles: ['chords', 'hook'], kind: 'break' },
+  // A pre-chorus (30 Nov): the climb from the verse into the chorus, its chords ending on the chorus's V, the energy rising.
+  pre: { bars: [4], intent: { energy: [0.6, 0.85], density: [0.5, 0.7] }, roles: ['drums', 'bass', 'chords', 'hook'], harmony: 'pre' },
+  // A tag (30 Nov): one bar after a chorus, the band alone, so not every section is an even number of bars (a watermark).
+  tag: { bars: [1], intent: { energy: [0.6, 0.6] }, roles: ['drums', 'bass', 'chords'] },
   // Drums and bass alone: the groove laid bare.
   drumbreak: { bars: [4], intent: { energy: [0.6, 0.65], density: [0.5, 0.5] }, roles: ['drums', 'bass'] },
 };

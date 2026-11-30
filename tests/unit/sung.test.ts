@@ -54,7 +54,7 @@ describe("the lead's range (24 Nov)", () => {
           expect(e.pitch, `${seed} ${e.tick}`).toBeLessThanOrEqual(hi);
         }
         const beat = c.sketch.meter ? BAR / (c.sketch.meter.name === '3/4' ? 3 : 2) : PPQ;
-        const strong = hook.filter((e) => (e.tick % BAR) % beat === 0);
+        const strong = hook.filter((e) => e.voice !== 'lean' && (e.tick % BAR) % beat === 0);
         const fit = strong.filter((e) => isChordTone(chordAt(c.sketch, Math.floor(e.tick / BAR)), e.pitch)).length;
         if (strong.length) expect(fit / strong.length, `seed ${seed}`).toBe(1);
         if (range === 0) pop.push(...hook.map((e) => e.pitch));

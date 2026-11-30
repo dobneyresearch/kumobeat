@@ -562,7 +562,13 @@ export class Mixer {
     for (const ch of this.channels.values()) {
       const depth = ch.settings.duck ?? 0;
       if (depth <= 0) continue;
-      ch.duckGain.gain.setValueCurveAtTime(this.duckCurve(depth, length), time, length);
+      // (Firefox refuses a curve where one is still running, as can happen when a bar is played again, for a new take or an undo; once
+      // it threw, the notes scheduled with it were lost (`check:lid`, 30 Nov, now and then). That duck is skipped: one isn't heard.)
+      try {
+        ch.duckGain.gain.setValueCurveAtTime(this.duckCurve(depth, length), time, length);
+      } catch {
+        // Skipped.
+      }
     }
   }
 

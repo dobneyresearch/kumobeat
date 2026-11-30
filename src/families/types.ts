@@ -51,7 +51,7 @@ export interface SectionTemplate {
    * progression (`verseProgressions`): a verse in another colour than the chorus (the minor verse lifting into a major
    * chorus); the tune is refitted onto it.
    */
-  harmony?: 'bridge' | 'verse';
+  harmony?: 'bridge' | 'verse' | 'pre';
 }
 
 /** How the players play: bass, chords and hand percussion. */

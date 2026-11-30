@@ -46,7 +46,7 @@ describe('chords varied on repeats', () => {
     for (const id of Object.keys(FAMILIES)) {
       for (const c of [...pieces(id), ...pieces(id, 2)]) {
         const varied = new Set(Object.keys(c.sketch.varied ?? {}).map(Number));
-        for (const e of c.all().filter((x) => x.role === 'hook' && varied.has(Math.floor(x.tick / BAR)) && !x.sing?.ghost)) {
+        for (const e of c.all().filter((x) => x.role === 'hook' && x.voice !== 'lean' && varied.has(Math.floor(x.tick / BAR)) && !x.sing?.ghost)) {
           const chord = chordAt(c.sketch, Math.floor(e.tick / BAR));
           // On the beats: quarters, or the waltz's three, or the jig's two.
           const beat = c.sketch.meter ? BAR / (c.sketch.meter.name === '3/4' ? 3 : 2) : PPQ;

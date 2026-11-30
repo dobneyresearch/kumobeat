@@ -1661,7 +1661,10 @@ export function planMotif(sketch: Sketch): Motif {
       }
       else if (!sketch.theme) out.push(nearestTone(pitch, chord));
       else {
-        const options = inRange.filter((n) => isChordTone(chord, n));
+        // (Never an octave's leap the theme didn't have, where another chord tone will do, 30 Nov.)
+        const tones = inRange.filter((n) => isChordTone(chord, n));
+        const near = tones.filter((n) => (k === 0 ? pitches[1] === undefined || Math.abs(n - pitches[1]) < 12 || Math.abs(pitch - pitches[1]) >= 12 : Math.abs(n - out[k - 1]!) < 12 || Math.abs(pitch - pitches[k - 1]!) >= 12));
+        const options = near.length ? near : tones;
         // (Its direction kept as firmly in a long theme as a short one: more notes are moved onto chords now, the held
         // ones off the beat too, 23 Nov.) And never an octave's leap from the note before that the theme didn't have.
         const cost = (n: number) => Math.abs(n - pitch) + (keepsWay(n, k, out, pitches) ? 0 : 7) + (k > 0 && Math.abs(n - out[k - 1]!) >= 12 && Math.abs(pitch - pitches[k - 1]!) < 12 ? 12 : 0);
@@ -1680,14 +1683,24 @@ export function planMotif(sketch: Sketch): Motif {
     return i < 0 ? p : inRange[Math.min(inRange.length - 1, i + 2)]!;
   });
   const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => fit(long && k === 2 ? higher : best, 2 * k));
+  // (The raised third phrase stays at its own height where raising it would leap an octave or more from the phrase before, 30 Nov.)
+  if (long && phrases[2] && phrases[1] && Math.abs(phrases[2][0]! - phrases[1][phrases[1].length - 1]!) >= 12) phrases[2] = fit(best, 4);
   // A phrase never starts an octave or more from where the one before ended (24 Nov, reggae into the hills: 62 then 76):
   // its first note an octave nearer, if that's in range.
   for (let k = 1; k < phrases.length; k++) {
     const end = phrases[k - 1]![phrases[k - 1]!.length - 1]!;
     const first = phrases[k]![0]!;
     if (Math.abs(first - end) < 12) continue;
+    // (The whole phrase an octave nearer, keeping its shape, where it all fits the range, 30 Nov; otherwise its first note.)
+    const whole = phrases[k]!.map((p) => p + (first > end ? -12 : 12));
+    if (whole.every((p) => inRange.includes(p))) {
+      phrases[k] = whole;
+      continue;
+    }
     const nearer = first + (first > end ? -12 : 12);
-    if (inRange.includes(nearer)) phrases[k]![0] = nearer;
+    // (Not if that makes an octave's leap to the phrase's next note instead, 30 Nov.)
+    const next = phrases[k]![1];
+    if (inRange.includes(nearer) && (next === undefined || Math.abs(next - nearer) < 12)) phrases[k]![0] = nearer;
   }
   const answerPitches = phrases[phrases.length - 1]!;
   const answerOffset = cycleBars - 2;
@@ -1725,7 +1738,7 @@ export function planMotif(sketch: Sketch): Motif {
       if (L < 1 || p[L] !== p[L - 1]) return;
       const chord = chordFor(rhythm[L - 1]![0], 2 * k);
       const avoid = new Set([...avoidNotes(chord), ...drone]);
-      const fits = (n: number) => n !== p[L] && Math.abs(n - p[L]!) <= 4 && (strong[L - 1] ? isChordTone(chord, n) : !avoid.has(pc(n))) && (L < 2 || n !== p[L - 2] || Math.abs(n - p[L]!) <= 2);
+      const fits = (n: number) => n !== p[L] && Math.abs(n - p[L]!) <= 4 && (strong[L - 1] ? isChordTone(chord, n) : !avoid.has(pc(n))) && (L < 2 || n !== p[L - 2] || Math.abs(n - p[L]!) <= 2) && (L < 2 || Math.abs(n - p[L - 2]!) < 12);
       const above = inRange.filter((n) => n > p[L]! && fits(n));
       const below = inRange.filter((n) => n < p[L]! && fits(n));
       const pick = above[0] ?? below[below.length - 1];
@@ -1932,6 +1945,16 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const inCycle = ctx.inSection % cycle;
   const segment = Math.floor(inCycle / 2);
   const full = fullHook(ctx.section);
+  // The pre-chorus (30 Nov): the call's opening figure, a step higher each bar, climbing into the chorus.
+  if (ctx.section.harmony === 'pre') {
+    const tones = tuneTones(ctx.sketch);
+    const k = ctx.inSection;
+    const climbed = motif.a.filter((n) => n.step < 16).map((n) => {
+      const i = tones.indexOf(n.pitch);
+      return { step: n.step, length: n.length, pitch: i < 0 ? n.pitch : tones[Math.min(tones.length - 1, i + k)]! };
+    });
+    return phrased(ctx, refit(ctx, climbed), Math.min(0.8, 0.66 + 0.04 * k), climbed);
+  }
   // A verse with a tune of its own sings that, every phrase of it, low and close (26 Nov).
   if (motif.verse && ctx.section.template === 'verse' && !full) {
     const vCycle = motif.verse.length * 2;
@@ -1941,14 +1964,44 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     // (Onto the chord that is really playing: a cycle of three chords runs across the verse's four-bar phrases, and a borrowed
     // chord may stand in for one.)
     const vNotes = refit(ctx, vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch })));
-    return phrased(ctx, vNotes, 0.66, vPhrase);
+    // (In the darker verse sung closer and softer, where it goes half time, 30 Nov.)
+    return phrased(ctx, vNotes, ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase);
   }
   // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space.
   if (!full && segment !== 0) return [];
   const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;
-  const phrase = motif.segments[segment]!;
+  // The theme developed, as a classical theme is (30 Nov, the author: "the classical styles can be really good… bringing more of that
+  // theme complexity into some of the more basic styles"), placed by the song: in a middle chorus the answer upside down; at the end of
+  // the last chorus, its last phrase in long notes; a leaning note (an appoggiatura) into each cadence after the first statement.
+  const dev = full ? ctx.sketch.develop : undefined;
+  const choruses = ctx.sketch.sections.filter((s) => fullHook(s) && s.kind !== 'break');
+  const nth = choruses.findIndex((s) => s.id === ctx.section.id);
+  const lastPhrase = segment === motif.segments.length - 1;
+  let phrase = motif.segments[segment]!;
+  let refitted = false;
+  if (dev?.invert && lastPhrase && nth > 0 && nth < choruses.length - 1 && !ctx.sketch.chapter) {
+    const tones = tuneTones(ctx.sketch);
+    const i0 = tones.indexOf(phrase[0]!.pitch);
+    if (i0 >= 0) {
+      phrase = phrase.map((n) => {
+        const i = tones.indexOf(n.pitch);
+        return i < 0 ? n : { ...n, pitch: tones[Math.max(0, Math.min(tones.length - 1, 2 * i0 - i))]! };
+      });
+      refitted = true;
+    }
+  }
+  if (dev?.augment && lastPhrase && choruses.length > 1 && nth === choruses.length - 1 && ctx.inSection >= ctx.section.bars - 2) {
+    const first = phrase.filter((n) => n.step < 16);
+    if (first.length >= 2) {
+      const end = phrase[phrase.length - 1]!.pitch;
+      // (Within the phrase: held past its end, it hung into the next section.)
+      phrase = first.map((n, i) => ({ step: n.step * 2, length: Math.min(n.length * 2, 32 - n.step * 2), pitch: i === first.length - 1 ? end : n.pitch }));
+      refitted = true;
+    }
+  }
   const half = inCycle % 2;
-  let notes = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  let notes: Written[] = phrase.filter((n) => Math.floor(n.step / 16) === half);
+  if (refitted) notes = refit(ctx, notes);
   // A fast lead sung: the same tune without its quick notes between the 8ths (25 Nov).
   if (ctx.sketch.sung && ctx.family.shred) notes = notes.filter((n, i) => i === 0 || n.length >= 2 || n.step % 4 === 0 || n.step - notes[i - 1]!.step >= 2);
   if (half === 0 && entryOf(ctx) === 'held') notes = heldOff(notes);
@@ -1963,11 +2016,21 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     const cut = early[0]?.step;
     if (cut !== undefined) notes = notes.map((n) => (n.step - 16 + n.length > cut ? { ...n, length: Math.max(1, cut - (n.step - 16)) } : n));
   }
+  // The leaning note: the cadence's long last note reached through the note a step above it, on the beat, falling onto it.
+  if (dev?.lean && lastPhrase && half === 1 && !firstStatement(ctx) && notes.length) {
+    const end = notes[notes.length - 1]!;
+    const tones = tuneTones(ctx.sketch);
+    const above = tones.find((p) => p > end.pitch);
+    if (end.length >= 4 && above !== undefined && above - end.pitch <= 2) {
+      const half2 = Math.floor(end.length / 2);
+      notes = [...notes.slice(0, -1), { ...end, length: half2, pitch: above, lean: true }, { ...end, step: end.step + half2, length: end.length - half2 }];
+    }
+  }
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
   // Fitted to the phrase's rhythm, so the words' stresses fall on its beats.
   const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length }))) : null;
-  return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i] })), ...early], velocity, phrase, words);
+  return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i], ...(n.lean ? { lean: true } : {}) })), ...early], velocity, phrase, words);
 }
 
 /**
@@ -1976,7 +2039,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
  * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
  * All of it is seeded per bar, so a bar always plays the same way.
  */
-type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean };
+type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean; lean?: boolean };
 
 function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: readonly { pitch: number }[], words: Syllable[] | null = null): NoteEvent[] {
   if (written.length === 0) return [];
@@ -2031,6 +2094,8 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     const clip = beat ? (n.length >= 6 ? 0.8 : legato) : legato;
     const length = straight && !beat ? n.length : Math.max(1, Math.round(n.length * (n.length > 1 ? clip : 1)));
     const tick = at(ctx, n.step - push);
+    // (A leaning note is played as itself, on its beat: no run or grace note into it.)
+    if (n.lean) return void out.push({ tick: at(ctx, n.step), length: Math.max(1, n.length) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], slideFrom: undefined, scoop: undefined }, voice: 'lean' });
     // Shredding (metal): a long note on the beat is reached by a fast run along the scale, in 16ths or 32nds, slurred
     // (hammer-ons and pull-offs), played into it so it lands on its beat; or a pedal-point lick, the line walking down
     // the scale against the note itself, flicked back to between each. The run takes the time before the note: the
@@ -2117,7 +2182,7 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...sung, scoop: undefined, slideFrom: g - n.pitch } });
       return;
     }
-    out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i] });
+    out.push({ tick, length: (length + push) * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i], ...(n.lean ? { voice: 'lean' } : {}) });
   });
   // A note held over the bar line (a crooner's long note) carries on into the next chord only if it belongs there;
   // otherwise it ends at the bar line, where the band answers.
@@ -2186,7 +2251,8 @@ function chopped(ctx: BarContext, notes: Written[], manner: Manner): Written[] {
   const out: Written[] = [];
   notes.forEach((n, i) => {
     const next = notes[i + 1];
-    if (!next) return void out.push(n);
+    // (A leaning note is left whole: chopped, it was an off-chord note on the beat, 30 Nov.)
+    if (!next || n.lean) return void out.push(n);
     if (n.length >= 4 && rng.chance(p)) {
       const parts = n.length >= 5 && rng.chance(0.5) ? [1, 1, n.length - 2] : [2, n.length - 2];
       // A note sung again on a beat must belong to the chord there, as every tune note on a beat does.

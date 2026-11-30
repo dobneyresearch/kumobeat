@@ -116,6 +116,7 @@ be a project of their own.
   every piece.
 - The lead matters most: off the beat where the style is, sung in a pop range, phrasing with the beat as a singer does.
 - Whatever every piece does, a long session hears as a watermark: devices are decided per piece, sometimes yes and sometimes no.
+- A hook that ends on a repeated note grates over a session: the catch steps into its last note.
 - A story in each song; choruses that open out; answers about level with the lead where nobody sings over them.
 - Tracks of about two and a half minutes. More listening than operating, and a rejection easier than a selection.
 - No new styles for the moment (forty-four; a Bacharach-spirited one held). The slip road and the driving controls are parked.

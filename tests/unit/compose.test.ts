@@ -75,7 +75,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
   it('puts chord tones on every strong beat of the hook', () => {
     // On the beats: quarters in 4/4 and 3/4, dotted quarters in 6/8.
     const beat = c.sketch.meter ? BAR / (c.sketch.meter.name === '3/4' ? 3 : 2) : PPQ;
-    const strong = events.filter((e) => e.role === 'hook' && (e.tick % BAR) % beat === 0);
+    // (A leaning note, an appoggiatura, is off the chord on the beat by definition, falling onto it: 30 Nov.)
+    const strong = events.filter((e) => e.role === 'hook' && e.voice !== 'lean' && (e.tick % BAR) % beat === 0);
     if (strong.length === 0) return;
     const fit = strong.filter((e) => isChordTone(chordAt(c.sketch, Math.floor(e.tick / BAR)), e.pitch)).length;
     expect(fit / strong.length).toBe(1);
@@ -89,9 +90,11 @@ describe.each(cases)('$label', ({ f, seed }) => {
     // most notes at the same pitch and place (pushed by at most a 16th), with grace notes and a few left out.
     const first = shape(hookSections[0]!);
     for (const s of hookSections.slice(1)) {
-      const later = shape(s);
-      const found = first.filter(([t, p]) => later.some(([t2, p2]) => p2 === p && Math.abs(t2! - t!) <= STEP)).length;
-      expect(found / first.length, s.id).toBeGreaterThanOrEqual(0.8);
+      // (A piece that develops its theme turns the answer upside down in a middle chorus, and draws out the last: the call, 30 Nov.)
+      const call = (xs: (number | undefined)[][]) => (c.sketch.develop ? xs.filter(([t]) => t! < 2 * BAR) : xs);
+      const later = call(shape(s));
+      const found = call(first).filter(([t, p]) => later.some(([t2, p2]) => p2 === p && Math.abs(t2! - t!) <= STEP)).length;
+      expect(found / call(first).length, s.id).toBeGreaterThanOrEqual(0.8);
       // (A few grace notes and fills: half as many more, or five more for a short hook, whichever is more.)
       expect(later.length).toBeLessThanOrEqual(Math.max(first.length * 1.5, first.length + 5));
     }

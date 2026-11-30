@@ -112,11 +112,15 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   // doubled last chorus, a shorter road). Each chapter of an evolving piece may take another shape.
   const formRng = makeRng(seed, `plan/${family.id}/form/${chapter}`);
   const moves = chapter === 0 ? formRng.int(0, 2) : crng.chance(evolve) ? formRng.int(1, 3) : 0;
-  const form = varyForm(rng.pick(family.forms), family, formRng, moves);
+  const form = shapeForm(varyForm(rng.pick(family.forms), family, formRng, moves), family, seed);
   // A chapter may move to another progression of the same kind.
   const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
   const moved = others.length > 0 && (detour ? !!scene.otherChords : crng.chance(0.6 * evolve));
   if (moved) prog = weighted(others, crng.next());
+  // Not always from home (30 Nov, a watermark: the first chord home in 88%): a loop of four now and then starts halfway round
+  // (I-V-vi-IV as vi-IV-I-V), not where a style's chorus must open home.
+  const shapeRng = makeRng(seed, `plan/${family.id}/rotate`);
+  if (!family.verseProgressions?.length && prog.degrees.length === 4 && shapeRng.chance(0.25)) prog = { ...prog, degrees: [...prog.degrees.slice(2), ...prog.degrees.slice(0, 2)] };
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
@@ -163,6 +167,15 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
       bar -= by;
     }
   }
+  // The full hook still within about 38 seconds with a pre-chorus before it: if not, that pre-chorus goes.
+  const firstPay = sections.find((s) => isPayoff(family, s.template));
+  const prePos = firstPay ? sections.findIndex((s, i) => s.template === 'pre' && sections[i + 1] === firstPay) : -1;
+  if (firstPay && prePos > 0 && (firstPay.startBar * 240) / bpm > 38) {
+    const by = sections[prePos]!.bars;
+    sections.splice(prePos, 1);
+    for (const s of sections.slice(prePos)) s.startBar -= by;
+    bar -= by;
+  }
   // Borrowed chords come from another mode on the same tonic (e.g. the major V of harmonic minor).
   const chords: Chord[] = prog.degrees.map((d) =>
     noFlatNinth(typeof d === 'number' ? diatonicChord(scale, d, prog.notes) : chordOn(new Scale(tonic, d[1]), d[0], prog.notes), d, scale, tonic),
@@ -195,6 +208,10 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     progression: { chords, barsPerChord: scene.slowChords ? Math.min(4, prog.barsPerChord * 2) : prog.barsPerChord, notes: prog.notes, note: prog.note },
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(ownTune ? { ownVerse: true } : {}),
+    ...(sections.some((s) => s.harmony === 'pre') ? { pre: preChords(scale, tonic, prog.notes, makeRng(seed, `plan/${family.id}/pre`)) } : {}),
+    ...(!family.meter && family.playing.bass !== 'drone' && family.playing.bass !== 'locked' && makeRng(seed, `plan/${family.id}/bass-moves`).chance(0.35) ? { bassMoves: true } : {}),
+    ...(viewMode && makeRng(seed, `plan/${family.id}/verse-half`).chance(0.5) ? { verseHalf: true } : {}),
+    ...developOf(family, seed),
     // (Another progression on purpose, for a detour or a later time round: a hook written first leaves it be, and travels.)
     ...(moved ? { newChords: true as const } : {}),
     ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(hookFirstShare(family)) ? { hookFirst: true } : {}),
@@ -225,6 +242,49 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
 
 /** How many of a style's pieces write the hook first: its own share, or every style with the verse's at HOOK_FIRST (26 Nov). */
 export const hookFirstShare = (family: Family): number => family.hookFirst ?? (family.ownVerse ? HOOK_FIRST : 0);
+
+/**
+ * The form shaped by the piece (30 Nov, the author: the remaining watermarks and a pre-chorus): a pre-chorus climbing into each
+ * chorus that follows a verse (in some pieces of the styles that sing their verses, not the dance styles, which build instead), a
+ * one-bar tag after the first chorus now and then (a section of odd length), and some pieces ending on their last chorus, with no
+ * outro. Its own stream; the same in every chapter.
+ */
+function shapeForm(form: string[], family: Family, seed: number): string[] {
+  if (family.meter) return form;
+  const rng = makeRng(seed, `plan/${family.id}/shape`);
+  const pre = rng.chance(0.4);
+  const tag = rng.chance(0.25);
+  const cold = rng.chance(0.2);
+  const dance = family.group === 'Dance';
+  let out = [...form];
+  if (pre && !dance && !out.includes('pre') && family.sections.verse?.roles.includes('hook')) {
+    out = out.flatMap((n, i) => (isPayoff(family, n) && out[i - 1] === 'verse' ? ['pre', n] : [n]));
+  }
+  if (tag) {
+    const at = out.findIndex((n, i) => isPayoff(family, n) && out[i + 1] !== undefined && !isPayoff(family, out[i + 1]!) && out[i + 1] !== 'outro');
+    if (at >= 0) out.splice(at + 1, 0, 'tag');
+  }
+  if (cold && !dance && out.at(-1) === 'outro' && isPayoff(family, out.at(-2) ?? '')) out = out.slice(0, -1);
+  return out;
+}
+
+/** The pre-chorus's chords: four bars climbing to the chorus's V (IV-V, ii-IV-V, vi-IV-V; in minor, iv-v or VI-VII-V). */
+function preChords(scale: Scale, tonic: number, notes: number, rng: ReturnType<typeof makeRng>): { chords: Chord[]; barsPerChord: number } {
+  const major = scale.mode === 'ionian' || scale.mode === 'mixolydian' || scale.mode === 'lydian';
+  const ways: number[][] = major ? [[3, 4], [1, 3, 4, 4], [5, 3, 4, 4]] : [[3, 4], [5, 6, 4, 4], [3, 5, 4, 4]];
+  const way = ways[rng.int(0, ways.length - 1)]!;
+  const chords = way.map((d, i) => (i === way.length - 1 && d === 4 ? turnHome(scale, tonic, notes) : diatonicChord(scale, d, Math.min(4, notes))));
+  return { chords, barsPerChord: way.length === 2 ? 2 : 1 };
+}
+
+/** Whether, and how, a piece develops its theme as classical themes do (30 Nov): a third of pieces, each device in most of those. */
+function developOf(family: Family, seed: number): { develop?: { invert: boolean; augment: boolean; lean: boolean } } {
+  if (family.meter || ['anthem', 'dance-anthem', 'minimal', 'furniture', 'crescendo'].includes(family.id)) return {};
+  const rng = makeRng(seed, `plan/${family.id}/develop`);
+  if (!rng.chance(0.35)) return {};
+  const d = { invert: rng.chance(0.6), augment: rng.chance(0.6), lean: rng.chance(0.6) };
+  return d.invert || d.augment || d.lean ? { develop: d } : {};
+}
 
 /** The verse's darker view of each chorus mode (on the same home note). */
 const VIEWS: Partial<Record<Mode, Mode[]>> = { ionian: ['aeolian', 'dorian'], mixolydian: ['dorian', 'aeolian'], lydian: ['dorian'], aeolian: ['phrygian'], dorian: ['aeolian'] };
@@ -304,7 +364,7 @@ export function chordAt(sketch: Sketch, bar: number): Chord {
   const varied = sketch.varied?.[bar];
   if (varied) return varied;
   const s = sectionAt(sketch, bar);
-  const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : s.harmony === 'verse' && sketch.verse ? sketch.verse : sketch.progression;
+  const { chords, barsPerChord } = s.harmony === 'bridge' && sketch.bridge ? sketch.bridge : s.harmony === 'verse' && sketch.verse ? sketch.verse : s.harmony === 'pre' && sketch.pre ? sketch.pre : sketch.progression;
   const i = Math.floor((bar - s.startBar) / barsPerChord) % chords.length;
   return chords[i]!;
 }
@@ -322,6 +382,8 @@ export function sketchIntent(family: Family, sketch: Sketch): IntentBus {
     for (const [dim, [a, b]] of Object.entries(t.intent) as [Dimension, [number, number]][]) {
       curves[dim] = ramp(a, b, from, to - 1);
     }
+    // The darker verse in half time, where the piece takes it (30 Nov).
+    if (sketch.verseHalf && s.harmony === 'verse') curves.feel = ramp(0.9, 0.9, from, to - 1);
     bus.set({ id: `section/${s.id}`, source: 'section', blend: 'override', curves, range: [from, to] });
   }
   // The scenery is a place in the colour space: it moves the energy, density, richness, feel and warmth of

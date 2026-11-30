@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 30 Nov 2026 | **The remaining watermarks varied by the piece; a pre-chorus, the darker verse in half time and classical development, each sometimes** | The author asked for all four together, "to tie together the music elements" |
+| 30 Nov 2026 | **The phone, the photo to music and the sensing app are one next chapter** | The author: they "will all need to be mobile based" |
+| 30 Nov 2026 | **Hook first in about 65% of pieces; a repeated note at the catch now rare** | The author: "a bias towards the hook driving the chords (but with some simple variations)"; the repeated catch "starts to grate" |
 | 27 Nov 2026 | **The lead belongs to the track unless fixed**; switching and switching straight back is trying, not disliking; Change it after three tracks of one group is "enough of this", not a rejection | The author: "only stick if the 'fix' is checked"; "watch for people switching and then switching back - they could just be trying things"; "too much of one thing" |
 | 27 Nov 2026 | **Surprise me goes round the groups**: the group just heard held back, the taste's pull gentler | The author, stuck in Dance; measured 72% Dance, now 39% |
 | 26 Nov 2026 | **Hook games everywhere, by shares**: hook first in about 40% of pieces in the 22 styles with the verse; a game in about 15% of the rest's hooks; triplets a third of the games | Round two, blind: the hook first with games five of eight, all clearly; the author: "the off-the-beat feel" |
