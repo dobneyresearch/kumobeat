@@ -317,6 +317,8 @@ first of a session 1, then 2, so it starts soon), a run-in of 1.5, and a lead th
 lock screen's play, pause and next track; `?media=0` to leave it out), with the screen kept awake while playing (the author: turning the
 screen off "also turns off music"; whether a battery saver still stops it is the phone's). `check:ahead` 8: 11 chunks, none late, the
 nearest 1.7 s before needed.
+On the phone (second try, 30 Nov): "all working fine now": 55 chunks, none late or skipped, 0.74 s to render one (3.3 at worst), the nearest
+0.78 s before needed. No controls on the lock screen: Firefox shows them for media files, not for a stream made live; left.
 
 *Next chapter: the phone, the photo, sensing* (the author: they "will all need to be mobile based"). Starts with the phone's `?perf`
 through a change of track. Waiting for the author: that report; then the dials under a thumb and full screen on a phone, and an export
