@@ -122,9 +122,10 @@ function commit(): string {
   }
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isPreview }) => ({
   // Shared from https://dobneyresearch.com/kumobeat/ (22 Nov): the build lives under that path; development at the root.
-  base: command === 'build' ? '/kumobeat/' : '/',
+  // (The preview of the build too, for `npm run phone`: it had served the page at the top and its scripts nowhere, 30 Nov.)
+  base: command === 'build' || isPreview ? '/kumobeat/' : '/',
   define: { __KUMOBEAT_BUILD__: JSON.stringify(commit()) },
   plugins: [labSave(), ownSave('voice'), ownSave('guitar'), perfSave()],
   server: { port: 5180, strictPort: true },
