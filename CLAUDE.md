@@ -55,6 +55,9 @@ own listener's words, and not rewrite what is there.
   why a snapshot changed, and say so.
 - The browser checks run real headless Firefox (`tests/browser/run-page.sh`; written for Linux with Firefox as a snap, with a profile
   under `~/snap/firefox/common`: elsewhere that path needs changing). Develop and check in Firefox first.
+- On a phone: `npm run phone` serves the build over https to the home network (a certificate for the computer in `private/cert/`; Firefox
+  gives audio worklets and sensors only to secure pages). `?perf` and `?measure` send their reports back into `private/perf/`. Phones and
+  tablets render the music ahead (`src/engine/ahead.ts`); `?ahead=1` turns that on on a computer, `check:ahead` tests it.
 - Don't edit source or `index.html` while a browser check runs: the dev server reloads the page and the check fails. For a long one,
   use a detached `git worktree` with `node_modules` linked.
 - Checks can run side by side on other ports (`APP_PORT=5193 REPORT_PORT=8793 …`), pinned to some cores by `PIN=0-5`. Not beside the soak.

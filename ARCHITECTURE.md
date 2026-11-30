@@ -112,6 +112,8 @@ src/
                      and thawed (frozen.ts), the hit-craft critic
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
   engine/            the live player (runs, segments, chapters, morphs, detours), scheduler, timers, build and drop;
+                     rendering ahead on phones and tablets (ahead.ts: the player schedules ahead, its sessions record, chunks
+                     rendered offline with a run-in and played through its own bus);
                      manoeuvres [planned, step 21]
   sound/
     instruments/     synthesised drums and synths, the sampler; classic synth voices [planned, step 24]

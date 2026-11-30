@@ -25,7 +25,7 @@ npm run dev
 ```
 
 Open http://localhost:5180/ and press Play. `npm test` runs the unit tests (about a minute). The browser checks were written for Linux with
-Firefox as a snap.
+Firefox as a snap. To try it on a phone on the same network, `npm run phone` (it needs a certificate in `private/cert/`: see STATUS).
 
 ## Take it on your own journey
 

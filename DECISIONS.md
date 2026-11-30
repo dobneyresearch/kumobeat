@@ -4,6 +4,9 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 30 Nov 2026 | **Phones and tablets render the music ahead** (4 s chunks, a lead growing to 8 s; dials land about 8 s later there); computers play live | Measured on the author's phone: the sound rendered offline in 8-31% of real time, but played live it glitched; rendered ahead, 55 chunks, none late, "all working fine now" |
+| 30 Nov 2026 | **Phone reports come back over the home network** (`npm run phone`, https with a certificate for this computer, `private/perf/`) | The author: no email on mobile devices ("security risk"); Firefox gives the audio worklets (and later the sensors) only to a secure page |
+| 30 Nov 2026 | **No lock-screen controls** | Firefox shows them for media files, not a stream made live; the pause by the timer serves |
 | 30 Nov 2026 | **The remaining watermarks varied by the piece; a pre-chorus, the darker verse in half time and classical development, each sometimes** | The author asked for all four together, "to tie together the music elements" |
 | 30 Nov 2026 | **The phone, the photo to music and the sensing app are one next chapter** | The author: they "will all need to be mobile based" |
 | 30 Nov 2026 | **Hook first in about 65% of pieces; a repeated note at the catch now rare** | The author: "a bias towards the hook driving the chords (but with some simple variations)"; the repeated catch "starts to grate" |

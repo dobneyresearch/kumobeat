@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 26 November 2026 (the end of the eighth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 30 November 2026 (the end of the ninth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25-26 Nov)
@@ -26,7 +26,8 @@ so and sometimes not, so a long session hears no watermark: how it begins (strai
 hook, a hook written first with its chords found for it and a rhythmic game (triplets, dots, snaps, pushes, three against two), a verse
 with a tune of its own, in a darker mode, coming back under the last chorus. Tracks can be given stars, kept (with
 their notes) after they have gone by, saved as files and exported (mix, stems, MIDI). A newcomer's first three are electronic.
-Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
+On phones and tablets the music is rendered a few seconds ahead into finished audio and played as media, the screen kept awake (it had
+glitched played live); Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
 Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat.
 
 ## The logo
@@ -161,7 +162,7 @@ the track list, Surprise me, Change it pressed twice, the mixer and its Change b
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (20) is a style's learned balance; `check:hold` (12) is the pause; `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (20) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -234,9 +235,18 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (the end of 26 Nov, the eighth session).** The build for uploading is the one made from the last commit (`npm run build`
-makes it again; `dist/` isn't in git). The author worked away from Kumobeat for much of the day: what was built came from the watermark
-measure and two short blind pages, and the author will listen to it in a long session.
+**Where we are (the end of 30 Nov, the ninth session).** `dist/` was built from `5064fa7` for the author to upload (`npm run build` makes it
+again; `dist/` isn't in git). This session: a longer listen (27 Nov) and the fixes it asked for; another (30 Nov), then the hook first by
+default, the repeated catch, the remaining watermarks, a pre-chorus, the darker verse in half time and the theme developed; then the phone
+chapter's first part, the phone glitching at and between changes of track: measured on the phone over the home network, and fixed by
+rendering ahead. **Next session: the sensors** (the author's choice): the motion sensors' pace setting the tempo first, then listening to the
+room, then phones playing together; the photo to music in the app alongside.
+
+**Working with the phone (30 Nov).** `npm run phone` builds and serves the app over https to the home network (it prints the address; here
+https://192.168.68.63:4173/kumobeat/). The phone accepts the certificate once (`private/cert/`, made for this computer's address; a new
+address needs a new one: openssl with subjectAltName IP). `?perf` shows the speed meter, whose **Send to this computer** lands in
+`private/perf/`; `?measure` renders five styles part by part and sends that. Stop the server when done (it isn't left running between
+sessions). No email on the author's phone: this is the way reports come back.
 
 *Heard (27 Nov, a longer listen):* "Sounds good. I like being able to drive." Then:
 - **Stuck in Dance, styles repeating.** Measured for a dance-leaning taste and the author's playlist: 72% Dance, the next track in the same
@@ -701,10 +711,12 @@ src/compose/    the planner, the players, the grooves, the forms, the scenery, t
                 (hand.ts), the tune's range (range.ts), chords varied
                 on repeats (harmony.ts), structural silence (silence.ts), the chorus words (words.ts), the triple-time
                 players (triple.ts), the tune's rhythms by style (feels.ts), a piece's notes kept (frozen.ts) and the hit-craft critic
-src/engine/     scheduler, timers, build and drop, the live player (and a piece written out for export), the performance meter
+src/engine/     scheduler, timers, build and drop, the live player (and a piece written out for export), rendering ahead for phones
+                (ahead.ts), the performance meter
 src/sound/      instruments (synths, classic synths, the voice and backing singers, the guitar), sampler, mixer
                 (with air and earth), effects, mastering, the sound session
-src/app/        routing from styles to sound, responses, the taste model, rejections, proposals, saved pieces (saved.ts, pieces.ts), a style's
+src/app/        routing from styles to sound, responses, the taste model, rejections, proposals, what a device's sound costs (measure.ts),
+                saved pieces (saved.ts, pieces.ts), a style's
                 balance and dials learned (mix.ts), the dial's search (search.ts), first tracks (newcomer.ts), slow devices (slow.ts),
                 a photo to a style (photo.ts)
 src/export/     WAV, MIDI and ZIP writers, the recorder, a piece rendered (render.ts), stems that add up (stems.ts)

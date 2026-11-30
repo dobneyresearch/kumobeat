@@ -436,6 +436,17 @@ The newest and most important direction (19 Nov).
   but it leads to a hidden watermark in the music that you start to notice - which would then suggest sometimes yes, sometimes no is the
   better answer." A rule for every device, not only this one: whatever a piece always does, a session hears. Built as shares by piece.
 
+### 20. Phones: playing, and then sensing (30 Nov)
+
+- **Playing.** On the author's Android phone it glitched at and before the change of track. Measured there (over the home network, no email
+  on the phone): its sound rendered offline in a fraction of real time, so the trouble was playing live, not the sound or JavaScript. Fixed by
+  rendering ahead into finished audio, played as media. The lock screen shows no controls (Firefox, a live stream).
+- **Sensing, next.** "An app that can feel and listen" from the first conversation. Movement setting the tempo (walking or running pace),
+  listening to the room, and: "listening to another phone generating or playing music, and then improvising against that (or phones working
+  together as a 'choir' - harmonising)". Kumobeat phones together need only share a seed and a clock (every piece is composed from its seed,
+  and the choir is written in parts); listening to other music means following its beat, key and chords from a microphone, a harder step.
+  Each phone playing one part would also ask less of it.
+
 ---
 
 ## Parked ideas and later phases
@@ -470,3 +481,4 @@ The newest and most important direction (19 Nov).
 | 25 Nov 2026 | Saved pieces, export, the step grid, the photo and the dial's search; slow devices; the tune's own rhythms, then how its phrases come in; the hit factory looked at again and a blind test of the critic; judging parted from changing; dials learned by style; answers up to the lead. Parked: the slip road, the driving controls. Held: new styles |
 | 26 Nov 2026 | Lite left as it is; Copy settings; open source explored (README, CLAUDE.md for other journeys; the drum kit's share-alike stated); the verse with its own tune and a darker mode; "sometimes yes, sometimes no": the hidden watermark, measured; intros and hook shapes by the piece; the hook first with its chords found, then hook games ("the off-the-beat feel"), spread by shares |
 | 30 Nov 2026 | A longer listen: variety liked over simple hooks (hook first by default), the repeated catch grates, chanson's vocal fuzz, classical themes into simpler styles; the remaining watermarks, a pre-chorus, the darker verse in half time and classical development built together; the phone, the photo and sensing as the next chapter |
+| 30 Nov 2026 (later) | The phone over the home network (https, reports sent back); measured; rendering ahead on phones and tablets, the screen kept awake, played as media; phones listening and playing together as the sensing ideas; next session: the sensors |
