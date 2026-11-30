@@ -309,7 +309,14 @@ record (`Recorded`), and every 2 s of music is rendered offline with a 2 s run-i
 finished audio through the player's own bus (fades, blends and pause as before), cross-faded over 30 ms. On for phones and tablets
 (`handheld()`), `?ahead=1` or `?ahead=0` to choose; the speed meter reports the chunks. `check:ahead` (8): heard 6.3 s after Play, 19 chunks at
 234 ms each (worst 383), the nearest 2.2 s before needed, none late or skipped, no gap within a track, pause, Stop silent at once. The
-plucks are decoded once and shared. On the phone: not yet heard. Dials and changes land about 4.5 s later than on a computer.
+plucks are decoded once and shared.
+On the phone (first try, 30 Nov): the audio thread fell behind 7 s in 3.3 min (was 59), 0.66 s lost (was 7.7); but a chunk of 2 s (with 2 of
+run-in) took 1.3 s to render, 5 at worst, and 19 of 85 were late, one skipped (the screen going off among them). So: chunks of 4 s (the
+first of a session 1, then 2, so it starts soon), a run-in of 1.5, and a lead that grows from 3.5 s at Play to 8 s (`AHEAD`, `AHEAD_START`,
+`AHEAD_GROWS`): dials and changes land about 8 s later on a phone. And played as media (`asMedia` in main.ts: through an audio element, the
+lock screen's play, pause and next track; `?media=0` to leave it out), with the screen kept awake while playing (the author: turning the
+screen off "also turns off music"; whether a battery saver still stops it is the phone's). `check:ahead` 8: 11 chunks, none late, the
+nearest 1.7 s before needed.
 
 *Next chapter: the phone, the photo, sensing* (the author: they "will all need to be mobile based"). Starts with the phone's `?perf`
 through a change of track. Waiting for the author: that report; then the dials under a thumb and full screen on a phone, and an export

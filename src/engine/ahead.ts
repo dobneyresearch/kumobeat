@@ -12,17 +12,23 @@
 import { buildSession, GROUP_OF, GROUPS, prepareSessions, type Group, type Part, type Session, type Trims } from '../sound/session.ts';
 import type { Colour, Note } from '../sound/instruments/types.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
-import { perf } from './perf.ts';
 
 /** How the session would be built, but for its context and output. */
 export type Recipe = Omit<Parameters<typeof buildSession>[2], 'realtime'>;
 
-/** The chunks: seconds of music each, the run-in rendered before each, the cross-fade between them. */
-export const CHUNK = 2;
-export const RUN_IN = 2;
+/**
+ * The chunks: seconds of music each (a session's first two shorter, so it starts soon), the run-in rendered before each, the cross-fade
+ * between them. (4 s, and a run-in of 1.5, since the author's phone took 1.3 s to render a chunk of 2 with 2 of run-in, 5 at worst: 19 of
+ * 85 were late. A longer chunk pays for building its sound half as often.)
+ */
+export const CHUNKS = [1, 2, 4];
+export const RUN_IN = 1.5;
 export const FADE = 0.03;
-/** How far ahead of what is heard the player schedules (seconds): a chunk, its rendering, and room to spare. */
-export const AHEAD = 4.5;
+/** How far ahead of what is heard the player schedules (seconds): from Play, it grows to this, so the music starts soon. */
+export const AHEAD = 8;
+export const AHEAD_START = 3.5;
+/** How fast the lead grows, seconds of lead a second. */
+export const AHEAD_GROWS = 0.5;
 
 type Played = { part: Part; note: Note; where?: Parameters<Session['playNote']>[2] };
 
@@ -39,6 +45,11 @@ export class Recorded implements Session {
   disposed = false;
   /** Rendered through here: nothing earlier will be played again. */
   until = -Infinity;
+  /** Chunks rendered so far (the first are shorter). */
+  rendered = 0;
+  get chunk(): number {
+    return CHUNKS[Math.min(this.rendered, CHUNKS.length - 1)]!;
+  }
 
   constructor(
     readonly recipe: Recipe,
@@ -103,7 +114,8 @@ export class Renderer {
   /** The base path the recordings and plucks are fetched from. */
   constructor(
     private readonly ctx: AudioContext,
-    private readonly ahead: number,
+    /** How far the player has scheduled to (its head): the audio's time, and its lead. */
+    readonly head: () => number,
     private readonly base: string,
     /** The learned model a tune needs, made in a context (live.ts's modelsFor). */
     private readonly models: (ctx: BaseAudioContext, sound: Recipe['sound']) => Promise<Recipe['models'] | null> = async () => null,
@@ -112,8 +124,6 @@ export class Renderer {
   }
 
   now = (): number => this.ctx.currentTime;
-  /** How far the player has scheduled to (the head). */
-  head = (): number => this.ctx.currentTime + this.ahead;
   heard = (): number => this.ctx.currentTime - (this.ctx.outputLatency || 0);
 
   add(s: Recorded): void {
@@ -141,7 +151,7 @@ export class Renderer {
         this.sessions.delete(s);
         continue;
       }
-      if (s.next + CHUNK > known && !(s.disposed && s.next < ends)) continue;
+      if (s.next + s.chunk > known && !(s.disposed && s.next < ends)) continue;
       if (!pick || s.next < pick.next!) pick = s;
     }
     if (!pick) return;
@@ -149,8 +159,8 @@ export class Renderer {
     try {
       await this.render(pick);
     } catch (e) {
+      // (The chunk is passed over: render moved on before it could fail.)
       console.warn('Rendering ahead:', e);
-      pick.next = pick.next! + CHUNK;
     } finally {
       this.busy = false;
     }
@@ -159,8 +169,9 @@ export class Renderer {
 
   private async render(s: Recorded): Promise<void> {
     const t0 = s.next!;
-    const t1 = t0 + CHUNK;
+    const t1 = t0 + s.chunk;
     s.next = t1;
+    s.rendered++;
     // Too late to be heard whole: skipped (a gap, rather than everything after it late too).
     if (t1 < this.ctx.currentTime + 0.05) {
       aheadStats.skipped++;
@@ -213,6 +224,5 @@ export class Renderer {
     };
     s.until = t1;
     s.forget(t0);
-    perf.notes += notes.length;
   }
 }

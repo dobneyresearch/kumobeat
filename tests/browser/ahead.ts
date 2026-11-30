@@ -58,7 +58,7 @@ async function run(): Promise<void> {
   await sleep(12000);
   clearInterval(sample);
   const a = toy.perf().ahead;
-  check('chunks rendered in time: none late or skipped', !!a && a.chunks > 15 && a.late === 0 && a.skipped === 0 && a.spareMinMs > 200, JSON.stringify(a));
+  check('chunks rendered in time: none late or skipped', !!a && a.chunks > 8 && a.late === 0 && a.skipped === 0 && a.spareMinMs > 200, JSON.stringify(a));
   // Within a track the sound is continuous: no window of silence between the first sound and the change (album tracks may breathe at
   // the change itself).
   const startAt = levels.find((l) => l.rms > 0.005)!.at;

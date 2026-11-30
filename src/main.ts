@@ -650,6 +650,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player = new LivePlayer(ctx);
     player.lite = lite;
     if (renderAhead) player.renderAhead(RENDER_AHEAD);
+    if (renderAhead && new URLSearchParams(location.search).get('media') !== '0') asMedia(ctx, player);
     setDecodeRate(ctx.sampleRate);
     setThrift(lite);
     recorder = new Recorder(ctx, player.output);
@@ -1869,6 +1870,52 @@ function handheld(): boolean {
   const ipad = /Macintosh/.test(nav.userAgent) && navigator.maxTouchPoints > 1;
   return mobile || ipad;
 }
+/**
+ * Playing on a phone as music apps do (30 Nov, the author: "the phone's battery saver - turning off the screen - also turns off music"):
+ * the sound goes through an ordinary audio element, which Android treats as media playback, with the lock screen's controls (play,
+ * pause, the next track); and the screen is kept on while it plays. Whether a battery saver still stops it is the phone's own setting.
+ */
+function asMedia(ctx: AudioContext, p: LivePlayer): void {
+  const stream = ctx.createMediaStreamDestination();
+  const el = document.createElement('audio');
+  el.srcObject = stream.stream;
+  el.setAttribute('playsinline', '');
+  document.body.append(el);
+  p.routeTo(stream);
+  void el.play().catch(() => p.routeTo(ctx.destination));
+  const ms = (navigator as Navigator & { mediaSession?: MediaSession }).mediaSession;
+  if (ms) {
+    ms.setActionHandler('play', () => void (heldAt !== null ? hold(false) : playPause()));
+    ms.setActionHandler('pause', () => void hold(true));
+    ms.setActionHandler('nexttrack', () => $<HTMLButtonElement>('#next').click());
+  }
+  void keepAwake();
+}
+/** The lock screen says what is playing. */
+function showMedia(): void {
+  const ms = (navigator as Navigator & { mediaSession?: MediaSession }).mediaSession;
+  if (!ms || typeof MediaMetadata === 'undefined' || !player?.rendering) return;
+  const name = getFamily(familyId).name;
+  if (ms.metadata?.title !== name) ms.metadata = new MediaMetadata({ title: name, artist: 'Kumobeat', artwork: [{ src: `${import.meta.env.BASE_URL}brand/kumobeat-mark-256.png`, sizes: '256x256', type: 'image/png' }] });
+  ms.playbackState = player.playing && heldAt === null ? 'playing' : 'paused';
+}
+/** The screen kept on while playing on a phone (asked again when the page comes back into view). */
+let wake: { release: () => Promise<void> } | null = null;
+async function keepAwake(): Promise<void> {
+  const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+  if (!wl || wake) return;
+  try {
+    wake = await wl.request('screen');
+    (wake as unknown as EventTarget).addEventListener?.('release', () => (wake = null));
+  } catch {
+    // Not allowed now (a battery saver, or the page out of view): asked again when it comes back.
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && player?.rendering && player.playing) void keepAwake();
+});
+setInterval(showMedia, 1000);
+
 /**
  * Rendering ahead on phones and tablets (30 Nov, ahead.ts): the music made a few seconds ahead into finished audio, so a busy moment
  * or a pause on the main thread can't break it. `?ahead=1` or `?ahead=0` to choose.

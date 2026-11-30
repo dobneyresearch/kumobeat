@@ -8,7 +8,7 @@
 
 import { freeze, thaw, type Frozen } from '../compose/frozen.ts';
 import { notePlayed, perf, timed } from './perf.ts';
-import { Recorded, Renderer, type Recipe } from './ahead.ts';
+import { AHEAD_GROWS, AHEAD_START, Recorded, Renderer, type Recipe } from './ahead.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
 import { HOOK_RANGE, isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
@@ -669,17 +669,27 @@ export class LivePlayer {
    * and the music is rendered in chunks offline and played as finished audio. What is heard (position) is as ever.
    */
   private ahead = 0;
+  private aheadFrom = 0;
   private renderer: Renderer | null = null;
   renderAhead(seconds: number): void {
     this.ahead = seconds;
     this.renderer?.close();
-    this.renderer = seconds > 0 ? new Renderer(this.ctx, seconds, import.meta.env.BASE_URL, (c, snd) => modelsFor(c, snd ?? {}) as Promise<Recipe['models'] | null>) : null;
+    this.renderer = seconds > 0 ? new Renderer(this.ctx, this.sched, import.meta.env.BASE_URL, (c, snd) => modelsFor(c, snd ?? {}) as Promise<Recipe['models'] | null>) : null;
   }
   get rendering(): boolean {
     return this.ahead > 0;
   }
+  /** What the music plays into: the speakers, or (on a phone, to play on with the screen off) a media stream. */
+  routeTo(node: AudioNode): void {
+    this.out.disconnect();
+    this.out.connect(node);
+  }
+  /** The lead now: from Play it grows to the most, so the music starts soon and soon has seconds in hand. */
+  private lead(): number {
+    return this.ahead ? Math.min(this.ahead, AHEAD_START + AHEAD_GROWS * Math.max(0, this.ctx.currentTime - this.aheadFrom)) : 0;
+  }
   /** The clock the player schedules by: the audio's, ahead by as much as it renders ahead. */
-  private readonly sched = (): number => this.ctx.currentTime + this.ahead;
+  private readonly sched = (): number => this.ctx.currentTime + this.lead();
 
   get playing(): boolean {
     return this.runs.length > 0;
@@ -710,6 +720,7 @@ export class LivePlayer {
     this.out.gain.setValueAtTime(1, this.ctx.currentTime);
     const bus = makeBus(this.ctx, this.out);
     const seg = await this.makeSegment(0, piece, steering, at.pieceBar, bus, undefined, at.chapter);
+    this.aheadFrom = this.ctx.currentTime;
     this.runs = [new Run(seg, this.sched() + 0.1, workerTimer(), this.sched, bus, undefined, this.tell)];
   }
 
