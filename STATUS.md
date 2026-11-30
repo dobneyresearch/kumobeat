@@ -285,21 +285,15 @@ measure and two short blind pages, and the author will listen to it in a long se
     would leap; the pre-chorus's chords aren't varied on repeats; the mixer's ducking, refused by Firefox while a curve ran (`check:lid` now
     and then), skips that duck instead of throwing. Checks taught the appoggiatura (voice 'lean'), a one-bar tag, a developed theme's call.
 
-*Waiting for the author (listening, 30 Nov):*
-1. **A long session in the app** for everything since 26 Nov, none heard there in its latest form: the verse's own tune and darker mode
-   (now half time in some), intros and hook shapes, hook first in most pieces with its games, the catch stepping into its last note, the
-   pre-chorus, tags, endings on the last chorus, the bass on other chord notes, the theme developed. Is there variety without a new watermark?
-2. **25 Nov's changes, never heard:** answers up to the lead's level, phrases held off or led into early, the singers' rasp without its fizz
-   and the hisses eased, reggaeton at 120 (its lead may be buried), the castle without drive.
-3. **The consonants from your own 16 syllables** (recorded 22 Nov; `lab/voices.html`, Latin sung; the syllable bench
-   `lab/syllables.html`): you heard the stops alike and the "s" not there yet, before they were set from your recordings.
-4. **The second guitar round** (`lab/guitar-listen.html`: both metal leads, acoustic, jazz and the jig first) and your own guitar (its
-   section 6; saved only in `private/guitar/`).
-5. **Never heard:** the choir in parts (eleven styles); the new jig; the learned instruments (`lab/learned.html`, Advanced, Lead sound:
-   Learned); the timpani and side drum (Crescendo); the carries in the newer styles; transitions since 19 Nov (the three listening modes).
-6. **Blind pages, only if wanted:** the critic's (`lab/critic-listen.html`, not started); the verse's (eight of fifteen) and the hook's
-   (eight of fifteen) can stay as they are.
-7. **Devices:** an export opened in music software; the dials under a thumb and full screen on a phone (with the phone chapter).
+*Heard (30 Nov, the long session; the author: "I didn't notice any issues when listening so I think this is all integrated well"):* 25 Nov's
+changes, the choir in parts, the jig, the timpani and side drum, the fills and lead-ins: ticked off as heard and fine.
+
+*Held back (30 Nov, the author):* the consonants from the 16 recorded syllables and the second guitar round ("overtaken by progress in
+general"); the critic's blind test.
+
+*Next chapter: the phone, the photo, sensing* (the author: they "will all need to be mobile based"). Starts with the phone's `?perf`
+through a change of track. Waiting for the author: that report; then the dials under a thumb and full screen on a phone, and an export
+opened in music software.
 
 *Offered, next:* the other watermarks measured (the bass on the root on the one; even-length sections, the Bacharach idea; the outro and
 the first chord home) by shares; a climbing pre-chorus; the verse's view in the arrangement too (half time, a closer voice).
