@@ -12,6 +12,7 @@
 // and then lets them go.
 
 import { makeRng } from '../core/rng.ts';
+import { shareAt } from '../families/verse.ts';
 import { PPQ } from '../core/time.ts';
 import type { Inflection, Vowel } from '../core/inflection.ts';
 import { avoidNotes, isChordTone } from '../theory/chords.ts';
@@ -308,7 +309,7 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
   } else if (tune.length || (motif.verse && lastChorus(ctx))) {
     // The last chorus brings the verse's tune back under the hook, the song's two ideas together (26 Nov), in place of the
     // counter-melody.
-    const reprised = motif.verse && lastChorus(ctx) && makeRng(ctx.sketch.seed, 'verse/reprise').chance(0.6) ? reprise(ctx, motif.verse, [...carried, ...tune]) : null;
+    const reprised = motif.verse && lastChorus(ctx) && makeRng(ctx.sketch.seed, 'verse/reprise').chance(shareAt(0.6, ctx.sketch.adventure)) ? reprise(ctx, motif.verse, [...carried, ...tune]) : null;
     if (plan.harmony && tune.length) out.push(...harmony(ctx, tune));
     if (reprised) {
       out.push(...reprised);

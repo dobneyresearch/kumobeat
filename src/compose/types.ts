@@ -74,6 +74,8 @@ export interface Sketch {
   develop?: { invert: boolean; augment: boolean; lean: boolean };
   /** This chapter moved to another of the style's progressions on purpose (a detour, a later time round). */
   newChords?: boolean;
+  /** How adventurous the piece is, where not the usual (PlanOptions.adventure). */
+  adventure?: number;
   /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */
   hookFirst?: boolean;
   /** The verse has a tune of its own (the style's `ownVerse`). */

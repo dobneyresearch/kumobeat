@@ -566,8 +566,9 @@ async function toyCheck(): Promise<void> {
   for (let i = 0; i < 4; i++) {
     vocal().click();
     await until(() => position()?.segment.steering.hook === 'voice', 10000);
-    // (Just "Vocal" for the style's own singer, the high one here, 27 Nov.)
-    said.push(doc.querySelector('#lead-now')!.textContent!.replace('Vocal · ', '').replace(/^Vocal$/, 'high'));
+    // (Just "Vocal" for the style's own singer, 27 Nov: the one its sound is made with.)
+    const own = (position()?.segment.sound as { singer?: string } | undefined)?.singer ?? 'high';
+    said.push(doc.querySelector('#lead-now')!.textContent!.replace('Vocal · ', '').replace(/^Vocal$/, own === 'both' ? 'pair' : own));
     await sleep(300);
   }
   const pairPlays = await until(() => (position()?.segment.steering as { singer?: string }).singer === (said[3] === 'pair' ? 'both' : said[3]), 10000);
@@ -581,8 +582,13 @@ async function toyCheck(): Promise<void> {
   const segDrums = position()!.segment;
   check('Drums: the other kit and a new take, the same piece', !!segDrums.steering.parts?.drums && (segDrums.steering.tweaks?.drums ?? 0) >= 1 && segDrums.piece === segBefore.piece, JSON.stringify({ parts: segDrums.steering.parts, tweaks: segDrums.steering.tweaks }));
   click('#tweak-bass');
-  // (A style with only the one rhythm says so instead: 17 have, 25 Nov.)
-  await until(() => (position()?.segment.steering.tweaks?.bass ?? 0) >= 1, 10000);
+  // (A style with only the one rhythm says so instead: 17 have, 25 Nov. Its bass too: the waltz's, 30 Nov.)
+  let bassOneWay = '';
+  await until(() => {
+    const hint = doc.querySelector('#hint')!.textContent ?? '';
+    if (/^The bass/.test(hint) && !/another way|instead/.test(hint)) bassOneWay = hint;
+    return (position()?.segment.steering.tweaks?.bass ?? 0) >= 1 || !!bassOneWay;
+  }, 10000);
   click('#tweak-rhythm');
   let oneWay = '';
   await until(() => {
@@ -591,7 +597,7 @@ async function toyCheck(): Promise<void> {
     return (position()?.segment.steering.tweaks?.rhythm ?? 0) >= 1;
   }, 10000);
   const segAll = position()!.segment;
-  check('Bass and Rhythm: new takes', (segAll.steering.tweaks?.bass ?? 0) >= 1 && ((segAll.steering.tweaks?.rhythm ?? 0) >= 1 || !!oneWay), `${JSON.stringify(segAll.steering.tweaks)} ${segAll.piece.family.id} ${oneWay}`);
+  check('Bass and Rhythm: new takes', ((segAll.steering.tweaks?.bass ?? 0) >= 1 || !!bassOneWay) && ((segAll.steering.tweaks?.rhythm ?? 0) >= 1 || !!oneWay), `${JSON.stringify(segAll.steering.tweaks)} ${segAll.piece.family.id} ${oneWay}`);
   const rejected = JSON.parse(win.localStorage.getItem('kumobeat.rejections') ?? '[]') as { what: string }[];
   check('each tweak is remembered as a rejection', ['lead', 'drums', 'bass', 'rhythm'].every((w) => rejected.some((r) => r.what === w)), rejected.map((r) => r.what).join(', '));
   // Your mix: four strips with meters; ▲ and ▼ set the balance, remembered.

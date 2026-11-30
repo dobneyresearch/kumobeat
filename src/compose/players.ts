@@ -6,7 +6,7 @@ import { stopsDead, type Consonant, type Inflection, type Manner, type Vowel } f
 import type { Dimension } from '../core/intent.ts';
 import { phraseLean } from '../core/order.ts';
 import { CHARLESTON, FEELS, mainNotes, PUSHED, SUNG_TRIPLETS, TRIPLETS } from './feels.ts';
-import { HOOK_GAMES } from '../families/verse.ts';
+import { HOOK_GAMES, shareAt } from '../families/verse.ts';
 import { makeRng, type Rng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { ChordPlaying, Family } from '../families/types.ts';
@@ -1365,13 +1365,13 @@ function hookGame(sketch: Sketch, rng: Rng): [number, number][] {
 }
 
 /** Whether a hook over chords chosen first plays a game with its rhythm (its own stream). */
-const gamed = (sketch: Sketch): boolean => !sketch.meter && !AS_WRITTEN.has(sketch.familyId) && makeRng(sketch.seed, 'hook/game').chance(HOOK_GAMES);
+const gamed = (sketch: Sketch): boolean => !sketch.meter && !AS_WRITTEN.has(sketch.familyId) && makeRng(sketch.seed, 'hook/game').chance(shareAt(HOOK_GAMES, sketch.adventure));
 
 export function hookRhythm(sketch: Sketch, rng: Rng): [number, number][] {
   const f = FAMILIES[sketch.familyId];
   // A hook written first plays a game with its rhythm, most of the time: triplets, dots, snaps, over the bar, after the one, three
   // against two.
-  if (sketch.hookFirst && rng.chance(0.75)) return hookGame(sketch, rng);
+  if (sketch.hookFirst && rng.chance(shareAt(0.75, sketch.adventure))) return hookGame(sketch, rng);
   // A hook over chords chosen first plays one now and then too (its own stream: the rest of the style's hooks stay as they were).
   // Not where the tune is a crowd's or a machine's.
   if (gamed(sketch)) {
@@ -1903,7 +1903,7 @@ export function entryOf(ctx: BarContext, phrase = Math.floor(ctx.inSection / 2))
   if (choruses.length > 1 && choruses[choruses.length - 1]!.id === ctx.section.id) return 'plain';
   const rng = makeRng(ctx.sketch.seed, 'hook/entries');
   // (One piece in five sings it as written all through.)
-  if (rng.chance(0.2)) return 'plain';
+  if (rng.chance(1 - shareAt(0.8, ctx.sketch.adventure))) return 'plain';
   return ENTRIES[rng.int(0, ENTRIES.length - 1)]![phrase % 4]!;
 }
 

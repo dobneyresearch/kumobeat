@@ -7,7 +7,7 @@ import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { chordOn, isDiminished, type Chord } from '../theory/chords.ts';
-import { HOOK_FIRST } from '../families/verse.ts';
+import { HOOK_FIRST, shareAt } from '../families/verse.ts';
 import { BRIGHTNESS, modeForMood, Scale, type Mode } from '../theory/scales.ts';
 import { isPayoff, templateOf, varyForm } from './forms.ts';
 import { SCENES, slideBars, type Scene } from './scenery.ts';
@@ -23,6 +23,8 @@ export type Take = (typeof TAKES)[number];
 export const takeOf = <S extends { seed: number }>(sketch: S, take: number | undefined): S => (take ? { ...sketch, seed: sketch.seed + 104729 * take } : sketch);
 
 export interface PlanOptions {
+  /** How adventurous the piece is (the Variation dial as it started; 0.7 the usual): see shareAt. */
+  adventure?: number;
   /** 0 dark – 1 bright; defaults to the family's mood. */
   mood?: number;
   /** The mode, fixed for the whole piece when it started (the live player's); otherwise the mood picks it. */
@@ -112,7 +114,8 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   // doubled last chorus, a shorter road). Each chapter of an evolving piece may take another shape.
   const formRng = makeRng(seed, `plan/${family.id}/form/${chapter}`);
   const moves = chapter === 0 ? formRng.int(0, 2) : crng.chance(evolve) ? formRng.int(1, 3) : 0;
-  const form = shapeForm(varyForm(rng.pick(family.forms), family, formRng, moves), family, seed);
+  const adv = options.adventure;
+  const form = shapeForm(varyForm(rng.pick(family.forms), family, formRng, moves), family, seed, adv);
   // A chapter may move to another progression of the same kind.
   const others = (candidates.length ? candidates : family.progressions).filter((p) => p !== prog);
   const moved = others.length > 0 && (detour ? !!scene.otherChords : crng.chance(0.6 * evolve));
@@ -120,7 +123,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   // Not always from home (30 Nov, a watermark: the first chord home in 88%): a loop of four now and then starts halfway round
   // (I-V-vi-IV as vi-IV-I-V), not where a style's chorus must open home.
   const shapeRng = makeRng(seed, `plan/${family.id}/rotate`);
-  if (!family.verseProgressions?.length && prog.degrees.length === 4 && shapeRng.chance(0.25)) prog = { ...prog, degrees: [...prog.degrees.slice(2), ...prog.degrees.slice(0, 2)] };
+  if (!family.verseProgressions?.length && prog.degrees.length === 4 && shapeRng.chance(shareAt(0.25, adv))) prog = { ...prog, degrees: [...prog.degrees.slice(2), ...prog.degrees.slice(0, 2)] };
   const sections: PlannedSection[] = [];
   let bar = 0;
   // Hit craft: get to the full hook quickly. Every section before the first drop or hook takes its shortest length.
@@ -133,10 +136,12 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const dance = family.group === 'Dance';
   // (Straight in only where what comes first carries the tune: a cold start into an instrumental verse waited 23 s for it.)
   const tuneNext = !!form[1] && templateOf(family, form[1]).roles.includes('hook');
+  // (Straight in, four bars and eight, each by its share at the piece's adventure; the style's shortest the rest.)
+  const [cold, four, eight] = [shareAt(0.15, adv), shareAt(0.25, adv), shareAt(0.15, adv)];
   const introBars = (t: { bars: number[] }) => {
     const shortest = Math.min(...t.bars);
-    const x = dance || !tuneNext ? 0.15 + 0.85 * introDraw : introDraw;
-    return x < 0.15 ? 0 : x < 0.6 ? shortest : x < 0.85 ? Math.max(shortest, 4) : Math.max(shortest, 8);
+    const x = dance || !tuneNext ? cold + (1 - cold) * introDraw : introDraw;
+    return x < cold ? 0 : x < 1 - four - eight ? shortest : x < 1 - eight ? Math.max(shortest, 4) : Math.max(shortest, 8);
   };
   form.forEach((name, i) => {
     const t = templateOf(family, name);
@@ -186,10 +191,10 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   // turning back on the chorus's own V at the end so the chorus is reached as home. Its own stream, so nothing else moves.
   const viewRng = makeRng(seed, `plan/${family.id}/view`);
   // (Not where the style's verse has its own colour already: Euro-disco's minor verse is its own.)
-  const viewMode = family.ownVerse && !family.verseProgressions?.length && viewRng.chance(family.ownVerse.view) ? viewRng.pick(VIEWS[mode] ?? [null]) : null;
+  const viewMode = family.ownVerse && !family.verseProgressions?.length && viewRng.chance(shareAt(family.ownVerse.view, adv)) ? viewRng.pick(VIEWS[mode] ?? [null]) : null;
   const viewProg = viewMode ? VIEW_PROGRESSIONS[viewMode]![viewRng.int(0, VIEW_PROGRESSIONS[viewMode]!.length - 1)]! : null;
   // The verse's own tune, in some pieces (its own stream, so the view above stays as it was).
-  const ownTune = !!family.ownVerse && makeRng(seed, `plan/${family.id}/verse-tune`).chance(family.ownVerse.tune);
+  const ownTune = !!family.ownVerse && makeRng(seed, `plan/${family.id}/verse-tune`).chance(shareAt(family.ownVerse.tune, adv));
   if (viewMode) for (const s of sections) if (s.template === 'verse' && !s.harmony) s.harmony = 'verse';
   const verseProg = viewProg ? null : family.verseProgressions?.length ? weighted(family.verseProgressions, makeRng(seed, `plan/${family.id}/verse/${chapter}`).next()) : null;
   const bridgeProg = others.length ? weighted(others, makeRng(seed, `plan/${family.id}/bridge/${chapter}`).next()) : null;
@@ -209,14 +214,15 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     bridge: { chords: bridgeChords, barsPerChord: bridgeProg?.barsPerChord ?? prog.barsPerChord },
     ...(ownTune ? { ownVerse: true } : {}),
     ...(sections.some((s) => s.harmony === 'pre') ? { pre: preChords(scale, tonic, prog.notes, makeRng(seed, `plan/${family.id}/pre`)) } : {}),
-    ...(!family.meter && family.playing.bass !== 'drone' && family.playing.bass !== 'locked' && makeRng(seed, `plan/${family.id}/bass-moves`).chance(0.35) ? { bassMoves: true } : {}),
-    ...(viewMode && makeRng(seed, `plan/${family.id}/verse-half`).chance(0.5) ? { verseHalf: true } : {}),
-    ...developOf(family, seed),
+    ...(!family.meter && family.playing.bass !== 'drone' && family.playing.bass !== 'locked' && makeRng(seed, `plan/${family.id}/bass-moves`).chance(shareAt(0.35, adv)) ? { bassMoves: true } : {}),
+    ...(viewMode && makeRng(seed, `plan/${family.id}/verse-half`).chance(shareAt(0.5, adv)) ? { verseHalf: true } : {}),
+    ...developOf(family, seed, adv),
+    ...(adv !== undefined && adv !== 0.7 ? { adventure: adv } : {}),
     // (Another progression on purpose, for a detour or a later time round: a hook written first leaves it be, and travels.)
     ...(moved ? { newChords: true as const } : {}),
-    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(hookFirstShare(family)) ? { hookFirst: true } : {}),
+    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-first`).chance(shareAt(hookFirstShare(family), adv)) ? { hookFirst: true } : {}),
     // The hook's shape, by the piece (26 Nov, a watermark: 92% a four-bar call and answer): eight bars in some, A A B A.
-    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-shape`).chance(0.35) ? { hookShape: 'long' as const } : {}),
+    ...(!family.meter && makeRng(seed, `plan/${family.id}/hook-shape`).chance(shareAt(0.35, adv)) ? { hookShape: 'long' as const } : {}),
     ...(viewMode && viewProg
       ? {
           verseMode: viewMode,
@@ -249,12 +255,12 @@ export const hookFirstShare = (family: Family): number => family.hookFirst ?? (f
  * one-bar tag after the first chorus now and then (a section of odd length), and some pieces ending on their last chorus, with no
  * outro. Its own stream; the same in every chapter.
  */
-function shapeForm(form: string[], family: Family, seed: number): string[] {
+function shapeForm(form: string[], family: Family, seed: number, adv?: number): string[] {
   if (family.meter) return form;
   const rng = makeRng(seed, `plan/${family.id}/shape`);
-  const pre = rng.chance(0.4);
-  const tag = rng.chance(0.25);
-  const cold = rng.chance(0.2);
+  const pre = rng.chance(shareAt(0.4, adv));
+  const tag = rng.chance(shareAt(0.25, adv));
+  const cold = rng.chance(shareAt(0.2, adv));
   const dance = family.group === 'Dance';
   let out = [...form];
   if (pre && !dance && !out.includes('pre') && family.sections.verse?.roles.includes('hook')) {
@@ -278,10 +284,10 @@ function preChords(scale: Scale, tonic: number, notes: number, rng: ReturnType<t
 }
 
 /** Whether, and how, a piece develops its theme as classical themes do (30 Nov): a third of pieces, each device in most of those. */
-function developOf(family: Family, seed: number): { develop?: { invert: boolean; augment: boolean; lean: boolean } } {
+function developOf(family: Family, seed: number, adv?: number): { develop?: { invert: boolean; augment: boolean; lean: boolean } } {
   if (family.meter || ['anthem', 'dance-anthem', 'minimal', 'furniture', 'crescendo'].includes(family.id)) return {};
   const rng = makeRng(seed, `plan/${family.id}/develop`);
-  if (!rng.chance(0.35)) return {};
+  if (!rng.chance(shareAt(0.35, adv))) return {};
   const d = { invert: rng.chance(0.6), augment: rng.chance(0.6), lean: rng.chance(0.6) };
   return d.invert || d.augment || d.lean ? { develop: d } : {};
 }

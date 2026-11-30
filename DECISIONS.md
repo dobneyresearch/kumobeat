@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 30 Nov 2026 | **The Variation dial sets how adventurous the songs are, as well as how loose the playing is**; the usual 0.7 as before | The author: "Make Variation reach the song variety too", rather than a dial of its own |
 | 30 Nov 2026 | **Phones and tablets render the music ahead** (4 s chunks, a lead growing to 8 s; dials land about 8 s later there); computers play live | Measured on the author's phone: the sound rendered offline in 8-31% of real time, but played live it glitched; rendered ahead, 55 chunks, none late, "all working fine now" |
 | 30 Nov 2026 | **Phone reports come back over the home network** (`npm run phone`, https with a certificate for this computer, `private/perf/`) | The author: no email on mobile devices ("security risk"); Firefox gives the audio worklets (and later the sensors) only to a secure page |
 | 30 Nov 2026 | **No lock-screen controls** | Firefox shows them for media files, not a stream made live; the pause by the timer serves |

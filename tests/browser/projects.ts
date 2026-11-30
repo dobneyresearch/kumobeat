@@ -205,6 +205,9 @@ async function run(): Promise<void> {
   p.$('#export-close').click();
   // (The autosave comes round every five seconds, and takes a moment.)
   await sleep(9000);
+  // (What was playing when the page was closed: the export can take long enough for the track to have moved on, and Carry on then
+  // rightly resumes the next one, 30 Nov.)
+  const closing = (await captured(p)).chapters[0]!;
   await p.close();
 
   // Carry on.
@@ -215,7 +218,7 @@ async function run(): Promise<void> {
   check('Carry on plays it', await until(() => p.toy.state().playing && p.toy.player()!.position()) && p.$('#resume').hidden, name);
   {
     const got = (await captured(p)).chapters[0]!;
-    const want = changed.frozen.chapters[0]!;
+    const want = closing;
     const differ = want.bars.map((b, i) => (JSON.stringify(b) === JSON.stringify(got.bars[i]) ? -1 : i)).filter((i) => i >= 0);
     const first = differ[0];
     check('a first chapter’s notes as saved', !differ.length && got.bars.length === want.bars.length, `${got.bars.length}/${want.bars.length} bars; ${differ.length} differ${first !== undefined ? `, first ${first}: ${JSON.stringify(want.bars[first]).slice(0, 160)} / ${JSON.stringify(got.bars[first]).slice(0, 160)}` : ''}`);

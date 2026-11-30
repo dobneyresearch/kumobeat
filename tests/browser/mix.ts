@@ -91,6 +91,8 @@ async function run(): Promise<void> {
   await until(() => toy.player()!.position()!.segment.steering.variation === 0.45, 60000);
   const steer = toy.player()!.position()!.segment.steering;
   check('and it starts there, its dials in the middle', $('#tempo-change').textContent === '0%' && Math.abs(toy.player()!.tempoScale - 1.04) < 0.001 && $<HTMLInputElement>('#variation').value === '0.45' && steer.variation === 0.45 && steer.leadRange === 0.9, `${$('#tempo-change').textContent}, ${toy.player()!.tempoScale}, ${$<HTMLInputElement>('#variation').value}, ${JSON.stringify([steer.variation, steer.leadRange])}`);
+  // (And the song's variety with it, 30 Nov: the piece composed at that adventure.)
+  check('the piece composed at its variation', toy.player()!.position()!.composition.sketch.adventure === 0.45, toy.player()!.position()!.composition.sketch.adventure);
   // (Some way into a track: a blend glides there from the last one's tempo.)
   let nearest = 9;
   await until(() => {

@@ -156,13 +156,13 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,815 unit tests (30 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,818 unit tests (30 Nov) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (20) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -241,6 +241,16 @@ default, the repeated catch, the remaining watermarks, a pre-chorus, the darker 
 chapter's first part, the phone glitching at and between changes of track: measured on the phone over the home network, and fixed by
 rendering ahead. **Next session: the sensors** (the author's choice): the motion sensors' pace setting the tempo first, then listening to the
 room, then phones playing together; the photo to music in the app alongside.
+
+**The Variation dial reaches the songs (30 Nov, later; the author: "Make Variation reach the song variety too").** It had only set how loose the
+playing is (each player's touch); the song variety came by fixed shares. Now each piece takes its adventure from the dial as it starts
+(`Journey.adventure`, `PlanOptions.adventure`, `shareAt` in families/verse.ts): every device's share scaled, the usual 0.7 exactly as before
+(no snapshot changed), none at 0, up to 60% more at 1, never above nine pieces in ten. Over 328 pieces, hook first 0 / 104 / 149 at 0, 0.7
+and 1; the verse's own tune 0 / 120 / 152; a pre-chorus 0 / 41 / 67 (`adventure.test.ts`). A turn mid-track changes the playing from the next
+bar and the songs from the next track; learned per style as the dial is. Saved pieces keep their notes (the adventure is in their recipe's
+key; pieces saved before, the usual). `check:mix` 21: the next track composed at the learned 0.45. Three checks taught on the way: `check:projects` compares Carry on with what was playing when
+the page closed (an export while playing can outlast the track: the cause of its earlier one-off failures); `check:browser` reads the style's
+own singer for "Vocal", and accepts a bass with only the one way (the waltz's).
 
 **Working with the phone (30 Nov).** `npm run phone` builds and serves the app over https to the home network (it prints the address; here
 https://192.168.68.63:4173/kumobeat/). The phone accepts the certificate once (`private/cert/`, made for this computer's address; a new

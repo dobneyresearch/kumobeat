@@ -118,7 +118,8 @@ be a project of their own.
 - Hooks with a rhythmic game (triplets, dots, snaps, pushes, three against two) liked blind: "the off-the-beat feel"; by shares, never
   every piece.
 - The lead matters most: off the beat where the style is, sung in a pop range, phrasing with the beat as a singer does.
-- Whatever every piece does, a long session hears as a watermark: devices are decided per piece, sometimes yes and sometimes no.
+- Whatever every piece does, a long session hears as a watermark: devices are decided per piece, sometimes yes and sometimes no, each
+  by a share scaled by the Variation dial (`shareAt`): a new device takes its share through it.
 - A hook that ends on a repeated note grates over a session: the catch steps into its last note.
 - A story in each song; choruses that open out; answers about level with the lead where nobody sings over them.
 - Tracks of about two and a half minutes. More listening than operating, and a rejection easier than a selection.

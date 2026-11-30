@@ -141,6 +141,8 @@ export interface Journey {
    * the octave that fits (octaveFor).
    */
   tune: TuneBounds | undefined;
+  /** How adventurous the piece is: the Variation dial as it started (30 Nov); a saved piece's as it was composed. */
+  adventure?: number;
   /** The piece's key, decided when it starts and never changed (24 Nov, the author: key changes "banned outright"). */
   key: { tonic: number; mode: Mode };
   scenes: Map<number, Scene>;
@@ -210,11 +212,26 @@ type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
 
 /** What a chapter is composed under (the scenery besides). */
 function recipeOf({ piece, steering, journey }: Composed) {
-  return { mood: steering.mood, ...journey.key, evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) };
+  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}) };
 }
 
 /** The same, as a key: while it is what a saved piece was composed under, its notes are its own. (The mood only picks the key.) */
 const recipeKey = (seg: Composed): string => JSON.stringify({ ...recipeOf(seg), mood: 0, sung: undefined });
+
+/**
+ * A piece's adventure (30 Nov): the Variation dial as it starts; a saved piece's as its notes were composed (its key says it, or the usual
+ * for pieces saved before the dial reached the songs).
+ */
+function adventureFor(piece: Piece, steering: Steering): number {
+  if (piece.frozen) {
+    try {
+      return (JSON.parse(piece.frozen.key) as { adventure?: number }).adventure ?? 0.7;
+    } catch {
+      return 0.7;
+    }
+  }
+  return steering.variation ?? 0.7;
+}
 
 /** Compose a chapter, or thaw it if the piece was saved with its notes. */
 function composeChapter(seg: Composed, chapter: number, scene: Scene, from: Scene | undefined): Composition {
@@ -574,7 +591,7 @@ export interface WrittenBar {
  * `seconds`, the last to its end (the outro, if it has one).
  */
 export function writeOut(piece: Piece, steering: Steering, seconds: number): { bars: WrittenBar[]; seg: Omit<Segment, 'session' | 'style'> } {
-  const journey: Journey = { wander: piece.frozen?.wander ?? 0.5, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
+  const journey: Journey = { wander: piece.frozen?.wander ?? 0.5, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering), adventure: adventureFor(piece, steering) };
   const first = composeChapter({ piece, steering, journey }, 0, 'motorway', undefined);
   applyLevers(first, steering);
   const seg = { fromBar: 0, piece, steering, composition: first, chapterAtStart: 0, pieceBarAtStart: 0, chapters: new Map<number, Composition>(), journey };
@@ -1057,7 +1074,7 @@ export class LivePlayer {
   }
 
   private async makeSegment(fromBar: number, piece: Piece, steering: Steering, pieceBarAtStart: number, bus: Bus, reuse?: Segment, chapter = 0): Promise<Segment> {
-    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: piece.frozen?.wander ?? this.restless, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering) };
+    const journey: Journey = reuse && reuse.piece === piece ? reuse.journey : { wander: piece.frozen?.wander ?? this.restless, scenes: new Map((piece.frozen?.scenes ?? []) as [number, Scene][]), tune: tuneFor(piece, steering), key: keyFor(piece, steering), adventure: adventureFor(piece, steering) };
     const scene = sceneOf({ piece, journey } as Segment, chapter);
     const composition = timed('compose', () => composeChapter({ piece, steering, journey }, chapter, scene, chapter > 0 ? sceneOf({ piece, journey } as Segment, chapter - 1) : undefined));
     applyLevers(composition, steering);
