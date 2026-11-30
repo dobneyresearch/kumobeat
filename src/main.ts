@@ -1920,6 +1920,27 @@ setInterval(() => {
   goSlow();
 }, 2000);
 
+// ---- What this device's sound costs (?measure, 30 Nov) ------------------------------------------------------------
+
+if (new URLSearchParams(location.search).has('measure')) {
+  const box = document.createElement('div');
+  box.className = 'perf-meter';
+  const text = document.createElement('pre');
+  text.textContent = 'Measuring what the sound costs on this device: about two or three minutes. Keep this page open.';
+  box.append(text);
+  document.body.append(box);
+  const lines: string[] = [];
+  void import('./app/measure.ts').then(async ({ measure }) => {
+    const results = await measure(lite, (line) => {
+      lines.push(line);
+      text.textContent = lines.join('\n');
+    });
+    const report = { measured: results, lite, device: { cores: navigator.hardwareConcurrency, agent: navigator.userAgent, screen: `${screen.width}x${screen.height}@${devicePixelRatio}` }, sent: new Date().toISOString() };
+    const sent = await fetch('/__perf', { method: 'POST', body: JSON.stringify(report) }).then((x) => x.ok, () => false);
+    text.textContent = `${lines.join('\n')}\n\n${sent ? 'Done, and sent to this computer.' : 'Done (not served from your computer: nothing sent).'}`;
+  }).catch((e) => (text.textContent = `Measuring failed: ${String(e)}`));
+}
+
 // ---- The performance meter (?perf in the address) ---------------------------------------------------------------
 
 if (new URLSearchParams(location.search).has('perf')) {
