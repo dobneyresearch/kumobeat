@@ -42,8 +42,11 @@ export function guestSection(host: Family, s: PlannedSection): boolean {
  */
 export type GuestMode = 'band' | 'handover' | 'groove' | 'drums' | 'kit' | 'rhythm' | 'arrive';
 export const GUEST_MODES: readonly GuestMode[] = ['band', 'handover', 'groove', 'drums', 'kit', 'rhythm', 'arrive'];
-/** How a picture's or a fusion's second style takes over, as the blind listen chose (round one: the groove). */
-export const FUSION_WAY: GuestMode = 'groove';
+/**
+ * How a picture's or a fusion's second style takes over, as the blind listens chose: round one the groove; round two (two-styles-v2) the
+ * groove on the guest's own kit, best in three of six and never snatching (the groove alone best in two, noticeable in four).
+ */
+export const FUSION_WAY: GuestMode = 'kit';
 /** The ways that write the guest's patterns throughout and choose only where they sound: these keep the host's feel (its swing). */
 const GROOVES = new Set<GuestMode>(['groove', 'kit', 'rhythm', 'arrive']);
 export const keepsFeel = (mode: GuestMode = 'band'): boolean => GROOVES.has(mode);

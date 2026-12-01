@@ -1,0 +1,121 @@
+{
+ "name": "two-styles-v2",
+ "version": 2,
+ "saved": "2026-12-01T17:06:43.388Z",
+ "answers": {
+  "britpop+minimal": {
+   "id": "britpop+minimal",
+   "host": "britpop",
+   "guest": "minimal",
+   "seed": 99275,
+   "order": [
+    "groove",
+    "arrive",
+    "kit",
+    "rhythm"
+   ],
+   "ratings": {
+    "groove": "noticeable",
+    "arrive": "smooth",
+    "kit": "smooth",
+    "rhythm": "smooth"
+   },
+   "best": "rhythm"
+  },
+  "deep-house+euro-pop": {
+   "id": "deep-house+euro-pop",
+   "host": "deep-house",
+   "guest": "euro-pop",
+   "seed": 78114,
+   "order": [
+    "arrive",
+    "groove",
+    "rhythm",
+    "kit"
+   ],
+   "ratings": {
+    "arrive": "smooth",
+    "groove": "smooth",
+    "rhythm": "smooth",
+    "kit": "smooth"
+   },
+   "best": "groove"
+  },
+  "reggae+boom-bap": {
+   "id": "reggae+boom-bap",
+   "host": "reggae",
+   "guest": "boom-bap",
+   "seed": 11469,
+   "order": [
+    "groove",
+    "arrive",
+    "kit",
+    "rhythm"
+   ],
+   "ratings": {
+    "groove": "noticeable",
+    "arrive": "smooth",
+    "kit": "smooth",
+    "rhythm": "smooth"
+   },
+   "best": "kit"
+  },
+  "bossa-nova+euro-pop": {
+   "id": "bossa-nova+euro-pop",
+   "host": "bossa-nova",
+   "guest": "euro-pop",
+   "seed": 81027,
+   "order": [
+    "arrive",
+    "kit",
+    "rhythm",
+    "groove"
+   ],
+   "ratings": {
+    "arrive": "noticeable",
+    "kit": "smooth",
+    "rhythm": "smooth",
+    "groove": "smooth"
+   },
+   "best": "groove"
+  },
+  "wall-of-sound+deep-house": {
+   "id": "wall-of-sound+deep-house",
+   "host": "wall-of-sound",
+   "guest": "deep-house",
+   "seed": 23771,
+   "order": [
+    "groove",
+    "rhythm",
+    "arrive",
+    "kit"
+   ],
+   "ratings": {
+    "groove": "noticeable",
+    "rhythm": "noticeable",
+    "arrive": "noticeable",
+    "kit": "noticeable"
+   },
+   "best": "kit"
+  },
+  "bossa-nova+deep-house": {
+   "id": "bossa-nova+deep-house",
+   "host": "bossa-nova",
+   "guest": "deep-house",
+   "seed": 82764,
+   "order": [
+    "arrive",
+    "groove",
+    "rhythm",
+    "kit"
+   ],
+   "ratings": {
+    "arrive": "snatches",
+    "groove": "noticeable",
+    "rhythm": "snatches",
+    "kit": "noticeable"
+   },
+   "best": "kit"
+  }
+ }
+}

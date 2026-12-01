@@ -479,6 +479,11 @@ The newest and most important direction (19 Nov).
   would be fun to bring to the main driving board too (sort of a 'Style fusion' addition to surprise me where it picks two styles and melds
   them)." Built: round two on `/lab/two-styles.html` (the groove against the groove on the guest's kit, with its drums and bass, and with
   its instruments arriving in turn); Style fusion by link, `?fusion=1`, no control yet. Track to track: not yet tried.
+- **Round two heard (1 Dec):** "The Wall of Sound to Deep House felt noticeable, but not necessarily bad - I think it's because there is a
+  pause point which catches my ear. Bossa Nova to Deep House didn't feel as smooth - the rhythm change is noticeable - probably OK, but not
+  smooth feeling." The groove on the guest's own kit best in three of six, never snatching: now the way for pictures and fusion. The pause
+  is the Wall of Sound's own stop on the last beat before its chorus (there with it alone); the guest's verse is sparser (about 2 drum hits
+  a beat to its own 3 or 4, then 7 or 8 in the chorus).
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.

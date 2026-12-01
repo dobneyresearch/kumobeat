@@ -226,7 +226,7 @@ if (params.get('auto') === '1' && port) {
       for (let i = 0; i < 400 && !w3.kumobeat!.player()?.position(); i++) await new Promise((r) => setTimeout(r, 50));
       await new Promise((r) => setTimeout(r, 3000));
       const fused = w3.kumobeat!.player()?.position()?.composition.sketch;
-      check('Style fusion: a surprise track with a second style’s groove in its verses', !!fused?.guest && fused.guest !== w3.kumobeat!.state().familyId && fused.guestMode === 'groove' && w3.kumobeat!.state().playing && !errs.length, `${w3.kumobeat!.state().familyId} + ${fused?.guest} (${fused?.guestMode}), steered ${w3.kumobeat!.player()?.position()?.segment.steering.guest} ${errs.join(' | ')}`);
+      check('Style fusion: a surprise track with a second style’s groove in its verses', !!fused?.guest && fused.guest !== w3.kumobeat!.state().familyId && fused.guestMode === 'kit' && w3.kumobeat!.state().playing && !errs.length, `${w3.kumobeat!.state().familyId} + ${fused?.guest} (${fused?.guestMode}), steered ${w3.kumobeat!.player()?.position()?.segment.steering.guest} ${errs.join(' | ')}`);
       f3.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
       f3.remove();
     } catch (e) {

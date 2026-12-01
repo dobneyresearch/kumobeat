@@ -298,7 +298,9 @@ fusion, by link** (`?fusion=1`; the author: "a 'Style fusion' addition to surpri
 Surprise me on, each track takes a partner that can take turns with it (in four, tempos meeting: most styles have 11 to 36, Liquid drum
 and bass one, Irish jig, Chanson and Soul ballad none), picked from taste and playlist as a surprise is; its groove in the verses. Said
 when it starts ("Fused with …"); no control on the board until shown. `check:photo` 7. *Not heard.* Track to track with the groove: not
-yet tried.
+yet tried. **Round two heard:** the groove on the guest's own kit best in three of six and never snatching, so it is now the way (`FUSION_WAY =
+'kit'`); Wall of Sound + Deep house noticeable in every way (its own stop before the chorus, "a pause point which catches my ear"), Bossa
+nova + Deep house "the rhythm change is noticeable - probably OK, but not smooth feeling".
 
 **A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
 in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to
