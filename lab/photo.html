@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>A photo to a style</title>
+    <title>Scene matching</title>
     <link rel="stylesheet" href="/src/ui/app.css" />
     <link rel="stylesheet" href="./lab.css" />
     <style>
@@ -17,28 +17,40 @@
       .spot { display: grid; grid-template-columns: 5.5em 1fr 8em; gap: 6px 10px; align-items: center; font-size: 0.875rem; }
       .spot meter { width: 100%; }
       .matches li { margin: 8px 0; }
+      .frame { position: relative; }
+      .frame img { display: block; max-height: none; height: auto; border-radius: 12px; }
+      .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .look { font-size: 1.6rem; margin: 0 0 2px; }
+      .look-says { margin: 0 0 10px; }
+      .also { font-size: 0.9rem; }
+      .rhythm { margin: 6px 0 12px; padding-left: 1.2em; font-size: 0.9rem; }
       @media (max-width: 700px) { .seen { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
     <main class="shell wide">
       <header class="brand">
-        <h1>A photo to a style</h1>
-        <p class="tagline">Kumobeat · its light, colour and texture, read into the music’s colour space · the photo stays on this page</p>
+        <h1>Scene matching</h1>
+        <p class="tagline">Kumobeat · a picture read as a set is lit and dressed: its light, palette, lines and rhythms, not what is in it · the photo stays on this page</p>
       </header>
       <label class="drop" id="drop">Drop a photo here, paste one, or click to choose<input id="file" type="file" accept="image/*" /></label>
       <p id="said" class="hint" role="status"></p>
       <section class="seen" id="seen" hidden>
         <div>
-          <img id="photo" alt="Your photo" />
+          <div class="frame"><img id="photo" alt="Your photo" /><canvas id="overlay" aria-hidden="true"></canvas></div>
+          <p class="hint">The ninths, each with its own look; the dashed line is the horizon it found.</p>
           <div class="palette" id="palette" aria-label="Its main colours"></div>
         </div>
         <div>
-          <h2>Where it lands</h2>
+          <p class="look" id="look"></p>
+          <p class="look-says hint" id="look-says"></p>
+          <p class="also" id="also"></p>
+          <h2>Its rhythm</h2>
+          <ul class="rhythm" id="rhythm"></ul>
           <div class="spot" id="spot"></div>
-          <h2>The nearest styles</h2>
+          <h2>The styles</h2>
           <ol class="matches" id="matches"></ol>
-          <p class="hint">By colour alone: it knows a glow from a gloom, not a sunset from a fire.</p>
+          <p class="hint">Scene matching reads light, colour and lines, not faces or things: a face is read by how it is lit.</p>
         </div>
       </section>
     </main>

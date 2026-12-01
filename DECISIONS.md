@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 1 Dec 2026 | **Scene matching: a picture lands on a named look (sixteen, from art direction and interior design), each with styles chosen by hand; its rhythms pick within the look; no image model** | Colour matched straight to styles was "too random" (the author), and a few styles won most pictures. Faces and objects would need a model, unwanted for "something that should be a bit playful". Every style is in at least one look |
 | 1 Dec 2026 | **Playing around (Advanced): while it is ticked nothing is learnt**; kept for the tab, so a new visit learns again | The author: "a 'Playing around' tickbox so that I can experiment without updating the learnt preferences". What was learnt before still counts; saving and keeping still work |
 | 1 Dec 2026 | **Choosing a style turns Surprise me off for the visit only**; only turning Surprise me off itself is remembered | The author found it off on the phone after testing; a style chosen had been remembered as Surprise me off. A new key, so old remembered offs are forgotten |
 | 30 Nov 2026 | **The Variation dial sets how adventurous the songs are, as well as how loose the playing is**; the usual 0.7 as before | The author: "Make Variation reach the song variety too", rather than a dial of its own |

@@ -77,6 +77,7 @@ own listener's words, and not rewrite what is there.
 | Chords on repeats; backing, answers, counter-melodies; the choir | `src/compose/harmony.ts`, `arrange.ts`, `choir.ts` |
 | Which of several candidates is chosen | `src/compose/critic.ts` (marks faults rather than hooks, and hasn't been tested against an ear) |
 | Scenery: what the castle or the lake does to the music | `src/compose/scenery.ts` |
+| A picture to a look and its styles (scene matching) | `src/app/scene.ts`, `lab/photo.html` |
 | Which instruments a style's lead may be; from style to sound | `src/app/route.ts` |
 | Instruments, the voice, guitars; the mix | `src/sound/instruments/`, `src/sound/session.ts` |
 | Playing live, blends, steering | `src/engine/live.ts` |

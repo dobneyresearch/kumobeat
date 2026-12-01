@@ -449,6 +449,23 @@ The newest and most important direction (19 Nov).
 
 ---
 
+### 21. Scene matching, not photo reading (1 Dec)
+
+- **Colour alone was too random.** Trying landscapes, nature and urban: "not really getting a strong sense that the image is locating the
+  music too well… Grunge/Irish jig and BritPop come up a lot… I would have at least expected some split between 'natural' and 'urban' and
+  something of the 'rhythm' of the photo." Measured: only mood was set for every style (energy for six), so most styles sat on the same spot
+  and the few at the edges won.
+- **Faces and objects are out of reach without an image model, and the author doesn't want one** ("something that should be a bit playful
+  and scene matching"). So: "describe it as 'scene matching' and perhaps borrow from ideas about mood and colour from things like interior
+  design or movie art direction." A picture is read as a set is lit and dressed, and lands on a named look (Golden hour, Neon night, Noir,
+  Scandi calm, Industrial…), each with styles chosen by hand. A face is read by how it is lit.
+- **Two rhythms:** "the horizontal rhythm will show horizons (beach, mountains etc), while the vertical rhythm will show space or
+  busy-ness and imply something around time." And the picture in parts: "splitting the picture into quadrants and sixths or nineths
+  because I think each portion will show something different (or the same)." Ninths, for a centre.
+- **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
+  looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
+  rows as layers (sky, subject, ground), the columns as time.
+
 ## Parked ideas and later phases
 
 - **Dig and strip** (Phase 2): complexity to simplicity, sampling as reduction.
@@ -483,3 +500,4 @@ The newest and most important direction (19 Nov).
 | 30 Nov 2026 | A longer listen: variety liked over simple hooks (hook first by default), the repeated catch grates, chanson's vocal fuzz, classical themes into simpler styles; the remaining watermarks, a pre-chorus, the darker verse in half time and classical development built together; the phone, the photo and sensing as the next chapter |
 | 30 Nov 2026 (later) | The phone over the home network (https, reports sent back); measured; rendering ahead on phones and tablets, the screen kept awake, played as media; phones listening and playing together as the sensing ideas; next session: the sensors |
 | 1 Dec 2026 | A listen that "felt good"; Surprise me on at every visit unless turned off itself; Playing around, to experiment without teaching it; the sensors next, the photo first |
+| 1 Dec 2026 (later) | Photo reading tried: colour alone too random; scene matching instead, named looks from art direction and interior design, two rhythms and the ninths; blending styles as the next idea |

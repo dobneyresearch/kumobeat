@@ -162,7 +162,7 @@ the track list, Surprise me, Change it pressed twice, the mixer and its Change b
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the photo page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the scene-matching page;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -241,6 +241,19 @@ default, the repeated catch, the remaining watermarks, a pre-chorus, the darker 
 chapter's first part, the phone glitching at and between changes of track: measured on the phone over the home network, and fixed by
 rendering ahead. **Next session: the sensors** (the author's choice): the motion sensors' pace setting the tempo first, then listening to the
 room, then phones playing together; the photo to music in the app alongside.
+
+**Scene matching (1 Dec, later; `src/app/scene.ts`, `lab/photo.html`).** The author tried the photo page on landscapes: colour alone was
+"too random", Grunge, the jig and Britpop coming up a lot (measured: only mood was set for every style, so most sat on one spot). Now a
+picture is read as a set is lit and dressed and lands on one of sixteen named looks (Golden hour, Blue hour, Neon night, Noir, Blockbuster,
+Scandi calm, Industrial, Mid-century, Pastel, Earthy, Green and wild, Carnival, Candlelit, Misty, Wide open, Bright day), from its light,
+contrast, colour, warmth, shares of greys, greens, earth, pastels, sky, neon and teal-against-orange, and straight lines against edges going
+every way. Two rhythms: bands down the picture (the horizon, low is a big sky) and uprights across it (how many: the pace; how evenly
+spaced: steady or loose). The ninths each get a look: whether the picture is of a piece, a middle of its own, a second look. Each look has
+styles chosen by hand (every style in at least one); two come from the main look, picked by the rhythm against each style's tempo and
+swing, the third from a near second look. The page names the look, draws the ninths and the horizon, and its links open the app at the
+picture's mood, richness and earth or air (`?richness=&element=`, new). Tested on painted pictures only (thirteen land on their own look,
+`scene.test.ts`); **not tried on real photos**: the thresholds are guesses. The colour-only match (`stylesFor` in photo.ts) is left for
+comparison. Next idea: blending two styles (interleaved sections first).
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered

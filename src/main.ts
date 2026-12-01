@@ -2472,7 +2472,7 @@ void showResume();
 showTaste();
 $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
 {
-  // Opened on a style (?style=nocturne&mood=0.2, as the photo page does): that one first, for this visit.
+  // Opened on a style (?style=nocturne&mood=0.2&richness=0.6&element=0.3, as the photo page does): that one first, for this visit.
   const asked = new URLSearchParams(location.search);
   const id = asked.get('style');
   if (id && Object.hasOwn(FAMILIES, id)) {
@@ -2480,6 +2480,11 @@ $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0
     surprise = false;
     const m = Number(asked.get('mood'));
     $<HTMLInputElement>('#mood').value = String(asked.has('mood') && m >= 0 && m <= 1 ? m : (getFamily(id).intent.mood ?? 0.5));
+    // And the scene's richness and earth or air (scene matching, 1 Dec).
+    for (const k of ['richness', 'element'] as const) {
+      const v = Number(asked.get(k));
+      if (asked.has(k) && v >= 0 && v <= 1) $<HTMLInputElement>(`#${k}`).value = String(Math.round(v * 20) / 20);
+    }
     renderStyles();
   }
 }
