@@ -273,7 +273,8 @@ warm stone and glow, then muted (Noir with deep shadows, Misty pale and soft, Sc
 ("chosen as sand by sea or sky"). By Claude's own expectations 37 of 47 (about 28 by the all-at-once match), but the thresholds were set
 looking at the same photos, so it will do less well on new ones. Nu-disco lower in Bright day (it had been "everywhere"); no Britpop, Metal
 or Grunge with sand in the picture. Still off: the canoeist (Noir), a crowded beach whose sand isn't seen (Commotion), the fireworks
-(Industrial).
+(Industrial). A bright red or orange accent (a small, strongly coloured warm patch: the canoeist's helmet, Collioure's roofs; the author:
+"lifts them out towards things like funk") puts a funk-family style second in a calm or muted scene (`accent`, `FUNKY`).
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered

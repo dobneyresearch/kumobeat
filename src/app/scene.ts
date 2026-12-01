@@ -28,6 +28,9 @@ export interface Features {
   /** Sand: pale, warm yellow-beige (the author, 1 Dec: "I'd code the sand colour as 'sandy' to lean towards Bossa Nova -
    * summer rather than earth and celtic"). */
   sand: number;
+  /** A bright red or orange accent: a small, strongly coloured warm patch (a helmet, a canoe, lit roofs), 1 when it stands
+   * out against a muted picture (the author, 1 Dec: "bright highlights (reds) which lifts them out towards things like funk"). */
+  accent: number;
   /** Blue and teal anywhere: sea, lake, sky. */
   water: number;
   /** Real blacks: the share of deep shadow (Noir has them; a pale, muted beach doesn't). */
@@ -103,7 +106,7 @@ const chromaOf = (p: Lab) => Math.hypot(p[1], p[2]);
 /** The set-dresser's shares and the lines, from a picture's OKLab spots; with the colour reading it adds to. */
 function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
   const n = Math.max(1, lab.length);
-  let [water, shadow, grey, green, earth, sand, pastel, neon, teal, orange, skyTop, paleTop, top] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let [accent, water, shadow, grey, green, earth, sand, pastel, neon, teal, orange, skyTop, paleTop, top] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   const hues = new Array<number>(12).fill(0);
   let [warmSum, warmOf] = [0, 0];
   for (let i = 0; i < lab.length; i++) {
@@ -124,6 +127,7 @@ function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
       warmOf += c;
     }
     if (L < 0.22) shadow++;
+    if (c0 > 0.13 && (hue < 75 || hue > 335) && L > 0.35) accent++;
     if (c0 > 0.03 && hue > 190 && hue < 275) water++;
     if (c0 > 0.012 && c0 < 0.1 && hue > 55 && hue < 110 && L > 0.55 && L < 0.92) sand++;
     else if (cr > 0.03 && c < 0.15 && hue > 30 && hue < 95 && L > 0.25 && L < 0.78) earth++;
@@ -178,6 +182,8 @@ function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
     sand: ramp(share(sand), 0.06, 0.35),
     shadow: ramp(share(shadow), 0.04, 0.3),
     water: ramp(share(water), 0.05, 0.4),
+    // (A patch, not the whole picture: from half a percent, gone once it is a fifth; stands out more where the rest is muted.)
+    accent: ramp(share(accent), 0.004, 0.025) * (1 - ramp(share(accent), 0.12, 0.25)) * (1 - 0.5 * ramp(r.colour, 0.3, 0.6)),
     sky: top ? ramp(skyTop / top, 0.15, 0.75) : 0,
     paleTop: top ? ramp(paleTop / top, 0.15, 0.75) : 0,
     neon: ramp(share(neon), 0.01, 0.1) * darkness,
@@ -440,12 +446,16 @@ function paceOfStyle(id: string): { pace: number; loose: number } {
 /** Never with sand in the picture (the author, 1 Dec: "Britpop never feels 'Sandy'"). */
 const SANDY_NEVER = ['britpop', 'metal', 'grunge'];
 
+/** A bright red accent in a calm or muted scene lifts it towards funk (the author, 1 Dec). */
+const FUNKY = ['funk', 'pop-funk', 'soul', 'disco-funk', 'motown'];
+const LIFTED = ['noir', 'industrial', 'misty', 'scandi', 'wide', 'blue-hour', 'bright-day', 'golden', 'earthy', 'wild', 'sandy', 'pastel', 'mid-century'];
+
 /** The styles for a scene: two from its look, the ones whose pace and looseness are nearest the picture's rhythm, and a third
  * from a second look when there is one near enough (a picture of parts), else the look's next. */
 export function stylesForScene(s: Scene, many = 3): StyleMatch[] {
   const ranked = (l: Scene['looks'][number]) =>
-    LOOKS.find((x) => x.id === l.id)!
-      .styles.filter((id) => FAMILIES[id])
+    (l.id === 'accent' ? FUNKY : LOOKS.find((x) => x.id === l.id)!.styles)
+      .filter((id) => FAMILIES[id])
       .map((id, si) => {
         const p = paceOfStyle(id);
         const fit = Math.exp(-(((p.pace - s.pace) / 0.35) ** 2) - (((p.loose - s.loose) / 0.5) ** 2) - (((chaosOf(id) - s.chaos) / 0.3) ** 2));
@@ -459,6 +469,10 @@ export function stylesForScene(s: Scene, many = 3): StyleMatch[] {
   const second = s.looks[1];
   const from = second && second.near > 0.75 * s.looks[0]!.near ? ranked(second).filter((x) => !out.some((o) => o.id === x.id) && !avoid.includes(x.id)) : [];
   out.push(...(from.length ? from : main.slice(many - 1)).slice(0, many - out.length));
+  if ((s.features?.accent ?? 0) >= 0.3 && LIFTED.includes(s.looks[0]!.id) && !out.some((x) => FUNKY.includes(x.id))) {
+    const lift = ranked({ id: 'accent', name: 'A bright red accent', says: '', near: 1 }).filter((x) => !avoid.includes(x.id))[0];
+    if (lift) out.splice(1, 0, lift), (out.length = many);
+  }
   return out.map(({ id, look }) => {
     const p = paceOfStyle(id);
     const words = [p.pace > 0.6 ? 'quick' : p.pace < 0.35 ? 'unhurried' : 'mid-paced', p.loose > 0.5 ? 'swung' : 'straight'];
