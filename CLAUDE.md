@@ -78,7 +78,7 @@ own listener's words, and not rewrite what is there.
 | Which of several candidates is chosen | `src/compose/critic.ts` (marks faults rather than hooks, and hasn't been tested against an ear) |
 | Scenery: what the castle or the lake does to the music | `src/compose/scenery.ts` |
 | A picture to a look and its styles (scene matching), and a track for it | `src/app/scene.ts`, `lab/photo.html` |
-| Two styles taking turns in one song (interleaving), and how one hands over | `src/compose/guest.ts`; the guest's own instruments in `src/engine/live.ts`; heard at `/lab/two-styles.html`; Style fusion (`?fusion=1`) in `src/main.ts` (`fuse`) |
+| Two styles taking turns in one song (interleaving), and how one hands over | `src/compose/guest.ts`; the guest's own instruments in `src/engine/live.ts`; heard at `/lab/two-styles.html`; Style fusion (`?fusion=1`) in `src/main.ts` (`fuse`), partners by beat in `src/compose/beats.ts`; the drive's lead-out (`?leadout=1`) in `switchTo` |
 | Which instruments a style's lead may be; from style to sound | `src/app/route.ts` |
 | Instruments, the voice, guitars; the mix | `src/sound/instruments/`, `src/sound/session.ts` |
 | Playing live, blends, steering | `src/engine/live.ts` |

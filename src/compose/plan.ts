@@ -75,6 +75,8 @@ export interface PlanOptions {
   guest?: Family;
   /** How it takes over (guest.ts): the whole band at once by default. */
   guestMode?: import('./guest.ts').GuestMode;
+  /** A lead-out (guest.ts): the guest's groove from this bar on, in every section, at the host's own tempo. */
+  guestFrom?: number;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -115,7 +117,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const scale = new Scale(tonic, mode);
   // (The draw is made either way, so everything else a seed plays stays as it was.)
   const drawn = rng.range(family.tempo[0], family.tempo[1]);
-  const range = options.guest && canInterleave(family, options.guest) ? tempoMeeting(family, options.guest) : family.tempo;
+  const range = options.guest && canInterleave(family, options.guest) && options.guestFrom === undefined ? tempoMeeting(family, options.guest) : family.tempo;
   const placed = options.tempoAt !== undefined ? range[0] + Math.max(0, Math.min(1, options.tempoAt)) * (range[1] - range[0]) : Math.max(range[0], Math.min(range[1], drawn));
   const bpm = Math.round(placed * scene.tempo);
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
@@ -223,7 +225,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     familyId: family.id,
     seed,
     bpm,
-    ...(options.guest && canInterleave(family, options.guest) ? { guest: options.guest.id, ...(options.guestMode && options.guestMode !== 'band' ? { guestMode: options.guestMode } : {}) } : {}),
+    ...(options.guest && canInterleave(family, options.guest) ? { guest: options.guest.id, ...(options.guestMode && options.guestMode !== 'band' ? { guestMode: options.guestMode } : {}), ...(options.guestFrom !== undefined ? { guestFrom: options.guestFrom } : {}) } : {}),
     swing,
     ...(family.swingOn === 'eighths' ? { swingEighths: true } : {}),
     scale,

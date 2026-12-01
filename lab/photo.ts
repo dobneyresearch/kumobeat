@@ -229,6 +229,32 @@ if (params.get('auto') === '1' && port) {
       check('Style fusion: a surprise track with a second style’s groove in its verses', !!fused?.guest && fused.guest !== w3.kumobeat!.state().familyId && fused.guestMode === 'kit' && w3.kumobeat!.state().playing && !errs.length, `${w3.kumobeat!.state().familyId} + ${fused?.guest} (${fused?.guestMode}), steered ${w3.kumobeat!.player()?.position()?.segment.steering.guest} ${errs.join(' | ')}`);
       f3.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
       f3.remove();
+      // A lead-out on the drive (?leadout=1): a style chosen, the old track takes its groove for a phrase, then the blend.
+      const f4 = document.createElement('iframe');
+      f4.src = '/?style=bossa-nova&leadout=1&tracksec=300';
+      f4.style.cssText = 'width:900px;height:600px';
+      document.body.append(f4);
+      await new Promise((r) => f4.addEventListener('load', r, { once: true }));
+      type Seg = { piece: { family: { id: string } }; composition: { sketch: { guest?: string; guestFrom?: number; bpm: number } } };
+      const w4 = f4.contentWindow as unknown as Pick<Window, 'addEventListener'> & { kumobeat?: { chooseStyle: (id: string) => void; state: () => { playing: boolean; familyId: string }; player: () => { lastSwitch: { leadFrom?: number } | null; runs: { segmentAt: (bar: number) => Seg }[]; position: () => { segment: Seg } | null } | null } };
+      const errs4: string[] = [];
+      w4.addEventListener('error', (e) => errs4.push(e.message));
+      w4.addEventListener('unhandledrejection', (e) => errs4.push(String(e.reason)));
+      for (let i = 0; i < 200 && !w4.kumobeat; i++) await new Promise((r) => setTimeout(r, 50));
+      f4.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+      for (let i = 0; i < 400 && !w4.kumobeat!.player()?.position(); i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 1500));
+      const p4 = w4.kumobeat!.player()!;
+      const oldBpm = p4.position()!.segment.composition.sketch.bpm;
+      w4.kumobeat!.chooseStyle('deep-house');
+      for (let i = 0; i < 400 && !p4.lastSwitch; i++) await new Promise((r) => setTimeout(r, 50));
+      const leadFrom = p4.lastSwitch?.leadFrom;
+      const ledSeg = leadFrom !== undefined ? p4.runs[0]?.segmentAt(leadFrom) : undefined;
+      check('a lead-out on the drive: the old track takes the new one’s groove for a phrase, at its own tempo', leadFrom !== undefined && ledSeg?.piece.family.id === 'bossa-nova' && ledSeg.composition.sketch.guest === 'deep-house' && ledSeg.composition.sketch.guestFrom !== undefined && ledSeg.composition.sketch.bpm === oldBpm && !errs4.length, `from bar ${leadFrom}: ${ledSeg?.piece.family.id} + ${ledSeg?.composition.sketch.guest} from ${ledSeg?.composition.sketch.guestFrom}, ${ledSeg?.composition.sketch.bpm} bpm (was ${oldBpm}) ${errs4.join(' | ')}`);
+      for (let i = 0; i < 900 && p4.position()?.segment.piece.family.id !== 'deep-house'; i++) await new Promise((r) => setTimeout(r, 50));
+      check('and the new track arrives', p4.position()?.segment.piece.family.id === 'deep-house' && w4.kumobeat!.state().playing && !errs4.length, `${p4.position()?.segment.piece.family.id} ${errs4.join(' | ')}`);
+      f4.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+      f4.remove();
     } catch (e) {
       check('completed', false, (e as Error).stack ?? e);
     }

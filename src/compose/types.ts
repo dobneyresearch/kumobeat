@@ -81,6 +81,8 @@ export interface Sketch {
   guest?: string;
   /** How the guest takes over (guest.ts), where not the whole band at once. */
   guestMode?: import('./guest.ts').GuestMode;
+  /** A lead-out: the guest's groove from this bar on (guest.ts). */
+  guestFrom?: number;
   /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */
   hookFirst?: boolean;
   /** The verse has a tune of its own (the style's `ownVerse`). */

@@ -18,7 +18,7 @@ import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
 import { PARTS as CHOIR_PARTS, type ChoirPart } from '../compose/choir.ts';
 import { chordAt, planSketch, sectionAt, type Take } from '../compose/plan.ts';
-import { canInterleave, guestNote, guestSounds, keepsFeel } from '../compose/guest.ts';
+import { canInterleave, guestNote, guestSounds, keepsFeel, type GuestMode } from '../compose/guest.ts';
 import { grainBars, setGrain } from '../core/noisemap.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { Inflection } from '../core/inflection.ts';
@@ -94,6 +94,8 @@ export interface Steering {
   guest?: string;
   /** How it takes over (guest.ts): the whole band at once unless said. */
   guestMode?: import('../compose/guest.ts').GuestMode;
+  /** A lead-out (guest.ts): the next track's style, its groove from this bar of the piece on. */
+  leadOut?: { guest: string; from: number };
   /** From a picture: its grain read left to right across the piece, −1 tight to 1 loose, painting the noise map (noisemap.ts). */
   grain?: number[];
 }
@@ -224,12 +226,19 @@ type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
 
 /** What a chapter is composed under (the scenery besides). */
 function recipeOf({ piece, steering, journey }: Composed) {
-  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? { guest: steering.guest, ...(steering.guestMode && steering.guestMode !== 'band' ? { guestMode: steering.guestMode } : {}) } : {}), ...(steering.grain ? { grain: steering.grain } : {}) };
+  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? guestRecipe(steering) : {}), ...(steering.grain ? { grain: steering.grain } : {}) };
+}
+
+/** The second style in a piece's recipe: interleaved, or a lead-out's (its groove on the host's instruments, from a bar on). */
+function guestRecipe(steering: Steering): { guest?: string; guestMode?: GuestMode; guestFrom?: number } {
+  if (steering.leadOut) return { guest: steering.leadOut.guest, guestMode: 'groove', guestFrom: steering.leadOut.from };
+  return { guest: steering.guest, ...(steering.guestMode && steering.guestMode !== 'band' ? { guestMode: steering.guestMode } : {}) };
 }
 
 /** The style interleaved with a piece's own, where it can be (guest.ts). */
 function guestOf(piece: Piece, steering: Steering): Family | undefined {
-  const g = steering.guest ? FAMILIES[steering.guest] : undefined;
+  const id = steering.leadOut?.guest ?? steering.guest;
+  const g = id ? FAMILIES[id] : undefined;
   return g && canInterleave(piece.family, g) ? g : undefined;
 }
 
@@ -549,7 +558,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore 
   const { pieceBar: at, chapter: ch, building: built } = pieceBarOf(seg, Math.floor(e.tick / BAR));
   const sec = built ? ({ id: 'build', template: 'build', kind: 'build', startBar: at, bars: 1, roles: [] } as const) : sectionAt(chapterOf(seg, ch).sketch, at);
   const way = chapterOf(seg, ch).sketch.guestMode;
-  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role, at, way) ? seg.guest : null;
+  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role, at, way, chapterOf(seg, ch).sketch.guestFrom) ? seg.guest : null;
   const family = g ? g.family : seg.piece.family;
   // (The groove's ways keep the host's feel, whichever instruments sound: the swing of one band throughout.)
   const feel = g && !keepsFeel(way) ? g.family : seg.piece.family;
@@ -872,8 +881,19 @@ export class LivePlayer {
 
     if (how === 'lane') {
       const bars = 8;
+      // A lead-out (guest.ts), where the two can take turns: the old piece takes the new one's groove on its own instruments for a
+      // phrase first, at its own tempo; then the blend, the new drums in at full playing that groove.
+      const old = run.segmentAt(run.nextBar());
+      const leading = this.leadOut && old.piece.family.id !== piece.family.id && canInterleave(old.piece.family, piece.family);
+      let from = -1;
+      if (leading) {
+        from = this.phraseBar(run, run.nextBar() + 1);
+        const { pieceBar, chapter } = pieceBarOf(old, from);
+        const led = await this.makeSegment(from, old.piece, { ...old.steering, leadOut: { guest: piece.family.id, from: pieceBar } }, pieceBar, run.bus, old, chapter);
+        run.commit({ ...led, hold: old.hold });
+      }
       // On a phrase line of the piece playing, so the old phrase finishes and the new one starts with it.
-      const boundaryBar = this.phraseBar(run);
+      const boundaryBar = leading ? this.phraseBar(run, from + 4) : this.phraseBar(run);
       const boundary = boundaryBar * BAR;
       const quarter = bars / 4;
       const fromBpm = run.scheduler.tempo.bpmAt(boundary);
@@ -888,20 +908,24 @@ export class LivePlayer {
       fader.cancelScheduledValues(easeFrom);
       fader.setValueAtTime(fader.value || 1, easeFrom);
       fader.linearRampToValueAtTime(0.7, swapTime);
-      // The new piece: drums only until the swap, thinned of their low end so two kicks don't fight; the hook last.
+      // The new piece: drums only until the swap, thinned of their low end so two kicks don't fight; the hook last. (Led out, the old
+      // drums step out instead and the new come in whole: they play the groove already heard.)
       next.silences = [
         { roles: ['bass', 'chords', 'texture'], from: 0, to: 2 * quarter },
         { roles: ['hook'], from: 0, to: 3 * quarter },
       ];
       const swapNew = next.scheduler.timeOf(2 * quarter * BAR);
-      bus.high.frequency.setValueAtTime(180, startTime);
-      bus.high.frequency.setValueAtTime(180, swapNew - 0.03);
-      bus.high.frequency.exponentialRampToValueAtTime(10, swapNew);
+      if (leading) run.silences = [...run.silences, { roles: ['drums'], from: boundaryBar, to: Infinity }];
+      else {
+        bus.high.frequency.setValueAtTime(180, startTime);
+        bus.high.frequency.setValueAtTime(180, swapNew - 0.03);
+        bus.high.frequency.exponentialRampToValueAtTime(10, swapNew);
+      }
       bus.fader.gain.setValueAtTime(0.6, startTime);
       bus.fader.gain.linearRampToValueAtTime(1, swapNew);
       this.runs.push(next);
       retire(swapTime);
-      this.lastSwitch = { how, at: startTime, start: startTime };
+      this.lastSwitch = { how, at: startTime, start: startTime, ...(leading ? { leadFrom: from } : {}) };
       return boundary;
     }
 
@@ -948,8 +972,11 @@ export class LivePlayer {
     return boundary;
   }
 
+  /** Lead out of a track on the drive with the next one's groove (guest.ts), where the two can take turns. */
+  leadOut = false;
+
   /** The last change of piece: how, when the old piece ended and when the new one started (audio clock). For checks. */
-  lastSwitch: { how: Manoeuvre; at: number; start: number } | null = null;
+  lastSwitch: { how: Manoeuvre; at: number; start: number; leadFrom?: number } | null = null;
 
   /**
    * The next phrase line of what's playing: the next bar that starts a four-bar phrase of its section (or the

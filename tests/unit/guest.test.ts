@@ -137,4 +137,26 @@ describe('a track from a picture (1 Dec): tempo, interleaving, the grain', () =>
     const t = tune('band');
     for (const m of ['handover', 'groove', 'drums', 'kit', 'rhythm', 'arrive'] as const) expect(tune(m), m).toBe(t);
   });
+
+  it('a lead-out: the next style’s groove from a bar on, in every section, at the host’s own tempo, its tune the same', () => {
+    for (const [h, g, seed] of [['bossa-nova', 'deep-house', 4], ['britpop', 'ska', 9], ['reggae', 'boom-bap', 2]] as const) {
+      const host = F(h);
+      const alone = compose(host, seed);
+      const from = alone.sketch.totalBars - 8;
+      const led = compose(host, seed, { guest: F(g), guestMode: 'groove', guestFrom: from });
+      expect(led.sketch.bpm, h).toBe(alone.sketch.bpm);
+      const band = (c: typeof led, b: number) => c.bar(b).filter((e) => ['drums', 'bass', 'chords'].includes(e.role)).map((e) => `${e.tick}/${e.pitch}`).join(',');
+      const tune = (c: typeof led) => c.all().filter((e) => e.role === 'hook').map((e) => `${e.tick}/${e.pitch}`).join(',');
+      expect(tune(led), h).toBe(tune(alone));
+      for (let b = 0; b < from; b++) expect(band(led, b), `${h} bar ${b}`).toBe(band(alone, b));
+      let changed = 0;
+      for (let b = from; b < alone.sketch.totalBars; b++) if (band(led, b) !== band(alone, b)) changed++;
+      expect(changed, h).toBeGreaterThan(4);
+      // On the host's own instruments, whatever the section.
+      const last = sectionAt(led.sketch, from);
+      expect(guestWrites(host, last, 'drums', from, 'groove', from)).toBe(true);
+      expect(guestNote(host, last, 'drums', from, 'groove', from)).toBe(false);
+      expect(guestWrites(host, last, 'drums', from - 1, 'groove', from)).toBe(false);
+    }
+  });
 });

@@ -1,6 +1,8 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { beatLikeness, byBeat } from './compose/beats.ts';
+import { shareAt } from './families/verse.ts';
 import { canInterleave, FUSION_WAY, GUEST_MODES, type GuestMode } from './compose/guest.ts';
 import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
@@ -620,6 +622,8 @@ function propose(): string {
  * chorus the first style's own (guest.ts, the way the blind listen chose).
  */
 const fusion = new URLSearchParams(location.search).get('fusion') === '1';
+/** How often a fusion's partner may be any that can take turns, not only one with a like beat (at the usual Variation). */
+const FAR_PARTNER = 0.25;
 function fuse(): boolean {
   if (!fusion || !surprise) return false;
   const host = getFamily(familyId);
@@ -629,12 +633,16 @@ function fuse(): boolean {
   const list = playlistNow();
   const can = new Set(Object.keys(FAMILIES).filter((g) => (!list || list.has(g)) && !skippedStyles.has(g) && canInterleave(host, getFamily(g))));
   if (!can.size) return false;
-  const guest = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles, can);
-  if (!can.has(guest)) return false;
+  // Most often a partner whose beat is like this one's (the nearest third by where the drums fall: beats.ts); sometimes, by a share
+  // that grows with Variation, any (1 Dec, the author: "fusion weighted according to similarity").
+  const near = byBeat(familyId, can);
+  const pool = Math.random() < shareAt(FAR_PARTNER, Number($<HTMLInputElement>('#variation').value)) ? can : new Set(near.slice(0, Math.max(3, Math.ceil(near.length / 3))));
+  const guest = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles, pool);
+  if (!pool.has(guest)) return false;
   pieceScene = { seed, steer: { guest, guestMode: FUSION_WAY } };
   return true;
 }
-const fusedWords = (): string => (pieceScene?.seed === seed && pieceScene.steer.guest ? `Fused with ${getFamily(pieceScene.steer.guest).name}: its groove in the verses.` : '');
+const fusedWords = (): string => (pieceScene?.seed === seed && pieceScene.steer.guest ? `Fused with ${getFamily(pieceScene.steer.guest).name}: its groove in the verses${beatLikeness(familyId, pieceScene.steer.guest) < 0.7 ? ', a beat further from this one' : ''}.` : '');
 let lastWhy = '';
 
 function mark(tick: number, text: string): void {
@@ -686,6 +694,8 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
   if (!player) {
     player = new LivePlayer(ctx);
     player.lite = lite;
+    // A track on the drive leads out with the next one's groove (1 Dec; by link, ?leadout=1, until heard).
+    player.leadOut = new URLSearchParams(location.search).get('leadout') === '1';
     if (renderAhead) player.renderAhead(RENDER_AHEAD);
     if (renderAhead && new URLSearchParams(location.search).get('media') !== '0') asMedia(ctx, player);
     setDecodeRate(ctx.sampleRate);

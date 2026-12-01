@@ -220,7 +220,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const here = section ?? sectionAt(sketch, b);
     const guestCtx = guest ? barContext(sketch, guest, b, intent.snapshot(b * 4 * PPQ), section) : ctx;
     // Part by part: the guest writes it here, or the host (guest.ts: all at once, handed over in turn, or the drums alone).
-    const by = (role: import('../core/project.ts').Role) => (guest && guestWrites(family, here, role, b, sketch.guestMode) ? guestCtx : ctx);
+    const by = (role: import('../core/project.ts').Role) => (guest && guestWrites(family, here, role, b, sketch.guestMode, sketch.guestFrom) ? guestCtx : ctx);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
     const take = (part: 'drums' | 'bass' | 'rhythm' | 'arrange'): typeof ctx => {
       const band = by(part === 'rhythm' ? 'chords' : part === 'arrange' ? 'accents' : part);

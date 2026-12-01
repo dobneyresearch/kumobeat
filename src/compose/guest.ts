@@ -54,8 +54,15 @@ export const keepsFeel = (mode: GuestMode = 'band'): boolean => GROOVES.has(mode
 export const guestSounds = (mode: GuestMode = 'band'): boolean => mode !== 'groove';
 const DELAY: Partial<Record<Role, number>> = { drums: 0, bass: 1, chords: 2, texture: 2, accents: 2 };
 
+/**
+ * A lead-out (1 Dec, the author: "the transitions between tracks on the drive… I'd still be expecting the drive to feel more jerky as you
+ * get the sense of moving from one track to another, compared to the smoothness of two fused styles in one track"): a track ending on the
+ * drive takes the next track's groove on its own instruments for its last phrase, from `from` on in whatever section (the chorus too),
+ * at its own tempo; then the blend brings in the next track's own drums playing that groove, and its sound. The tune stays its own.
+ */
 /** Does the guest write this part at this bar of the piece? */
-export function guestWrites(host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band'): boolean {
+export function guestWrites(host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band', from?: number): boolean {
+  if (from !== undefined) return GUEST_ROLES.includes(role) && bar >= from;
   if (!GUEST_ROLES.includes(role) || !guestSection(host, s)) return false;
   if (mode === 'drums') return role === 'drums';
   if (mode !== 'handover') return true;
@@ -72,8 +79,9 @@ function inTurn(s: PlannedSection, role: Role, bar: number, later: number): bool
 }
 
 /** Does this note sound on the guest's own instruments? */
-export function guestNote(host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band'): boolean {
-  if (!guestWrites(host, s, role, bar, mode)) return false;
+export function guestNote(host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band', from?: number): boolean {
+  // (A lead-out is always on the host's own instruments: the next track's arrive with it, through the blend.)
+  if (from !== undefined || !guestWrites(host, s, role, bar, mode)) return false;
   switch (mode) {
     case 'groove':
       return false;

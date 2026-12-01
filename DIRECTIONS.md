@@ -484,6 +484,11 @@ The newest and most important direction (19 Nov).
   smooth feeling." The groove on the guest's own kit best in three of six, never snatching: now the way for pictures and fusion. The pause
   is the Wall of Sound's own stop on the last beat before its chorus (there with it alone); the guest's verse is sparser (about 2 drum hits
   a beat to its own 3 or 4, then 7 or 8 in the chorus).
+- **Then (1 Dec):** "I like the next step for fusion weighted according to similarity so please set that up. I'd like to get both the
+  fused tracks as a thing, and the transitions between tracks on the drive then I can do a fuller listen to both - I'd still be expecting
+  the drive to feel more jerky as you get the sense of moving from one track to another, compared to the smoothness of two fused styles in
+  one track." Built: each style's beat measured (`beats.ts`), fusion's partner most often from the nearest third by beat; a lead-out on the
+  drive (`?leadout=1`): the old track takes the next one's groove on its own instruments for a phrase, then the blend.
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.

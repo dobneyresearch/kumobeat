@@ -302,6 +302,16 @@ yet tried. **Round two heard:** the groove on the guest's own kit best in three 
 'kit'`); Wall of Sound + Deep house noticeable in every way (its own stop before the chorus, "a pause point which catches my ear"), Bossa
 nova + Deep house "the rhythm change is noticeable - probably OK, but not smooth feeling".
 
+**Fusion by beat, and a lead-out on the drive (1 Dec, late).** Each style's beat measured (`src/compose/beats.ts`: where its drums fall by
+sixteenths, kick, backbeat, top and the rest, over three pieces; kept as a table, `npm run measure:beats`, a test fails while it is stale).
+Fusion's partner most often from the nearest third by beat (Deep house's nearest the four-on-the-floor styles, Britpop's British beat and
+Grunge, Bossa nova's Afro house, Deep house fourth), any partner by a share of 0.25 scaled by Variation; said when it is "a beat further".
+**Lead-out** (`?leadout=1`, with `?fusion=1` or alone): on the drive, where the two can take turns, the old track takes the next one's
+groove on its own instruments for a phrase (`guestFrom`, at its own tempo, in whatever section, its tune unchanged); then the eight-bar
+blend, the old drums stepping out and the new coming in whole (no low cut) playing the groove just heard; bass and chords swap halfway as
+before. Styles with the same beat (Deep house to Euro pop) write the same drums, so there it changes little. *Neither heard.* tests 2838,
+check:photo 9, check:browser 89, check:ahead 8.
+
 **A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
 in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to
 right across about two and a half minutes, busier looser: `grain`, `setGrain` in noisemap.ts), and, where the picture clearly has two
