@@ -489,9 +489,12 @@ The newest and most important direction (19 Nov).
   the drive to feel more jerky as you get the sense of moving from one track to another, compared to the smoothness of two fused styles in
   one track." Built: each style's beat measured (`beats.ts`), fusion's partner most often from the nearest third by beat; a lead-out on the
   drive (`?leadout=1`): the old track takes the next one's groove on its own instruments for a phrase, then the blend.
-- **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
-  looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
-  rows as layers (sky, subject, ground), the columns as time.
+- **Parked (1 Dec, the end of the session):** "The photo stuff has moved us on in terms of the fusion idea, but I think it will still need
+  work downstream, but can be parked for now." Where it stands: interleaving built and its way chosen blind (the groove on the guest's own
+  kit); Style fusion and the lead-out by link, not yet heard together over a session; the picture reading paused ("the human eye is much
+  more sensitive"). Still open from "the very very interesting idea" ("blend styles either with interleaving sections, or as a purer
+  interpolated blend"): the interpolated blend, part by part; the rows as layers (sky, subject, ground), the columns as time. Next: the
+  sensors (section 20).
 
 ## Parked ideas and later phases
 
@@ -505,6 +508,8 @@ The newest and most important direction (19 Nov).
 - **Demonstrations:** each control shown working the first time it's used.
 - **Other listeners:** a session with people in their early twenties.
 - **Sharing:** the logo and share card exist; a hosted version would make sharing real.
+- **Style fusion and the lead-out** (1 Dec, by link: `?fusion=1`, `?leadout=1`): "will still need work downstream"; a fuller listen first,
+  then a place on the board (shown first). The picture reading paused with them (section 21).
 
 ---
 
@@ -529,3 +534,4 @@ The newest and most important direction (19 Nov).
 | 1 Dec 2026 | A listen that "felt good"; Surprise me on at every visit unless turned off itself; Playing around, to experiment without teaching it; the sensors next, the photo first |
 | 1 Dec 2026 (later) | Photo reading tried: colour alone too random; scene matching instead, named looks from art direction and interior design, two rhythms and the ninths; blending styles as the next idea |
 | 1 Dec 2026 (evening) | Scene matching in steps; the author's style corrections (Sandy, Commotion, Reggae calm and Ska noisy, electronic for bright colours, a red accent towards funk); a track from a picture: tempo, looseness, the grain on the noise map, and two styles interleaved |
+| 1 Dec 2026 (night) | Two styles in one song by ear: two blind rounds, the guest's groove on its own drum kit; Style fusion with Surprise me, partners by beat; a lead-out between tracks on the drive; all parked ("will still need work downstream"); the sensors next |

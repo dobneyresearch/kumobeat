@@ -106,12 +106,13 @@ src/
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
   families/          the forty-four style recipes, by group (verse.ts: the verse's and the hook's shares by the piece) (newer.ts: chanson, country, reggae, Britpop) (each with its own track length, `track`)
   compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts), the hook written
-                     first and its chords found (hookfirst.ts), a second style taking the verses (guest.ts: interleaving), the song
+                     first and its chords found (hookfirst.ts), a second style taking the verses (guest.ts: interleaving, the ways it takes
+                     over, a track's lead-out into the next), how alike two styles' beats are (beats.ts, a kept table), the song
                      as a story (story.ts: section dress, moments, weave, unison, personas, the sameness measure),
                      chords varied on repeats (harmony.ts), the tune's rhythms by style (feels.ts), a piece's notes kept
                      and thawed (frozen.ts), the hit-craft critic
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
-  engine/            the live player (runs, segments, chapters, morphs, detours), scheduler, timers, build and drop;
+  engine/            the live player (runs, segments, chapters, morphs and the lead-out, detours, a second style's own instruments), scheduler, timers, build and drop;
                      rendering ahead on phones and tablets (ahead.ts: the player schedules ahead, its sessions record, chunks
                      rendered offline with a run-in and played through its own bus);
                      manoeuvres [planned, step 21]

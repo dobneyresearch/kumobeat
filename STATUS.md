@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 1 December 2026 (the start of the tenth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 1 December 2026 (the end of the tenth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25-26 Nov)
@@ -28,7 +28,10 @@ with a tune of its own, in a darker mode, coming back under the last chorus. Tra
 their notes) after they have gone by, saved as files and exported (mix, stems, MIDI). A newcomer's first three are electronic.
 On phones and tablets the music is rendered a few seconds ahead into finished audio and played as media, the screen kept awake (it had
 glitched played live); Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
-Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat.
+Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat. In the lab and by link, not yet on the board
+(1 Dec): a photo read as a scene (`/lab/photo.html`) and made into a track; two styles in one song (the second's groove in the verses on its
+own drum kit, chosen blind at `/lab/two-styles.html`); Style fusion with Surprise me (`?fusion=1`) and a lead-out between tracks on the
+drive (`?leadout=1`). Parked for now: "it will still need work downstream".
 
 ## The logo
 
@@ -156,13 +159,13 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,818 unit tests (30 Nov) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,838 unit tests (1 Dec) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
 check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
-`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (4) the scene-matching page;
+`check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (9) the scene-matching page, a picture's track, Style fusion and the drive's lead-out, `check:two-styles` (3) the blind page for two styles in one song;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
 and Python; `check:projects` (36) is saved pieces, undo, the export window and a newcomer's first tracks; `check:slow` (19) is the slow device and recordings that won't decode; `check:load-cost` what loading costs;
 `check:thrift` Lite's recordings against whole ones. `check:session-cost` and `check:lite-cost` time the audio work;
@@ -186,7 +189,9 @@ where; a run that never reports ends at the limit with "No results arrived".
 | Scenery on the timeline | A coloured strip and a name; no landscape picture yet. Scenes don't yet change the tune instrument (Off does) |
 | Mellow and pop variety | The author heard less variation there than in dance and hip-hop; scenery applies to all styles alike, which should help. Not yet checked by ear |
 | Builds by themselves | The evolution doesn't yet choose builds and drops on its own; the button still does |
-| Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars |
+| Morphs | Heard 18 Nov: "more flow but still not a seamless blend", OK for now. Doesn't bridge keys; two pieces in distant keys overlap for a few bars. A lead-out (1 Dec, `?leadout=1`): the old track takes the next one's groove for a phrase first; *not heard* |
+| Two styles in one song | The way chosen blind (the guest's groove on its own kit), but the pair matters: Bossa nova + Deep house "not smooth feeling", the Wall of Sound's stop before its chorus "catches my ear". Fusion's partners by beat (where the drums fall, not swing or feel); the tune, key and form are the first style's throughout. Parked: "will still need work downstream" |
+| Picture reading | Paused: by Claude's own expectations 37 of 47 looks right, with thresholds set on those photos; "the human eye is much more sensitive" |
 | Demonstrations | The "Hear an example" idea from the drop lab isn't in the toy yet |
 | Critic and taste: by ear | Both built and tested by simulation; whether the critic's picks are better to the ear, and whether the taste note rings true, needs listening |
 | Long play test | The engine was flawless for the 8 minutes measured; the headless harness starts very late in long runs, not yet explained |
@@ -235,7 +240,17 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (the end of 30 Nov, the ninth session).** `dist/` was built from `5064fa7` for the author to upload (`npm run build` makes it
+**Where we are (the end of 1 Dec, the tenth session).** `dist/` was last built the morning of 1 Dec (10:54: Surprise me on at every visit,
+Playing around); nothing after it is in the build. This session: Surprise me and Playing around; then the photo, from colour to scene
+matching (eighteen named looks, rhythms, ninths, decided in steps, corrected by the author on 47 of their photos, kept in `private/photos`);
+a track from a picture (tempo, looseness, grain, a second style); two styles in one song worked on by ear in two blind rounds (the
+second's groove on its own drum kit chosen); then Style fusion (`?fusion=1`, partners by beat) and a lead-out on the drive (`?leadout=1`),
+both *not heard*. The author, at the end: "The photo stuff has moved us on in terms of the fusion idea, but I think it will still need work
+downstream, but can be parked for now." Waiting on the author: a fuller listen to fusion and the lead-out when they choose. **Next session:
+the sensors** (the author: "we'll move on to sensor tomorrow"): the motion sensors' pace setting the tempo first, then listening to the
+room, then phones playing together (DIRECTIONS 20).
+
+**Before that (the end of 30 Nov, the ninth session).** `dist/` was built from `5064fa7` for the author to upload (`npm run build` makes it
 again; `dist/` isn't in git). This session: a longer listen (27 Nov) and the fixes it asked for; another (30 Nov), then the hook first by
 default, the repeated catch, the remaining watermarks, a pre-chorus, the darker verse in half time and the theme developed; then the phone
 chapter's first part, the phone glitching at and between changes of track: measured on the phone over the home network, and fixed by
