@@ -25,7 +25,8 @@ describe('playing around (1 Dec): nothing is learnt while it is ticked', () => {
     reject('lead', 'ocarina', 'bossa-nova');
     unreject('style', 'metal', 'metal');
     expect(rejectionWeight('lead', 'ocarina', 'bossa-nova')).toBe(1);
-    expect(rejectionWeight('style', 'metal', 'metal')).toBe(before);
+    // (Rejections fade with time: a moment later, the same to six places.)
+    expect(rejectionWeight('style', 'metal', 'metal')).toBeCloseTo(before, 6);
     expect(learnMix('euro-disco', { bass: 6 })).toEqual([]);
     expect(learnedMix('euro-disco')).toEqual({});
     expect(learnDials('euro-disco', { variation: 0.2, tempo: 1.1 })).toEqual([]);

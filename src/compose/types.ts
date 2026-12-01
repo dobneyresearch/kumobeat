@@ -76,6 +76,9 @@ export interface Sketch {
   newChords?: boolean;
   /** How adventurous the piece is, where not the usual (PlanOptions.adventure). */
   adventure?: number;
+  /** A second style interleaved with this one (1 Dec, the photo's two looks): it plays the band in the sections that aren't the
+   * chorus (guest.ts), under this piece's key, tempo, chords and tune. */
+  guest?: string;
   /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */
   hookFirst?: boolean;
   /** The verse has a tune of its own (the style's `ownVerse`). */

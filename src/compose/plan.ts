@@ -1,6 +1,7 @@
 // The planner: from a family and a seed, decide key, mode, tempo, swing, progression and form, and the intent
 // curves each section contributes. Pure and deterministic.
 
+import { canInterleave } from './guest.ts';
 import { constant, ramp } from '../core/curves.ts';
 import { IntentBus, type Dimension } from '../core/intent.ts';
 import { makeRng } from '../core/rng.ts';
@@ -68,6 +69,10 @@ export interface PlanOptions {
   scene?: Scene;
   /** The scenery of the chapter before, so this one can slide in from it. */
   from?: Scene;
+  /** Where in the style's tempo range, 0 (its slowest) to 1 (its quickest), instead of by chance (a picture's pace, 1 Dec). */
+  tempoAt?: number;
+  /** A style interleaved with this one (guest.ts): the tempo is found where both styles' ranges meet. */
+  guest?: Family;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -78,6 +83,13 @@ function weighted<T extends { weight: number }>(items: readonly T[], r: number):
     if (x < 0) return it;
   }
   return items[items.length - 1]!;
+}
+
+/** Where two styles' tempo ranges meet (a little stretch allowed); the host's own if they don't. */
+export function tempoMeeting(a: Family, b: Family): [number, number] {
+  const lo = Math.max(a.tempo[0], b.tempo[0] * 0.92);
+  const hi = Math.min(a.tempo[1], b.tempo[1] * 1.08);
+  return lo <= hi ? [lo, hi] : a.tempo;
 }
 
 export function planSketch(family: Family, seed: number, options: PlanOptions = {}): Sketch {
@@ -99,7 +111,11 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
   const picked = rng.pick(family.tonics);
   const tonic = ((options.tonic ?? picked) + lift) % 12;
   const scale = new Scale(tonic, mode);
-  const bpm = Math.round(rng.range(family.tempo[0], family.tempo[1]) * scene.tempo);
+  // (The draw is made either way, so everything else a seed plays stays as it was.)
+  const drawn = rng.range(family.tempo[0], family.tempo[1]);
+  const range = options.guest && canInterleave(family, options.guest) ? tempoMeeting(family, options.guest) : family.tempo;
+  const placed = options.tempoAt !== undefined ? range[0] + Math.max(0, Math.min(1, options.tempoAt)) * (range[1] - range[0]) : Math.max(range[0], Math.min(range[1], drawn));
+  const bpm = Math.round(placed * scene.tempo);
   const swing = Math.round(rng.range(family.swing[0], family.swing[1]) * 100) / 100;
   // Simple chords by default; a style that leans rich weighs its rich progressions up (and its simple ones down).
   const lean = family.richness ?? 0;
@@ -205,6 +221,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     familyId: family.id,
     seed,
     bpm,
+    ...(options.guest && canInterleave(family, options.guest) ? { guest: options.guest.id } : {}),
     swing,
     ...(family.swingOn === 'eighths' ? { swingEighths: true } : {}),
     scale,

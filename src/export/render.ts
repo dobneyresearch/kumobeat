@@ -66,10 +66,11 @@ export async function renderPiece(o: RenderOptions): Promise<Rendered> {
   };
   const mixOut = out(0);
   const stemOut = o.stems ? (Object.fromEntries(GROUPS.map((g, i) => [g, out(i + 1)])) as Record<Group, AudioNode>) : undefined;
-  const { session, style } = await offlineSession(ctx, mixOut, o.piece, o.steering, bars[0]!.composition, stemOut);
+  const { session, style, guest } = await offlineSession(ctx, mixOut, o.piece, o.steering, bars[0]!.composition, stemOut);
   session.setTrims(o.trims, 0);
+  guest?.session.setTrims(o.trims, 0);
   for (const [n, bar] of bars.entries()) {
-    playWritten(seg, session, style, bar, n, timeOf, (t) => tempo.bpmAt(t), LEAD);
+    playWritten(seg, session, style, bar, n, timeOf, (t) => tempo.bpmAt(t), LEAD, guest);
     if (n % 4 === 3) await o.breathe?.();
   }
   const watch = setInterval(() => o.progress?.(Math.min(1, ctx.currentTime / length)), 250);
@@ -79,6 +80,7 @@ export async function renderPiece(o: RenderOptions): Promise<Rendered> {
   } finally {
     clearInterval(watch);
     session.dispose();
+    guest?.session.dispose();
   }
   const from = Math.round((LEAD + LATENCY) * RATE);
   // To where it has rung out (70 dB under full scale), and never cut while it sounds.

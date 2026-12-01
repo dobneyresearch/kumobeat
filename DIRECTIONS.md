@@ -462,6 +462,9 @@ The newest and most important direction (19 Nov).
 - **Two rhythms:** "the horizontal rhythm will show horizons (beach, mountains etc), while the vertical rhythm will show space or
   busy-ness and imply something around time." And the picture in parts: "splitting the picture into quadrants and sixths or nineths
   because I think each portion will show something different (or the same)." Ninths, for a centre.
+- **A track for the picture (1 Dec):** "setting tempo, interleaving and interpolating to try to make a track for the picture… let's get all
+  the way to the interleaving stage - we also sort of have the photo as a guide to a noise-map too." Built: the tempo, the looseness, the
+  grain on the noise map, and two styles taking turns. Interpolating (by part) waits for a listen.
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.
@@ -501,3 +504,4 @@ The newest and most important direction (19 Nov).
 | 30 Nov 2026 (later) | The phone over the home network (https, reports sent back); measured; rendering ahead on phones and tablets, the screen kept awake, played as media; phones listening and playing together as the sensing ideas; next session: the sensors |
 | 1 Dec 2026 | A listen that "felt good"; Surprise me on at every visit unless turned off itself; Playing around, to experiment without teaching it; the sensors next, the photo first |
 | 1 Dec 2026 (later) | Photo reading tried: colour alone too random; scene matching instead, named looks from art direction and interior design, two rhythms and the ninths; blending styles as the next idea |
+| 1 Dec 2026 (evening) | Scene matching in steps; the author's style corrections (Sandy, Commotion, Reggae calm and Ska noisy, electronic for bright colours, a red accent towards funk); a track from a picture: tempo, looseness, the grain on the noise map, and two styles interleaved |

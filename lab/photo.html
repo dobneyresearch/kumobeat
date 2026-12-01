@@ -23,6 +23,9 @@
       .look { font-size: 1.6rem; margin: 0 0 2px; }
       .look-says { margin: 0 0 10px; }
       .also { font-size: 0.9rem; }
+      .track { margin: 6px 0; }
+      .grain { display: flex; align-items: flex-end; gap: 3px; height: 40px; margin: 6px 0; }
+      .grain span { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.75; }
       .rhythm { margin: 6px 0 12px; padding-left: 1.2em; font-size: 0.9rem; }
       @media (max-width: 700px) { .seen { grid-template-columns: 1fr; } }
     </style>
@@ -48,6 +51,10 @@
           <h2>Its rhythm</h2>
           <ul class="rhythm" id="rhythm"></ul>
           <div class="spot" id="spot"></div>
+          <h2>A track for this picture</h2>
+          <p class="track"><a id="track-link" class="respond" href="/">Play it</a> <span id="track-says"></span></p>
+          <div class="grain" id="grain" aria-label="The picture's grain, left to right: taller is looser"></div>
+          <p class="hint">The grain, left to right across the track: where the picture is busier the playing loosens, where it is calmer it tightens.</p>
           <h2>The styles</h2>
           <ol class="matches" id="matches"></ol>
           <p class="hint">Scene matching reads light, colour and lines, not faces or things: a face is read by how it is lit.</p>

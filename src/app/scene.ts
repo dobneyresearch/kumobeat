@@ -9,6 +9,7 @@
 
 import { FAMILIES } from '../families/index.ts';
 import { oklab, readPhoto, spotOf, type Reading, type Spot } from './photo.ts';
+import { canInterleave } from '../compose/guest.ts';
 
 /** Each 0–1: what a set designer or a colourist would see. */
 export interface Features {
@@ -338,6 +339,8 @@ export interface Scene {
   chaos: number;
   /** Why the look, in words (the step that decided it). */
   because: string;
+  /** The picture's grain read left to right, twelve columns, −1 (calmer than the rest) to 1 (busier): the noise map's paint. */
+  grain: number[];
   steer: { mood: number; richness: number; element: number };
 }
 
@@ -408,6 +411,7 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
     // Uprights close together and a busy picture are quick; a long, clean horizon slows it.
     chaos,
     because: step.because,
+    grain: grainOf(lab, w, h),
     pace: clamp(0.15 + 0.5 * rhythms.uprights + 0.4 * f.busy - 0.2 * rhythms.horizonStrength * f.sky),
     // Uprights all over the place, and nature's edges, are loose; evenly spaced and built, straight.
     loose: clamp(0.5 + 0.45 * (0.5 - rhythms.steady) * (rhythms.uprights > 0.1 ? 1.6 : 0.6) + 0.25 * (0.5 - f.straight)),
@@ -418,6 +422,78 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
       element: clamp(0.5 + 0.45 * (f.sky - 0.3) + 0.35 * (spot.space - 0.5) - 0.6 * spot.grit - 0.15 * f.grey * f.straight),
     },
   };
+}
+
+/** How busy each of twelve columns is against the picture's own average, −1 to 1. */
+function grainOf(lab: Lab[], w: number, h: number, n = 12): number[] {
+  const cols = Array.from({ length: n }, (_, i) => {
+    const [x0, x1] = [Math.floor((i * w) / n), Math.max(Math.floor((i * w) / n) + 1, Math.floor(((i + 1) * w) / n))];
+    let [sum, count] = [0, 0];
+    for (let y = 0; y + 1 < h; y++) {
+      for (let x = x0; x < x1 && x + 1 < w; x++) {
+        sum += Math.abs(lab[y * w + x + 1]![0] - lab[y * w + x]![0]) + Math.abs(lab[(y + 1) * w + x]![0] - lab[y * w + x]![0]);
+        count++;
+      }
+    }
+    return count ? sum / count : 0;
+  });
+  const mean = cols.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(cols.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  return cols.map((c) => Math.round(100 * clamp((c - mean) / (2 * sd + 0.004), -1, 1)) / 100);
+}
+
+/** A track made from the picture: its style, a second style to take turns with it (where the picture has two looks and the two can),
+ * and how it is played. */
+export interface PictureTrack {
+  style: string;
+  /** The style taking the verses, and from which look. */
+  guest?: { id: string; name: string; look: string };
+  /** Where in the style's tempo range, 0–1. */
+  tempoAt: number;
+  /** The Variation dial for it. */
+  variation: number;
+  grain: number[];
+  steer: Scene['steer'];
+}
+
+/** The track for a picture: the first style, the picture's rhythm as its playing, and a guest from its other look. */
+export function trackFor(s: Scene, matches: StyleMatch[] = stylesForScene(s)): PictureTrack {
+  const host = FAMILIES[matches[0]!.id]!;
+  // (Only where the picture clearly has two: by the author's rule, what every track does becomes a watermark.)
+  // Two clear cases: a subject on a background (the middle its own look, the rest mostly one other), or a picture in two parts (a
+  // second look filling three ninths or more).
+  const ninths = (id: string) => s.cells.filter((c) => c.look === id).length;
+  const around = s.cells.filter((_, i) => i !== 4);
+  const surround = around.length ? Math.max(...around.map((c) => around.filter((x) => x.look === c.look).length)) : 0;
+  const twoParts = s.looks.slice(1).find((l) => ninths(l.id) >= 3 && ninths(s.looks[0]!.id) >= 3);
+  const otherId = s.centre && s.centre !== s.looks[0]!.id && surround >= 5 ? s.centre : twoParts ? twoParts.id : null;
+  const other = otherId ? LOOKS.find((l) => l.id === otherId) : undefined;
+  const never = (s.features?.sand ?? 0) >= 0.4 ? SANDY_NEVER : [];
+  const gid = other?.styles.find((id) => FAMILIES[id] && !never.includes(id) && canInterleave(host, FAMILIES[id]!));
+  return {
+    style: host.id,
+    ...(gid && other ? { guest: { id: gid, name: FAMILIES[gid]!.name, look: other.name } } : {}),
+    tempoAt: Math.round(100 * s.pace) / 100,
+    // Loose pictures play looser; never below 0.45 nor above 0.9 (the usual is 0.7).
+    variation: Math.round(100 * (0.45 + 0.45 * s.loose)) / 100,
+    grain: s.grain,
+    steer: s.steer,
+  };
+}
+
+/** The app's address for a picture's track (the photo page's link). */
+export function trackLink(t: PictureTrack, base = '/'): string {
+  const q = new URLSearchParams({
+    style: t.style,
+    mood: t.steer.mood.toFixed(2),
+    richness: t.steer.richness.toFixed(2),
+    element: t.steer.element.toFixed(2),
+    tempo: t.tempoAt.toFixed(2),
+    loose: t.variation.toFixed(2),
+    grain: t.grain.map((g) => Math.round(9 * g)).join(','),
+    ...(t.guest ? { with: t.guest.id } : {}),
+  });
+  return `${base}?${q.toString()}`;
 }
 
 export interface StyleMatch {

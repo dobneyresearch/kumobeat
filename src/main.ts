@@ -386,8 +386,14 @@ function steering(): Steering {
     ...(pieceTune?.seed === seed ? { tune: pieceTune.tune, ...(pieceTune.mode ? { mode: pieceTune.mode } : {}) } : {}),
     ...(pieceTonic?.seed === seed ? { tonic: pieceTonic.tonic } : {}),
     ...partsNow(),
+    // A track made from a picture (1 Dec): its tempo, its looseness, a second style taking turns, its grain on the noise map.
+    ...(pieceScene?.seed === seed ? pieceScene.steer : {}),
   };
 }
+
+/** What a picture asked for (the photo page's link), for the first track in its style; then that track's. */
+let photoAsk: { style: string; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'grain' | 'variation'>> } | null = null;
+let pieceScene: { seed: number; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'grain' | 'variation'>> } | null = null;
 
 /** Singing without words, where that is chosen: oohs and aahs alone, or scat. */
 function singingSetting(): Pick<Steering, 'singing'> {
@@ -597,6 +603,11 @@ function propose(): string {
   const p = proposePiece({ familyId, taste: learn(tasteResponses()), mood: s.mood, hook: s.hook });
   seed = p.seed;
   lastWhy = p.why;
+  if (photoAsk && photoAsk.style === familyId) {
+    pieceScene = { seed, steer: photoAsk.steer };
+    photoAsk = null;
+    if (pieceScene.steer.guest && FAMILIES[pieceScene.steer.guest]) lastWhy = `${p.why} With ${getFamily(pieceScene.steer.guest).name} taking the verses, from your picture.`;
+  }
   return p.why;
 }
 let lastWhy = '';
@@ -2485,6 +2496,20 @@ $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0
       const v = Number(asked.get(k));
       if (asked.has(k) && v >= 0 && v <= 1) $<HTMLInputElement>(`#${k}`).value = String(Math.round(v * 20) / 20);
     }
+    // A track made from the picture: its pace in the style's tempo range, its looseness, a second style taking turns, its grain.
+    const unit = (k: string) => {
+      const v = Number(asked.get(k));
+      return asked.has(k) && v >= 0 && v <= 1 ? Math.round(v * 100) / 100 : undefined;
+    };
+    const guest = asked.get('with');
+    const grain = (asked.get('grain') ?? '').split(',').filter(Boolean).map((x) => Math.max(-1, Math.min(1, Number(x) / 9))).filter((x) => Number.isFinite(x));
+    const steer = {
+      ...(unit('tempo') !== undefined ? { tempoAt: unit('tempo')! } : {}),
+      ...(unit('loose') !== undefined ? { variation: unit('loose')! } : {}),
+      ...(guest && Object.hasOwn(FAMILIES, guest) && guest !== id ? { guest } : {}),
+      ...(grain.length >= 3 && grain.length <= 24 ? { grain } : {}),
+    };
+    if (Object.keys(steer).length) photoAsk = { style: id, steer };
     renderStyles();
   }
 }

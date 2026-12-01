@@ -276,6 +276,20 @@ or Grunge with sand in the picture. Still off: the canoeist (Noir), a crowded be
 (Industrial). A bright red or orange accent (a small, strongly coloured warm patch: the canoeist's helmet, Collioure's roofs; the author:
 "lifts them out towards things like funk") puts a funk-family style second in a calm or muted scene (`accent`, `FUNKY`).
 
+**A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
+in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to
+right across about two and a half minutes, busier looser: `grain`, `setGrain` in noisemap.ts), and, where the picture clearly has two
+looks (a middle of its own on a uniform surround, or a second look filling three ninths), **a second style taking the verses**
+(`src/compose/guest.ts`): the host keeps the key, the tempo (where both styles' ranges meet), the chords, the form, the tune and the chorus;
+outside the chorus the guest's band (drums, bass, rhythm, texture, accents) plays on its own instruments, a second session beside the
+host's (live, rendered ahead and exported). Only styles in four whose tempos meet (1,022 pairs, all compose). All of it is in the piece's
+steering, so a saved piece keeps it; pieces without a picture compose exactly as before (no snapshot changed). For the author's photos, 14
+of 47 get a guest. The app reads it from the link (`?tempo=&loose=&grain=&with=`) for the first track in that style. Checked: `guest.test.ts`
+(the tune the host's note for note, the chorus the host's band, each note to its band's instruments), check:photo 6 (live and rendered
+ahead, the guest's band recorded), check:export 13 (the guest on its own instruments in the stems; that check's measure is weak, as the
+tempo also changes), check:browser 89, check:ahead 8, check:projects 36, tests 2833. **Not heard.** Next: listen to some of the pairs; then
+interpolating by part, and the picture read as a score.
+
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered
 (`kumobeat.surpriseOff`; the old key is cleared, so the phone starts with it on). And **Playing around**, a tickbox at the top of Advanced:

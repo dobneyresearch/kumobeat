@@ -110,6 +110,22 @@ void (async () => {
       const l = loudness(x, 48000).integrated;
       check(`${TARGETS[k]!.name}`, r.ext === 'wav' && (!TARGETS[k]!.target || (Math.abs(l - TARGETS[k]!.target!.lufs) < 0.5 && truePeak(x) <= -1)), `${l.toFixed(1)} LUFS, ${truePeak(x).toFixed(1)} dBTP, limiter ${r.report.maxReductionDb.toFixed(1)} dB`);
     }
+    // A track made from a picture (1 Dec): Bossa nova with Deep house taking the verses, each on its own instruments; the drums of
+    // the verses are the guest's (Bossa nova's verses alone have a lighter kit), the chorus the host's.
+    {
+      const host = FAMILIES['bossa-nova']!;
+      const st = { ...steering('bossa-nova'), guest: 'deep-house', tempoAt: 0.4 };
+      const g = await renderPiece({ piece: { family: host, seed: 3 }, steering: st, trims: {}, tempoScale: 1, seconds: 20, stems: true });
+      const solo = await renderPiece({ piece: { family: host, seed: 3 }, steering: { ...st, guest: undefined }, trims: {}, tempoScale: 1, seconds: 20, stems: true });
+      // (The drums apart: how different they are, against how loud.)
+      const [x, y] = [g.stems!.drums[0], solo.stems!.drums[0]];
+      const n = Math.min(x.length, y.length);
+      let [diff, size] = [0, 0];
+      for (let i = 0; i < n; i++) (diff += (x[i]! - y[i]!) ** 2), (size += y[i]! ** 2);
+      const apart = db(Math.sqrt(diff / Math.max(1e-12, size)));
+      const ok = g.bars[0]!.composition.sketch.guest === 'deep-house' && rms(g.stems!.drums) > 0 && apart > -6;
+      check('a picture’s track exports with its guest’s band', ok, `the drums differ by ${apart.toFixed(1)} dB against their level (${db(rms(g.stems!.drums)).toFixed(1)} dB with Deep house, ${db(rms(solo.stems!.drums)).toFixed(1)} without); ${g.bars[0]!.composition.sketch.bpm} bpm`);
+    }
     // MIDI alone.
     const m = await exportPiece({ ...opts, name: 'm', mix: false, stems: false, midi: true, target: null });
     check('MIDI alone is a MIDI file', m.ext === 'mid' && (await m.file.slice(0, 4).text()) === 'MThd', `${m.file.size} bytes`);

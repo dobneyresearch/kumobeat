@@ -101,12 +101,12 @@ src/
   app/               routing from styles to sound, responses, the taste model, the rejection model (rejections.ts),
                      proposals; saved pieces (saved.ts, pieces.ts: IndexedDB, files); a style's balance and dials
                      learned (mix.ts); playing around, nothing learnt (learning.ts); the dial's search, first tracks, slow devices, a photo to a style and scene matching (scene.ts: named looks, rhythms, ninths)
-  core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: re-roll, area size,
+  core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: a picture's grain, re-roll, area size,
                      paint), curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
   families/          the forty-four style recipes, by group (verse.ts: the verse's and the hook's shares by the piece) (newer.ts: chanson, country, reggae, Britpop) (each with its own track length, `track`)
   compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts), the hook written
-                     first and its chords found (hookfirst.ts), the song
+                     first and its chords found (hookfirst.ts), a second style taking the verses (guest.ts: interleaving), the song
                      as a story (story.ts: section dress, moments, weave, unison, personas, the sameness measure),
                      chords varied on repeats (harmony.ts), the tune's rhythms by style (feels.ts), a piece's notes kept
                      and thawed (frozen.ts), the hit-craft critic

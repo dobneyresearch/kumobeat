@@ -69,5 +69,5 @@ export function phraseLean(seed: number, tick: number, purpose: string): number 
   }
   let h = 0;
   for (let i = 0; i < purpose.length; i++) h = (h * 31 + purpose.charCodeAt(i)) % 997;
-  return Math.max(-1, Math.min(1, 2 * field.at(tick, h / 37) - 1 + 0.8 * paintAt(Math.floor(tick / (4 * PPQ)))));
+  return Math.max(-1, Math.min(1, 2 * field.at(tick, h / 37) - 1 + 0.8 * paintAt(Math.floor(tick / (4 * PPQ)), seed)));
 }

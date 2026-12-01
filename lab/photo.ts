@@ -1,6 +1,7 @@
 // Scene matching (1 Dec; step 34, a photo to a style, read again): drop a photo, see the look it has, its rhythms, its ninths,
 // and three styles with reasons.
-import { lookName, readScene, rhythmWords, stylesForScene, type Scene, type StyleMatch } from '../src/app/scene.ts';
+import { lookName, readScene, rhythmWords, stylesForScene, trackFor, trackLink, type Scene, type StyleMatch } from '../src/app/scene.ts';
+import { FAMILIES } from '../src/families/index.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 let url = '';
@@ -70,6 +71,12 @@ export async function read(file: Blob): Promise<StyleMatch[] | null> {
       return [n, m, word];
     }),
   );
+  // The track: the first style at the picture's pace and looseness, a second style taking the verses where there is one.
+  const t = trackFor(s, matches);
+  $<HTMLAnchorElement>('#track-link').href = trackLink(t);
+  const pace = t.tempoAt < 0.35 ? 'at the slow end of its tempo' : t.tempoAt > 0.65 ? 'at the quick end of its tempo' : 'mid-tempo';
+  $('#track-says').textContent = `${FAMILIES[t.style]!.name}, ${pace}, ${t.variation < 0.6 ? 'played tight' : t.variation > 0.8 ? 'played loose' : 'played as usual'}${t.guest ? `, with ${t.guest.name} taking the verses (${t.guest.look})` : ''}.`;
+  $('#grain').replaceChildren(...t.grain.map((g) => Object.assign(document.createElement('span'), { style: `height:${Math.round(20 + 40 * (g + 1))}%`, title: g.toFixed(2) })));
   $('#matches').replaceChildren(
     ...matches.map((x) => {
       const li = document.createElement('li');
@@ -179,6 +186,30 @@ if (params.get('auto') === '1' && port) {
       frame.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
       for (let i = 0; i < 300 && !win.kumobeat!.state().playing; i++) await new Promise((r) => setTimeout(r, 50));
       check('its link opens the toy in that style, in that light', win.kumobeat!.state().familyId === 'nocturne' && win.kumobeat!.state().playing && frame.contentDocument!.querySelector<HTMLInputElement>('#mood')!.value === '0.2' && frame.contentDocument!.querySelector<HTMLInputElement>('#richness')!.value === '0.8' && frame.contentDocument!.querySelector<HTMLInputElement>('#element')!.value === '0.25', win.kumobeat!.state().familyId);
+      // A track made from a picture: the toy opened with a second style taking the verses, its tempo, looseness and grain; live,
+      // then rendered ahead as on a phone.
+      // (Rendered ahead, a session records what it is given: the guest's band has notes or rendered chunks.)
+      const heard = (g: unknown) => { const x = (g as { session?: { notes?: unknown[]; rendered?: number } } | undefined)?.session; return !!x && ((x.notes?.length ?? 0) > 0 || (x.rendered ?? 0) > 0); };
+      for (const ahead of ['', '&ahead=1']) {
+        const f2 = document.createElement('iframe');
+        f2.src = `/?style=bossa-nova&mood=0.6&tempo=0.2&loose=0.5&grain=-9,-5,0,5,9,9,5,0,-5,-9,0,0&with=deep-house${ahead}`;
+        f2.style.cssText = 'width:900px;height:600px';
+        document.body.append(f2);
+        await new Promise((r) => f2.addEventListener('load', r, { once: true }));
+        const w2 = f2.contentWindow as unknown as Pick<Window, "addEventListener"> & { kumobeat?: { state: () => { playing: boolean }; player: () => { position: () => { segment: { guest?: { family: { id: string } }; steering: { tempoAt?: number; grain?: number[]; variation: number } }; composition: { sketch: { bpm: number; guest?: string } } } | null } | null } };
+        const errors: string[] = [];
+        w2.addEventListener('error', (e) => errors.push(e.message));
+        w2.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+        for (let i = 0; i < 200 && !w2.kumobeat; i++) await new Promise((r) => setTimeout(r, 50));
+        f2.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+        for (let i = 0; i < 400 && !w2.kumobeat!.player()?.position(); i++) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 4000));
+        const pos = w2.kumobeat!.player()?.position();
+        const seg = pos?.segment;
+        check(`a picture’s track: Bossa nova with Deep house taking the verses, at its tempo and grain${ahead ? ', rendered ahead' : ''}`, seg?.guest?.family.id === 'deep-house' && pos?.composition.sketch.guest === 'deep-house' && seg?.steering.tempoAt === 0.2 && seg?.steering.grain?.length === 12 && seg?.steering.variation === 0.5 && w2.kumobeat!.state().playing && !errors.length && (!ahead || heard(seg?.guest)), `${seg?.guest?.family.id} ${ahead ? `guest's band recorded: ${heard(seg?.guest)}` : ''} ${pos?.composition.sketch.bpm} bpm ${JSON.stringify(seg?.steering.grain)} ${errors.join(' | ')}`);
+        f2.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+        f2.remove();
+      }
     } catch (e) {
       check('completed', false, (e as Error).stack ?? e);
     }

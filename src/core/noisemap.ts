@@ -34,9 +34,30 @@ export function noiseMapChanged(): void {
   for (const f of listeners) f();
 }
 
-/** The paint at a bar of the piece, −1…1 (0 unpainted). */
-export function paintAt(bar: number): number {
-  return NOISE_MAP.paint.get(bar) ?? 0;
+/**
+ * A picture's grain (1 Dec, the author: "we sort of have the photo as a guide to a noise-map too"): its columns read left to right
+ * across the piece, busier columns looser, calmer ones tighter, for the piece of that seed. Part of the piece's recipe (its steering),
+ * so a saved piece keeps it.
+ */
+const grains = new Map<number, { values: number[]; bars: number }>();
+export function setGrain(seed: number, values: number[] | undefined, bars: number): void {
+  if (values?.length) grains.set(seed, { values, bars: Math.max(1, bars) });
+  else grains.delete(seed);
+  if (grains.size > 32) grains.delete(grains.keys().next().value!);
+}
+/** The bars a picture's grain spans: about two and a half minutes at the style's middle tempo. */
+export const grainBars = (family: { tempo: [number, number] }): number => Math.round((150 * (family.tempo[0] + family.tempo[1])) / 2 / 240);
+/** The grain at a bar of a piece (0 where it has none; held at its last column past its end). */
+export function grainAt(seed: number, bar: number): number {
+  const g = grains.get(seed);
+  if (!g) return 0;
+  const i = Math.min(g.values.length - 1, Math.floor((bar / g.bars) * g.values.length));
+  return Math.max(-1, Math.min(1, g.values[Math.max(0, i)] ?? 0));
+}
+
+/** The paint at a bar of the piece, −1…1 (0 unpainted): the listener's, with the picture's grain under it (0.6 of it). */
+export function paintAt(bar: number, seed?: number): number {
+  return Math.max(-1, Math.min(1, (NOISE_MAP.paint.get(bar) ?? 0) + (seed === undefined ? 0 : 0.6 * grainAt(seed, bar))));
 }
 
 /** Paint a bar tighter (−) or looser (+), adding to what's there. */
@@ -68,5 +89,5 @@ export function touchField(seed: number): OrderField {
  */
 export function looseness(seed: number, pieceTick: number, player: number, bar: number): number {
   const area = touchField(seed).at(pieceTick, player);
-  return Math.max(0, Math.min(2, 0.5 + area + 0.8 * paintAt(bar)));
+  return Math.max(0, Math.min(2, 0.5 + area + 0.8 * paintAt(bar, seed)));
 }
