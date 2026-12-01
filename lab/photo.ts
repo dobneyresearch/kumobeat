@@ -45,7 +45,7 @@ export async function read(file: Blob): Promise<StyleMatch[] | null> {
   );
   const [first, second] = s.looks;
   $('#look').textContent = first!.name;
-  $('#look-says').textContent = `${first!.says[0]!.toUpperCase()}${first!.says.slice(1)}.`;
+  $('#look-says').textContent = `${first!.says[0]!.toUpperCase()}${first!.says.slice(1)}. Chosen as ${s.because}.`;
   const also: string[] = [];
   if (second && second.near > 0.75 * first!.near) also.push(`With something of ${second.name} (${second.says}).`);
   also.push(s.agree > 0.8 ? 'All of a piece: the ninths agree.' : s.agree < 0.45 ? 'A picture of parts: the ninths differ.' : 'Mostly of a piece.');

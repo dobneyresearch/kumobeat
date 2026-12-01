@@ -267,7 +267,13 @@ many small colours, against each style's liveliness, `CHAOS`); Euro-disco pop fo
 colours (Nu-disco leads Bright day), chanson and Soul ballad for Pastel; dim, soft photos drift to Industrial (Misty needs light), which
 leads with Britpop; no Metal with Wide open (`avoid`); Celtic air leads the greens and Reggae left them; Swing crooner less (was 15 of 141
 suggestions over the photos, now 6), Ska less (1). A look's own order of styles now counts for more than the rhythm. Still: every Wide open
-photo gets Deep house and Drum & bass. Next: deciding the look in steps.
+photo gets Deep house and Drum & bass. Then (1 Dec, "see what fixing the matching in steps does"): the look decided in steps (`stepLook`): a clear kind of scene
+first (teal and orange, a crowd of colours, a commotion, a beach: sand by sea or sky, mostly green, neon, a big sky or sea), then dark, then
+warm stone and glow, then muted (Noir with deep shadows, Misty pale and soft, Scandi pale, else Industrial) or colourful; the page says why
+("chosen as sand by sea or sky"). By Claude's own expectations 37 of 47 (about 28 by the all-at-once match), but the thresholds were set
+looking at the same photos, so it will do less well on new ones. Nu-disco lower in Bright day (it had been "everywhere"); no Britpop, Metal
+or Grunge with sand in the picture. Still off: the canoeist (Noir), a crowded beach whose sand isn't seen (Commotion), the fireworks
+(Industrial).
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered

@@ -28,6 +28,8 @@ export interface Features {
   /** Sand: pale, warm yellow-beige (the author, 1 Dec: "I'd code the sand colour as 'sandy' to lean towards Bossa Nova -
    * summer rather than earth and celtic"). */
   sand: number;
+  /** Blue and teal anywhere: sea, lake, sky. */
+  water: number;
   /** Real blacks: the share of deep shadow (Noir has them; a pale, muted beach doesn't). */
   shadow: number;
   /** A pale, colourless top third: an overcast sky, or a white wall (only a sky with a horizon under it). */
@@ -69,7 +71,7 @@ export interface Look {
 }
 
 export const LOOKS: Look[] = [
-  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['soul-ballad', 'bossa-nova', 'soul', 'nu-disco', 'amapiano', 'g-funk', 'motown'] },
+  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['soul-ballad', 'bossa-nova', 'soul', 'amapiano', 'nu-disco', 'g-funk', 'motown'] },
   { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 2], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5], ['sky', 0.1, 1]], styles: ['liquid-dnb', 'deep-house', 'nocturne', 'lo-fi', 'dilla'] },
   { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-disco', 'uk-garage', 'euro-house', 'nu-disco', 'reggaeton', 'dance-anthem', 'trap', 'disco'] },
   { id: 'noir', name: 'Noir', says: 'high contrast, near black and white, hard shadows', wants: [['colour', 0, 2], ['contrast', 0.9, 1.5], ['shadow', 0.75, 2], ['light', 0.35, 0.5], ['busy', 0.3, 0.5]], styles: ['cafe-jazz', 'boom-bap', 'classic-chanson', 'trap', 'swing-crooner'] },
@@ -88,7 +90,7 @@ export const LOOKS: Look[] = [
   // Metal.")
   { id: 'commotion', name: 'Commotion', says: 'noisy and crowded, everything at once', wants: [['busy', 0.75, 2], ['confetti', 0.9, 2], ['colour', 0.3, 0.5], ['open', 0, 1], ['straight', 0.3, 1], ['green', 0, 1], ['sand', 0, 1]], styles: ['wall-of-sound', 'metal', 'grunge', 'anthem'] },
   { id: 'sandy', name: 'Sandy', says: 'sand and sea in summer light', avoid: ['metal', 'grunge'], wants: [['sand', 1, 3], ['sky', 0.8, 1.5], ['light', 0.68, 1], ['warm', 0.6, 0.5], ['green', 0, 0.5]], styles: ['bossa-nova', 'reggae', 'afro-house', 'reggaeton', 'amapiano', 'euro-pop', 'ska'] },
-  { id: 'bright-day', name: 'Bright day', says: 'clear daylight, plenty of colour', wants: [['light', 0.68, 1.5], ['colour', 0.6, 1.5], ['contrast', 0.45, 0.5], ['variety', 0.55, 0.5], ['neon', 0, 1], ['pastel', 0.15, 0.5], ['tealOrange', 0, 1]], styles: ['nu-disco', 'britpop', 'euro-pop', 'afro-house', 'reggae', 'euro-house', 'ska', 'british-beat', 'g-funk'] },
+  { id: 'bright-day', name: 'Bright day', says: 'clear daylight, plenty of colour', wants: [['light', 0.68, 1.5], ['colour', 0.6, 1.5], ['contrast', 0.45, 0.5], ['variety', 0.55, 0.5], ['neon', 0, 1], ['pastel', 0.15, 0.5], ['tealOrange', 0, 1]], styles: ['euro-pop', 'britpop', 'afro-house', 'nu-disco', 'reggae', 'euro-house', 'ska', 'british-beat', 'g-funk'] },
 ];
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -101,7 +103,7 @@ const chromaOf = (p: Lab) => Math.hypot(p[1], p[2]);
 /** The set-dresser's shares and the lines, from a picture's OKLab spots; with the colour reading it adds to. */
 function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
   const n = Math.max(1, lab.length);
-  let [shadow, grey, green, earth, sand, pastel, neon, teal, orange, skyTop, paleTop, top] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let [water, shadow, grey, green, earth, sand, pastel, neon, teal, orange, skyTop, paleTop, top] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   const hues = new Array<number>(12).fill(0);
   let [warmSum, warmOf] = [0, 0];
   for (let i = 0; i < lab.length; i++) {
@@ -122,6 +124,7 @@ function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
       warmOf += c;
     }
     if (L < 0.22) shadow++;
+    if (c0 > 0.03 && hue > 190 && hue < 275) water++;
     if (c0 > 0.012 && c0 < 0.1 && hue > 55 && hue < 110 && L > 0.55 && L < 0.92) sand++;
     else if (cr > 0.03 && c < 0.15 && hue > 30 && hue < 95 && L > 0.25 && L < 0.78) earth++;
     const inTop = Math.floor(i / w) < h / 3;
@@ -174,6 +177,7 @@ function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
     pastel: ramp(share(pastel), 0.08, 0.5),
     sand: ramp(share(sand), 0.06, 0.35),
     shadow: ramp(share(shadow), 0.04, 0.3),
+    water: ramp(share(water), 0.05, 0.4),
     sky: top ? ramp(skyTop / top, 0.15, 0.75) : 0,
     paleTop: top ? ramp(paleTop / top, 0.15, 0.75) : 0,
     neon: ramp(share(neon), 0.01, 0.1) * darkness,
@@ -256,6 +260,50 @@ export function nearness(f: Features, look: Look): number {
   return Math.exp(-6 * (sum / weight));
 }
 
+/**
+ * The look decided in steps (1 Dec, the author: "see what fixing the matching in steps does"): first a clear kind of scene (a
+ * crowd of colours, a commotion, a beach, greenery, neon, the big-screen grade, a big sky), then by light (dark), then muted or
+ * colourful. Each step is a plain test against the picture's readings; the thresholds were set looking at the author's 47 photos.
+ * The soft nearness still orders the looks after it.
+ */
+export function stepLook(f: Features, r: Rhythms, chaos: number): { id: string; because: string } {
+  const say = (id: string, because: string) => ({ id, because });
+  // 1. A clear kind of scene.
+  if (f.tealOrange >= 0.6) return say('blockbuster', 'teal against orange');
+  if ((chaos >= 0.7 && f.colour >= 0.35) || (f.colour >= 0.7 && f.confetti >= 0.55)) return say('carnival', 'many colours, everything moving');
+  if ((chaos >= 0.7 || (chaos >= 0.5 && f.confetti >= 0.75 && f.contrast >= 0.8)) && f.sand < 0.3) return say('commotion', 'busy and crowded');
+  if (f.sand >= 0.5 && (f.water >= 0.3 || f.sky >= 0.6) && (f.warm >= 0.5 || f.water >= 0.25) && f.green < 0.5 && f.earth < 0.5 && (f.straight < 0.5 || f.water >= 0.5)) return say('sandy', 'sand by sea or sky');
+  if (f.green >= 0.75) return say('wild', 'mostly green');
+  if (f.neon >= 0.5) return say('neon', 'saturated lights in the dark');
+  if ((f.sky >= 0.6 || f.water >= 0.6) && r.horizonStrength >= 0.6 && f.busy < 0.4 && chaos < 0.45 && !(f.warm >= 0.75 && f.water < 0.2)) return say('wide', 'a big sky or sea and a long horizon');
+  // 2. Dark.
+  if (f.light < 0.33) {
+    if (f.neon >= 0.3) return say('neon', 'dark, with saturated lights');
+    if (f.busy >= 0.35 || f.contrast >= 0.6) return say('noir', 'dark, hard light');
+    if (f.warm >= 0.55) return say('candlelit', 'dark and warm');
+    return say('blue-hour', 'dark and cool');
+  }
+  // 3. Warm stone and earth, a warm glow.
+  if (f.warm >= 0.8 && f.busy < 0.2 && f.colour >= 0.3) return say('golden', 'a warm, smooth glow');
+  if (f.warm >= 0.8 && (f.earth >= 0.35 || f.sand >= 0.45)) return say('earthy', 'warm stone and earth');
+  // 4. Muted.
+  if (f.colour < 0.185) {
+    if (f.contrast >= 0.75 && f.shadow >= 0.3) return say('noir', 'little colour, deep shadows');
+    if (f.shadow >= 0.5 && f.contrast >= 0.6) return say('noir', 'little colour, deep shadows');
+    if (f.light >= 0.85) return say('scandi', 'pale and clean');
+    if (f.light >= 0.62 && f.contrast < 0.45) return say('misty', 'pale, soft and grey');
+    if (f.light >= 0.65) return say('scandi', 'pale and clean');
+    // (Dim, soft or out of focus drifts to Industrial: the author, 1 Dec.)
+    return say('industrial', 'muted and dim');
+  }
+  // 5. Colourful.
+  if (f.pastel >= 0.5) return say('pastel', 'soft, light colours');
+  if (f.earth >= 0.7 && f.warm >= 0.8) return say('earthy', 'warm earth colours');
+  if (f.warm >= 0.8 && f.busy < 0.3) return say('golden', 'warm, soft light');
+  if (f.straight >= 0.6 && f.sky < 0.2 && f.warm >= 0.55) return say('mid-century', 'warm colours, clean lines');
+  return say('bright-day', 'clear daylight colours');
+}
+
 const lookOf = (f: Features) => LOOKS.map((l) => ({ look: l, near: nearness(f, l) })).sort((a, b) => b.near - a.near);
 
 export interface Cell {
@@ -282,6 +330,8 @@ export interface Scene {
   loose: number;
   /** How noisy and chaotic: busy, and many colours in small patches. */
   chaos: number;
+  /** Why the look, in words (the step that decided it). */
+  because: string;
   steer: { mood: number; richness: number; element: number };
 }
 
@@ -304,7 +354,12 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
   const rhythms = rhythmsOf(lab, w, h);
   // A low, clear horizon is a big sky even where the sky isn't blue.
   f.sky = clamp(Math.max(f.sky, 0.8 * f.paleTop * rhythms.horizonStrength, f.sky * 0.5 + rhythms.horizonStrength * ramp(0.62 - rhythms.horizon, 0, 0.35) * ramp(r.light, 0.35, 0.6)));
-  const ranked = lookOf(f);
+  const chaos = clamp(0.65 * f.busy + 0.45 * f.confetti - 0.1);
+  const step = stepLook(f, rhythms, chaos);
+  const soft = lookOf(f);
+  const first = soft.find((x) => x.look.id === step.id)!;
+  // The stepped look first (as near as the nearest, at least), then the rest by nearness.
+  const ranked = [{ look: first.look, near: Math.max(first.near, soft[0]!.near) }, ...soft.filter((x) => x !== first)];
   const cells: Cell[] = [];
   for (let gy = 0; gy < 3; gy++) {
     for (let gx = 0; gx < 3; gx++) {
@@ -345,7 +400,8 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
     agree,
     centre,
     // Uprights close together and a busy picture are quick; a long, clean horizon slows it.
-    chaos: clamp(0.65 * f.busy + 0.45 * f.confetti - 0.1),
+    chaos,
+    because: step.because,
     pace: clamp(0.15 + 0.5 * rhythms.uprights + 0.4 * f.busy - 0.2 * rhythms.horizonStrength * f.sky),
     // Uprights all over the place, and nature's edges, are loose; evenly spaced and built, straight.
     loose: clamp(0.5 + 0.45 * (0.5 - rhythms.steady) * (rhythms.uprights > 0.1 ? 1.6 : 0.6) + 0.25 * (0.5 - f.straight)),
@@ -381,6 +437,9 @@ function paceOfStyle(id: string): { pace: number; loose: number } {
   return { pace: ramp(bpm, 70, 150), loose: ramp(swing, 0.02, 0.3) };
 }
 
+/** Never with sand in the picture (the author, 1 Dec: "Britpop never feels 'Sandy'"). */
+const SANDY_NEVER = ['britpop', 'metal', 'grunge'];
+
 /** The styles for a scene: two from its look, the ones whose pace and looseness are nearest the picture's rhythm, and a third
  * from a second look when there is one near enough (a picture of parts), else the look's next. */
 export function stylesForScene(s: Scene, many = 3): StyleMatch[] {
@@ -394,10 +453,10 @@ export function stylesForScene(s: Scene, many = 3): StyleMatch[] {
         return { id, look: l.name, score: (0.6 + 0.4 * fit) * (1 - 0.06 * si) };
       })
       .sort((a, b) => b.score - a.score);
-  const main = ranked(s.looks[0]!);
+  const avoid = [...(LOOKS.find((x) => x.id === s.looks[0]!.id)!.avoid ?? []), ...((s.features?.sand ?? 0) >= 0.4 ? SANDY_NEVER : [])];
+  const main = ranked(s.looks[0]!).filter((x) => !avoid.includes(x.id));
   const out = main.slice(0, many - 1);
   const second = s.looks[1];
-  const avoid = LOOKS.find((x) => x.id === s.looks[0]!.id)!.avoid ?? [];
   const from = second && second.near > 0.75 * s.looks[0]!.near ? ranked(second).filter((x) => !out.some((o) => o.id === x.id) && !avoid.includes(x.id)) : [];
   out.push(...(from.length ? from : main.slice(many - 1)).slice(0, many - out.length));
   return out.map(({ id, look }) => {

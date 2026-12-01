@@ -90,7 +90,7 @@ describe('scene matching (1 Dec)', () => {
     const styles = new Map<string, number>();
     const N = 3000;
     for (let i = 0; i < N; i++) {
-      const f = Object.fromEntries(['light', 'contrast', 'colour', 'warm', 'variety', 'busy', 'open', 'grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'straight', 'confetti', 'paleTop', 'sand', 'shadow'].map((k) => [k, rnd() ** (['grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'sand'].includes(k) ? 2.5 : 1)])) as unknown as Features;
+      const f = Object.fromEntries(['light', 'contrast', 'colour', 'warm', 'variety', 'busy', 'open', 'grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'straight', 'confetti', 'paleTop', 'sand', 'shadow', 'water'].map((k) => [k, rnd() ** (['grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'sand'].includes(k) ? 2.5 : 1)])) as unknown as Features;
       const ranked = LOOKS.map((l) => ({ id: l.id, name: l.name, says: l.says, near: nearness(f, l) })).sort((a, b) => b.near - a.near);
       looks.set(ranked[0]!.id, (looks.get(ranked[0]!.id) ?? 0) + 1);
       const s = { looks: ranked.slice(0, 2), pace: rnd(), loose: rnd(), chaos: rnd() } as Scene;
