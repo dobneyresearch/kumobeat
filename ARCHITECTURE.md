@@ -100,7 +100,7 @@ src/
                      the dial
   app/               routing from styles to sound, responses, the taste model, the rejection model (rejections.ts),
                      proposals; saved pieces (saved.ts, pieces.ts: IndexedDB, files); a style's balance and dials
-                     learned (mix.ts); the dial's search, first tracks, slow devices, a photo to a style
+                     learned (mix.ts); playing around, nothing learnt (learning.ts); the dial's search, first tracks, slow devices, a photo to a style
   core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: re-roll, area size,
                      paint), curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
