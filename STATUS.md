@@ -262,7 +262,12 @@ look, Sandy; Misty leads to Swing crooner instead of Britpop, Industrial to Brit
 photos' greens counted against their light ("unexposed"); and "too noisy and chaotic to be crooner. Chaotic moves towards Wall of Sound,
 Metal": a new look, Commotion (the demonstration lands there). Noir now needs real blacks (shadow). Eighteen looks. By Claude's eye the looks
 are still right for only about 28 of 47 (29 for the version before, by the same corrected expectations); tuning one look at a time goes
-round in circles, and looks learned from the 47 photos did worse (20 of 47, each left out in turn). Next: deciding in steps.
+round in circles, and looks learned from the 47 photos did worse (20 of 47, each left out in turn). Second round of the author's corrections (1 Dec): Reggae for calmer scenes, Ska for noisy ones (a picture's chaos, busy and
+many small colours, against each style's liveliness, `CHAOS`); Euro-disco pop for vivid night scenes, not Pastel; electronic for brighter
+colours (Nu-disco leads Bright day), chanson and Soul ballad for Pastel; dim, soft photos drift to Industrial (Misty needs light), which
+leads with Britpop; no Metal with Wide open (`avoid`); Celtic air leads the greens and Reggae left them; Swing crooner less (was 15 of 141
+suggestions over the photos, now 6), Ska less (1). A look's own order of styles now counts for more than the rhythm. Still: every Wide open
+photo gets Deep house and Drum & bass. Next: deciding the look in steps.
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered

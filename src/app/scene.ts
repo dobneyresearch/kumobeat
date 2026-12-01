@@ -64,29 +64,31 @@ export interface Look {
   wants: [keyof Features, number, number][];
   /** Its styles, the likeliest first. */
   styles: string[];
+  /** Styles never suggested with it, from another look (the author: "Metal doesn't go with Wide Open"). */
+  avoid?: string[];
 }
 
 export const LOOKS: Look[] = [
-  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['soul-ballad', 'bossa-nova', 'g-funk', 'amapiano', 'motown', 'soul'] },
-  { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 2], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5], ['sky', 0.1, 1]], styles: ['deep-house', 'nocturne', 'liquid-dnb', 'lo-fi', 'dilla'] },
-  { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-house', 'nu-disco', 'uk-garage', 'trap', 'reggaeton', 'dance-anthem', 'euro-disco', 'disco'] },
-  { id: 'noir', name: 'Noir', says: 'high contrast, near black and white, hard shadows', wants: [['colour', 0, 2], ['contrast', 0.9, 1.5], ['shadow', 0.75, 2], ['light', 0.35, 0.5], ['busy', 0.3, 0.5]], styles: ['cafe-jazz', 'swing-crooner', 'classic-chanson', 'boom-bap', 'trap'] },
+  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['soul-ballad', 'bossa-nova', 'soul', 'nu-disco', 'amapiano', 'g-funk', 'motown'] },
+  { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 2], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5], ['sky', 0.1, 1]], styles: ['liquid-dnb', 'deep-house', 'nocturne', 'lo-fi', 'dilla'] },
+  { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-disco', 'uk-garage', 'euro-house', 'nu-disco', 'reggaeton', 'dance-anthem', 'trap', 'disco'] },
+  { id: 'noir', name: 'Noir', says: 'high contrast, near black and white, hard shadows', wants: [['colour', 0, 2], ['contrast', 0.9, 1.5], ['shadow', 0.75, 2], ['light', 0.35, 0.5], ['busy', 0.3, 0.5]], styles: ['cafe-jazz', 'boom-bap', 'classic-chanson', 'trap', 'swing-crooner'] },
   { id: 'blockbuster', name: 'Blockbuster', says: 'teal against orange, the big-screen grade', wants: [['tealOrange', 1, 4], ['contrast', 0.6, 1], ['colour', 0.55, 1]], styles: ['anthem', 'dance-anthem', 'wall-of-sound'] },
   { id: 'scandi', name: 'Scandi calm', says: 'bright, pale neutrals, room to breathe', wants: [['light', 0.88, 2], ['colour', 0.08, 1.5], ['busy', 0.12, 1], ['contrast', 0.12, 1], ['sky', 0, 0.5], ['straight', 0.7, 1], ['grey', 0.2, 0.5]], styles: ['minimal', 'furniture', 'french-chanson'] },
-  { id: 'industrial', name: 'Industrial', says: 'greys, straight lines, rough edges', wants: [['grey', 0.75, 2], ['colour', 0.08, 1], ['straight', 0.8, 1.5], ['busy', 0.6, 1], ['light', 0.42, 0.5]], styles: ['grunge', 'britpop', 'metal', 'boom-bap', 'uk-garage'] },
-  { id: 'mid-century', name: 'Mid-century', says: 'mustard, teal and walnut, clean lines', wants: [['warm', 0.66, 1], ['colour', 0.45, 1], ['straight', 0.7, 1.5], ['earth', 0.35, 1], ['sky', 0, 1], ['variety', 0.55, 0.5]], styles: ['motown', 'cafe-jazz', 'chanson', 'disco-funk', 'bossa-nova', 'soul'] },
-  { id: 'pastel', name: 'Pastel', says: 'light, soft colours', wants: [['pastel', 0.9, 3], ['light', 0.8, 1], ['colour', 0.28, 1], ['sky', 0, 1.5], ['contrast', 0.12, 0.5]], styles: ['euro-pop', 'french-chanson', 'euro-disco', 'nu-disco', 'pop-funk', 'british-beat'] },
-  { id: 'earthy', name: 'Earthy', says: 'terracotta, ochre and wood, textured', wants: [['earth', 0.9, 2.5], ['warm', 0.75, 1], ['light', 0.45, 0.5], ['busy', 0.5, 1.5], ['straight', 0.3, 0.5]], styles: ['afro-house', 'amapiano', 'reggae', 'funk', 'dilla'] },
-  { id: 'wild', name: 'Green and wild', says: 'greens, edges going every way', wants: [['green', 0.8, 3], ['straight', 0.15, 0.5], ['busy', 0.5, 0.5]], styles: ['celtic-air', 'irish-jig', 'country', 'reggae'] },
-  { id: 'carnival', name: 'Carnival', says: 'saturated, many colours, busy', wants: [['confetti', 0.85, 2.5], ['colour', 0.75, 1], ['variety', 0.75, 1], ['busy', 0.65, 1]], styles: ['disco', 'funk', 'reggaeton', 'pop-funk', 'ska', 'afro-house', 'disco-funk'] },
+  { id: 'industrial', name: 'Industrial', says: 'greys, straight lines, rough edges', wants: [['grey', 0.75, 2], ['colour', 0.08, 1], ['straight', 0.65, 0.75], ['busy', 0.45, 0.5], ['light', 0.42, 1.5]], styles: ['britpop', 'grunge', 'uk-garage', 'boom-bap', 'minimal', 'metal'] },
+  { id: 'mid-century', name: 'Mid-century', says: 'mustard, teal and walnut, clean lines', wants: [['warm', 0.66, 1], ['colour', 0.45, 1], ['straight', 0.7, 1.5], ['earth', 0.35, 1], ['sky', 0, 1], ['variety', 0.55, 0.5]], styles: ['motown', 'british-beat', 'cafe-jazz', 'pop-funk', 'chanson', 'disco-funk', 'bossa-nova', 'soul'] },
+  { id: 'pastel', name: 'Pastel', says: 'light, soft colours', avoid: ['metal', 'grunge', 'trap', 'dance-anthem'], wants: [['pastel', 0.9, 3], ['light', 0.8, 1], ['colour', 0.28, 1], ['sky', 0, 1.5], ['contrast', 0.12, 0.5]], styles: ['french-chanson', 'soul-ballad', 'chanson', 'bossa-nova'] },
+  { id: 'earthy', name: 'Earthy', says: 'terracotta, ochre and wood, textured', wants: [['earth', 0.9, 2.5], ['warm', 0.75, 1], ['light', 0.45, 0.5], ['busy', 0.5, 1.5], ['straight', 0.3, 0.5]], styles: ['afro-house', 'amapiano', 'funk', 'dilla', 'reggae'] },
+  { id: 'wild', name: 'Green and wild', says: 'greens, edges going every way', wants: [['green', 0.8, 3], ['straight', 0.15, 0.5], ['busy', 0.5, 0.5]], styles: ['celtic-air', 'irish-jig', 'country'] },
+  { id: 'carnival', name: 'Carnival', says: 'saturated, many colours, busy', wants: [['confetti', 0.85, 2.5], ['colour', 0.75, 1], ['variety', 0.75, 1], ['busy', 0.65, 1]], styles: ['disco', 'dance-anthem', 'euro-house', 'disco-funk', 'funk', 'reggaeton', 'pop-funk', 'afro-house', 'ska'] },
   { id: 'candlelit', name: 'Candlelit', says: 'dark and warm, rich shadows', wants: [['light', 0.2, 2], ['warm', 0.85, 2], ['colour', 0.4, 1], ['contrast', 0.5, 0.5], ['neon', 0, 1]], styles: ['crescendo', 'nocturne', 'soul-ballad', 'classic-chanson', 'swing-crooner'] },
-  { id: 'misty', name: 'Misty', says: 'soft and grey, low contrast', wants: [['contrast', 0.08, 2], ['colour', 0.1, 1.5], ['busy', 0.08, 1], ['light', 0.62, 1], ['grey', 0.8, 1], ['straight', 0.4, 0.5]], styles: ['lo-fi', 'swing-crooner', 'minimal', 'furniture', 'nocturne'] },
-  { id: 'wide', name: 'Wide open', says: 'a big sky over a long horizon', wants: [['sky', 0.8, 2.5], ['open', 0.55, 1], ['light', 0.68, 0.5], ['green', 0.15, 0.3], ['busy', 0.25, 1], ['confetti', 0.2, 1]], styles: ['liquid-dnb', 'deep-house', 'anthem', 'crescendo', 'euro-house', 'celtic-air'] },
+  { id: 'misty', name: 'Misty', says: 'soft and grey, low contrast', avoid: ['metal'], wants: [['contrast', 0.08, 2], ['colour', 0.1, 1.5], ['busy', 0.08, 1], ['light', 0.72, 2.5], ['grey', 0.8, 1], ['straight', 0.4, 0.5]], styles: ['lo-fi', 'minimal', 'furniture', 'nocturne', 'swing-crooner'] },
+  { id: 'wide', name: 'Wide open', says: 'a big sky over a long horizon', avoid: ['metal', 'grunge', 'wall-of-sound'], wants: [['sky', 0.8, 2.5], ['open', 0.55, 1], ['light', 0.68, 0.5], ['green', 0.15, 0.3], ['busy', 0.25, 1], ['confetti', 0.2, 1]], styles: ['deep-house', 'liquid-dnb', 'anthem', 'crescendo', 'minimal'] },
   // (The author, 1 Dec, of a demonstration with flags: "too noisy and chaotic to be crooner. Chaotic moves towards Wall of Sound,
   // Metal.")
   { id: 'commotion', name: 'Commotion', says: 'noisy and crowded, everything at once', wants: [['busy', 0.75, 2], ['confetti', 0.9, 2], ['colour', 0.3, 0.5], ['open', 0, 1], ['straight', 0.3, 1], ['green', 0, 1], ['sand', 0, 1]], styles: ['wall-of-sound', 'metal', 'grunge', 'anthem'] },
-  { id: 'sandy', name: 'Sandy', says: 'sand and sea in summer light', wants: [['sand', 1, 3], ['sky', 0.8, 1.5], ['light', 0.68, 1], ['warm', 0.6, 0.5], ['green', 0, 0.5]], styles: ['bossa-nova', 'reggae', 'euro-pop', 'ska', 'g-funk', 'afro-house'] },
-  { id: 'bright-day', name: 'Bright day', says: 'clear daylight, plenty of colour', wants: [['light', 0.68, 1.5], ['colour', 0.6, 1.5], ['contrast', 0.45, 0.5], ['variety', 0.55, 0.5], ['neon', 0, 1], ['pastel', 0.15, 0.5], ['tealOrange', 0, 1]], styles: ['britpop', 'ska', 'euro-pop', 'british-beat', 'g-funk', 'wall-of-sound', 'reggae'] },
+  { id: 'sandy', name: 'Sandy', says: 'sand and sea in summer light', avoid: ['metal', 'grunge'], wants: [['sand', 1, 3], ['sky', 0.8, 1.5], ['light', 0.68, 1], ['warm', 0.6, 0.5], ['green', 0, 0.5]], styles: ['bossa-nova', 'reggae', 'afro-house', 'reggaeton', 'amapiano', 'euro-pop', 'ska'] },
+  { id: 'bright-day', name: 'Bright day', says: 'clear daylight, plenty of colour', wants: [['light', 0.68, 1.5], ['colour', 0.6, 1.5], ['contrast', 0.45, 0.5], ['variety', 0.55, 0.5], ['neon', 0, 1], ['pastel', 0.15, 0.5], ['tealOrange', 0, 1]], styles: ['nu-disco', 'britpop', 'euro-pop', 'afro-house', 'reggae', 'euro-house', 'ska', 'british-beat', 'g-funk'] },
 ];
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -278,6 +280,8 @@ export interface Scene {
   /** What it reads into: the pace (0 slow, 1 quick), how loose (0 straight, 1 swung), and where the dials start. */
   pace: number;
   loose: number;
+  /** How noisy and chaotic: busy, and many colours in small patches. */
+  chaos: number;
   steer: { mood: number; richness: number; element: number };
 }
 
@@ -341,6 +345,7 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
     agree,
     centre,
     // Uprights close together and a busy picture are quick; a long, clean horizon slows it.
+    chaos: clamp(0.65 * f.busy + 0.45 * f.confetti - 0.1),
     pace: clamp(0.15 + 0.5 * rhythms.uprights + 0.4 * f.busy - 0.2 * rhythms.horizonStrength * f.sky),
     // Uprights all over the place, and nature's edges, are loose; evenly spaced and built, straight.
     loose: clamp(0.5 + 0.45 * (0.5 - rhythms.steady) * (rhythms.uprights > 0.1 ? 1.6 : 0.6) + 0.25 * (0.5 - f.straight)),
@@ -361,6 +366,12 @@ export interface StyleMatch {
 }
 
 /** A style's own pace and looseness: its tempo (in quarters a minute), how much it swings. */
+/** How lively and noisy a style is, against a picture's chaos (the author, 1 Dec: "Reggae over Ska if the scene is less chaotic
+ * - Ska for more noisy"). By hand where it matters; else its group's. */
+const CHAOS: Record<string, number> = { ska: 0.85, reggae: 0.2, metal: 0.95, grunge: 0.85, 'wall-of-sound': 0.8, 'dance-anthem': 0.75, 'euro-disco': 0.7, reggaeton: 0.7, disco: 0.65, funk: 0.65, 'pop-funk': 0.6, 'swing-crooner': 0.3, 'soul-ballad': 0.15, nocturne: 0.05, minimal: 0.2, furniture: 0.05, 'celtic-air': 0.15, 'irish-jig': 0.6, 'bossa-nova': 0.2, 'lo-fi': 0.2, 'deep-house': 0.35, 'liquid-dnb': 0.55 };
+const GROUP_CHAOS: Record<string, number> = { Dance: 0.55, 'Hip-hop': 0.45, Mellow: 0.2, 'Pop & global': 0.5, 'Guitar bands': 0.65, 'Soul & funk': 0.5, Folk: 0.35, Classical: 0.15 };
+const chaosOf = (id: string) => CHAOS[id] ?? GROUP_CHAOS[FAMILIES[id]!.group] ?? 0.5;
+
 function paceOfStyle(id: string): { pace: number; loose: number } {
   const f = FAMILIES[id]!;
   let bpm = (f.tempo[0] + f.tempo[1]) / 2;
@@ -378,15 +389,16 @@ export function stylesForScene(s: Scene, many = 3): StyleMatch[] {
       .styles.filter((id) => FAMILIES[id])
       .map((id, si) => {
         const p = paceOfStyle(id);
-        const fit = Math.exp(-(((p.pace - s.pace) / 0.35) ** 2) - (((p.loose - s.loose) / 0.5) ** 2));
-        // The rhythm picks within the look; the look's own order breaks a tie.
-        return { id, look: l.name, score: (0.5 + 0.5 * fit) * (1 - 0.04 * si) };
+        const fit = Math.exp(-(((p.pace - s.pace) / 0.35) ** 2) - (((p.loose - s.loose) / 0.5) ** 2) - (((chaosOf(id) - s.chaos) / 0.3) ** 2));
+        // The look's own order counts (its first styles are its own); the rhythm picks among them.
+        return { id, look: l.name, score: (0.6 + 0.4 * fit) * (1 - 0.06 * si) };
       })
       .sort((a, b) => b.score - a.score);
   const main = ranked(s.looks[0]!);
   const out = main.slice(0, many - 1);
   const second = s.looks[1];
-  const from = second && second.near > 0.75 * s.looks[0]!.near ? ranked(second).filter((x) => !out.some((o) => o.id === x.id)) : [];
+  const avoid = LOOKS.find((x) => x.id === s.looks[0]!.id)!.avoid ?? [];
+  const from = second && second.near > 0.75 * s.looks[0]!.near ? ranked(second).filter((x) => !out.some((o) => o.id === x.id) && !avoid.includes(x.id)) : [];
   out.push(...(from.length ? from : main.slice(many - 1)).slice(0, many - out.length));
   return out.map(({ id, look }) => {
     const p = paceOfStyle(id);

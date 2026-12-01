@@ -93,12 +93,13 @@ describe('scene matching (1 Dec)', () => {
       const f = Object.fromEntries(['light', 'contrast', 'colour', 'warm', 'variety', 'busy', 'open', 'grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'straight', 'confetti', 'paleTop', 'sand', 'shadow'].map((k) => [k, rnd() ** (['grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'sand'].includes(k) ? 2.5 : 1)])) as unknown as Features;
       const ranked = LOOKS.map((l) => ({ id: l.id, name: l.name, says: l.says, near: nearness(f, l) })).sort((a, b) => b.near - a.near);
       looks.set(ranked[0]!.id, (looks.get(ranked[0]!.id) ?? 0) + 1);
-      const s = { looks: ranked.slice(0, 2), pace: rnd(), loose: rnd() } as Scene;
+      const s = { looks: ranked.slice(0, 2), pace: rnd(), loose: rnd(), chaos: rnd() } as Scene;
       for (const m of stylesForScene(s)) styles.set(m.id, (styles.get(m.id) ?? 0) + 1);
     }
     expect(LOOKS.filter((l) => !looks.get(l.id)).map((l) => l.id)).toEqual([]);
     expect(Object.keys(FAMILIES).filter((id) => !styles.get(id))).toEqual([]);
     const most = Math.max(...styles.values()) / (3 * N);
+    if (most >= 0.08) console.log("MOST", [...styles].sort((a, b) => b[1] - a[1]).slice(0, 5), [...looks].sort((a, b) => b[1] - a[1]).slice(0, 6));
     expect(most).toBeLessThan(0.08);
   });
 });
