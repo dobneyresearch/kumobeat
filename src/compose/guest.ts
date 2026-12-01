@@ -33,9 +33,22 @@ export function guestSection(host: Family, s: PlannedSection): boolean {
  *   last bar before the chorus, leading it in;
  * - groove: the guest's patterns, played on the host's own instruments (the sound stays, the groove changes);
  * - drums: only the guest's drums, on its own kit (the host's bass and chords carry on).
+ * Heard blind (two-styles-v1, 1 Dec): the groove smooth in every pair rated, best in three of six; the band at once noticeable in five.
+ * So, the groove with some of the guest's own sound (1 Dec, the author: "We can try it"), its patterns throughout:
+ * - kit: the groove, its drums on the guest's own kit;
+ * - rhythm: the groove, its drums and bass on the guest's own instruments;
+ * - arrive: the groove, the guest's instruments arriving in turn over it (its kit from the second bar, its bass from the third, the rest
+ *   from the fourth), the host's drums back for the bar before the chorus.
  */
-export type GuestMode = 'band' | 'handover' | 'groove' | 'drums';
-export const GUEST_MODES: readonly GuestMode[] = ['band', 'handover', 'groove', 'drums'];
+export type GuestMode = 'band' | 'handover' | 'groove' | 'drums' | 'kit' | 'rhythm' | 'arrive';
+export const GUEST_MODES: readonly GuestMode[] = ['band', 'handover', 'groove', 'drums', 'kit', 'rhythm', 'arrive'];
+/** How a picture's or a fusion's second style takes over, as the blind listen chose (round one: the groove). */
+export const FUSION_WAY: GuestMode = 'groove';
+/** The ways that write the guest's patterns throughout and choose only where they sound: these keep the host's feel (its swing). */
+const GROOVES = new Set<GuestMode>(['groove', 'kit', 'rhythm', 'arrive']);
+export const keepsFeel = (mode: GuestMode = 'band'): boolean => GROOVES.has(mode);
+/** Does this way sound anything on the guest's own instruments? */
+export const guestSounds = (mode: GuestMode = 'band'): boolean => mode !== 'groove';
 const DELAY: Partial<Record<Role, number>> = { drums: 0, bass: 1, chords: 2, texture: 2, accents: 2 };
 
 /** Does the guest write this part at this bar of the piece? */
@@ -43,15 +56,34 @@ export function guestWrites(host: Family, s: PlannedSection, role: Role, bar: nu
   if (!GUEST_ROLES.includes(role) || !guestSection(host, s)) return false;
   if (mode === 'drums') return role === 'drums';
   if (mode !== 'handover') return true;
+  return inTurn(s, role, bar, 0);
+}
+
+/** Handed over in turn: drums, then the bass a bar later, the rest a bar after; the host's drums back for the bar before the chorus. */
+function inTurn(s: PlannedSection, role: Role, bar: number, later: number): boolean {
   const into = bar - s.startBar;
   const left = s.startBar + s.bars - 1 - bar;
   // (Its drums hand back a bar before the chorus, where the section is long enough to hand over at all.)
   if (role === 'drums' && left === 0 && s.bars >= 4) return false;
-  return into >= Math.min(DELAY[role] ?? 0, s.bars - 1);
+  return into >= Math.min((DELAY[role] ?? 0) + (s.bars >= 4 ? later : 0), s.bars - 1);
 }
 
 /** Does this note sound on the guest's own instruments? */
-export const guestNote = (host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band'): boolean => mode !== 'groove' && guestWrites(host, s, role, bar, mode);
+export function guestNote(host: Family, s: PlannedSection, role: Role, bar: number, mode: GuestMode = 'band'): boolean {
+  if (!guestWrites(host, s, role, bar, mode)) return false;
+  switch (mode) {
+    case 'groove':
+      return false;
+    case 'kit':
+      return role === 'drums';
+    case 'rhythm':
+      return role === 'drums' || role === 'bass';
+    case 'arrive':
+      return inTurn(s, role, bar, 1);
+    default:
+      return true;
+  }
+}
 
 /** Can two styles take turns in one song: both in four, their tempos meeting (a little stretch allowed), not the same style. */
 export function canInterleave(host: Family, guest: Family): boolean {

@@ -291,7 +291,14 @@ soul, Soul ballad last ("a bit melancholy"). Action in the middle (the canoeist)
 middle, so busyness couldn't tell action from an ordinary subject. **Next: the author's answers on the page decide the way; the picture
 reading is paused** ("a useful pause point on the photos"). First listen, part way through the page: "generally it is smoother. Britpop C
 snags, A&B are equally good. Looks like this is going in a good direction"; from the photo page, Reggae to Boom-bap "definitely smoother
-now and a nice transition", lo-fi hip-hop to G-Funk too, Britpop to Minimal "OK". **The page finished (two-styles-v1.json): the guest's groove on the host's instruments was smooth in every pair rated and best in three of six, so picture tracks now take over that way** (`way=groove`; the whole band at once was noticeable in five of six). "In general all fairly good"; Reggae to Boom-bap "noticeable but not too bad". The page now counts Best as rated (it held the author at a pair).
+now and a nice transition", lo-fi hip-hop to G-Funk too, Britpop to Minimal "OK". **The page finished (two-styles-v1.json): the guest's groove on the host's instruments was smooth in every pair rated and best in three of six, so picture tracks now take over that way** (`way=groove`; the whole band at once was noticeable in five of six). "In general all fairly good"; Reggae to Boom-bap "noticeable but not too bad". The page now counts Best as rated (it held the author at a pair). **Round two** (`two-styles-v2`, the same six pairs, new songs): the groove against the groove on the guest's own kit (`kit`), with
+its drums and bass (`rhythm`), and with its instruments arriving in turn over it (`arrive`: its kit from the second bar, bass the third,
+the rest the fourth, the host's drums back for the bar before the chorus); in those the host's swing throughout. *Not heard.* **Style
+fusion, by link** (`?fusion=1`; the author: "a 'Style fusion' addition to surprise me where it picks two styles and melds them"): with
+Surprise me on, each track takes a partner that can take turns with it (in four, tempos meeting: most styles have 11 to 36, Liquid drum
+and bass one, Irish jig, Chanson and Soul ballad none), picked from taste and playlist as a surprise is; its groove in the verses. Said
+when it starts ("Fused with …"); no control on the board until shown. `check:photo` 7. *Not heard.* Track to track with the groove: not
+yet tried.
 
 **A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
 in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to

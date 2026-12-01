@@ -121,12 +121,20 @@ describe('a track from a picture (1 Dec): tempo, interleaving, the grain', () =>
     // The drums alone.
     expect(guestNote(host, v, 'drums', 9, 'drums')).toBe(true);
     expect(guestWrites(host, v, 'bass', 9, 'drums')).toBe(false);
+    // The groove with some of the guest's sound (round two): its patterns throughout, its own instruments for some parts.
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 8, 'kit'))).toEqual([true, true, true]);
+    expect(['drums', 'bass', 'chords'].map((r) => guestNote(host, v, r as 'drums', 9, 'kit'))).toEqual([true, false, false]);
+    expect(['drums', 'bass', 'chords'].map((r) => guestNote(host, v, r as 'drums', 9, 'rhythm'))).toEqual([true, true, false]);
+    // Arriving in turn: written from the first bar, its kit sounding from the second, its bass the third, the rest the fourth.
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 8, 'arrive'))).toEqual([true, true, true]);
+    for (const [bar, heard] of [[8, [false, false, false]], [9, [true, false, false]], [10, [true, true, false]], [11, [true, true, true]], [15, [false, true, true]]] as const)
+      expect(['drums', 'bass', 'chords'].map((r) => guestNote(host, v, r as 'drums', bar, 'arrive')), String(bar)).toEqual(heard);
     // Never the tune, never the chorus.
     expect(guestWrites(host, v, 'hook', 9, 'band')).toBe(false);
     expect(guestWrites(host, { ...v, template: 'chorus', kind: 'drop' }, 'drums', 9, 'band')).toBe(false);
     // Every way composes, the tune the host's throughout.
-    const tune = (m: 'band' | 'handover' | 'groove' | 'drums') => compose(host, 3, { guest: F('deep-house'), guestMode: m }).all().filter((e) => e.role === 'hook').map((e) => `${e.tick}/${e.pitch}`).join(',');
+    const tune = (m: import('../../src/compose/guest.ts').GuestMode) => compose(host, 3, { guest: F('deep-house'), guestMode: m }).all().filter((e) => e.role === 'hook').map((e) => `${e.tick}/${e.pitch}`).join(',');
     const t = tune('band');
-    for (const m of ['handover', 'groove', 'drums'] as const) expect(tune(m), m).toBe(t);
+    for (const m of ['handover', 'groove', 'drums', 'kit', 'rhythm', 'arrive'] as const) expect(tune(m), m).toBe(t);
   });
 });

@@ -473,6 +473,12 @@ The newest and most important direction (19 Nov).
   transition. As is lo-fi hip-hop to G-Funk. And Britpop to Minimal is OK too." On `/lab/two-styles.html`, part way through: "generally it
   is smoother. Britpop C snags, A&B are equally good. Looks like this is going in a good direction." (The page's answers, when finished,
   say which way is behind each letter.)
+- **Round one heard (1 Dec):** "In general all fairly good." The guest's groove on the host's instruments smooth in every pair rated, best in
+  three; picture tracks now take over that way. Then: "We can try it [the groove with some of the guest's own sound]. I'd be interested to
+  hear if it makes the transition from track to track smoother too. But this melding together is adding an additional dimension which
+  would be fun to bring to the main driving board too (sort of a 'Style fusion' addition to surprise me where it picks two styles and melds
+  them)." Built: round two on `/lab/two-styles.html` (the groove against the groove on the guest's kit, with its drums and bass, and with
+  its instruments arriving in turn); Style fusion by link, `?fusion=1`, no control yet. Track to track: not yet tried.
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.

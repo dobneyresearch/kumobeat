@@ -4,7 +4,9 @@
 // from a verse (the guest's) into the chorus (the host's) and, where it is near, back into the next verse: the whole band at once, handed
 // over in turn, the guest's groove on the host's instruments, the guest's drums alone (guest.ts). Which is which is hidden, levelled to
 // −16 LUFS. Saved to docs/feasibility/listening/two-styles-v1.json.
-import { canInterleave, guestSection, GUEST_MODES, type GuestMode } from '../src/compose/guest.ts';
+// Round two (two-styles-v2, 1 Dec): the groove won round one ("generally it is smoother"), so the groove against the groove with some of the
+// guest's own sound: its kit, its drums and bass, its instruments arriving in turn (the author: "We can try it").
+import { canInterleave, guestSection, type GuestMode } from '../src/compose/guest.ts';
 import { makeRng } from '../src/core/rng.ts';
 import type { Steering } from '../src/engine/live.ts';
 import { renderPiece } from '../src/export/render.ts';
@@ -23,7 +25,9 @@ const PAIRS: [string, string][] = [
 ];
 const RATINGS = [['smooth', 'Smooth'], ['noticeable', 'Noticeable'], ['snatches', 'Snatches']] as const;
 type Rating = (typeof RATINGS)[number][0];
-const NAMES: Record<GuestMode, string> = { band: 'the whole band at once', handover: 'handed over in turn', groove: 'its groove on the first style’s instruments', drums: 'its drums alone' };
+const NAMES: Record<GuestMode, string> = { band: 'the whole band at once', handover: 'handed over in turn', groove: 'its groove on the first style’s instruments', drums: 'its drums alone', kit: 'the groove, on its own drum kit', rhythm: 'the groove, its own drums and bass', arrive: 'the groove, its instruments arriving in turn' };
+/** The ways heard in this round. */
+const WAYS: readonly GuestMode[] = ['groove', 'kit', 'rhythm', 'arrive'];
 interface Answer {
   id: string;
   host: string;
@@ -34,7 +38,7 @@ interface Answer {
   ratings: Partial<Record<GuestMode, Rating>>;
   best?: GuestMode;
 }
-const VERSION = 1;
+const VERSION = 2;
 const KEY = `kumobeat.two-styles-${VERSION}`;
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 let answers: Record<string, Answer> = {};
@@ -47,7 +51,7 @@ try {
 function pairs(): Answer[] {
   return PAIRS.filter(([h, g]) => canInterleave(FAMILIES[h]!, FAMILIES[g]!)).map(([host, guest]) => {
     const rng = makeRng(20261201 + VERSION, `two-styles/${host}/${guest}`);
-    const order = [...GUEST_MODES];
+    const order = [...WAYS];
     for (let i = order.length - 1; i > 0; i--) {
       const j = rng.int(0, i);
       [order[i], order[j]] = [order[j]!, order[i]!];
@@ -113,7 +117,7 @@ function keep(): void {
 
 const ALL = pairs();
 // (Best counts as rated: the author marked one Best and was held at the pair, 1 Dec.)
-const complete = (a?: Answer) => !!a && !!a.best && GUEST_MODES.every((m) => a.ratings[m] || a.best === m);
+const complete = (a?: Answer) => !!a && !!a.best && WAYS.every((m) => a.ratings[m] || a.best === m);
 
 function show(): void {
   stop();
@@ -205,10 +209,10 @@ function result(): void {
   $('#pair').replaceChildren();
   $('#status').textContent = 'All done: thank you. Here is which was which.';
   const t = document.createElement('table');
-  t.innerHTML = `<tr><th>Pair</th>${GUEST_MODES.map((m) => `<th>${NAMES[m]}</th>`).join('')}</tr>`;
+  t.innerHTML = `<tr><th>Pair</th>${WAYS.map((m) => `<th>${NAMES[m]}</th>`).join('')}</tr>`;
   for (const p of ALL) {
     const a = answers[p.id]!;
-    t.insertAdjacentHTML('beforeend', `<tr><td>${FAMILIES[p.host]!.name} + ${FAMILIES[p.guest]!.name}</td>${GUEST_MODES.map((m) => `<td>${a.ratings[m] ?? ''}${a.best === m ? ' ★' : ''}</td>`).join('')}</tr>`);
+    t.insertAdjacentHTML('beforeend', `<tr><td>${FAMILIES[p.host]!.name} + ${FAMILIES[p.guest]!.name}</td>${WAYS.map((m) => `<td>${a.ratings[m] ?? ''}${a.best === m ? ' ★' : ''}</td>`).join('')}</tr>`);
   }
   $('#result').replaceChildren(t);
 }
@@ -225,7 +229,7 @@ if (params.get('auto') === '1' && port) {
       check('the pairs, the same every time, each way hidden in its own order', ALL.length === PAIRS.length && JSON.stringify(pairs()) === JSON.stringify(ALL) && ALL.every((p) => new Set(p.order).size === 4), ALL.map((p) => `${p.id} ${p.order.map((m) => m[0]).join('')}`).join('; '));
       const off = new OfflineAudioContext(2, 1, 48000);
       const p = ALL[0]!;
-      const got = await Promise.all(GUEST_MODES.map((m) => clip(p, m, off)));
+      const got = await Promise.all(WAYS.map((m) => clip(p, m, off)));
       const l = got.map((x) => loudness([x.getChannelData(0), x.getChannelData(1)], 48000).integrated);
       let differ = true;
       for (let i = 1; i < got.length; i++) {

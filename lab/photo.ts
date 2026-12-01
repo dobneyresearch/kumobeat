@@ -210,6 +210,25 @@ if (params.get('auto') === '1' && port) {
         f2.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
         f2.remove();
       }
+      // Style fusion, by link (?fusion=1): with Surprise me on, the track takes a second style that can take turns with it, its groove.
+      localStorage.removeItem('kumobeat.surpriseOff');
+      const f3 = document.createElement('iframe');
+      f3.src = '/?fusion=1';
+      f3.style.cssText = 'width:900px;height:600px';
+      document.body.append(f3);
+      await new Promise((r) => f3.addEventListener('load', r, { once: true }));
+      const w3 = f3.contentWindow as unknown as Pick<Window, 'addEventListener'> & { kumobeat?: { state: () => { playing: boolean; familyId: string }; player: () => { position: () => { segment: { steering: { guest?: string } }; composition: { sketch: { guest?: string; guestMode?: string } } } | null } | null } };
+      const errs: string[] = [];
+      w3.addEventListener('error', (e) => errs.push(e.message));
+      w3.addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
+      for (let i = 0; i < 200 && !w3.kumobeat; i++) await new Promise((r) => setTimeout(r, 50));
+      f3.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+      for (let i = 0; i < 400 && !w3.kumobeat!.player()?.position(); i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 3000));
+      const fused = w3.kumobeat!.player()?.position()?.composition.sketch;
+      check('Style fusion: a surprise track with a second style’s groove in its verses', !!fused?.guest && fused.guest !== w3.kumobeat!.state().familyId && fused.guestMode === 'groove' && w3.kumobeat!.state().playing && !errs.length, `${w3.kumobeat!.state().familyId} + ${fused?.guest} (${fused?.guestMode}), steered ${w3.kumobeat!.player()?.position()?.segment.steering.guest} ${errs.join(' | ')}`);
+      f3.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
+      f3.remove();
     } catch (e) {
       check('completed', false, (e as Error).stack ?? e);
     }

@@ -1,7 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
-import { GUEST_MODES, type GuestMode } from './compose/guest.ts';
+import { canInterleave, FUSION_WAY, GUEST_MODES, type GuestMode } from './compose/guest.ts';
 import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
@@ -608,9 +608,33 @@ function propose(): string {
     pieceScene = { seed, steer: photoAsk.steer };
     photoAsk = null;
     if (pieceScene.steer.guest && FAMILIES[pieceScene.steer.guest]) lastWhy = `${p.why} With ${getFamily(pieceScene.steer.guest).name} taking the verses, from your picture.`;
-  }
-  return p.why;
+  } else if (fuse()) lastWhy = `${p.why} ${fusedWords()}`;
+  return lastWhy;
 }
+
+/**
+ * Style fusion (1 Dec, the author: "this melding together is adding an additional dimension which would be fun to bring to the main
+ * driving board too (sort of a 'Style fusion' addition to surprise me where it picks two styles and melds them)"). Tried by link first,
+ * `?fusion=1`, with no control on the board until it has been shown: with Surprise me on, each track takes a second style that can take
+ * turns with it (in four, tempos meeting), picked as a surprise is, from the listener's taste and playlist; its groove in the verses, the
+ * chorus the first style's own (guest.ts, the way the blind listen chose).
+ */
+const fusion = new URLSearchParams(location.search).get('fusion') === '1';
+function fuse(): boolean {
+  if (!fusion || !surprise) return false;
+  const host = getFamily(familyId);
+  // (Fused already for this piece, with a style that can still take turns with it; a fresh start's surprise changes the style after the
+  // piece was proposed, and the partner picked for the old one was lost without a word, 1 Dec.)
+  if (pieceScene?.seed === seed && (!pieceScene.steer.guest || canInterleave(host, getFamily(pieceScene.steer.guest)))) return !!pieceScene.steer.guest;
+  const list = playlistNow();
+  const can = new Set(Object.keys(FAMILIES).filter((g) => (!list || list.has(g)) && !skippedStyles.has(g) && canInterleave(host, getFamily(g))));
+  if (!can.size) return false;
+  const guest = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles, can);
+  if (!can.has(guest)) return false;
+  pieceScene = { seed, steer: { guest, guestMode: FUSION_WAY } };
+  return true;
+}
+const fusedWords = (): string => (pieceScene?.seed === seed && pieceScene.steer.guest ? `Fused with ${getFamily(pieceScene.steer.guest).name}: its groove in the verses.` : '');
 let lastWhy = '';
 
 function mark(tick: number, text: string): void {
@@ -704,6 +728,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     familyId = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, [], newcomerPlaylist(heardTracks, playlistNow(), skippedStyles));
     $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
     renderStyles();
+    if (fuse()) say(fusedWords(), 4000);
   }
   // (Anything that goes wrong starting is said, not swallowed: Firefox on Android sat at "Composing…" for ever,
   // 23 Nov. And if it is slow, the listener is told what to try.)
@@ -2509,7 +2534,7 @@ $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0
       ...(unit('loose') !== undefined ? { variation: unit('loose')! } : {}),
       // (How it takes over: the guest's groove on the host's own instruments, unless asked otherwise. The author's blind listen, 1 Dec:
       // smooth in all five pairs rated, best in three; the whole band at once noticeable in five of six.)
-      ...(guest && Object.hasOwn(FAMILIES, guest) && guest !== id ? { guest, guestMode: (GUEST_MODES as readonly string[]).includes(asked.get('way') ?? '') ? (asked.get('way') as GuestMode) : 'groove' } : {}),
+      ...(guest && Object.hasOwn(FAMILIES, guest) && guest !== id ? { guest, guestMode: (GUEST_MODES as readonly string[]).includes(asked.get('way') ?? '') ? (asked.get('way') as GuestMode) : FUSION_WAY } : {}),
       ...(grain.length >= 3 && grain.length <= 24 ? { grain } : {}),
     };
     if (Object.keys(steer).length) photoAsk = { style: id, steer };

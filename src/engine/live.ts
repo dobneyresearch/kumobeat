@@ -18,7 +18,7 @@ import { fullHook } from '../compose/players.ts';
 import { bridgeInto } from '../compose/bridge.ts';
 import { PARTS as CHOIR_PARTS, type ChoirPart } from '../compose/choir.ts';
 import { chordAt, planSketch, sectionAt, type Take } from '../compose/plan.ts';
-import { canInterleave, guestNote } from '../compose/guest.ts';
+import { canInterleave, guestNote, guestSounds, keepsFeel } from '../compose/guest.ts';
 import { grainBars, setGrain } from '../core/noisemap.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { Inflection } from '../core/inflection.ts';
@@ -548,14 +548,17 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore 
   // An interleaved style's sections go to its own band (guest.ts).
   const { pieceBar: at, chapter: ch, building: built } = pieceBarOf(seg, Math.floor(e.tick / BAR));
   const sec = built ? ({ id: 'build', template: 'build', kind: 'build', startBar: at, bars: 1, roles: [] } as const) : sectionAt(chapterOf(seg, ch).sketch, at);
-  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role, at, chapterOf(seg, ch).sketch.guestMode) ? seg.guest : null;
+  const way = chapterOf(seg, ch).sketch.guestMode;
+  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role, at, way) ? seg.guest : null;
   const family = g ? g.family : seg.piece.family;
+  // (The groove's ways keep the host's feel, whichever instruments sound: the swing of one band throughout.)
+  const feel = g && !keepsFeel(way) ? g.family : seg.piece.family;
   const session = g ? g.session : seg.session;
   const target = partOf(e, g ? g.style : seg.style, family.palette.chords === 'pad');
   if (!target) return;
   const sketch = seg.composition.sketch;
   const sixteenth = 60 / bpm / 4;
-  const swing = grooveOffset(family, sketch, e, bpm);
+  const swing = grooveOffset(feel, sketch, e, bpm);
   // A strummed chord's strings sound one after another, low to high on a down stroke (a dead "chk" is quicker).
   const sweep = e.stroke ? strumDelay(e.stroke) : 0;
   // Where in the piece, for the noise map.
@@ -668,7 +671,7 @@ export async function offlineSession(ctx: OfflineAudioContext, into: AudioNode, 
   const [sets, models] = [await loadSetsFor(style, s), await modelsFor(ctx, s)];
   const session = buildSession(ctx, into, { realtime: false, style, sound: s, sets, ...(models ? { models } : {}), bpm: first.sketch.bpm, variation: steering.variation, seed: piece.seed, ...(stems ? { stems } : {}) });
   // An interleaved style's band, on its own instruments (guest.ts).
-  const gf = first.sketch.guest && first.sketch.guestMode !== 'groove' ? guestOf(piece, steering) : undefined;
+  const gf = first.sketch.guest && guestSounds(first.sketch.guestMode) ? guestOf(piece, steering) : undefined;
   if (!gf) return { session, style };
   const { style: gStyle, sound: gSound } = soundFor(gf, { hook: 'pluck' }, piece.seed);
   const gSession = buildSession(ctx, into, { realtime: false, style: gStyle, sound: gSound, sets: await loadSetsFor(gStyle, gSound), bpm: first.sketch.bpm, variation: steering.variation, seed: piece.seed, ...(stems ? { stems } : {}) });
@@ -1114,7 +1117,7 @@ export class LivePlayer {
     const { style, sound: s } = soundOf(piece, steering, composition);
     const sung = s.hook === 'voice';
     // (Its own instruments only where it sounds on them: not for its patterns on the host's.)
-    const guestFamily = composition.sketch.guest && composition.sketch.guestMode !== 'groove' ? guestOf(piece, steering) : undefined;
+    const guestFamily = composition.sketch.guest && guestSounds(composition.sketch.guestMode) ? guestOf(piece, steering) : undefined;
     const sameSound =
       reuse && (reuse.guest?.family.id ?? '') === (guestFamily?.id ?? '') && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
