@@ -29,6 +29,8 @@ export interface Features {
   paleTop: number;
   /** Saturated pinks, violets and cyans in a dark picture. */
   neon: number;
+  /** Many different colours in small patches (a crowd, a market, bunting): how many hues the strong colours take. */
+  confetti: number;
   /** Teal against orange, the blockbuster grade. */
   tealOrange: number;
   /** Straight lines along the level and the upright, as built things are; nature's edges go every way. */
@@ -61,7 +63,7 @@ export interface Look {
 
 export const LOOKS: Look[] = [
   { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['bossa-nova', 'soul-ballad', 'country', 'g-funk', 'amapiano', 'motown', 'soul'] },
-  { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 1.5], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5]], styles: ['deep-house', 'nocturne', 'liquid-dnb', 'lo-fi', 'dilla'] },
+  { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 2], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5], ['sky', 0.1, 1]], styles: ['deep-house', 'nocturne', 'liquid-dnb', 'lo-fi', 'dilla'] },
   { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-house', 'nu-disco', 'uk-garage', 'trap', 'reggaeton', 'dance-anthem', 'euro-disco', 'disco'] },
   { id: 'noir', name: 'Noir', says: 'high contrast, near black and white, hard shadows', wants: [['colour', 0, 2.5], ['contrast', 0.9, 2], ['light', 0.35, 0.5], ['grey', 0.5, 0.5]], styles: ['cafe-jazz', 'swing-crooner', 'classic-chanson', 'boom-bap', 'trap'] },
   { id: 'blockbuster', name: 'Blockbuster', says: 'teal against orange, the big-screen grade', wants: [['tealOrange', 1, 4], ['contrast', 0.6, 1], ['colour', 0.55, 1]], styles: ['anthem', 'dance-anthem', 'wall-of-sound'] },
@@ -70,11 +72,11 @@ export const LOOKS: Look[] = [
   { id: 'mid-century', name: 'Mid-century', says: 'mustard, teal and walnut, clean lines', wants: [['warm', 0.66, 1], ['colour', 0.45, 1], ['straight', 0.7, 1.5], ['earth', 0.35, 1], ['sky', 0, 1], ['variety', 0.55, 0.5]], styles: ['motown', 'cafe-jazz', 'chanson', 'disco-funk', 'bossa-nova', 'soul'] },
   { id: 'pastel', name: 'Pastel', says: 'light, soft colours', wants: [['pastel', 0.9, 3], ['light', 0.8, 1], ['colour', 0.28, 1], ['sky', 0, 1.5], ['contrast', 0.12, 0.5]], styles: ['euro-pop', 'french-chanson', 'euro-disco', 'nu-disco', 'pop-funk', 'british-beat'] },
   { id: 'earthy', name: 'Earthy', says: 'terracotta, ochre and wood, textured', wants: [['earth', 0.9, 2.5], ['warm', 0.75, 1], ['light', 0.45, 0.5], ['busy', 0.5, 1.5], ['straight', 0.3, 0.5]], styles: ['afro-house', 'amapiano', 'reggae', 'funk', 'dilla'] },
-  { id: 'wild', name: 'Green and wild', says: 'greens, edges going every way', wants: [['green', 0.9, 3], ['straight', 0.15, 1], ['busy', 0.6, 0.5]], styles: ['irish-jig', 'celtic-air', 'country', 'reggae'] },
-  { id: 'carnival', name: 'Carnival', says: 'saturated, many colours, busy', wants: [['colour', 0.9, 2], ['variety', 0.9, 2], ['busy', 0.7, 1]], styles: ['disco', 'funk', 'reggaeton', 'pop-funk', 'ska', 'afro-house', 'disco-funk'] },
+  { id: 'wild', name: 'Green and wild', says: 'greens, edges going every way', wants: [['green', 0.8, 3], ['straight', 0.15, 0.5], ['busy', 0.5, 0.5]], styles: ['irish-jig', 'celtic-air', 'country', 'reggae'] },
+  { id: 'carnival', name: 'Carnival', says: 'saturated, many colours, busy', wants: [['confetti', 0.85, 2.5], ['colour', 0.75, 1], ['variety', 0.75, 1], ['busy', 0.65, 1]], styles: ['disco', 'funk', 'reggaeton', 'pop-funk', 'ska', 'afro-house', 'disco-funk'] },
   { id: 'candlelit', name: 'Candlelit', says: 'dark and warm, rich shadows', wants: [['light', 0.2, 2], ['warm', 0.85, 2], ['colour', 0.4, 1], ['contrast', 0.5, 0.5], ['neon', 0, 1]], styles: ['crescendo', 'nocturne', 'soul-ballad', 'classic-chanson', 'swing-crooner'] },
   { id: 'misty', name: 'Misty', says: 'soft and grey, low contrast', wants: [['contrast', 0.08, 2], ['colour', 0.1, 1.5], ['busy', 0.08, 1], ['light', 0.62, 1], ['grey', 0.8, 1], ['straight', 0.4, 0.5]], styles: ['lo-fi', 'celtic-air', 'britpop', 'minimal', 'furniture'] },
-  { id: 'wide', name: 'Wide open', says: 'a big sky over a long horizon', wants: [['sky', 0.75, 2.5], ['open', 0.55, 1], ['light', 0.68, 0.5], ['green', 0.15, 0.3]], styles: ['celtic-air', 'liquid-dnb', 'deep-house', 'anthem', 'crescendo', 'euro-house'] },
+  { id: 'wide', name: 'Wide open', says: 'a big sky over a long horizon', wants: [['sky', 0.75, 2], ['open', 0.55, 1], ['light', 0.68, 0.5], ['green', 0.15, 0.3], ['busy', 0.25, 1], ['confetti', 0.2, 1]], styles: ['celtic-air', 'liquid-dnb', 'deep-house', 'anthem', 'crescendo', 'euro-house'] },
   { id: 'bright-day', name: 'Bright day', says: 'clear daylight, plenty of colour', wants: [['light', 0.68, 1.5], ['colour', 0.6, 1.5], ['contrast', 0.45, 0.5], ['variety', 0.55, 0.5], ['neon', 0, 1], ['pastel', 0.15, 0.5], ['tealOrange', 0, 1]], styles: ['britpop', 'ska', 'euro-pop', 'british-beat', 'g-funk', 'wall-of-sound', 'reggae'] },
 ];
 
@@ -89,18 +91,26 @@ const chromaOf = (p: Lab) => Math.hypot(p[1], p[2]);
 function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
   const n = Math.max(1, lab.length);
   let [grey, green, earth, pastel, neon, teal, orange, skyTop, paleTop, top] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const hues = new Array<number>(12).fill(0);
+  let [warmSum, warmOf] = [0, 0];
   for (let i = 0; i < lab.length; i++) {
     const p = lab[i]!;
     const c = chromaOf(p);
     const hue = hueOf(p);
     const L = p[0];
+    // (Calibrated on real photos, 1 Dec: most of a photo's pixels are only a little coloured.)
     if (c < 0.03 && L > 0.2 && L < 0.88) grey++;
-    if (c > 0.035 && hue > 112 && hue < 182 && L > 0.15) green++;
+    if (c > 0.025 && hue > 105 && hue < 185 && L > 0.12) green++;
+    if (c > 0.045) hues[Math.floor(hue / 30)]!++;
+    if (c > 0.03) {
+      warmSum += 0.45 * p[1] + 0.9 * p[2];
+      warmOf += c;
+    }
     if (c > 0.03 && c < 0.15 && hue > 30 && hue < 95 && L > 0.25 && L < 0.78) earth++;
     const inTop = Math.floor(i / w) < h / 3;
     const skyBlue = c > 0.03 && hue > 205 && hue < 275 && L > 0.5;
     // (A pale blue at the top is sky, not pastel.)
-    if (L > 0.78 && c > 0.025 && c < 0.11 && !(inTop && skyBlue)) pastel++;
+    if (L > 0.78 && c > 0.04 && c < 0.11 && !(inTop && skyBlue)) pastel++;
     if (c > 0.13 && (hue < 18 || hue > 285 || (hue > 180 && hue < 280))) neon++;
     if (c > 0.04 && hue > 185 && hue < 245) teal++;
     if (c > 0.06 && hue > 38 && hue < 88) orange++;
@@ -134,18 +144,21 @@ function featuresOf(lab: Lab[], w: number, h: number, r: Reading): Features {
   return {
     light: r.light,
     contrast: r.contrast,
+    // (A photo's mean colour is far below a painted picture's: the reading's scale, stretched.)
     colour: r.colour,
-    warm: r.warm,
+    // Warm by the coloured part, so a lit pumpkin in the dark is warm; a picture with little colour leans to neutral.
+    warm: warmOf > 0 ? clamp(0.5 + 0.55 * (warmSum / warmOf) * (0.4 + 0.6 * ramp(warmOf / n, 0, 0.05))) : r.warm,
     variety: r.variety,
     busy: r.busy,
     open: r.open,
     grey: ramp(share(grey), 0.15, 0.85),
-    green: ramp(share(green), 0.08, 0.5),
+    green: ramp(share(green), 0.05, 0.35),
     earth: ramp(share(earth), 0.08, 0.55),
     pastel: ramp(share(pastel), 0.08, 0.5),
     sky: top ? ramp(skyTop / top, 0.15, 0.75) : 0,
     paleTop: top ? ramp(paleTop / top, 0.15, 0.75) : 0,
     neon: ramp(share(neon), 0.01, 0.1) * darkness,
+    confetti: ramp(hues.filter((k) => k > 0.004 * n).length, 2, 7),
     tealOrange: ramp(Math.min(share(teal), share(orange)), 0.04, 0.2),
     straight,
   };

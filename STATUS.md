@@ -253,7 +253,11 @@ styles chosen by hand (every style in at least one); two come from the main look
 swing, the third from a near second look. The page names the look, draws the ninths and the horizon, and its links open the app at the
 picture's mood, richness and earth or air (`?richness=&element=`, new). Tested on painted pictures only (thirteen land on their own look,
 `scene.test.ts`); **not tried on real photos**: the thresholds are guesses. The colour-only match (`stylesFor` in photo.ts) is left for
-comparison. Next idea: blending two styles (interleaved sections first).
+comparison. Next idea: blending two styles (interleaved sections first). **Tried on the author's 47 photos (1 Dec, unlabelled by them; private/photos, the page private/photos/scenes.html):**
+by Claude's own eye, 30 of 47 landed on an acceptable look at first. Changed for real photos: warmth judged on the coloured part (a lit pumpkin
+in the dark is warm), greens and pastels by real foliage and snow, and a new measure, many colours in small patches (`confetti`, for
+crowds and markets). Now 31 of 47 by the same judgement. Still wrong: crowded beaches (Noir or Wide open, not Carnival), green hills
+read as Golden hour, white-sky town squares as Wide open, white water as Noir.
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered
