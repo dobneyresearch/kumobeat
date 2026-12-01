@@ -240,8 +240,8 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (the end of 1 Dec, the tenth session).** `dist/` was last built the morning of 1 Dec (10:54: Surprise me on at every visit,
-Playing around); nothing after it is in the build. This session: Surprise me and Playing around; then the photo, from colour to scene
+**Where we are (the end of 1 Dec, the tenth session).** `dist/` was built at the end of 1 Dec from `2dd0148` for the author to upload
+(fusion and the lead-out in it by link only). This session: Surprise me and Playing around; then the photo, from colour to scene
 matching (eighteen named looks, rhythms, ninths, decided in steps, corrected by the author on 47 of their photos, kept in `private/photos`);
 a track from a picture (tempo, looseness, grain, a second style); two styles in one song worked on by ear in two blind rounds (the
 second's groove on its own drum kit chosen); then Style fusion (`?fusion=1`, partners by beat) and a lead-out on the drive (`?leadout=1`),
