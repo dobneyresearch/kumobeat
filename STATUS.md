@@ -276,6 +276,21 @@ or Grunge with sand in the picture. Still off: the canoeist (Noir), a crowded be
 (Industrial). A bright red or orange accent (a small, strongly coloured warm patch: the canoeist's helmet, Collioure's roofs; the author:
 "lifts them out towards things like funk") puts a funk-family style second in a calm or muted scene (`accent`, `FUNKY`).
 
+**Listened to (1 Dec, late): the change between styles doesn't work yet.** The author: "too big a change in tempo and sound - it's OK as a
+transition between tracks on the drive, but mid song it snatches at the ear too much… my impression is that it isn't quite working as an
+idea, and the transitions don't hit the spot… just focusing on the music with the transitions to start with… I'm not sure if we have
+enough nuance in the reading of the pictures to tune it to a style - the human eye is much more sensitive." So: four ways for the guest to
+take over (`GuestMode` in guest.ts: the whole band at once; handed over in turn, drums first, the bass a bar later, the chords a bar after,
+the host's drums back for the bar before the chorus; the guest's groove on the host's instruments; the guest's drums alone), and a blind
+page to hear them, **`/lab/two-styles.html`** (six pairs from the photos, A to D hidden, levelled to −16 LUFS, about 45 s across a verse
+into the chorus and back; `check:two-styles` 3). Also from the listen: the guest's lead no longer a learned instrument (Collioure's "the
+cello model must be loaded" error: the guest never plays the tune); no added roughness from a picture outside the guitar bands, bright
+pictures cleaner (`steerFor`: "exclude extra fuzz except for the guitar bands - keep the sound fresh"); tempo from the picture's noise
+(busyness), not its uprights (the two Bright day photos now 0.24 and 0.51 of the range); Golden hour leads with Bossa nova and Funky
+soul, Soul ballad last ("a bit melancholy"). Action in the middle (the canoeist) was tried and taken out: most photos have a busier
+middle, so busyness couldn't tell action from an ordinary subject. **Next: the author's answers on the page decide the way; the picture
+reading is paused** ("a useful pause point on the photos").
+
 **A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
 in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to
 right across about two and a half minutes, busier looser: `grain`, `setGrain` in noisemap.ts), and, where the picture clearly has two

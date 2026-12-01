@@ -14,7 +14,7 @@ import { clearHand, handFor, onceEach } from './hand.ts';
 import { bassUnderSurprises, varyHarmony } from './harmony.ts';
 import { bass, bassLowest, barContext, buildPlan, catches, chords, drums, fullHook, hook, planMotif, texture, themeOf, type Motif, setMotif, crossesBars } from './players.ts';
 import { chordAt, sectionAt } from './plan.ts';
-import { guestSection } from './guest.ts';
+import { guestWrites } from './guest.ts';
 import { playFeel, playScene } from './scenery.ts';
 import type { NoteEvent, Sketch } from './types.ts';
 import { Scale } from '../theory/scales.ts';
@@ -217,18 +217,22 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
     // Interleaved (guest.ts): outside the chorus the guest's band plays, under this piece's chords and tune.
-    const band = guest && guestSection(family, section ?? sectionAt(sketch, b)) ? barContext(sketch, guest, b, intent.snapshot(b * 4 * PPQ), section) : ctx;
+    const here = section ?? sectionAt(sketch, b);
+    const guestCtx = guest ? barContext(sketch, guest, b, intent.snapshot(b * 4 * PPQ), section) : ctx;
+    // Part by part: the guest writes it here, or the host (guest.ts: all at once, handed over in turn, or the drums alone).
+    const by = (role: import('../core/project.ts').Role) => (guest && guestWrites(family, here, role, b, sketch.guestMode) ? guestCtx : ctx);
     // A tweaked part plays another take: its own choices drawn afresh (the tune and the rest as they were).
     const take = (part: 'drums' | 'bass' | 'rhythm' | 'arrange'): typeof ctx => {
+      const band = by(part === 'rhythm' ? 'chords' : part === 'arrange' ? 'accents' : part);
       const t = options.tweaks?.[part];
       return t ? { ...band, pattern: takeOf(sketch, t).seed, rng: (purpose: string) => makeRng(takeOf(sketch, t).seed, `${part}/${band.section.id}/${b}/${purpose}`) } : band;
     };
-    let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(band)];
+    let events = [...drums(take('drums')), ...bass(take('bass')), ...chords(take('rhythm')), ...hook(ctx, motif), ...catches(ctx, motif), ...texture(by('texture'))];
     // The arrangement around the tune: backing singers, a counter-melody, accents (where the style has an instrument
     // for them).
     // (With the tune's notes still sounding from the bar before, where its rhythm leans over the bar line.)
     const carried = crossing && b > 0 && !section ? hook(barContext(sketch, family, b - 1, intent.snapshot((b - 1) * 4 * PPQ)), motif).filter((e) => e.tick + e.length > b * 4 * PPQ) : [];
-    const arranger = band === ctx ? family : guest!;
+    const arranger = by('accents') === ctx ? family : guest!;
     events.push(...arrange(take('arrange'), motif, events, !!arranger.palette.accent && arranger.palette.accent !== 'none' && !arranger.palette.passTune, carried));
     if (family.palette.passTune) {
       // Which statement this is (the full-tune sections in order): the accent instrument takes the even ones; the

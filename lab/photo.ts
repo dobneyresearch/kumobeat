@@ -1,6 +1,6 @@
 // Scene matching (1 Dec; step 34, a photo to a style, read again): drop a photo, see the look it has, its rhythms, its ninths,
 // and three styles with reasons.
-import { lookName, readScene, rhythmWords, stylesForScene, trackFor, trackLink, type Scene, type StyleMatch } from '../src/app/scene.ts';
+import { lookName, readScene, rhythmWords, steerFor, stylesForScene, trackFor, trackLink, type Scene, type StyleMatch } from '../src/app/scene.ts';
 import { FAMILIES } from '../src/families/index.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -81,7 +81,7 @@ export async function read(file: Blob): Promise<StyleMatch[] | null> {
     ...matches.map((x) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = `/?style=${x.id}&mood=${s.steer.mood.toFixed(2)}&richness=${s.steer.richness.toFixed(2)}&element=${s.steer.element.toFixed(2)}`;
+      a.href = `/?style=${x.id}&mood=${s.steer.mood.toFixed(2)}&richness=${s.steer.richness.toFixed(2)}&element=${steerFor(s, x.id).element.toFixed(2)}`;
       a.textContent = x.name;
       a.title = 'Open it in Kumobeat, in the picture’s light';
       li.append(a, `: ${x.why}.`);

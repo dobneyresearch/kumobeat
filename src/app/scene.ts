@@ -75,9 +75,9 @@ export interface Look {
 }
 
 export const LOOKS: Look[] = [
-  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['soul-ballad', 'bossa-nova', 'soul', 'amapiano', 'nu-disco', 'g-funk', 'motown'] },
+  { id: 'golden', name: 'Golden hour', says: 'warm, soft light, a low sun', wants: [['warm', 0.88, 2], ['light', 0.55, 1], ['colour', 0.5, 1], ['neon', 0, 1], ['grey', 0.1, 0.5], ['busy', 0.15, 1.5]], styles: ['bossa-nova', 'soul', 'motown', 'amapiano', 'nu-disco', 'g-funk', 'soul-ballad'] },
   { id: 'blue-hour', name: 'Blue hour', says: 'deep cool blue, a few lights', wants: [['warm', 0.18, 2], ['light', 0.3, 2], ['colour', 0.45, 1], ['pastel', 0, 0.5], ['neon', 0, 1.5], ['sky', 0.1, 1]], styles: ['liquid-dnb', 'deep-house', 'nocturne', 'lo-fi', 'dilla'] },
-  { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-disco', 'uk-garage', 'euro-house', 'nu-disco', 'reggaeton', 'dance-anthem', 'trap', 'disco'] },
+  { id: 'neon', name: 'Neon night', says: 'dark, with saturated pinks and cyans', wants: [['neon', 1, 3], ['light', 0.22, 1], ['contrast', 0.7, 1]], styles: ['euro-disco', 'nu-disco', 'uk-garage', 'euro-house', 'reggaeton', 'dance-anthem', 'trap', 'disco'] },
   { id: 'noir', name: 'Noir', says: 'high contrast, near black and white, hard shadows', wants: [['colour', 0, 2], ['contrast', 0.9, 1.5], ['shadow', 0.75, 2], ['light', 0.35, 0.5], ['busy', 0.3, 0.5]], styles: ['cafe-jazz', 'boom-bap', 'classic-chanson', 'trap', 'swing-crooner'] },
   { id: 'blockbuster', name: 'Blockbuster', says: 'teal against orange, the big-screen grade', wants: [['tealOrange', 1, 4], ['contrast', 0.6, 1], ['colour', 0.55, 1]], styles: ['anthem', 'dance-anthem', 'wall-of-sound'] },
   { id: 'scandi', name: 'Scandi calm', says: 'bright, pale neutrals, room to breathe', wants: [['light', 0.88, 2], ['colour', 0.08, 1.5], ['busy', 0.12, 1], ['contrast', 0.12, 1], ['sky', 0, 0.5], ['straight', 0.7, 1], ['grey', 0.2, 0.5]], styles: ['minimal', 'furniture', 'french-chanson'] },
@@ -364,17 +364,14 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
   // A low, clear horizon is a big sky even where the sky isn't blue.
   f.sky = clamp(Math.max(f.sky, 0.8 * f.paleTop * rhythms.horizonStrength, f.sky * 0.5 + rhythms.horizonStrength * ramp(0.62 - rhythms.horizon, 0, 0.35) * ramp(r.light, 0.35, 0.6)));
   const chaos = clamp(0.65 * f.busy + 0.45 * f.confetti - 0.1);
-  const step = stepLook(f, rhythms, chaos);
   const soft = lookOf(f);
-  const first = soft.find((x) => x.look.id === step.id)!;
-  // The stepped look first (as near as the nearest, at least), then the rest by nearness.
-  const ranked = [{ look: first.look, near: Math.max(first.near, soft[0]!.near) }, ...soft.filter((x) => x !== first)];
+  let ranked = soft;
   const cells: Cell[] = [];
   for (let gy = 0; gy < 3; gy++) {
     for (let gx = 0; gx < 3; gx++) {
       const [x0, x1, y0, y1] = [Math.floor((gx * w) / 3), Math.floor(((gx + 1) * w) / 3), Math.floor((gy * h) / 3), Math.floor(((gy + 1) * h) / 3)];
       if (x1 - x0 < 2 || y1 - y0 < 2) {
-        cells.push({ look: ranked[0]!.look.id, light: f.light, colour: f.colour, busy: f.busy });
+        cells.push({ look: soft[0]!.look.id, light: f.light, colour: f.colour, busy: f.busy });
         continue;
       }
       const c = featuresFor(part(data, w, x0, y0, x1, y1), x1 - x0, y1 - y0).f;
@@ -383,6 +380,12 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
       cells.push({ look: lookOf(c)[0]!.look.id, light: c.light, colour: c.colour, busy: c.busy });
     }
   }
+  // (Action in the middle, a canoeist in white water, was tried on 1 Dec and taken out: most photos have their subject in the middle,
+  // busier than the rest, so the middle's busyness couldn't tell action from an ordinary subject.)
+  const step = stepLook(f, rhythms, chaos);
+  const first = soft.find((x) => x.look.id === step.id)!;
+  // The stepped look first (as near as the nearest, at least), then the rest by nearness.
+  ranked = [{ look: first.look, near: Math.max(first.near, soft[0]!.near) }, ...soft.filter((x) => x !== first)];
   const main = ranked[0]!.look.id;
   const agree = cells.filter((c) => c.look === main).length / 9;
   const around = cells.filter((_, i) => i !== 4).map((c) => c.look);
@@ -412,7 +415,8 @@ export function readScene(data: Uint8ClampedArray, w: number, h: number): Scene 
     chaos,
     because: step.because,
     grain: grainOf(lab, w, h),
-    pace: clamp(0.15 + 0.5 * rhythms.uprights + 0.4 * f.busy - 0.2 * rhythms.horizonStrength * f.sky),
+    // The noise level sets the pace (the author, 1 Dec: "Tempo should reflect the 'noise' level in the image").
+    pace: clamp(ramp(f.busy, 0.3, 0.9) + 0.1 * rhythms.uprights - 0.1 * rhythms.horizonStrength * f.sky),
     // Uprights all over the place, and nature's edges, are loose; evenly spaced and built, straight.
     loose: clamp(0.5 + 0.45 * (0.5 - rhythms.steady) * (rhythms.uprights > 0.1 ? 1.6 : 0.6) + 0.25 * (0.5 - f.straight)),
     steer: {
@@ -456,6 +460,17 @@ export interface PictureTrack {
   steer: Scene['steer'];
 }
 
+/**
+ * Where the dials start for a style from this picture: no added roughness except for the guitar bands, and bright, colourful pictures
+ * cleaner still (the author, 1 Dec: "exclude extra fuzz except for the guitar bands - keep the sound fresh"; "bright highlights point to
+ * cleaner sounds").
+ */
+export function steerFor(s: Scene, styleId: string): Scene['steer'] {
+  const guitars = FAMILIES[styleId]?.group === 'Guitar bands';
+  const bright = s.features.colour >= 0.4 || s.features.accent >= 0.3 || (s.features.light >= 0.65 && s.features.colour >= 0.25);
+  return { ...s.steer, element: guitars ? s.steer.element : Math.max(s.steer.element, bright ? 0.6 : 0.5) };
+}
+
 /** The track for a picture: the first style, the picture's rhythm as its playing, and a guest from its other look. */
 export function trackFor(s: Scene, matches: StyleMatch[] = stylesForScene(s)): PictureTrack {
   const host = FAMILIES[matches[0]!.id]!;
@@ -477,7 +492,7 @@ export function trackFor(s: Scene, matches: StyleMatch[] = stylesForScene(s)): P
     // Loose pictures play looser; never below 0.45 nor above 0.9 (the usual is 0.7).
     variation: Math.round(100 * (0.45 + 0.45 * s.loose)) / 100,
     grain: s.grain,
-    steer: s.steer,
+    steer: steerFor(s, host.id),
   };
 }
 

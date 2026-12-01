@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAMILIES } from '../../src/families/index.ts';
 import { compose } from '../../src/compose/compose.ts';
-import { canInterleave, guestSection } from '../../src/compose/guest.ts';
+import { canInterleave, guestNote, guestSection, guestWrites } from '../../src/compose/guest.ts';
 import { sectionAt } from '../../src/compose/plan.ts';
 import { grainAt, paintAt, setGrain } from '../../src/core/noisemap.ts';
 import { looseness } from '../../src/core/noisemap.ts';
@@ -102,5 +102,31 @@ describe('a track from a picture (1 Dec): tempo, interleaving, the grain', () =>
     expect(g.roles.length).toBeGreaterThan(50);
     expect(hostOnly.filter((b) => guestBars.has(b))).toEqual([]);
     expect(h.roles.length).toBeGreaterThan(50);
+  });
+
+  it('how the guest takes over: all at once, handed over in turn, its groove on the host’s instruments, or its drums alone', () => {
+    const host = F('bossa-nova');
+    const verse = { id: 'v', template: 'verse', startBar: 8, bars: 8, roles: [] } as const;
+    const v = { ...verse, roles: [] };
+    // All at once.
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 8, 'band'))).toEqual([true, true, true]);
+    // In turn: drums at once, the bass a bar later, the chords a bar after that; the host's drums back for the last bar.
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 8, 'handover'))).toEqual([true, false, false]);
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 9, 'handover'))).toEqual([true, true, false]);
+    expect(['drums', 'bass', 'chords'].map((r) => guestWrites(host, v, r as 'drums', 10, 'handover'))).toEqual([true, true, true]);
+    expect(guestWrites(host, v, 'drums', 15, 'handover')).toBe(false);
+    // The groove: written by the guest, sounded by the host.
+    expect(guestWrites(host, v, 'bass', 9, 'groove')).toBe(true);
+    expect(guestNote(host, v, 'bass', 9, 'groove')).toBe(false);
+    // The drums alone.
+    expect(guestNote(host, v, 'drums', 9, 'drums')).toBe(true);
+    expect(guestWrites(host, v, 'bass', 9, 'drums')).toBe(false);
+    // Never the tune, never the chorus.
+    expect(guestWrites(host, v, 'hook', 9, 'band')).toBe(false);
+    expect(guestWrites(host, { ...v, template: 'chorus', kind: 'drop' }, 'drums', 9, 'band')).toBe(false);
+    // Every way composes, the tune the host's throughout.
+    const tune = (m: 'band' | 'handover' | 'groove' | 'drums') => compose(host, 3, { guest: F('deep-house'), guestMode: m }).all().filter((e) => e.role === 'hook').map((e) => `${e.tick}/${e.pitch}`).join(',');
+    const t = tune('band');
+    for (const m of ['handover', 'groove', 'drums'] as const) expect(tune(m), m).toBe(t);
   });
 });

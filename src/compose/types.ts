@@ -79,6 +79,8 @@ export interface Sketch {
   /** A second style interleaved with this one (1 Dec, the photo's two looks): it plays the band in the sections that aren't the
    * chorus (guest.ts), under this piece's key, tempo, chords and tune. */
   guest?: string;
+  /** How the guest takes over (guest.ts), where not the whole band at once. */
+  guestMode?: import('./guest.ts').GuestMode;
   /** This piece writes its hook first (the style's `hookFirst` share); see hookfirst.ts. */
   hookFirst?: boolean;
   /** The verse has a tune of its own (the style's `ownVerse`). */

@@ -92,6 +92,8 @@ export interface Steering {
   tempoAt?: number;
   /** From a picture: a second style interleaved with this one, playing the band outside the chorus (guest.ts). */
   guest?: string;
+  /** How it takes over (guest.ts): the whole band at once unless said. */
+  guestMode?: import('../compose/guest.ts').GuestMode;
   /** From a picture: its grain read left to right across the piece, −1 tight to 1 loose, painting the noise map (noisemap.ts). */
   grain?: number[];
 }
@@ -222,7 +224,7 @@ type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
 
 /** What a chapter is composed under (the scenery besides). */
 function recipeOf({ piece, steering, journey }: Composed) {
-  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? { guest: steering.guest } : {}), ...(steering.grain ? { grain: steering.grain } : {}) };
+  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? { guest: steering.guest, ...(steering.guestMode && steering.guestMode !== 'band' ? { guestMode: steering.guestMode } : {}) } : {}), ...(steering.grain ? { grain: steering.grain } : {}) };
 }
 
 /** The style interleaved with a piece's own, where it can be (guest.ts). */
@@ -252,11 +254,11 @@ function adventureFor(piece: Piece, steering: Steering): number {
 /** Compose a chapter, or thaw it if the piece was saved with its notes. */
 function composeChapter(seg: Composed, chapter: number, scene: Scene, from: Scene | undefined): Composition {
   const { piece } = seg;
-  const { guest: _g, grain, ...rest } = recipeOf(seg);
+  const { guest: _g, grain, guestMode, ...rest } = recipeOf(seg);
   const guest = guestOf(piece, seg.steering);
   // The picture's grain paints the noise map for this piece (by its seed), before anything is composed.
   setGrain(piece.seed, grain, grainBars(piece.family));
-  const recipe = () => compose(piece.family, piece.seed, { ...rest, ...(guest ? { guest } : {}), chapter, scene, from });
+  const recipe = () => compose(piece.family, piece.seed, { ...rest, ...(guest ? { guest, ...(guestMode ? { guestMode } : {}) } : {}), chapter, scene, from });
   const saved = piece.frozen?.chapters[chapter];
   if (saved && (saved.sketch.scene ?? 'motorway') === scene && piece.frozen!.key === recipeKey(seg)) return thaw(saved, recipe);
   return recipe();
@@ -546,7 +548,7 @@ function sound(seg: Segment, e: NoteEvent, time: number, bpm: number, notBefore 
   // An interleaved style's sections go to its own band (guest.ts).
   const { pieceBar: at, chapter: ch, building: built } = pieceBarOf(seg, Math.floor(e.tick / BAR));
   const sec = built ? ({ id: 'build', template: 'build', kind: 'build', startBar: at, bars: 1, roles: [] } as const) : sectionAt(chapterOf(seg, ch).sketch, at);
-  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role) ? seg.guest : null;
+  const g = seg.guest && guestNote(seg.piece.family, { ...sec, roles: [...sec.roles] }, e.role, at, chapterOf(seg, ch).sketch.guestMode) ? seg.guest : null;
   const family = g ? g.family : seg.piece.family;
   const session = g ? g.session : seg.session;
   const target = partOf(e, g ? g.style : seg.style, family.palette.chords === 'pad');
@@ -666,9 +668,9 @@ export async function offlineSession(ctx: OfflineAudioContext, into: AudioNode, 
   const [sets, models] = [await loadSetsFor(style, s), await modelsFor(ctx, s)];
   const session = buildSession(ctx, into, { realtime: false, style, sound: s, sets, ...(models ? { models } : {}), bpm: first.sketch.bpm, variation: steering.variation, seed: piece.seed, ...(stems ? { stems } : {}) });
   // An interleaved style's band, on its own instruments (guest.ts).
-  const gf = first.sketch.guest ? guestOf(piece, steering) : undefined;
+  const gf = first.sketch.guest && first.sketch.guestMode !== 'groove' ? guestOf(piece, steering) : undefined;
   if (!gf) return { session, style };
-  const { style: gStyle, sound: gSound } = soundFor(gf, {}, piece.seed);
+  const { style: gStyle, sound: gSound } = soundFor(gf, { hook: 'pluck' }, piece.seed);
   const gSession = buildSession(ctx, into, { realtime: false, style: gStyle, sound: gSound, sets: await loadSetsFor(gStyle, gSound), bpm: first.sketch.bpm, variation: steering.variation, seed: piece.seed, ...(stems ? { stems } : {}) });
   return { session, style, guest: { family: gf, session: gSession, style: gStyle } };
 }
@@ -1111,7 +1113,8 @@ export class LivePlayer {
     applyLevers(composition, steering);
     const { style, sound: s } = soundOf(piece, steering, composition);
     const sung = s.hook === 'voice';
-    const guestFamily = composition.sketch.guest ? guestOf(piece, steering) : undefined;
+    // (Its own instruments only where it sounds on them: not for its patterns on the host's.)
+    const guestFamily = composition.sketch.guest && composition.sketch.guestMode !== 'groove' ? guestOf(piece, steering) : undefined;
     const sameSound =
       reuse && (reuse.guest?.family.id ?? '') === (guestFamily?.id ?? '') && reuse.style === style && reuse.steering.hook === steering.hook && !!reuse.steering.learned === !!steering.learned && (!sung || (reuse.steering.singer === steering.singer && reuse.steering.leadRange === steering.leadRange)) && reuse.steering.variation === steering.variation && reuse.piece.family.id === piece.family.id && JSON.stringify(reuse.steering.parts ?? {}) === JSON.stringify(steering.parts ?? {});
     perf.step = 'preparing the audio worklets';
@@ -1150,7 +1153,7 @@ export class LivePlayer {
     if (guestFamily) {
       if (sameSound && reuse.guest) guest = reuse.guest;
       else {
-        const { style: gStyle, sound: gSound } = soundFor(guestFamily, {}, piece.seed);
+        const { style: gStyle, sound: gSound } = soundFor(guestFamily, { hook: 'pluck' }, piece.seed);
         const gSets = await loadSetsFor(gStyle, gSound);
         const gRecipe = { style: gStyle, sound: gSound, sets: gSets, bpm: composition.sketch.bpm, variation: steering.variation, seed: piece.seed, lite: this.lite };
         const gSession = this.renderer ? new Recorded(gRecipe, bus.input, this.renderer) : buildSession(this.ctx, bus.input, { realtime: true, ...gRecipe });

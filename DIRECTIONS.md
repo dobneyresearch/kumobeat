@@ -465,6 +465,10 @@ The newest and most important direction (19 Nov).
 - **A track for the picture (1 Dec):** "setting tempo, interleaving and interpolating to try to make a track for the picture… let's get all
   the way to the interleaving stage - we also sort of have the photo as a guide to a noise-map too." Built: the tempo, the looseness, the
   grain on the noise map, and two styles taking turns. Interpolating (by part) waits for a listen.
+- **Heard (1 Dec, late):** the whole band changing at once "snatches at the ear too much"; "it isn't quite working as an idea, and the
+  transitions don't hit the spot… just focusing on the music with the transitions to start with - see if we can get the transition/two part
+  music to work, but I'm not sure if we have enough nuance in the reading of the pictures to tune it to a style - the human eye is much more
+  sensitive to what's happening in the picture."
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.

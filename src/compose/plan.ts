@@ -73,6 +73,8 @@ export interface PlanOptions {
   tempoAt?: number;
   /** A style interleaved with this one (guest.ts): the tempo is found where both styles' ranges meet. */
   guest?: Family;
+  /** How it takes over (guest.ts): the whole band at once by default. */
+  guestMode?: import('./guest.ts').GuestMode;
 }
 
 function weighted<T extends { weight: number }>(items: readonly T[], r: number): T {
@@ -221,7 +223,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     familyId: family.id,
     seed,
     bpm,
-    ...(options.guest && canInterleave(family, options.guest) ? { guest: options.guest.id } : {}),
+    ...(options.guest && canInterleave(family, options.guest) ? { guest: options.guest.id, ...(options.guestMode && options.guestMode !== 'band' ? { guestMode: options.guestMode } : {}) } : {}),
     swing,
     ...(family.swingOn === 'eighths' ? { swingEighths: true } : {}),
     scale,
