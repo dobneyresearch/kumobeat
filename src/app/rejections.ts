@@ -6,6 +6,8 @@
 //
 // Stored in this browser beside the responses; Forget it clears it with the rest of what Kumobeat has learned.
 
+import { learning } from './learning.ts';
+
 /** What can be rejected: the four tweakers' parts, a style, a scene. */
 export type Rejected = 'lead' | 'bass' | 'rhythm' | 'drums' | 'style' | 'scene';
 
@@ -47,12 +49,14 @@ function save(): void {
 }
 
 export function reject(what: Rejected, value: string, style: string, now = new Date()): void {
+  if (!learning()) return;
   load().push({ at: now.toISOString(), what, value, style });
   save();
 }
 
 /** Take back the last rejection of something (a thumb lifted). */
 export function unreject(what: Rejected, value: string, style: string): void {
+  if (!learning()) return;
   const list = load();
   for (let i = list.length - 1; i >= 0; i--) {
     const r = list[i]!;

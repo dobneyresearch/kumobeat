@@ -134,6 +134,23 @@ async function run(): Promise<void> {
   await until(() => !toy.state().playing);
   check('Stop learns it too', mix().nocturne?.rhythm === -1, JSON.stringify(mix()));
   check('and it is said, under what has been learned', /Euro-disco pop bass \+2/.test($('#taste').textContent!) && /Euro-disco pop 4% quicker, variation 45%, range 90%/.test($('#taste').textContent!), $('#taste').textContent);
+  check('a style chosen turns Surprise me off for this visit only', localStorage.getItem('kumobeat.surpriseOff') === null && localStorage.getItem('kumobeat.surprise') === null, String(localStorage.getItem('kumobeat.surpriseOff')));
+  // Playing around (1 Dec): the dials turned and the track stopped, nothing learnt.
+  const around = $<HTMLInputElement>('#playing-around');
+  around.checked = true;
+  around.dispatchEvent(new Event('change'));
+  const learnt = JSON.stringify([mix(), dials()]);
+  $('#play').click();
+  await until(() => toy.state().playing && toy.player()!.position(), 20000);
+  await sleep(600);
+  strip('bass', '.trim-up').click();
+  strip('bass', '.trim-up').click();
+  await sleep(300);
+  $('#play').click();
+  await until(() => !toy.state().playing);
+  check('playing around, nothing is learnt', JSON.stringify([mix(), dials()]) === learnt && doc.documentElement.classList.contains('playing-around') && sessionStorage.getItem('kumobeat.playingAround') === '1', `${learnt} → ${JSON.stringify([mix(), dials()])}`);
+  around.checked = false;
+  around.dispatchEvent(new Event('change'));
   $('#forget-taste').click();
   check('Forget it forgets', Object.keys(mix()).length === 0 && Object.keys(dials()).length === 0);
   check('no page errors', !errors.length, errors.slice(0, 2).join(' | '));

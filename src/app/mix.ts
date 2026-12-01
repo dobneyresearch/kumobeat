@@ -3,6 +3,7 @@
 // dials were left when a track ended moves the style's own mix that way, most of the way each time, so one odd track
 // doesn't decide it and the same turn made again soon does.
 
+import { learning } from './learning.ts';
 import { GROUPS as PARTS_OF_MIX, type Group, type Trims } from '../sound/session.ts';
 
 /** What the listener balances: the four groups, and the answers within the lead's (25 Nov). */
@@ -52,6 +53,7 @@ export function mixAfter(style: string, changes: Trims): Trims {
 
 /** A track over, its dials left so: what changed in the style's mix. */
 export function learnMix(style: string, changes: Trims): MixGroup[] {
+  if (!learning()) return [];
   const was = learnedMix(style);
   const now = mixAfter(style, changes);
   const moved = GROUPS.filter((g) => (was[g] ?? 0) !== (now[g] ?? 0));
@@ -117,6 +119,7 @@ export const learnedDials = (style: string): Dials => loadDials()[style] ?? {};
  * the volumes are; the range all of it, as a tune only takes it up from the next track.
  */
 export function learnDials(style: string, turned: Dials): (keyof Dials)[] {
+  if (!learning()) return [];
   const was = learnedDials(style);
   const now: Dials = { ...was };
   if (turned.tempo !== undefined) now.tempo = Math.max(0.8, Math.min(1.25, Math.round(100 * (was.tempo ?? 1) * turned.tempo ** EACH) / 100));

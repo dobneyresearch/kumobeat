@@ -4,6 +4,8 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 1 Dec 2026 | **Playing around (Advanced): while it is ticked nothing is learnt**; kept for the tab, so a new visit learns again | The author: "a 'Playing around' tickbox so that I can experiment without updating the learnt preferences". What was learnt before still counts; saving and keeping still work |
+| 1 Dec 2026 | **Choosing a style turns Surprise me off for the visit only**; only turning Surprise me off itself is remembered | The author found it off on the phone after testing; a style chosen had been remembered as Surprise me off. A new key, so old remembered offs are forgotten |
 | 30 Nov 2026 | **The Variation dial sets how adventurous the songs are, as well as how loose the playing is**; the usual 0.7 as before | The author: "Make Variation reach the song variety too", rather than a dial of its own |
 | 30 Nov 2026 | **Phones and tablets render the music ahead** (4 s chunks, a lead growing to 8 s; dials land about 8 s later there); computers play live | Measured on the author's phone: the sound rendered offline in 8-31% of real time, but played live it glitched; rendered ahead, 55 chunks, none late, "all working fine now" |
 | 30 Nov 2026 | **Phone reports come back over the home network** (`npm run phone`, https with a certificate for this computer, `private/perf/`) | The author: no email on mobile devices ("security risk"); Firefox gives the audio worklets (and later the sensors) only to a secure page |

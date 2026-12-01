@@ -1,6 +1,6 @@
 # Kumobeat: where we are
 
-Handover note, updated 30 November 2026 (the end of the ninth session). Read this first when picking the project back up. The plan is in
+Handover note, updated 1 December 2026 (the start of the tenth session). Read this first when picking the project back up. The plan is in
 [DESIGN_PLAN.md](DESIGN_PLAN.md), the structure in [ARCHITECTURE.md](ARCHITECTURE.md), the step list in
 [BUILD_STEPS.md](BUILD_STEPS.md) and settled choices in [DECISIONS.md](DECISIONS.md). The thinking behind it, the
 ideas and metaphors and where they are heading, is in [DIRECTIONS.md](DIRECTIONS.md). [README.md](README.md) and [CLAUDE.md](CLAUDE.md) are drafts (25-26 Nov)
@@ -241,6 +241,15 @@ default, the repeated catch, the remaining watermarks, a pre-chorus, the darker 
 chapter's first part, the phone glitching at and between changes of track: measured on the phone over the home network, and fixed by
 rendering ahead. **Next session: the sensors** (the author's choice): the motion sensors' pace setting the tempo first, then listening to the
 room, then phones playing together; the photo to music in the app alongside.
+
+**Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
+and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered
+(`kumobeat.surpriseOff`; the old key is cleared, so the phone starts with it on). And **Playing around**, a tickbox at the top of Advanced:
+while it is ticked nothing is learnt (responses, stars, thumbs, Change it, rejections, the balance and the dials left at a track's end;
+`src/app/learning.ts`, checked by `respond`, `withdraw`, `reject`, `unreject`, `learnMix`, `learnDials`). What was learnt before still counts;
+kept and saved pieces are still kept. It lasts for the tab (a reload carries on; a new visit learns again), shows above What Kumobeat has
+learned, and is in Copy settings. Things only for the visit (a style skipped by Change it greyed on the road) still happen. `learning.test.ts`,
+check:mix 23, check:browser 89, tests 2821. **Next: the sensors, starting with the photo** (the author: "I need to start with Photo reading first").
 
 **The Variation dial reaches the songs (30 Nov, later; the author: "Make Variation reach the song variety too").** It had only set how loose the
 playing is (each player's touch); the song variety came by fixed shares. Now each piece takes its adventure from the dial as it starts

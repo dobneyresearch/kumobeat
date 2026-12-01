@@ -2,6 +2,7 @@
 // windows, blocked site data), so every read and write is guarded and the app works without it.
 
 import type { Steering } from '../engine/live.ts';
+import { learning } from './learning.ts';
 
 export interface Kept {
   id: string;
@@ -84,12 +85,14 @@ export function forget(id: string): void {
 }
 
 export function respond(r: Omit<Response, 'at'>): void {
+  if (!learning()) return;
   const all = read<Response[]>(RESPONSES, []);
   write(RESPONSES, [...all, { ...r, at: new Date().toISOString() }].slice(-2000));
 }
 
 /** The latest response of a kind for a style since a time taken back (a switch, then straight back: trying things, 27 Nov). */
 export function withdraw(kind: ResponseKind, familyId: string, since: string): void {
+  if (!learning()) return;
   const all = read<Response[]>(RESPONSES, []);
   for (let i = all.length - 1; i >= 0; i--) {
     const r = all[i]!;

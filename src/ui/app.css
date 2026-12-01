@@ -949,6 +949,20 @@ kbd {
 [role='tabpanel'][hidden] {
   display: none;
 }
+.playing-around {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0 0 0.6rem;
+  cursor: pointer;
+}
+html.playing-around #taste-box::before {
+  content: 'Playing around: nothing new is learnt until it is unticked (Advanced).';
+  display: block;
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin-bottom: 0.4em;
+}
 .advanced-intro {
   margin: 0;
 }

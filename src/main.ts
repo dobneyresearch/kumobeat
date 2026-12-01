@@ -29,6 +29,7 @@ import { Elements } from './ui/elements.ts';
 import { knobFace, makeTurnable } from './ui/turning.ts';
 import { BALANCE } from './app/balance.ts';
 import { settingsReport } from './app/settings-report.ts';
+import { learning, playAround } from './app/learning.ts';
 import { allLearned, describeMix, dialWords, forgetDial, forgetDials, forgetMix, learnDials, learnedDials, VARIATION, type Dials, type MixGroup, learnedMix, learnMix, mixAfter, toTrim, TRIM_RANGE, TRIM_STEP } from './app/mix.ts';
 import { sessionsAlive } from './sound/session.ts';
 import { WRITTEN, type TuneBounds } from './compose/range.ts';
@@ -920,12 +921,16 @@ function trackSeconds(id: string): number {
  * track is a style chosen from the listener's taste, shown as Up next; the track playing carries on. Choosing a style
  * turns it off.
  */
-// (On from the start, 24 Nov, until it is turned off or a style is chosen.)
+// (On from the start, 24 Nov. Choosing a style turns it off for the visit; only turning it off itself is remembered (1 Dec,
+// the author found it off on the phone after testing: a style chosen had been remembered as Surprise me off). A new key,
+// so an old remembered 'off' from choosing a style is forgotten.)
+const SURPRISE_KEY = 'kumobeat.surpriseOff';
 let surprise = true;
 try {
-  surprise = localStorage.getItem('kumobeat.surprise') !== 'off';
+  surprise = localStorage.getItem(SURPRISE_KEY) !== '1';
+  localStorage.removeItem('kumobeat.surprise');
 } catch {
-  // Off, then.
+  // On, then.
 }
 const SURPRISE_TITLE = 'Surprise me: each next track in a style picked for you, from what you like (the one playing carries on; Change it goes to it now)';
 
@@ -972,7 +977,8 @@ function chooseStyle(id: string): void {
   if (id === 'surprise') {
     surprise = !surprise;
     try {
-      localStorage.setItem('kumobeat.surprise', surprise ? 'on' : 'off');
+      if (surprise) localStorage.removeItem(SURPRISE_KEY);
+      else localStorage.setItem(SURPRISE_KEY, '1');
     } catch {
       // Not remembered.
     }
@@ -983,11 +989,6 @@ function chooseStyle(id: string): void {
     return;
   }
   surprise = false;
-  try {
-    localStorage.setItem('kumobeat.surprise', 'off');
-  } catch {
-    // Not remembered.
-  }
   familyId = id;
   $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0.5);
   renderStyles();
@@ -2237,6 +2238,17 @@ $<HTMLButtonElement>('#play').addEventListener('click', () => {
   if (!player?.playing) say(propose());
   void playPause();
 });
+{
+  // Playing around (learning.ts): try things without teaching it.
+  const box = $<HTMLInputElement>('#playing-around');
+  box.checked = !learning();
+  document.documentElement.classList.toggle('playing-around', box.checked);
+  box.addEventListener('change', () => {
+    playAround(box.checked);
+    document.documentElement.classList.toggle('playing-around', box.checked);
+    say(box.checked ? 'Playing around: nothing you do now is learnt. What was learnt before still counts.' : 'Learning again: what you do from now on is learnt.', 5000);
+  });
+}
 $<HTMLButtonElement>('#forget-taste').addEventListener('click', () => {
   forgetTaste();
   forgetRejections();
@@ -2269,6 +2281,7 @@ function settingsText(): string {
       ['Sound quality', `${quality}${quality === 'auto' ? ` (${lite ? 'lite' : 'full'})` : ''}`],
       ['Listen as', mode],
       ['Surprise me', surprise ? 'on' : 'off'],
+      ['Playing around', learning() ? 'no' : 'yes, nothing learnt'],
       ['Lead', leadMode],
       ['Energy', String(steering().energy ?? 'follows the piece')],
       ['Mood, richness, earth to air, each time round', [steering().mood, steering().richness, steering().element, steering().evolve].join(', ')],
