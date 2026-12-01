@@ -257,7 +257,12 @@ comparison. Next idea: blending two styles (interleaved sections first). **Tried
 by Claude's own eye, 30 of 47 landed on an acceptable look at first. Changed for real photos: warmth judged on the coloured part (a lit pumpkin
 in the dark is warm), greens and pastels by real foliage and snow, and a new measure, many colours in small patches (`confetti`, for
 crowds and markets). Now 31 of 47 by the same judgement. Still wrong: crowded beaches (Noir or Wide open, not Carnival), green hills
-read as Golden hour, white-sky town squares as Wide open, white water as Noir.
+read as Golden hour, white-sky town squares as Wide open, white water as Noir. Then the author's corrections (1 Dec): sand is "sandy", leaning to Bossa nova ("summer rather than earth and celtic"), a new
+look, Sandy; Misty leads to Swing crooner instead of Britpop, Industrial to Britpop; Celtic air is green; no Country in Golden hour; dim
+photos' greens counted against their light ("unexposed"); and "too noisy and chaotic to be crooner. Chaotic moves towards Wall of Sound,
+Metal": a new look, Commotion (the demonstration lands there). Noir now needs real blacks (shadow). Eighteen looks. By Claude's eye the looks
+are still right for only about 28 of 47 (29 for the version before, by the same corrected expectations); tuning one look at a time goes
+round in circles, and looks learned from the 47 photos did worse (20 of 47, each left out in turn). Next: deciding in steps.
 
 **Two small things first (1 Dec).** After a listen that "felt good": Surprise me had been off on the phone. Choosing a style had turned it off
 and remembered that for later visits; now a chosen style turns it off for the visit only, and only turning Surprise me off itself is remembered

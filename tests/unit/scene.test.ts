@@ -37,7 +37,8 @@ export const scenes = {
   carnival: paint((x, y) => ([[240, 40, 60], [250, 200, 30], [40, 180, 80], [40, 90, 230], [230, 60, 200]] as RGB[])[(Math.floor(x * 16) * 7 + Math.floor(y * 10) * 3) % 5]!),
   candlelit: paint((x, y) => noise(mix([200, 110, 40], [25, 12, 6], Math.min(1, 2.2 * Math.hypot(x - 0.5, y - 0.55))), 10)),
   misty: paint((x, y) => noise(mix([200, 202, 205], [170, 174, 178], y), 3)),
-  wide: paint((x, y) => noise(y < 0.62 ? mix([120, 170, 235], [190, 215, 240], y / 0.62) : y < 0.75 ? [40, 100, 160] : [225, 205, 160], 8)),
+  wide: paint((x, y) => noise(y < 0.62 ? mix([120, 170, 235], [190, 215, 240], y / 0.62) : [40, 100, 160], 8)),
+  sandy: paint((x, y) => noise(y < 0.3 ? [140, 190, 235] : y < 0.45 ? [40, 120, 170] : [228, 205, 160], 14)),
   earthy: paint(blobs([[170, 90, 55], [200, 150, 80], [120, 75, 45], [185, 120, 70]], 35)),
 };
 
@@ -89,7 +90,7 @@ describe('scene matching (1 Dec)', () => {
     const styles = new Map<string, number>();
     const N = 3000;
     for (let i = 0; i < N; i++) {
-      const f = Object.fromEntries(['light', 'contrast', 'colour', 'warm', 'variety', 'busy', 'open', 'grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'straight', 'confetti', 'paleTop'].map((k) => [k, rnd() ** (['grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange'].includes(k) ? 2.5 : 1)])) as unknown as Features;
+      const f = Object.fromEntries(['light', 'contrast', 'colour', 'warm', 'variety', 'busy', 'open', 'grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'straight', 'confetti', 'paleTop', 'sand', 'shadow'].map((k) => [k, rnd() ** (['grey', 'green', 'earth', 'pastel', 'sky', 'neon', 'tealOrange', 'sand'].includes(k) ? 2.5 : 1)])) as unknown as Features;
       const ranked = LOOKS.map((l) => ({ id: l.id, name: l.name, says: l.says, near: nearness(f, l) })).sort((a, b) => b.near - a.near);
       looks.set(ranked[0]!.id, (looks.get(ranked[0]!.id) ?? 0) + 1);
       const s = { looks: ranked.slice(0, 2), pace: rnd(), loose: rnd() } as Scene;
