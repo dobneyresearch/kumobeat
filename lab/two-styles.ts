@@ -112,7 +112,8 @@ function keep(): void {
 }
 
 const ALL = pairs();
-const complete = (a?: Answer) => !!a && !!a.best && GUEST_MODES.every((m) => a.ratings[m]);
+// (Best counts as rated: the author marked one Best and was held at the pair, 1 Dec.)
+const complete = (a?: Answer) => !!a && !!a.best && GUEST_MODES.every((m) => a.ratings[m] || a.best === m);
 
 function show(): void {
   stop();
@@ -186,9 +187,15 @@ function show(): void {
   next2.textContent = 'Next pair';
   next2.disabled = true;
   next2.addEventListener('click', show);
-  const ready = () => (next2.disabled = !complete(p));
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  const ready = () => {
+    next2.disabled = !complete(p);
+    const missing = p.order.map((m, i) => (p.ratings[m] || p.best === m ? '' : 'ABCD'[i])).filter(Boolean);
+    hint.textContent = next2.disabled ? [missing.length ? `Still to rate: ${missing.join(', ')}.` : '', p.best ? '' : 'Mark one Best.'].filter(Boolean).join(' ') : '';
+  };
   ready();
-  card.append(next2);
+  card.append(next2, hint);
   $('#pair').replaceChildren(card);
   // Get the first ready while the page is read.
   void clipFor(p, p.order[0]!);

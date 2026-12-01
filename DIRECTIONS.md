@@ -469,6 +469,10 @@ The newest and most important direction (19 Nov).
   transitions don't hit the spot… just focusing on the music with the transitions to start with - see if we can get the transition/two part
   music to work, but I'm not sure if we have enough nuance in the reading of the pictures to tune it to a style - the human eye is much more
   sensitive to what's happening in the picture."
+- **Heard again (1 Dec, after the four ways):** from the photo page, "the Reggae to Boom-bap (Sandy) is definitely smoother now and a nice
+  transition. As is lo-fi hip-hop to G-Funk. And Britpop to Minimal is OK too." On `/lab/two-styles.html`, part way through: "generally it
+  is smoother. Britpop C snags, A&B are equally good. Looks like this is going in a good direction." (The page's answers, when finished,
+  say which way is behind each letter.)
 - **Next, "the very very interesting idea":** "blend styles either with interleaving sections, or as a purer interpolated blend." Two
   looks in one picture would give the two styles; interleaving (one key and tempo) first, the interpolated blend riskier. Later still: the
   rows as layers (sky, subject, ground), the columns as time.

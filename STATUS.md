@@ -289,7 +289,9 @@ pictures cleaner (`steerFor`: "exclude extra fuzz except for the guitar bands - 
 (busyness), not its uprights (the two Bright day photos now 0.24 and 0.51 of the range); Golden hour leads with Bossa nova and Funky
 soul, Soul ballad last ("a bit melancholy"). Action in the middle (the canoeist) was tried and taken out: most photos have a busier
 middle, so busyness couldn't tell action from an ordinary subject. **Next: the author's answers on the page decide the way; the picture
-reading is paused** ("a useful pause point on the photos").
+reading is paused** ("a useful pause point on the photos"). First listen, part way through the page: "generally it is smoother. Britpop C
+snags, A&B are equally good. Looks like this is going in a good direction"; from the photo page, Reggae to Boom-bap "definitely smoother
+now and a nice transition", lo-fi hip-hop to G-Funk too, Britpop to Minimal "OK". **The page finished (two-styles-v1.json): the guest's groove on the host's instruments was smooth in every pair rated and best in three of six, so picture tracks now take over that way** (`way=groove`; the whole band at once was noticeable in five of six). "In general all fairly good"; Reggae to Boom-bap "noticeable but not too bad". The page now counts Best as rated (it held the author at a pair).
 
 **A track from a picture (1 Dec, evening).** The photo page's "A track for this picture" plays the first style at the picture's pace (where
 in the style's own tempo range: `tempoAt`), its looseness as the Variation dial, its grain on the noise map (twelve columns read left to

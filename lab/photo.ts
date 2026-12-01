@@ -192,7 +192,7 @@ if (params.get('auto') === '1' && port) {
       const heard = (g: unknown) => { const x = (g as { session?: { notes?: unknown[]; rendered?: number } } | undefined)?.session; return !!x && ((x.notes?.length ?? 0) > 0 || (x.rendered ?? 0) > 0); };
       for (const ahead of ['', '&ahead=1']) {
         const f2 = document.createElement('iframe');
-        f2.src = `/?style=bossa-nova&mood=0.6&tempo=0.2&loose=0.5&grain=-9,-5,0,5,9,9,5,0,-5,-9,0,0&with=deep-house${ahead}`;
+        f2.src = `/?style=bossa-nova&mood=0.6&tempo=0.2&loose=0.5&grain=-9,-5,0,5,9,9,5,0,-5,-9,0,0&with=deep-house&way=band${ahead}`;
         f2.style.cssText = 'width:900px;height:600px';
         document.body.append(f2);
         await new Promise((r) => f2.addEventListener('load', r, { once: true }));

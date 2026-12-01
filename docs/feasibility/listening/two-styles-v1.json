@@ -1,0 +1,119 @@
+{
+ "name": "two-styles-v1",
+ "version": 1,
+ "saved": "2026-12-01T15:57:17.685Z",
+ "answers": {
+  "britpop+minimal": {
+   "id": "britpop+minimal",
+   "host": "britpop",
+   "guest": "minimal",
+   "seed": 18100,
+   "order": [
+    "groove",
+    "band",
+    "drums",
+    "handover"
+   ],
+   "ratings": {
+    "drums": "snatches",
+    "handover": "noticeable",
+    "band": "noticeable"
+   },
+   "best": "groove"
+  },
+  "deep-house+euro-pop": {
+   "id": "deep-house+euro-pop",
+   "host": "deep-house",
+   "guest": "euro-pop",
+   "seed": 97697,
+   "order": [
+    "drums",
+    "groove",
+    "band",
+    "handover"
+   ],
+   "ratings": {
+    "drums": "smooth",
+    "groove": "smooth",
+    "band": "smooth",
+    "handover": "smooth"
+   },
+   "best": "handover"
+  },
+  "reggae+boom-bap": {
+   "id": "reggae+boom-bap",
+   "host": "reggae",
+   "guest": "boom-bap",
+   "seed": 70044,
+   "order": [
+    "drums",
+    "band",
+    "handover",
+    "groove"
+   ],
+   "ratings": {
+    "drums": "smooth",
+    "band": "noticeable",
+    "handover": "noticeable",
+    "groove": "smooth"
+   },
+   "best": "groove"
+  },
+  "bossa-nova+euro-pop": {
+   "id": "bossa-nova+euro-pop",
+   "host": "bossa-nova",
+   "guest": "euro-pop",
+   "seed": 42914,
+   "order": [
+    "drums",
+    "band",
+    "groove",
+    "handover"
+   ],
+   "ratings": {
+    "drums": "smooth",
+    "band": "noticeable",
+    "groove": "smooth",
+    "handover": "smooth"
+   },
+   "best": "handover"
+  },
+  "wall-of-sound+deep-house": {
+   "id": "wall-of-sound+deep-house",
+   "host": "wall-of-sound",
+   "guest": "deep-house",
+   "seed": 52054,
+   "order": [
+    "handover",
+    "drums",
+    "band",
+    "groove"
+   ],
+   "ratings": {
+    "handover": "noticeable",
+    "drums": "smooth",
+    "band": "noticeable",
+    "groove": "smooth"
+   },
+   "best": "groove"
+  },
+  "bossa-nova+deep-house": {
+   "id": "bossa-nova+deep-house",
+   "host": "bossa-nova",
+   "guest": "deep-house",
+   "seed": 49267,
+   "order": [
+    "band",
+    "drums",
+    "groove",
+    "handover"
+   ],
+   "ratings": {
+    "band": "noticeable",
+    "drums": "noticeable",
+    "groove": "smooth",
+    "handover": "noticeable"
+   }
+  }
+ }
+}

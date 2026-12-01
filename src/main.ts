@@ -1,6 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { GUEST_MODES, type GuestMode } from './compose/guest.ts';
 import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
@@ -392,8 +393,8 @@ function steering(): Steering {
 }
 
 /** What a picture asked for (the photo page's link), for the first track in its style; then that track's. */
-let photoAsk: { style: string; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'grain' | 'variation'>> } | null = null;
-let pieceScene: { seed: number; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'grain' | 'variation'>> } | null = null;
+let photoAsk: { style: string; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'guestMode' | 'grain' | 'variation'>> } | null = null;
+let pieceScene: { seed: number; steer: Partial<Pick<Steering, 'tempoAt' | 'guest' | 'guestMode' | 'grain' | 'variation'>> } | null = null;
 
 /** Singing without words, where that is chosen: oohs and aahs alone, or scat. */
 function singingSetting(): Pick<Steering, 'singing'> {
@@ -2506,7 +2507,9 @@ $<HTMLInputElement>('#mood').value = String(getFamily(familyId).intent.mood ?? 0
     const steer = {
       ...(unit('tempo') !== undefined ? { tempoAt: unit('tempo')! } : {}),
       ...(unit('loose') !== undefined ? { variation: unit('loose')! } : {}),
-      ...(guest && Object.hasOwn(FAMILIES, guest) && guest !== id ? { guest } : {}),
+      // (How it takes over: the guest's groove on the host's own instruments, unless asked otherwise. The author's blind listen, 1 Dec:
+      // smooth in all five pairs rated, best in three; the whole band at once noticeable in five of six.)
+      ...(guest && Object.hasOwn(FAMILIES, guest) && guest !== id ? { guest, guestMode: (GUEST_MODES as readonly string[]).includes(asked.get('way') ?? '') ? (asked.get('way') as GuestMode) : 'groove' } : {}),
       ...(grain.length >= 3 && grain.length <= 24 ? { grain } : {}),
     };
     if (Object.keys(steer).length) photoAsk = { style: id, steer };
