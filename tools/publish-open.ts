@@ -1,7 +1,8 @@
 // The open part of the build (2 Dec, the author: "add the open license… with access to the CLAUDE.md and core architecture documentation
 // into the dist/ version so I can invite people to try Kumobeat both driving it, and potentially updating and modifying it with their own
-// version of Claude"). After `npm run build`: dist/open/ holds the documents as pages, the licence, and the source as a zip (`git archive`
-// of the commit built: only what git keeps, so nothing from private/). The AGPL asks that people using it over a network can get its source.
+// version of Claude"). After `npm run build`: dist/open/ holds the documents as pages and the licence, and links to the source on GitHub,
+// at the commit built ("I'll also put it up on Github, so I don't think it needs a .zip… just a github link"). The AGPL asks that people
+// using it over a network can get its source: push the commit before uploading the build.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +22,8 @@ const DOCS: [file: string, title: string, what: string][] = [
   ['LEADS.md', 'Leads', 'Everything about the lead sound'],
   ['DESIGN_PLAN.md', 'Design plan', 'The first plan'],
 ];
-const ZIP = 'kumobeat-source.zip';
+/** Where the source is kept (the author, 2 Dec). */
+export const REPO = 'https://github.com/dobneyresearch/kumobeat';
 
 const STYLE = `
 :root { --bg: #f4f2ee; --surface: #fff; --ink: #1d1f24; --muted: #6b6f78; --line: #d9d6cf; --accent: #3b5bdb; color-scheme: light dark; }
@@ -88,20 +90,20 @@ export function publishOpen(root: string, out: string): string[] {
   }
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   writeFileSync(join(dir, 'LICENSE.html'), page('GNU Affero General Public License', `<h1>GNU Affero General Public License</h1>\n<p>Kumobeat’s licence, with the two additional terms in <a href="NOTICE.html">the notice</a>.</p>\n<div class="licence">${esc(readFileSync(join(root, 'LICENSE'), 'utf8'))}</div>`));
-  // The source: the commit built, as git keeps it (nothing from private/, nothing uncommitted).
-  const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root }).toString().trim();
+  // The source: on GitHub, at the commit built (so what is heard and what is read are the same).
+  const full = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+  const commit = full.slice(0, 7);
   const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root }).toString().trim();
-  execFileSync('git', ['archive', '--format=zip', `--prefix=kumobeat/`, '-o', join(dir, ZIP), 'HEAD'], { cwd: root });
-  const mb = (Number(execFileSync('stat', ['-c', '%s', join(dir, ZIP)]).toString()) / 1e6).toFixed(0);
   const index = `<h1>Kumobeat is open: play it, change it, pass it on</h1>
 <p>Kumobeat composes music as it plays, in forty-four styles, and lets you steer it. Every note is composed by its code, from rules about
 rhythm, harmony, phrasing and how songs tell a story; no model writes the music and no songs are sampled. It was made by somebody who
 isn’t particularly musical, listening and saying what they heard, with Claude writing the code.</p>
-<p><strong>What would you make of it, directing your own Claude?</strong> The whole of it is here: the code, the notes Claude reads first,
+<p><strong>What would you make of it, directing your own Claude?</strong> The whole of it is open: the code, the notes Claude reads first,
 and the log of why things are as they are.</p>
 <h2>Take it on your own journey</h2>
 <ol>
-<li><a href="${ZIP}">Download the source</a> (${mb} MB, the version you are hearing: <code>${commit}</code>) and unzip it.</li>
+<li>Get the source from GitHub: <a href="${REPO}">${REPO.replace('https://', '')}</a> (the version you are hearing is
+<a href="${REPO}/tree/${full}"><code>${commit}</code></a>). Clone it, or download it as a zip from there.</li>
 <li>Install <a href="https://nodejs.org">Node</a>, then in the folder: <code>npm install</code> and <code>npm run dev</code>; open
 <code>http://localhost:5180/</code> in Firefox and press Play.</li>
 <li>Open the folder in <a href="https://claude.com/claude-code">Claude Code</a>. It reads <a href="CLAUDE.md">CLAUDE.md</a> first. Try:
@@ -122,7 +124,7 @@ ${DOCS.map(([f, title, what]) => `<li><a href="${f.replace(/\.md$/, '.html')}">$
 <li><a href="LICENSE.html">GNU Affero General Public License</a> <code>LICENSE</code><span>The licence in full</span></li>
 </ul>`;
   writeFileSync(join(dir, 'index.html'), page('Open source', index, false));
-  return dirty ? [`the source zip is the last commit (${commit}); there are uncommitted changes not in it`] : [];
+  return dirty ? [`the source linked is the last commit (${commit}); there are uncommitted changes not in it`] : [];
 }
 
 /** At the end of `npm run build`. */

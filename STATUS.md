@@ -33,8 +33,9 @@ Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch
 own drum kit, chosen blind at `/lab/two-styles.html`); Style fusion with Surprise me (`?fusion=1`) and a lead-out between tracks on the
 drive (`?leadout=1`). Parked for now: "it will still need work downstream".
 **Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked
-(`LICENSE`, `NOTICE.md`); the build publishes the documents as pages and the source as a zip at `/kumobeat/open/` (`tools/publish-open.ts`,
-at the end of `npm run build`; build after committing, or the zip is the last commit).
+(`LICENSE`, `NOTICE.md`); the build publishes the documents as pages at `/kumobeat/open/` with a link to the source on GitHub,
+`github.com/dobneyresearch/kumobeat`, at the commit built (`tools/publish-open.ts`, at the end of `npm run build`; build after committing,
+and push that commit before uploading the build).
 
 ## The logo
 

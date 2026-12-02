@@ -126,7 +126,7 @@ src/
   ui/                the road (road.ts) and each style's country (looks.ts), the dashboard dials (dials.ts), the
                      noise map panel (noisemap.ts), the step grid (stepgrid.ts), the colour map, the timeline, reactions, rounds
 lab/                 listening and checking pages
-tools/               build and measuring scripts (publish-open.ts: the documents as pages and the source zip in the build)
+tools/               build and measuring scripts (publish-open.ts: the documents as pages in the build, linking to the source on GitHub)
 public/sounds/       recorded sample sets, each with its manifest and licence; CREDITS.md
 public/brand/        logo, icons and share card
 tests/               unit (Vitest) and browser checks (headless Firefox)

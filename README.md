@@ -18,6 +18,9 @@ the interesting part, and why this file exists: **what would somebody who *is* m
 
 ## Hear it
 
+Play it in a browser at [dobneyresearch.com/kumobeat](https://dobneyresearch.com/kumobeat/), or run your own copy of the source from
+[github.com/dobneyresearch/kumobeat](https://github.com/dobneyresearch/kumobeat):
+
 You need [Node](https://nodejs.org) (made with version 24) and Firefox.
 
 ```

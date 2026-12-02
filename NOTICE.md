@@ -1,6 +1,6 @@
 # Kumobeat: licence and credit
 
-Kumobeat © 2026 Dobney Research (dobneyresearch.com/kumobeat).
+Kumobeat © 2026 Dobney Research (dobneyresearch.com/kumobeat). The source: [github.com/dobneyresearch/kumobeat](https://github.com/dobneyresearch/kumobeat).
 
 Kumobeat is free software: you can use it, change it and share it under the terms of the **GNU Affero General Public License, version 3 or
 (at your option) any later version** (the AGPL), with the two additional terms below. The full licence is in [LICENSE](LICENSE). This covers

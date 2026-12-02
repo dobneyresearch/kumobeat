@@ -421,8 +421,8 @@ The newest and most important direction (19 Nov).
   version so I can invite people to try Kumobeat both driving it, and potentially updating and modifying it with their own version of
   Claude. The licence should have anyone extending/using Kumobeat should give credits back to the original and Dobney Research, and keep
   their versions open for other people also to experiment with." AGPL-3.0-or-later with two additional terms (section 7): keep the credit,
-  mark a changed version as changed (`LICENSE`, `NOTICE.md`). The build publishes the documents as pages and the source as a zip
-  (`/open/`). Not yet checked by a lawyer.
+  mark a changed version as changed (`LICENSE`, `NOTICE.md`). The build publishes the documents as pages (`/open/`) and links to the
+  source on GitHub, `github.com/dobneyresearch/kumobeat` ("I'll also put it up on Github, so I don't think it needs a .zip"). Not yet checked by a lawyer.
 - **Drafted:** CLAUDE.md (house rules apart from taste) and README.md (good first journeys). Adding a style rehearsed in a fresh copy: one
   new file and three entries. Not yet: loading another's settings or style; a second person trying it.
 
