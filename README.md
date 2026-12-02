@@ -10,10 +10,11 @@ free recordings ([credits](public/credits.html)).
 It was made by somebody who isn't particularly musical, listening and saying what they heard, with Claude writing the code. That is
 the interesting part, and why this file exists: **what would somebody who *is* musical make of it, directing their own Claude?**
 
-> **Draft, and not yet licensed.** How this might be shared is still being thought about; sharing, improving and collaborating is the
-> aim. Until a licence is chosen, this is for reading and talking about, and permission hasn't been given to copy or publish it. The
-> recorded sounds have their own licences; the drum kit's is share-alike, which reaches songs made with it (see the
-> [credits](public/credits.html)).
+> **Open, with credit.** Kumobeat © 2026 Dobney Research is free software under the [GNU Affero General Public License](LICENSE),
+> version 3 or later, with two additional terms: keep the credit (*"Based on Kumobeat by Dobney Research (dobneyresearch.com/kumobeat)"*)
+> and mark your version as changed. Share a changed version, or run one where others can use it, and offer its source under the same
+> licence, so others can experiment in turn. The music you make is yours; the recorded sounds have their own licences, and the drum kit's
+> is share-alike (see the [credits](public/credits.html)). [The terms in plain words](NOTICE.md).
 
 ## Hear it
 

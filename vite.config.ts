@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { openPlugin } from './tools/publish-open';
 
 /**
  * Development only: lets lab pages save listening-test results into docs/feasibility/listening/,
@@ -127,7 +128,7 @@ export default defineConfig(({ command, isPreview }) => ({
   // (The preview of the build too, for `npm run phone`: it had served the page at the top and its scripts nowhere, 30 Nov.)
   base: command === 'build' || isPreview ? '/kumobeat/' : '/',
   define: { __KUMOBEAT_BUILD__: JSON.stringify(commit()) },
-  plugins: [labSave(), ownSave('voice'), ownSave('guitar'), perfSave()],
+  plugins: [labSave(), ownSave('voice'), ownSave('guitar'), perfSave(), openPlugin()],
   server: { port: 5180, strictPort: true },
   // Served to the home network over https (`npm run phone`): Firefox allows the audio worklets only on a secure page, and a phone on
   // the network isn't this computer (30 Nov: "e.audioWorklet is undefined"). The certificate is made for this computer and kept in

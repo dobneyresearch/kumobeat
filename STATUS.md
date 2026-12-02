@@ -32,6 +32,9 @@ Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch
 (1 Dec): a photo read as a scene (`/lab/photo.html`) and made into a track; two styles in one song (the second's groove in the verses on its
 own drum kit, chosen blind at `/lab/two-styles.html`); Style fusion with Surprise me (`?fusion=1`) and a lead-out between tracks on the
 drive (`?leadout=1`). Parked for now: "it will still need work downstream".
+**Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked
+(`LICENSE`, `NOTICE.md`); the build publishes the documents as pages and the source as a zip at `/kumobeat/open/` (`tools/publish-open.ts`,
+at the end of `npm run build`; build after committing, or the zip is the last commit).
 
 ## The logo
 
@@ -361,7 +364,7 @@ the page closed (an export while playing can outlast the track: the cause of its
 own singer for "Vocal", and accepts a bass with only the one way (the waltz's).
 
 **Working with the phone (30 Nov).** `npm run phone` builds and serves the app over https to the home network (it prints the address; here
-https://192.168.68.63:4173/kumobeat/). The phone accepts the certificate once (`private/cert/`, made for this computer's address; a new
+https://<this computer's address>:4173/kumobeat/). The phone accepts the certificate once (`private/cert/`, made for this computer's address; a new
 address needs a new one: openssl with subjectAltName IP). `?perf` shows the speed meter, whose **Send to this computer** lands in
 `private/perf/`; `?measure` renders five styles part by part and sends that. Stop the server when done (it isn't left running between
 sessions). No email on the author's phone: this is the way reports come back.
@@ -420,7 +423,7 @@ changes, the choir in parts, the jig, the timpani and side drum, the fills and l
 general"); the critic's blind test.
 
 *From the phone to this computer (30 Nov):* `npm run phone` builds and serves the app to the home network over https (e.g.
-https://192.168.68.63:4173/kumobeat/?perf), with a certificate made for this computer in `private/cert/` (ignored by git; the phone accepts
+https://<this computer's address>:4173/kumobeat/?perf), with a certificate made for this computer in `private/cert/` (ignored by git; the phone accepts
 it once). Firefox allows the audio worklets only on a secure page ("e.audioWorklet is undefined" over plain http), as it will the sensors.
 The speed meter's **Send to this computer** posts its report to `private/perf/` (ignored by git). A new address for this computer needs a
 new certificate (openssl, subjectAltName IP).
