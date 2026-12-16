@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
-import { pushLine, pushSize } from '../../src/compose/lines.ts';
+import { breathAfter, breathed, pushLine, pushSize } from '../../src/compose/lines.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 
 const BAR = 3840;
@@ -69,4 +69,48 @@ describe('a line sung against the beat (lines.ts)', () => {
     expect(pushed / notes).toBeGreaterThan(0.08);
     expect(strong / pushed).toBeGreaterThan(0.4);
   });
+
+  it('lets a chorus line breathe at its end, longer after the answer; the answer home early keeps its last note', () => {
+    const phrase = [
+      { step: 0, length: 2, pitch: 60 },
+      { step: 2, length: 2, pitch: 62 },
+      { step: 4, length: 3, pitch: 64 },
+      { step: 7, length: 4, pitch: 65 },
+      { step: 11, length: 3, pitch: 64 },
+      { step: 14, length: 6, pitch: 62 },
+      { step: 20, length: 2, pitch: 64 },
+      { step: 22, length: 10, pitch: 60 },
+    ];
+    const call = breathed(phrase, false, false);
+    expect(call.length).toBe(phrase.length);
+    expect(call[7]!.step + call[7]!.length).toBe(32 - breathAfter(false));
+    const answer = breathed(phrase, true, true);
+    expect(answer.length).toBe(phrase.length - 1);
+    expect(answer[6]).toEqual({ step: 20, length: 12 - breathAfter(true), pitch: 60 });
+    // (A line already ending before the bar line is left as it is.)
+    const short = [...phrase.slice(0, 7), { step: 22, length: 6, pitch: 60 }];
+    expect(breathed(short, false, false)).toEqual(short);
+  });
+
+  it('gives most chorus lines a breath before the next (16 Dec: 96% of hook phrases had been held to the bar line)', () => {
+    let lines = 0;
+    let held = 0;
+    for (const id of ['britpop', 'motown', 'euro-pop', 'country', 'disco']) {
+      for (const seed of [1, 2, 3, 4]) {
+        const c = compose(FAMILIES[id]!, seed);
+        const s = c.sketch.sections.find((x) => x.kind === 'drop')!;
+        const tune = [];
+        for (let b = s.startBar; b < s.startBar + s.bars; b++) tune.push(...c.bar(b).filter((e) => e.role === 'hook'));
+        for (let b = s.startBar + 2; b < s.startBar + s.bars; b += 2) {
+          const before = tune.filter((e) => e.tick < b * BAR);
+          const last = before[before.length - 1];
+          if (!last || !tune.some((e) => e.tick === b * BAR)) continue;
+          lines++;
+          if (last.tick + last.length >= b * BAR) held++;
+        }
+      }
+    }
+    expect(held / lines).toBeLessThan(0.3);
+  });
 });
+

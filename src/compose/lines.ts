@@ -79,3 +79,43 @@ export function picksUp(sketch: Sketch, family: Family, key: string): boolean {
   if (sketch.meter || sketch.plainLines) return false;
   return makeRng(sketch.seed, `lines/pickup/${key}`).chance(Math.min(0.8, pickupHabit(family) * amount(sketch)));
 }
+
+// ---- The chorus's lines, breathing (16 Dec) -------------------------------------------------------------------------------------
+// Measured: 96% of hook phrases held their last note to the bar line, so the next line came in with no breath; 79% began on the one;
+// and every phrase of a hook had one rhythm (the answer changed only its notes), so the first chorus's bars repeated the rhythm of one
+// or two bars before 79% of the time. A singer breathes at the end of a line, longer at the end of a pair of lines; and a chorus's
+// second line usually comes home differently from its first.
+
+/** How long the breath after a line is, in 16ths: an eighth after the call, a beat at the end of the pair (the answer). */
+export const breathAfter = (answer: boolean): number => (answer ? 4 : 2);
+
+/** Whether this piece's answer comes home early: the short note before its last left out, the last note arriving there. */
+export function landsEarly(sketch: Sketch): boolean {
+  return !sketch.plainLines && !sketch.meter && makeRng(sketch.seed, 'lines/answer').chance(shareAt(0.6, sketch.adventure));
+}
+
+/**
+ * A chorus's line (a two-bar phrase), sung with a breath at its end: its last note let go before the bar line where it was held to
+ * it (never shorter than an eighth). The answer, where `early`, comes home sooner: the note just before its last, a beat or shorter (in its second
+ * bar, off the bar's first beat) left out and the last note sung there instead, on the same note.
+ */
+export function breathed<N extends Note>(line: readonly N[], answer: boolean, early: boolean): N[] {
+  let out = [...line];
+  const L = out.length - 1;
+  if (L < 1) return out;
+  if (answer && early && L >= 2) {
+    const before = out[L - 1]!;
+    const last = out[L]!;
+    if (before.length <= 4 && before.step >= 16 && before.step % 16 !== 0 && before.step % 1 === 0 && last.step % 1 === 0) {
+      out = [...out.slice(0, L - 1), { ...last, step: before.step, length: last.step + last.length - before.step }];
+    }
+  }
+  const k = out.length - 1;
+  const last = out[k]!;
+  const end = last.step + last.length;
+  if (end < 32 - 1e-6) return out;
+  const length = 32 - breathAfter(answer) - last.step;
+  if (length < 2) return out;
+  out[k] = { ...last, length };
+  return out;
+}

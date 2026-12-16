@@ -56,7 +56,7 @@ function songs(): Answer[] {
   });
 }
 
-/** From the start of the first verse to four bars into the chorus after it (at most 24 bars). */
+/** From the start of the first verse to eight bars into the chorus after it (at most 28 bars). */
 async function clip(p: Answer, way: Way, ctx: BaseAudioContext): Promise<AudioBuffer> {
   const r = await render(p, way, false);
   const gain = Math.min(10 ** ((-16 - loudness(r.mix, 48000).integrated) / 20), 10 ** ((-1 - truePeak(r.mix)) / 20));
@@ -78,7 +78,7 @@ function render(p: Answer, way: Way, stems: boolean) {
     part: (all) => {
       const from = Math.max(0, all.findIndex((b) => b.section.kind !== 'drop' && /verse/.test(b.section.template)));
       const into = all.findIndex((b, i) => i > from && b.section.kind === 'drop');
-      return [from, Math.min(all.length, from + 24, into < 0 ? from + 16 : into + 4)];
+      return [from, Math.min(all.length, from + 28, into < 0 ? from + 16 : into + 8)];
     },
   });
 }

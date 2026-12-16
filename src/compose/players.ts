@@ -23,7 +23,7 @@ import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
 import { lyricFor, type Syllable } from './words.ts';
-import { picksUp, pushLine } from './lines.ts';
+import { breathed, landsEarly, picksUp, pushLine } from './lines.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -2022,6 +2022,12 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
       phrase = first.map((n, i) => ({ step: n.step * 2, length: Math.min(n.length * 2, 32 - n.step * 2), pitch: i === first.length - 1 ? end : n.pitch }));
       refitted = true;
     }
+  }
+  // Sung with a breath at the end of each line, and the answer sometimes home early (lines.ts). Not where the tune is a crowd's or a
+  // machine's, nor a hook whose rhythm is its game (it keeps the rhythm, and only breathes).
+  if (full && !ctx.sketch.meter && !ctx.sketch.plainLines && !AS_WRITTEN.has(ctx.family.id)) {
+    const game = !!ctx.sketch.hookFirst || gamed(ctx.sketch) || phrase.some((n) => n.step % 1 !== 0);
+    phrase = breathed(phrase, lastPhrase && motif.segments.length > 1, !game && landsEarly(ctx.sketch));
   }
   const half = inCycle % 2;
   let notes: Written[] = phrase.filter((n) => Math.floor(n.step / 16) === half);

@@ -545,6 +545,12 @@ The newest and most important direction (19 Nov).
   ballads a little, ska and country less, the Celtic air, the jig, the classical and machine-led styles not at all); each piece its own
   amount. Measured, all styles' verses: pushed notes 6-7% → 11-12% (first verse 13%), of the eighth pushes ahead of beats 1 and 3 27-39% →
   58-63%, lines led into 1% → 12-21%. Choruses unchanged. *Not heard*: `/lab/lines.html`, six sung styles, as written against phrased.
+- The author: "Keep going." **Built (16 Dec): the chorus's lines breathe.** Measured: 96% of hook phrases held their last note to the
+  bar line (the next line came in with no breath), 79% began on the one, and every phrase of a hook had one rhythm, the answer changing
+  only its notes. Now a chorus line lets go before the next: an eighth after the call, a beat at the end of the pair; and in about three
+  pieces in five (by Variation) the answer comes home early, the note before its last left out and the last note sung there (not where the
+  hook's rhythm is its game, which only breathes). Measured: chorus notes between rests of a beat 21-25 → 12-13; the first chorus's bars
+  repeating one or two before 79% → 72%. *Not heard*: on the same page.
 
 ## Parked ideas and later phases
 
