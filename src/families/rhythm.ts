@@ -15,11 +15,12 @@ export interface Rhythm {
 
 /** Each style's rhythm guitarists and how often each plays (the style's own is not listed: it has what's left). */
 export const RHYTHMS: Record<string, { playing: ChordPlaying; amp: Amp; share: number }[]> = {
+  // (16 Dec, the author: "At one point it had more interest when it was more fingerpicking": the picked parts 45% -> 60%, the strum 20% -> 10%.)
   country: [
-    { playing: 'boomchick', amp: 'acoustic', share: 0.35 },
-    { playing: 'travis', amp: 'acoustic', share: 0.25 },
+    { playing: 'boomchick', amp: 'acoustic', share: 0.3 },
+    { playing: 'travis', amp: 'acoustic', share: 0.38 },
     // Three-string arpeggios (24 Nov).
-    { playing: 'three', amp: 'acoustic', share: 0.2 },
+    { playing: 'three', amp: 'acoustic', share: 0.22 },
   ],
   reggae: [{ playing: 'skank', amp: 'clean', share: 1 }],
   'irish-jig': [{ playing: 'roll', amp: 'banjo', share: 0.25 }],

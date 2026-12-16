@@ -242,24 +242,24 @@ exports[`'Classic chanson, seed 3' > matches its snapshot (so any change to the 
 
 exports[`'Country, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3013,
-  "hash": 3620504676,
+  "events": 1906,
+  "hash": 3830560126,
   "plan": "123 BPM, mixolydian on 7, C G C G, intro:2 verse:8 chorus:8 verse:8 chorus:8 solo:8 bridge:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Country, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4364,
-  "hash": 3659473459,
+  "events": 3256,
+  "hash": 2237833224,
   "plan": "103 BPM, mixolydian on 4, A Bm A Bm, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 solo:8 chorus:8 outro:4",
 }
 `;
 
 exports[`'Country, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 2790,
-  "hash": 854260004,
+  "events": 1745,
+  "hash": 3166875280,
   "plan": "119 BPM, mixolydian on 4, E E C#m E, intro:2 verse:8 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 strip:8 chorus:8",
 }
 `;

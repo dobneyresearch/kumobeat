@@ -46,6 +46,7 @@
     "check:two-styles": "bash tests/browser/run-page.sh \"lab/two-styles.html?auto=1\" 400",
     "check:vocal": "bash tests/browser/run-page.sh \"lab/vocal.html?auto=1\" 400",
     "check:lines": "bash tests/browser/run-page.sh \"lab/lines.html?auto=1\" 400",
+    "check:country": "bash tests/browser/run-page.sh \"lab/country.html?auto=1\" 400",
     "check:listener": "bash tests/browser/run-page.sh tests/browser/listener.html 220",
     "check:hold": "bash tests/browser/run-page.sh tests/browser/hold.html 300",
     "check:ahead": "bash tests/browser/run-page.sh tests/browser/ahead.html 300",

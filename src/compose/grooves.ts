@@ -52,6 +52,7 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   metal: { voice: 'snare', pitch: 38 },
   disco: { voice: 'clap', pitch: 39 },
   folk: { voice: 'snare', pitch: 38 },
+  country: { voice: 'snare', pitch: 38 },
   ballad: { voice: 'snare', pitch: 38 },
 };
 
@@ -82,6 +83,24 @@ function trapRolls(ctx: BarContext, hats: Pattern): NoteEvent[] {
   return out;
 }
 
+/**
+ * Country's drummer (16 Dec, the author: "very plodding and dull - lacks country's sort of sense of fun"): each piece one of two, kept
+ * for it. The train beat ("boom-chicka"): brushes on the snare, the off-beat 8ths leaning (the "chicka") under the kick's "boom" on one and
+ * three, the backbeat on two and four. The two-step: a cross-stick on two and four in the verse, the snare in the chorus, and nothing
+ * else on the snare.
+ */
+export function countryFeel(ctx: BarContext): 'train' | 'twostep' {
+  return makeRng(ctx.sketch.seed, 'country/feel').chance(0.5) ? 'train' : 'twostep';
+}
+
+function countrySnare(ctx: BarContext, drop: boolean): Pattern {
+  if (countryFeel(ctx) === 'train') {
+    const rng = ctx.rng('snare');
+    return Array.from({ length: 16 }, (_, i) => (i % 8 === 4 ? 0.8 : i % 4 === 2 ? 0.55 + 0.06 * rng.next() : i % 4 === 0 ? 0.22 : ctx.intent.density > 0.6 && i % 2 ? 0.12 : 0));
+  }
+  return Array.from({ length: 16 }, (_, i) => (i % 8 === 4 ? (drop ? 0.85 : 0) : 0));
+}
+
 export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
   const { section, intent, family } = ctx;
   const out: NoteEvent[] = [];
@@ -93,8 +112,9 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
   hits(out, ctx, kicks, 'kick', 36);
 
   const back = BACKBEAT[groove];
-  const snare = grammar(family.grammar.snare)(ctx.rng('snare'), intent.density);
+  const snare = groove === 'country' ? countrySnare(ctx, drop) : grammar(family.grammar.snare)(ctx.rng('snare'), intent.density);
   if (groove !== 'amapiano' || intent.energy > 0.45) hits(out, ctx, snare, back.voice, back.pitch);
+  if (groove === 'country' && !drop && countryFeel(ctx) === 'twostep') for (const s2 of [4, 12]) perc(out, ctx, s2, 37, 0.62);
   const hats = grammar(family.grammar.hats)(ctx.rng('hats'), intent.density);
   const level = 0.7 + 0.3 * intent.energy;
 
@@ -206,6 +226,16 @@ export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
       if (dropped >= 0) out.splice(dropped, 1);
       break;
     }
+    case 'country':
+      // The train beat has no hats (the brushes keep the time); the two-step a light closed hat in 8ths, the ride when the chorus opens,
+      // a tambourine on two and four in a chorus, and the kick's pickup into every other bar.
+      if (countryFeel(ctx) === 'twostep') {
+        const t = hats.map((v, s2) => (v > 0 ? (s2 % 4 === 0 ? 0.42 : 0.3) : 0));
+        hits(out, ctx, t, drop && intent.energy > 0.7 ? 'ride' : 'hat', drop && intent.energy > 0.7 ? 51 : 42, level);
+        if (ctx.inSection % 2 === 1 && !lastBar) out.push({ tick: at(ctx, 14), length: STEP, pitch: 36, velocity: 0.6, role: 'drums', voice: 'kick' });
+      }
+      if (drop && family.palette.perc === 'recorded') for (const s2 of [4, 12]) perc(out, ctx, s2, 54, 0.45);
+      break;
     case 'folk':
       // A pub band's drummer: driving 8ths on the hats, the backbeat hard (the snare grammar), the tambourine in 8ths
       // as it lifts, an open hat pushing into every other bar.

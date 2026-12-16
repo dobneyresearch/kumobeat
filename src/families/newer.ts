@@ -101,9 +101,11 @@ export const COUNTRY: Family = {
     ['intro', 'verse', 'chorus', 'verse', 'chorus', 'solo', 'chorus', 'outro'],
     ['intro', 'verse', 'verse', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
   ],
+  // Its own drummer and bass (16 Dec, the author: "very plodding and dull… It's all in the rhythm section"): a train beat or a two-step,
+  // a two-beat bass that runs into the chords; was the pub band's drummer (8th hats, tambourine, brushed 16ths) and oom-pah on every beat.
   grammar: { kick: 'skaKick', snare: 'trainSnare', hats: 'rockHats' },
-  groove: 'folk',
-  playing: { bass: 'oompah', chords: 'strum', perc: 'none' },
+  groove: 'country',
+  playing: { bass: 'twobeat', chords: 'strum', perc: 'none' },
   respond: true,
   palette: { voiceGrit: 0.14, accent: 'guitar', drums: 'recorded', perc: 'recorded', chords: 'guitar', amp: 'clean', hook: 'voice', bass: 'electric', warm: true, pump: false, mix: 'boombap' },
   intent: { mood: 0.7, order: 1, warmth: 0.6, space: 0.6 },

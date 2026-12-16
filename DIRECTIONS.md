@@ -572,6 +572,16 @@ The newest and most important direction (19 Nov).
   taking the breath's place. And the outro vamps: the chorus's last line again and again, with its words, the run every second time and at
   the end. Measured, all styles 10 seeds: 119 of 410 pieces have the habit, 48 sing a run (the chorus's last word often starts too late in
   the bar for one), 53 vamp. *Not heard.*
+- **Country's rhythm section (16 Dec).** The author: "Finding I really don't like the country style that we have… It's very plodding and
+  dull - lacks country's sort of sense of fun. It's all in the rhythm section. At one point it had more interest when it was more
+  fingerpicking. It would be worth cross-checking with country music artists like Dolly Parton or Johnny Cash - it's not my favorite type of
+  music, but it's normally playing on heartstrings." Country had the pub band's drummer (8th hats, a tambourine in 8ths, an open hat every
+  other bar, brushed 16ths on the snare over them) and an oom-pah bass on every beat. Now its own, in the spirit of the boom-chicka and the
+  two-step (no record copied): each piece a train beat (brushes, the off-beat 8ths leaning, no hats) or a two-step (a cross-stick on two and
+  four, a light hat, the snare and a tambourine in the chorus, the kick's pickup); a two-beat bass (root on one, fifth on three) that runs
+  three scale notes into the next chord at phrase ends and always into a chorus; fingerpicked guitar in 60% of pieces (was 45%). Measured,
+  40 songs: bass notes a bar 3.4 → 1.9; bars with a run 8%; hats a bar 8.0 → 3.8; snare hits a bar 13.1 → 5.7. Blind, the same songs
+  with the old and the new: `/lab/country.html`. *Not heard.* "Playing on heartstrings" (the tune and chords) not yet touched.
 
 ## Parked ideas and later phases
 

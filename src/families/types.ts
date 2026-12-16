@@ -64,7 +64,7 @@ export interface PlayingStyle {
    * eighths: rock, driving 8ths on the root. beat and motown: a melodic bass, chord tones on the beats and passing
    * notes between, octave leaps and ghost notes (Motown's busier). funk: on the one, syncopated 16ths and space.
    */
-  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah' | 'jamerson' | 'riddim';
+  bass: 'offbeat' | 'locked' | 'octave' | 'afro' | 'garage' | 'sub' | '808' | 'log' | 'tresillo' | 'bossa' | 'walking' | 'eighths' | 'twobeat' | 'beat' | 'motown' | 'funk' | 'drone' | 'oompah' | 'jamerson' | 'riddim';
   /** stabs: house rhythms. offbeat: disco off-beat stabs. held: hip-hop held chords. pad: sustained chords. tresillo: the Latin 3+3+2 strum. */
   /** 'comp': jazz piano comping, a different rhythm each bar (café jazz, 19 Nov). */
   chords: ChordPlaying;
@@ -192,7 +192,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk' | 'ballad';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk' | 'country' | 'ballad';
   /**
    * How the tune is phrased: 'rhythmic' (a sharp beat: the tune locks to it, detached, accented with the beat and the
    * off-beats, few slides; ska, funk, soul, Motown, disco, the guitar bands) or 'legato' (sung across the beat).

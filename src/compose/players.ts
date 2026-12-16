@@ -356,6 +356,45 @@ const RIFFS: Partial<Record<Family['playing']['bass'], [number, number, number][
  * A walking bass: four quarter notes a bar. The root on 1, chord tones on 2 and 3, and on 4 a note a step from the
  * next chord's root (a semitone below or above, or the scale's own step), so each bar walks into the next.
  */
+/**
+ * Country's two-beat bass (16 Dec, the author: country "very plodding and dull - lacks country's sort of sense of fun. It's all in the
+ * rhythm section"): the root on one and the fifth on three, short and bouncing, the guitar's "chicka" between; and at the end of a
+ * phrase, where the chord changes, a run of three scale notes up or down into the next chord's root (the walk-up of a country bass
+ * player). Which bars run is the song's, not the bar's: kept for each place in a section, so a verse runs where it ran before, and
+ * always into a chorus.
+ */
+function twoBeat(ctx: BarContext, root: number): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
+  const low = root - 5 >= bassLowest(ctx.family) ? root - 5 : root + 7;
+  const next = chordAt(ctx.sketch, ctx.bar + 1);
+  const at0 = ctx.sketch.sections.findIndex((s) => s.id === ctx.section.id);
+  const following = ctx.sketch.sections[at0 + 1];
+  const lastBar = ctx.inSection === ctx.section.bars - 1;
+  const intoChorus = lastBar && following?.kind === 'drop';
+  const changes = pc(next.root) !== pc(ctx.chord.root);
+  const often = 0.35 + 0.4 * makeRng(ctx.sketch.seed, 'country/walks').next();
+  const runs = changes && ctx.section.kind !== 'break' && (intoChorus || (ctx.inSection % 2 === 1 && makeRng(ctx.sketch.seed, `country/walk/${ctx.section.template}/${ctx.inSection % 8}`).chance(often)));
+  out.push({ tick: at(ctx, 0), length: STEP * 2.4, pitch: root, velocity: 0.95, role: 'bass' });
+  if (runs) {
+    let target = bassRoot(next, bassLowest(ctx.family));
+    while (target - root > 6) target -= 12;
+    while (root - target > 6) target += 12;
+    if (target < bassLowest(ctx.family)) target += 12;
+    const up = target > root || (target === root && makeRng(ctx.sketch.seed, 'country/walk/way').chance(0.5));
+    const chordPcs = ctx.chord.tones.map((t) => pc(t));
+    const rub = (p: number) => chordPcs.some((t) => (t - pc(p) + 12) % 12 === 1 || (pc(p) - t + 12) % 12 === 1);
+    const walk: number[] = [];
+    for (let p = target + (up ? -1 : 1); walk.length < 3 && Math.abs(p - target) <= 7; p += up ? -1 : 1) if (ctx.sketch.scale.contains(p)) walk.unshift(p);
+    if (walk.length === 3 && !walk.some(rub)) {
+      walk.forEach((p, k) => out.push({ tick: at(ctx, 4 + 4 * k), length: STEP * 2.6, pitch: p, velocity: k === 1 ? 0.84 : 0.8, role: 'bass' }));
+      return out;
+    }
+  }
+  out.push({ tick: at(ctx, 8), length: STEP * 2.4, pitch: fifth ? low : root, velocity: 0.84, role: 'bass' });
+  return out;
+}
+
 function walking(ctx: BarContext, root: number): NoteEvent[] {
   const rng = ctx.rng('bass/walk');
   const tones = ctx.chord.tones.map((t) => root + ((t - ctx.chord.root + 12) % 12));
@@ -780,6 +819,7 @@ function bassLine(ctx: BarContext): NoteEvent[] {
   if (style === 'funk') return funkBass(ctx, root);
   if (style === 'riddim') return leadIn(ctx, riddimBass(ctx, root), 0.35);
   if (style === 'jamerson') return jamersonBass(ctx, root);
+  if (style === 'twobeat') return twoBeat(ctx, root);
   if (style === 'oompah') {
     // The oom of the oom-pah: root and fifth on the beats (the fifth below where it fits), the guitars on the "pah".
     const fifth = ctx.chord.tones.some((t) => pc(t - ctx.chord.root) === 7);
@@ -1851,7 +1891,7 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
 /** Is the tune phrased with the beat (a sharp-beat style) rather than across it? */
 export function rhythmic(family: Family): boolean {
   if (family.phrasing) return family.phrasing === 'rhythmic';
-  return ['ska', 'funk', 'motown', 'disco', 'rock', 'metal', 'folk'].includes(family.groove ?? '');
+  return ['ska', 'funk', 'motown', 'disco', 'rock', 'metal', 'folk', 'country'].includes(family.groove ?? '');
 }
 
 /** The first time the full hook comes in a piece (and the intro's taste of it): played plain, so it can be learned. */
