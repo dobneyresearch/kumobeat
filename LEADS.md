@@ -452,3 +452,11 @@ author chose the 23.8 GB training set, streamed through `tar` keeping only the e
 false); the voice made a person's (17) and fitted to VocalSet (18) stays behind `?voice=new`. Not yet known which of its parts the ear
 objects to: the breath carried in each pulse and the jitter and shimmer (17) are the likeliest for "breaths… clicking"; the flatter buzz
 and fitted resonances (18) for "saxophone". The learned voice (Lead sound: Learned) is unchanged and was not part of what was heard.
+
+**Heard again (16 Dec, comparing `?voice=old` and the new voice):** the author: "The new voices seem to be trying to do too much work. In a phrase or run of notes, the voice tends to hold the notes cleaner, then adds breaths and tremors as the breath gives out. And it scats from the tongue or mouth clicks more than breath-stops that a wind-instrument would use. Not sure if we can use this cycle of new vocals without better control or more diagnosis - it's made the sound more artificial even though it's supposed to be more natural."
+Measured against the code: the new voice put its breath in the pulse, jitter, shimmer and the dark-then-blooming start on *every* note at
+the same amount, first note of a phrase to last; and its hisses ×1.6, its stops noise bursts. A real singer: clean first, the breath and
+tremor rising as a phrase runs out of breath; stops made with the breath. **If it is tried again:** clean by default, the texture growing
+through a phrase and on a long last note (by the phrase, as every other variation here); softer, breathier stops and the hisses as the
+old voice's; and each part (breath, jitter and shimmer, the bloom, the VocalSet vowels) behind its own switch to be heard alone. Parked
+until the author asks.
