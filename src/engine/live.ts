@@ -10,7 +10,7 @@ import { freeze, thaw, type Frozen } from '../compose/frozen.ts';
 import { notePlayed, perf, timed } from './perf.ts';
 import { AHEAD_GROWS, AHEAD_START, Recorded, Renderer, type Recipe } from './ahead.ts';
 import { preparePlucks } from '../sound/instruments/guitar.ts';
-import { NETWORKS, prepareModelled, type ModelledName } from '../sound/instruments/modelled.ts';
+import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '../sound/instruments/modelled.ts';
 import { HOOK_RANGE, isLearnedOnly, LEARNED_HOOKS } from '../sound/session.ts';
 import { boundsFor, WRITTEN, type TuneBounds } from '../compose/range.ts';
 import { compose, type Composition } from '../compose/compose.ts';
@@ -606,6 +606,8 @@ function soundOf(piece: Piece, steering: Steering, composition: Composition) {
 
 /** The learned model its tune needs, if any. */
 async function modelsFor(ctx: BaseAudioContext, s: Partial<SoundOptions>) {
+  // (The learned voice, LEADS 18: its two networks.)
+  if (s.hook === 'voice' && s.learned) return { voice: await prepareVoiceNets(ctx, import.meta.env.BASE_URL) };
   return s.hook && ((s.learned && (LEARNED_HOOKS as string[]).includes(s.hook)) || isLearnedOnly(s.hook))
     ? { [s.hook]: await prepareModelled(ctx, s.hook as ModelledName, import.meta.env.BASE_URL, NETWORKS.includes(s.hook as ModelledName)) }
     : null;

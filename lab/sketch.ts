@@ -19,7 +19,9 @@ import { drawTimeline } from '../src/ui/timeline.ts';
 import type { LoopEvent, Part, Style } from './proof-loop.ts';
 import { buildSession, prepareSessions, type SoundOptions } from './proof-session.ts';
 import { loadSets, SAMPLE_RATE } from './render.ts';
-import { NETWORKS, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
+import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '../src/sound/instruments/modelled.ts';
+// Lead sound: Learned (?learned=1): the learned voice where the tune is sung (LEADS 18).
+const learnedLead = new URLSearchParams(location.search).get('learned') === '1';
 import { voiceSource } from '../src/sound/instruments/voice.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
@@ -52,14 +54,18 @@ async function renderSketch(f: Family, seed: number, options: SketchOptions = DE
   const composition = compose(f, seed, { intro: options.intro });
   const { sketch } = composition;
   const { style, sound: familySound } = soundFor(f);
-  const sound = options.hook ? { ...familySound, hook: options.hook } : familySound;
+  const sound = { ...(options.hook ? { ...familySound, hook: options.hook } : familySound), ...(learnedLead ? { learned: true } : {}) };
   const sixteenth = 60 / sketch.bpm / 4;
   const seconds = LEAD_IN + sketch.totalBars * 16 * sixteenth + 3;
   const offline = new OfflineAudioContext(2, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const sets = await loadSets({ loop: { style }, sound });
   if (!solo) await prepareSessions(offline);
   // The learned-only tunes (cello, oboe, horn) need their network loaded first.
-  const models = sound.hook && isLearnedOnly(sound.hook) ? { [sound.hook]: await prepareModelled(offline, sound.hook as ModelledName, '/', NETWORKS.includes(sound.hook as ModelledName)) } : undefined;
+  const models = sound.hook && isLearnedOnly(sound.hook)
+    ? { [sound.hook]: await prepareModelled(offline, sound.hook as ModelledName, '/', NETWORKS.includes(sound.hook as ModelledName)) }
+    : sound.hook === 'voice' && sound.learned
+      ? { voice: await prepareVoiceNets(offline, '/') }
+      : undefined;
   const session = buildSession(offline, offline.destination, {
     ...(models ? { models } : {}),
     realtime: false,

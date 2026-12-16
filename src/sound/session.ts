@@ -1,6 +1,7 @@
 // The sound session: instruments and mix for a style, built on an audio context (live or offline), playing notes
 // by part. Everything Kumobeat plays goes through here: the toy, the composed sketches and the lab's proof loops.
 
+import { LearnedVoice } from './instruments/voice-net.ts';
 import { Modelled, type ModelledName } from './instruments/modelled.ts';
 import { looseness, touchField } from '../core/noisemap.ts';
 import { PPQ } from '../core/time.ts';
@@ -493,7 +494,7 @@ export function buildSession(
     sound?: Partial<SoundOptions>;
     sets?: Partial<Record<SetName, SampleSet>>;
     /** Learned models for the tune, by instrument (see SoundOptions.learned and prepareModelled). */
-    models?: Partial<Record<ModelledName, unknown>>;
+    models?: Partial<Record<ModelledName, unknown>> & { voice?: { f: unknown; m: unknown } };
     /** Tempo: sets delay times, ducking length and the speed of the variation field. Default 120. */
     bpm?: number;
     /** Lite: the lighter sound for slower devices (phones, tablets, old laptops; see Mixer and Backing). */
@@ -541,6 +542,10 @@ export function buildSession(
       case 'voice':
         {
           const body = (w: Singer) => atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []);
+          // The learned voice (LEADS 18), where Lead sound is Learned and its networks are loaded: a woman's for the high singer, a man's
+          // for the low (the pair keeps the synthesised voice; a style's rasp isn't learned yet: the learned voice sings without it).
+          const nets = sound.learned && sound.singer !== 'both' ? options.models?.voice : undefined;
+          if (nets) return new LearnedVoice(ctx, sound.singer === 'low' ? nets.m : nets.f, colour, body(sound.singer === 'low' ? 'low' : 'high'));
           return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')], sound.voiceGrit) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'), sound.voiceGrit);
         }
       case 'talkbox':

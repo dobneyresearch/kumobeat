@@ -12,6 +12,8 @@ import { neutralColour, type Colour, type Instrument, type Note } from '../src/s
 import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice, voiceSource } from '../src/sound/instruments/voice.ts';
 import { noiseSource } from '../src/sound/instruments/types.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
+import { prepareVoiceNets } from '../src/sound/instruments/modelled.ts';
+import { LearnedVoice } from '../src/sound/instruments/voice-net.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -173,6 +175,33 @@ function centroid(x: Float32Array, from: number, seconds = 0.2): number {
   return den ? num / den : 0;
 }
 
+/** The same weighted by power (as the learned voice's network is measured: the quiet top and the breath counting as the ear's loudness
+ * does, not by amplitude). */
+function powerCentroid(x: Float32Array, from: number, seconds = 0.2): number {
+  const a = Math.round(from * FS);
+  const n = 2048;
+  let num = 0;
+  let den = 0;
+  const hops = Math.max(1, Math.floor((seconds * FS) / n));
+  for (let h = 0; h < hops; h++) {
+    const seg = x.subarray(a + h * n, a + (h + 1) * n);
+    for (let k = 1; k < n / 2; k += 2) {
+      let re = 0;
+      let im = 0;
+      const w = (2 * Math.PI * k) / n;
+      for (let i = 0; i < seg.length; i++) {
+        const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+        re += seg[i]! * win * Math.cos(w * i);
+        im -= seg[i]! * win * Math.sin(w * i);
+      }
+      const mag = re * re + im * im;
+      num += mag * ((k * FS) / n);
+      den += mag;
+    }
+  }
+  return den ? num / den : 0;
+}
+
 /** The share of a stretch's energy between two frequencies (a Hann-windowed DFT of 1024 samples), in dB. */
 function bandShare(x: Float32Array, from: number, lo: number, hi: number): number {
   const n = 1024;
@@ -324,6 +353,41 @@ async function check(port: string): Promise<void> {
       const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), sounding));
       const mean = off.reduce((a, b) => a + b, 0) / off.length;
       add(`${v.title}: in tune`, Math.abs(mean) <= (v.kind === 'pad' ? 15 : 10), `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents (A${v.kind === 'bass' ? 2 : 4})`);
+    }
+
+    // The learned voice (LEADS 18, stage 2: a network taught by VocalSet's singers), a woman's and a man's: it sounds, as loud as the
+    // soft pluck, in tune, its vowels told apart, its consonants heard.
+    {
+      const learned = async (sex: 'f' | 'm', notes: Sung[], seconds = 5, velocity = 0.8): Promise<Float32Array[]> => {
+        const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
+        const nets = await prepareVoiceNets(off, '/');
+        const inst = new LearnedVoice(off, nets[sex], neutralColour(), sex === 'm' ? BODIES.low : BODIES.high);
+        inst.output.connect(off.destination);
+        for (const [at, pitch, length, sing] of notes) inst.play({ time: 0.1 + at, pitch, velocity, duration: length, sing });
+        const buf = await off.startRendering();
+        return [buf.getChannelData(0), buf.getChannelData(1)];
+      };
+      for (const sex of ['f', 'm'] as const) {
+        const who = sex === 'f' ? 'Learned voice (a woman\'s)' : 'Learned voice (a man\'s)';
+        const ch = await learned(sex, PHRASES.tune);
+        await save(`learned-${sex}`, ch);
+        const peak = peakOf(ch);
+        const bad = ch.some((c) => c.some((x) => !Number.isFinite(x)));
+        add(`${who}: sounds, without clipping`, !bad && peak > 0.01 && peak < 1, `peak ${peak.toFixed(2)}`);
+        const lu = loudness(ch, FS).integrated - refs.tune!;
+        add(`${who}: as loud as the soft pluck`, Math.abs(lu) <= 1.5, `${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
+        const held = await learned(sex, [[0, 69, 1.4]], 2);
+        const sounding = 69 + (sex === 'm' ? BODIES.low.shift : 0);
+        const off = [0.5, 0.7, 0.9, 1.1].map((t) => cents(pitchAt(held[0]!, 0.1 + t, 0.06), sounding));
+        const mean = off.reduce((a, b) => a + b, 0) / off.length;
+        add(`${who}: in tune`, Math.abs(mean) <= 10, `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents`);
+        const vc = async (vowel: Inflection['vowel']) => powerCentroid((await learned(sex, [[0, 67, 1, { vowel }]], 1.5))[0]!, 0.4, 0.3);
+        const [oo, ee, ah] = [await vc('oo'), await vc('ee'), await vc('ah')];
+        add(`${who}: sings different vowels (ooh darker than aah and ee, by power)`, ah > oo * 1.3 && ee > oo * 1.3, `centroid oo ${oo.toFixed(0)} Hz, ah ${ah.toFixed(0)} Hz, ee ${ee.toFixed(0)} Hz`);
+        const x = (await learned(sex, [[0, 67, 0.4, { vowel: 'ah', consonant: 's' }]], 1))[0]!;
+        const d = 10 * Math.log10((highEnergy(x, 0.04, 0.04, 0) / 0.04) / Math.max(1e-12, highEnergy(x, 0.25, 0.1, 0) / 0.1));
+        add(`${who}: "s" heard, 4–14 dB under its vowel`, d > -14 && d < -4, `${d.toFixed(1)} dB`);
+      }
     }
 
     // The voice as a person's (16 Dec): measured against the voice as it was (voiceSource.human false). Its level beside the soft pluck

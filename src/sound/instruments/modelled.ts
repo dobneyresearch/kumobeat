@@ -61,6 +61,20 @@ export async function prepareModelled(ctx: BaseAudioContext, name: ModelledName,
 }
 
 /**
+ * Make a context ready for the learned voice (LEADS 18, stage 2: tools/train-voice-net.py, from VocalSet's singers) and fetch its two
+ * networks, a woman's and a man's (once each).
+ */
+export async function prepareVoiceNets(ctx: BaseAudioContext, base = '/'): Promise<{ f: unknown; m: unknown }> {
+  if (!loaded.has(ctx)) loaded.set(ctx, ctx.audioWorklet.addModule(harmonicUrl));
+  for (const sex of ['f', 'm']) {
+    const file = `voice-${sex}-net`;
+    if (!models.has(file)) models.set(file, fetch(`${base}models/${file}.json`).then((r) => r.json()));
+  }
+  await loaded.get(ctx);
+  return { f: await models.get('voice-f-net')!, m: await models.get('voice-m-net')! };
+}
+
+/**
  * Real players' attacks (tools/make-attacks.py, from Iowa's recordings): the first 90 ms of a note every two or three
  * semitones, its `gain` bringing its settled level to 1. The network plays one at each fresh or re-tongued note and
  * crossfades into its own sound (the author, 22 Nov: the learned violin "lacks a little of the sound of the contact

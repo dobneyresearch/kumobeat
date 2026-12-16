@@ -27,6 +27,8 @@ Everything not listed here is synthesised in code.
 Bryan Pardo (Northwestern University, 2018), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: no
 recording is included or played; only averages across the singers (spectral envelopes by vowel, sex and register, vibrato and
 breath) are kept (`docs/feasibility/voice/`), and the numbers fitted to them (`src/sound/instruments/voice-learned.ts`).
+The learned voice (Lead sound: Learned, with a singer) plays two small networks learned from the same singers' long tones, slow
+scales and arpeggios, a woman's and a man's (`public/models/voice-f-net.json`, `voice-m-net.json`; `tools/train-voice-net.py`).
 Rebuilding: download `VocalSet11.zip` from that page, unpack it into `private/training/vocalset/`, then
 `python3 -I tools/learn-voice.py` and `python3 -I tools/fit-voice.py`.
 

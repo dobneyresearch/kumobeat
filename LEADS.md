@@ -410,5 +410,16 @@ recording is played or shipped; only averages across the singers are kept, and t
 one `Voice`; and the choir pad, brought across too (its level kept: as loud as the saw pad, −0.0 LU). Not the talk box (a synthesiser through
 a mouth, robotic on purpose), nor the other leads: they borrow the singer's moves, not its throat.
 
-**Stage 2, next:** a learned voice, the same kind of small network as the cello and oboe, with the vowel as an input and these consonants
-on top, as a Learned choice for the voice.
+**Stage 2: a learned voice (16 Dec).** Lead sound: Learned, with a singer: a network, as the cello's and the oboe's, taught by VocalSet's
+singers, plays the vowels; the consonants are the synthesised voice's (`consonantNoise`), cut into the line where the mouth closes; the
+singer's moves bend its pitch (`src/sound/instruments/voice-net.ts`). Two networks, a woman's (9 singers, 1,471 notes) and a man's (11
+singers, 3,134 notes), from the long tones and the slow scales and arpeggios (`tools/train-voice-net.py`); two more inputs than an
+instrument's, the vowel (five weights: the mouth glides from one to the next as they move) and how loud the singer is. One singer of each
+held out: error 7.2 dB (women; 6.3 on those learned from), 8.1 (men; 7.1), weighted as the instruments' are. Its latents (a note's own
+life) held at rest: free, they could take up the vowel itself. The worklet has six control inputs (c0-c5) for any network that names them.
+- **Checked** (check:voices, 123): as loud as the soft pluck (+0.2, −0.2 LU), in tune (−0.6, −0.4 cents), the vowels apart by power
+  (a woman's "oo" 439 Hz, "ee" 594, "ah" 981; a man's 415, 627, 666), "s" 11 dB under its vowel. In songs (`lab/sketch.html?learned=1`),
+  ridden above the band: Britpop −2.5, Euro pop −3.3, country −2.0, the soul ballad −2.0, Motown −2.1; all at −14 LUFS.
+- **Not yet:** the rasp (a style with one sings without it), the pair (the duet keeps the synthesised voice), the singer's breath between
+  phrases, real attacks. The lab's vowel test by amplitude-weighted centroid read the learned voice's breath and quiet top as brightness
+  (its "oo" 1,134 Hz): judged by power instead. *Not heard.* To hear it: Advanced, Lead sound: Learned, in styles with a singer.

@@ -30,6 +30,11 @@ interface Net {
   outMean: number[];
   outScale: number[];
   latents: { size: number[]; tau: number[]; between: number[] };
+  /**
+   * More inputs, after the four everyone's has (the learned voice, LEADS 18: the vowel's weights, ah eh ee oh oo, and how loud the singer
+   * is), played from the parameters c0, c1… (k-rate, so a vowel glides into the next as the instrument moves them).
+   */
+  controls?: string[];
   /** The attack's loudness (dB against the settled level) every `step` s, for each of a grid of pitches. */
   attack: { step: number; pitches: number[]; levels: number[][] };
 }
@@ -125,6 +130,8 @@ class HarmonicProcessor extends AudioWorkletProcessor {
       { name: 'amp', defaultValue: 0, minValue: 0, maxValue: 4, automationRate: 'a-rate' },
       { name: 'dynamic', defaultValue: 0.7, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
       { name: 'onset', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'a-rate' },
+      // A learned network's own controls (Net.controls): six at most.
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ name: `c${i}`, defaultValue: 0, minValue: -4, maxValue: 4, automationRate: 'k-rate' as const })),
     ];
   }
 
@@ -267,10 +274,13 @@ class HarmonicProcessor extends AudioWorkletProcessor {
    * Inputs as it learned them: pitch, log time since the note began, the pitch's movement over ~20 and ~80 ms, the
    * latents.
    */
+  /** The network's own controls this block (Net.controls, from c0, c1…). */
+  private controlValues: number[] = [];
+
   private netTimbre(net: Net, pitch: number, since: number, d2: number, d8: number, walk = true): number[] {
     const [lo, hi] = net.pitchRange;
     const p = Math.max(lo - 2, Math.min(hi + 2, pitch));
-    let x = [(p - 66) / 18, (Math.log10(since + 0.002) + 1.3) / 1.5, Math.tanh(d2 / 3), Math.tanh(d8 / 3), ...this.zNote.map((z, k) => z + (walk ? this.z[k]! : 0))];
+    let x = [(p - 66) / 18, (Math.log10(since + 0.002) + 1.3) / 1.5, Math.tanh(d2 / 3), Math.tanh(d8 / 3), ...this.controlValues, ...this.zNote.map((z, k) => z + (walk ? this.z[k]! : 0))];
     for (let l = 0; l < net.weights.length; l++) {
       const W = net.weights[l]!;
       const b = net.biases[l]!;
@@ -295,6 +305,7 @@ class HarmonicProcessor extends AudioWorkletProcessor {
     const amp = params.amp!;
     const dyn = params.dynamic![0]!;
     const pulse = params.onset!;
+    if (net.controls) this.controlValues = net.controls.map((_, i) => params[`c${i}`]?.[0] ?? 0);
     for (let i = 0; i < (pulse.length > 1 ? n : 1); i++) {
       const v = pulse[i]!;
       if (v > 0 && this.lastPulse === 0) {

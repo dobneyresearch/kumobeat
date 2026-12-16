@@ -27,7 +27,7 @@ export function buildSession(
     bpm?: number;
     variation?: number;
     seed?: number;
-    models?: Partial<Record<ModelledName, unknown>>;
+    models?: Partial<Record<ModelledName, unknown>> & { voice?: { f: unknown; m: unknown } };
     lite?: boolean;
   },
 ): Session {
