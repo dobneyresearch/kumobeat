@@ -80,12 +80,19 @@ export const COUNTRY: Family = {
   swing: [0.04, 0.1],
   modes: ['ionian', 'mixolydian'],
   tonics: [7, 2, 9, 4, 0], // G, D, A, E, C
+  // Heartstrings (16 Dec, the author: country is "normally playing on heartstrings"): the turn to the relative minor, the sad minor four
+  // borrowed from the minor key, and in some pieces the tune's cry (a leap up to a long top note, a sigh down). (A verse in its own
+  // minor chords was tried and left out: it switched off the verse in another mode, the same home note, which country already has.)
+  // In the spirit of the Nashville ballad; no song's chords or tune taken.
   progressions: [
     { degrees: [0, 3, 0, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 4, note: 'I–IV–I–V' },
-    { degrees: [0, 0, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–I–IV–V' },
-    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–V–vi–IV' },
-    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 2, note: 'I–IV, two bars each' },
+    { degrees: [0, 0, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–I–IV–V' },
+    { degrees: [0, 4, 5, 3], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–V–vi–IV' },
+    { degrees: [0, 5, 3, 4], barsPerChord: 1, notes: 3, colour: 'simple', weight: 3, note: 'I–vi–IV–V: the heartbreak turn' },
+    { degrees: [0, 3, [3, 'aeolian'], 0], barsPerChord: 1, notes: 3, colour: 'simple', weight: 2, note: 'I–IV–iv–I: the sad minor four' },
+    { degrees: [0, 3], barsPerChord: 2, notes: 3, colour: 'simple', weight: 1, note: 'I–IV, two bars each' },
   ],
+  cries: 0.45,
   richness: 0,
   adventure: 0.15,
   scat: 0,

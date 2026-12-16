@@ -1566,6 +1566,16 @@ export function tuneTones(sketch: Sketch): number[] {
 }
 
 /**
+ * Whether a piece's tune cries out (a leap up to its long top note and a sigh back down): every piece in a plaintive style (Motown, the
+ * soul ballad), some in a style that cries now and then (country, "normally playing on heartstrings": 16 Dec).
+ */
+export function cries(sketch: Sketch): boolean {
+  const f = FAMILIES[sketch.familyId];
+  if (f?.melody === 'plaintive') return true;
+  return !!f?.cries && makeRng(sketch.seed, 'hook/cries').chance(shareAt(f.cries, sketch.adventure));
+}
+
+/**
  * The piece's theme: its tune's rhythm and contour, as steps of the scale counted from the tonic (0 is the tonic, 7
  * the octave above), before it is fitted to any chords. Later chapters and changes of scenery carry the theme into
  * their own key, mode and chords instead of writing a new tune, so the piece stays itself (the author, 19 Nov:
@@ -1574,7 +1584,7 @@ export function tuneTones(sketch: Sketch): number[] {
 export function themeOf(sketch: Sketch): number[] {
   const base = makeRng(sketch.seed, 'hook/motif');
   const rhythm = hookRhythm(sketch, base);
-  const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
+  const plaintive = cries(sketch);
   const inRange = tuneTones(sketch);
   const { chords: cs, barsPerChord } = sketch.progression;
   const chordFor = (step: number) => cs[Math.floor(Math.floor(step / 16) / barsPerChord) % cs.length]!;
@@ -1629,7 +1639,7 @@ function develop(theme: number[], variant: number, seed: number): number[] {
 export function planMotif(sketch: Sketch): Motif {
   const base = makeRng(sketch.seed, 'hook/motif');
   const rhythm = hookRhythm(sketch, base);
-  const plaintive = FAMILIES[sketch.familyId]?.melody === 'plaintive';
+  const plaintive = cries(sketch);
   // A developed hook keeps the rhythm (what makes it recognisable) and draws a new contour.
   const rng = sketch.motifVariant ? makeRng(sketch.seed, `hook/motif/${sketch.motifVariant}`) : base;
   const scale = sketch.scale;

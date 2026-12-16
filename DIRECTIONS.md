@@ -581,7 +581,14 @@ The newest and most important direction (19 Nov).
   four, a light hat, the snare and a tambourine in the chorus, the kick's pickup); a two-beat bass (root on one, fifth on three) that runs
   three scale notes into the next chord at phrase ends and always into a chorus; fingerpicked guitar in 60% of pieces (was 45%). Measured,
   40 songs: bass notes a bar 3.4 → 1.9; bars with a run 8%; hats a bar 8.0 → 3.8; snare hits a bar 13.1 → 5.7. Blind, the same songs
-  with the old and the new: `/lab/country.html`. *Not heard.* "Playing on heartstrings" (the tune and chords) not yet touched.
+  with the old and the new: `/lab/country.html`. *Not heard.*
+- The author: "Add the playing on the heartstring element." **Built (16 Dec):** in about half of country's pieces (by Variation) the tune
+  cries, the device Motown and the soul ballad have on every piece: a leap up to a long top note and a sigh back down (now a share a
+  style can take, `Family.cries`). Measured, 80 songs: 43 cry; the leap into a long note 5.7 semitones against 3.6, the long top note 5.1
+  above the line's average against 3.4. And two chord turns among country's own: I–vi–IV–V (the heartbreak turn) and I–IV–iv–I (the sad
+  minor four, borrowed from the minor key), I–V–vi–IV more often. These reach the 30% of pieces whose chords aren't found for a hook
+  written first. A verse in its own minor chords was tried and left out: it switched off country's verse in another mode on the same home
+  note (verses starting on a minor chord fell 47% → 35%). *Not heard.*
 
 ## Parked ideas and later phases
 

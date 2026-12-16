@@ -4,6 +4,7 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 16 Dec 2026 | **Country's heartstrings: the tune's cry in about half its pieces (a share a style may now take), the heartbreak turn and the sad minor four among its chords** | The author: country "is normally playing on heartstrings"; "Add the playing on the heartstring element" |
 | 16 Dec 2026 | **Country's own drummer and bass: a train beat or a two-step per piece, a two-beat bass with runs into the chords; more fingerpicking (45% → 60%)** | The author: "very plodding and dull - lacks country's sort of sense of fun. It's all in the rhythm section"; "more interest when it was more fingerpicking" |
 | 16 Dec 2026 | **Gospel's runs at the end of later choruses and a vamp in the outro, by style and per piece** | The author: "gospel has strong links to pop music". Placed by the song (the first chorus plain, so it's learned), never per note |
 | 16 Dec 2026 | **Verses made words first in most pieces: a line's rhythm scanned from a hidden stress pattern (stresses on the half bars, feet of none to three unstressed syllables, the last held), lines in pairs on one metre; only the shape of verse, no words or tunes taken** | The author: "Do the words first"; "learn patterns, don't copy (neither songs nor poetry)". The seven fixed verse rhythms were shared by every style |

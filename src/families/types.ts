@@ -215,6 +215,8 @@ export interface Family {
   shred?: number;
   /** 'plaintive': the tune cries out (a leap up to its long top note) and sighs back down (Motown, soul ballads). */
   melody?: 'plaintive';
+  /** Or the cry in some pieces only, decided once a piece: its share, 0–1, scaled by Variation (country: 16 Dec). */
+  cries?: number;
   /** Every call answered: where the tune holds or rests, the backing group or the accents answer it, every time. */
   respond?: boolean;
   /**

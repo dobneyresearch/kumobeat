@@ -10,7 +10,7 @@ import { avoidNotes, chordOn, isChordTone, type Chord } from '../theory/chords.t
 import { pc } from '../theory/pitch.ts';
 import { Scale, type Mode } from '../theory/scales.ts';
 import { diatonicChord, noFlatNinth } from './plan.ts';
-import { cry, cryScore, hookRhythm, tuneTones } from './players.ts';
+import { cries, cry, cryScore, hookRhythm, tuneTones } from './players.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { Sketch } from './types.ts';
 
@@ -103,7 +103,7 @@ export function hookFirst(sketch: Sketch, family: Family): Sketch {
   // (The rhythm as the tune will have it: the same stream planMotif draws it from.)
   const rhythm = hookRhythm(sketch, makeRng(sketch.seed, 'hook/motif'));
   const tones = tuneTones(sketch);
-  const line = freeLine(rhythm, tones, scale, makeRng(sketch.seed, 'hook/first'), FAMILIES[sketch.familyId]?.melody === 'plaintive', !!family.verseProgressions?.length);
+  const line = freeLine(rhythm, tones, scale, makeRng(sketch.seed, 'hook/first'), cries(sketch), !!family.verseProgressions?.length);
   const long = sketch.hookShape === 'long';
   const bars = long ? 8 : 4;
   // The whole cycle's notes, bar by bar: the line in each two-bar phrase (the third a third higher where the hook is long), the
