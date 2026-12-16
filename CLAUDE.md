@@ -94,7 +94,8 @@ What it sings is chosen by the listener (the menu under Variation):
 - **Ooh, aah**: vowels alone. **La-la**: a syllable a note. **Scat**: jazz syllables (doo-bee, ba-da), most in the jazz-rooted styles.
 - **Words, plain** and **Words, sung** (the default): Latin-like words (`src/compose/words.ts`), lorem ipsum and old Latin, long out of
   copyright. The meaning is beside the point (the author: "words don't matter… but they help set a pattern"). Each piece has its own chorus
-  line, the same syllables on the same notes every time, so the hook is learned as a sung line is. Stress falls on strong beats by Latin's own
+  line, the same syllables on the same notes every time, so the hook is learned as a sung line is; each verse its own words on the same
+  tune; paired lines rhyme by vowel in most pieces. Stress falls on strong beats by Latin's own
   rule, consonants carry over onto the next vowel ("lo-re-mip-sum"), and runs of la-la and an open "ooh" on a long last note are mixed in.
   "Sung" adds the singer's bends; "plain" leaves them out.
 

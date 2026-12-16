@@ -594,6 +594,12 @@ The newest and most important direction (19 Nov).
   on in the app** (`?voice=old` for the voice as it was): the breath carried by the folds' pulses, the brightness moving through a note,
   jitter and shimmer on every note, and a fourth and fifth resonance (3–4.5 kHz from 53 to 40 dB under the whole). Level unchanged. LEADS 17.
   *Not heard*: for the author's sets.
+- The author: "Do the rhyme by vowel and the verse words and then VocalSet… I think this is worth following through completely."
+  **Built (16 Dec): rhyme by vowel, and the verses' words** (`words.ts`: `rhymeFor`, `rhymes`). In most pieces (85% by Variation) the
+  chorus's call and answer end alike: the same vowel and closing sound on the last syllable, and where that falls unstressed the same vowel
+  before it ("a-MO-re / do-LO-re"). Verses now sing words (with Words chosen): each verse its own on the same tune, as a song's verses do,
+  where the chorus keeps its words; a verse's lines rhyme in pairs, each pair its own sound. The open "ooh" had been sung as "oh" (fixed).
+  Examples (country, seed 2): chorus "vi-ta cor ca-ri-tum / tu-a cor om-nis num"; verse "fe-lix cor cis / … do-lor pis". *Not heard.*
 
 ## Parked ideas and later phases
 

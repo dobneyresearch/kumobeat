@@ -22,7 +22,7 @@ import { handFor, playHand } from './hand.ts';
 import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
-import { lyricFor, type Syllable } from './words.ts';
+import { lyricFor, rhymeFor, rhymes, type Syllable } from './words.ts';
 import { breathed, landsEarly, picksUp, pushLine, runInto, runs, verseLines, wordsFirst } from './lines.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
@@ -2002,6 +2002,9 @@ function leadInto(ctx: BarContext, notes: { step: number; length: number; pitch:
   return out;
 }
 
+/** The chorus's rhyme, where the piece's words rhyme (words.ts). */
+const chorusRhyme = (sketch: Sketch) => (rhymes(sketch.seed, sketch.adventure) ? rhymeFor(sketch.seed, 'chorus') : null);
+
 export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (!ctx.section.roles.includes('hook')) return [];
   // Each pair of bars plays its phrase of the cycle: the call first, the answer last.
@@ -2029,7 +2032,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     const vHalf = vIn % 2;
     // (Onto the chord that is really playing: a cycle of three chords runs across the verse's four-bar phrases, and a borrowed
     // chord may stand in for one. A pushed note keeps its pitch: it belongs to the beat it is sung ahead of.)
-    const inBar = vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch, ...(n.pushed ? { pushed: true } : {}) }));
+    const inBar = vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch, from: vPhrase.indexOf(n), ...(n.pushed ? { pushed: true } : {}) }));
     const fitted = refit(ctx, inBar);
     let vNotes: Written[] = inBar.map((n, i) => (n.pushed ? n : fitted[i]!));
     // Led into the next line from the end of this one, where the singer does (lines.ts).
@@ -2041,8 +2044,17 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
       const cut = pickup[0]?.step;
       if (cut !== undefined) vNotes = vNotes.map((n) => (n.step + n.length > cut ? { ...n, length: Math.max(1, cut - n.step) } : n));
     }
+    // The verse's words (16 Dec): each verse its own, on the same tune, its lines rhyming in pairs.
+    let words: Syllable[] | null = null;
+    if (ctx.sketch.words) {
+      const at = ctx.sketch.sections.findIndex((s) => s.id === ctx.section.id);
+      const nth = ctx.sketch.sections.slice(0, Math.max(0, at)).filter((s) => s.template === 'verse').length + (ctx.sketch.chapter ?? 0);
+      const lineNo = Math.floor(ctx.inSection / 2);
+      const rhyme = rhymes(ctx.sketch.seed, ctx.sketch.adventure) ? rhymeFor(ctx.sketch.seed, `verse/${nth}/${Math.floor(lineNo / 2)}`) : null;
+      words = lyricFor(ctx.sketch.seed, `verse/${nth}/${lineNo}`, vPhrase.map((n) => ({ step: n.step, length: n.length })), rhyme);
+    }
     // (In the darker verse sung closer and softer, where it goes half time, 30 Nov.)
-    return phrased(ctx, [...vNotes, ...pickup], ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase);
+    return phrased(ctx, [...vNotes, ...pickup], ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase, words);
   }
   // The vamp (16 Dec, lines.ts): in a piece whose singer runs, the outro sings the chorus's last line again and again, two bars at a time,
   // with its words, a breath between, and the run on every second time round and at the very end, as the band plays out.
@@ -2058,7 +2070,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     // (Onto the outro's own chords.)
     const fitted = refit(ctx, vamp);
     vamp = vamp.map((n, i) => ({ ...n, pitch: fitted[i]!.pitch }));
-    const words = ctx.sketch.words ? lyricFor(ctx.sketch.seed, 1, line.map((n) => ({ step: n.step, length: n.length }))) : null;
+    const words = ctx.sketch.words ? lyricFor(ctx.sketch.seed, 1, line.map((n) => ({ step: n.step, length: n.length })), chorusRhyme(ctx.sketch)) : null;
     return phrased(ctx, vamp, 0.7, line, words);
   }
   // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space; in a verse the
@@ -2144,7 +2156,8 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
   // Fitted to the phrase's rhythm, so the words' stresses fall on its beats.
-  const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length }))) : null;
+  // (The call and the answer rhyme, 16 Dec.)
+  const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length })), chorusRhyme(ctx.sketch)) : null;
   return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i], ...(n.lean ? { lean: true } : {}), ...(n.run ? { run: true } : {}) })), ...early], velocity, phrase, words);
 }
 

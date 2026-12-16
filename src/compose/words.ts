@@ -16,6 +16,7 @@
 
 import type { Consonant, Stop, Vowel } from '../core/inflection.ts';
 import { makeRng } from '../core/rng.ts';
+import { shareAt } from '../families/verse.ts';
 
 /** The word bank: lorem ipsum and Latin of songs and prayers, by syllables. */
 const WORDS = [
@@ -58,7 +59,8 @@ const CARRIED: Record<Stop, Consonant> = { t: 't', p: 'p', k: 'k', m: 'm', n: 'n
 
 /** A written syllable as the voice sings it: its first consonant, its first vowel, and its closing consonant. */
 export function sung(text: string): Syllable {
-  const letters = text.toLowerCase().replace(/[^a-z]/g, '').replace(/qu/g, 'k').replace(/ae|oe/g, 'e').replace(/ei/g, 'e').replace(/au/g, 'a');
+  // ("Ooh" is an oo, not an oh: 16 Dec.)
+  const letters = text.toLowerCase().replace(/[^a-z]/g, '').replace(/qu/g, 'k').replace(/oo/g, 'u').replace(/ae|oe/g, 'e').replace(/ei/g, 'e').replace(/au/g, 'a');
   const first = letters.search(/[aeiouy]/);
   const vowel = VOWELS[letters[first] ?? 'a'] ?? 'ah';
   const onset = first > 0 ? letters.slice(0, first) : '';
@@ -108,7 +110,7 @@ const strong = (s: Slot) => s.step % 4 === 0;
  * between, runs of quick notes sometimes sung on the singer's own sounds ("la la", "doo-bee"), and a long last note
  * on an open "ooh" or "ah" now and then. The same seed and phrase always give the same line.
  */
-export function lyricFor(seed: number, phrase: number, slots: number | Slot[]): Syllable[] {
+export function lyricFor(seed: number, phrase: number | string, slots: number | Slot[], rhyme: Rhyme | null = null): Syllable[] {
   const notes: Slot[] = typeof slots === 'number' ? Array.from({ length: slots }, (_, i) => ({ step: 4 * i, length: 4 })) : slots;
   const count = notes.length;
   const rng = makeRng(seed, `words/${phrase}`);
@@ -150,6 +152,15 @@ export function lyricFor(seed: number, phrase: number, slots: number | Slot[]): 
     }
     for (const s of best) if (out.length < count) out.push(s);
   }
+  // Rhymed (16 Dec): the line's last syllable on the rhyme's vowel and ending, and where that syllable is unstressed, the one before on
+  // its vowel too ("a-MO-re / do-LO-re").
+  if (rhyme && out.length) {
+    const n = out.length - 1;
+    const end = out[n]!;
+    if (OPEN.includes(end.text)) out[n] = OPEN_ON[rhyme.vowel] ? { ...sung(OPEN_ON[rhyme.vowel]!), stress: true } : { ...respell({ ...end, vowel: rhyme.vowel, ...(rhyme.stop ? { stop: rhyme.stop } : {}) }, !rhyme.stop), stress: true };
+    else out[n] = respell({ ...end, vowel: rhyme.vowel, ...(rhyme.stop ? { stop: rhyme.stop } : {}) }, !rhyme.stop);
+    if (rhyme.before && n > 0 && !out[n]!.stress && !OPEN.includes(out[n]!.text)) out[n - 1] = respell({ ...out[n - 1]!, vowel: rhyme.before }, false);
+  }
   // Words joined as sung: a closing consonant carries over to a next syllable that starts on its vowel.
   for (let i = 0; i + 1 < out.length; i++) {
     const [a, b] = [out[i]!, out[i + 1]!];
@@ -161,3 +172,43 @@ export function lyricFor(seed: number, phrase: number, slots: number | Slot[]): 
   }
   return out;
 }
+
+// ---- Rhyme by vowel, and the verses' words (16 Dec) ------------------------------------------------------------------------------
+// The author: "Do the rhyme by vowel and the verse words". Words that mean nothing still sound like a lyric when paired lines end alike:
+// the same vowel and closing sound on the last syllable (and, where that falls unstressed, the same vowel on the one before). The
+// chorus's two lines rhyme; a verse's lines rhyme in pairs, each pair its own sound; each verse has words of its own on the same tune, as
+// a song's verses do, where the chorus sings the same words every time.
+
+/** A rhyme: the last syllable's vowel and closing consonant, and (for a two-syllable ending) the vowel before it. */
+export interface Rhyme {
+  vowel: Vowel;
+  stop?: Stop;
+  before?: Vowel;
+}
+
+const OPEN_ON: Partial<Record<Vowel, string>> = { oo: 'ooh', ah: 'ah', oh: 'oh' };
+const SPELL: Record<Vowel, string> = { ah: 'a', eh: 'e', ee: 'i', oh: 'o', oo: 'u', mm: 'm' };
+const STOP_SPELL: Record<Stop, string> = { t: 't', p: 'p', k: 'c', m: 'm', n: 'n', s: 's' };
+
+/** A syllable written again for its new vowel and ending (its consonant kept). */
+function respell(s: Syllable, open: boolean): Syllable {
+  const onset = s.text.toLowerCase().match(/^[^aeiouy]*/)?.[0] ?? '';
+  const { stop, ...rest } = s;
+  const keep = open ? undefined : stop;
+  return { ...rest, text: `${onset}${SPELL[s.vowel]}${keep ? STOP_SPELL[keep] : ''}`, ...(keep ? { stop: keep } : {}) };
+}
+
+/** Whether a piece's words rhyme (most pieces; by Variation, now and then not). */
+export function rhymes(seed: number, adventure?: number): boolean {
+  return makeRng(seed, 'words/rhymes').chance(shareAt(0.85, adventure));
+}
+
+/** A rhyme sound for one of a piece's pairs of lines, the same every time (`pair` names the pair). */
+export function rhymeFor(seed: number, pair: string): Rhyme {
+  const rng = makeRng(seed, `words/rhyme/${pair}`);
+  const vowel = rng.pick<Vowel>(['ah', 'ah', 'ee', 'oh', 'eh', 'oo']);
+  const stop = rng.pick<Stop | undefined>([undefined, undefined, 'n', 's', 'm', 't']);
+  const before = rng.chance(0.6) ? rng.pick<Vowel>(['ah', 'oh', 'eh', 'ee', 'oo']) : undefined;
+  return { vowel, ...(stop ? { stop } : {}), ...(before ? { before } : {}) };
+}
+
