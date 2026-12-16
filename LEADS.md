@@ -406,5 +406,9 @@ recording is played or shipped; only averages across the singers are kept, and t
   its own. A wider fit (bounds opened) wanted an even flatter buzz (women 1.76/0.2, men 0.5/0.2) and the lift at its limit, 1.7 and 1.3 dB
   closer: held back as the edge of what the model can do, not a voice. *Not heard.*
 
+**Who sings it:** the lead, the pair, the backing singers (the answers, the oohs under the lead, the choir in parts in eleven styles), all
+one `Voice`; and the choir pad, brought across too (its level kept: as loud as the saw pad, −0.0 LU). Not the talk box (a synthesiser through
+a mouth, robotic on purpose), nor the other leads: they borrow the singer's moves, not its throat.
+
 **Stage 2, next:** a learned voice, the same kind of small network as the cello and oboe, with the vowel as an input and these consonants
 on top, as a Learned choice for the voice.

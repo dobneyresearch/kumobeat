@@ -1311,10 +1311,15 @@ export class Choir implements Instrument {
     const end = off + 1.5;
     const v = velocityGain(velocity);
     const { vowel } = syllable(undefined, this.colour);
-    const waves = throat(ctx);
+    // (The voice learned from VocalSet's singers here too, 16 Dec: its buzz and its vowels; ?voice=old for the hand-set ones.)
+    const human = voiceSource.human;
+    const body = pitch < 57 ? BODIES.low : BODIES.high;
+    const tilts = human ? LEARNED_TILTS[learnedFor(body.size)] : undefined;
+    const waves = throat(ctx, tilts);
+    const balance = tilts ? fullBalance(tilts) : 1;
     const amp = ctx.createGain();
-    // Matched to the saw pad's loudness (voices lab, 19 Nov).
-    const level = 0.61 * v;
+    // Matched to the saw pad's loudness (voices lab, 19 Nov; the learned voice 2.3 LU louder, brought back, 16 Dec).
+    const level = (human ? 0.47 : 0.61) * v;
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + 0.45);
     amp.gain.setValueAtTime(level, off);
@@ -1322,8 +1327,7 @@ export class Choir implements Instrument {
     const sum = ctx.createGain();
     // The parts sung by who sings them (24 Nov): the low notes by the men, the high by the women, and within each
     // part two sections of slightly different people, each through a mouth of its own size.
-    const body = pitch < 57 ? BODIES.low : BODIES.high;
-    const mouths = [-0.03, 0.03].map((by) => mouth(ctx, t, f0, vowel, null, sum, this.colour.bright, {}, body.size * (1 + by)));
+    const mouths = [-0.03, 0.03].map((by) => mouth(ctx, t, f0, vowel, null, sum, this.colour.bright, {}, body.size * (1 + by), human));
     sum.connect(amp).connect(this.output);
     const SINGERS = [
       { cents: -11, pan: -0.6, rate: 4.7 },
@@ -1343,7 +1347,7 @@ export class Choir implements Instrument {
       depth.gain.linearRampToValueAtTime(9 + 4 * this.colour.energy, t + 0.8);
       lfo.connect(depth).connect(osc.detune);
       const g = ctx.createGain();
-      g.gain.value = 0.25;
+      g.gain.value = 0.25 * (i % 2 ? 1 : balance);
       const p = ctx.createStereoPanner();
       p.pan.value = s.pan;
       osc.connect(g).connect(p).connect(mouths[i % 2]!);
