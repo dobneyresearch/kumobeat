@@ -569,10 +569,12 @@ export function mouth(
   move: { hold?: number; glide?: number; close?: { at: number; to: Shape }; straight?: boolean; place?: number } = {},
   /** The singer's size: the resonances scaled (a man's about 0.84 of a woman's; each singer a little their own). */
   size = 1,
+  /** A fourth resonance, the voice's presence (the voice as a person's: see voiceSource). */
+  fourth = false,
 ): AudioNode {
-  const target = formantsFor(VOWELS[vowel], f0, brightness, size);
-  const from = onset ? formantsFor(VOWELS[onset], f0, brightness, size) : target;
-  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness, size) : null;
+  const target = formantsFor(VOWELS[vowel], f0, brightness, size, fourth);
+  const from = onset ? formantsFor(VOWELS[onset], f0, brightness, size, fourth) : target;
+  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness, size, fourth) : null;
   const input = ctx.createGain();
   let node: AudioNode = input;
   target.forEach(([f, q], i) => {
@@ -595,7 +597,8 @@ export function mouth(
   const air = ctx.createBiquadFilter();
   air.type = 'highshelf';
   air.frequency.value = 3200;
-  air.gain.value = vowel === 'mm' ? 0 : 11 + 6 * brightness;
+  // (Less of it with a fourth resonance standing where the lift was.)
+  air.gain.value = vowel === 'mm' ? 0 : fourth ? AIR_WITH_FOURTH + 6 * brightness : 11 + 6 * brightness;
   const level = ctx.createGain();
   // Every note as loud as any other: a harmonic landing on a resonance would otherwise jump out.
   level.gain.value = 0.5 * levelling(ctx, target, f0, vowel === 'mm');
@@ -608,12 +611,25 @@ export function mouth(
  * (singers open their mouths on high notes, so the note still rings), the second keeps clear of it, and resonances
  * are kept from towering (no more than 14 dB), which a real mouth's damping does.
  */
-function formantsFor(shape: [number, number][], f0: number, brightness: number, size = 1): [number, number][] {
+function formantsFor(shape: [number, number][], f0: number, brightness: number, size = 1, fourth = false): [number, number][] {
   const f1 = Math.max(shape[0]![0] * size, f0 * 1.08);
   const f2 = Math.max(shape[1]![0] * size * (0.94 + 0.12 * brightness), f1 * 1.35);
   const f3 = Math.max(shape[2]![0] * size * (0.94 + 0.12 * brightness), f2 * 1.3);
-  return [f1, f2, f3].map((f, i) => [f, Math.min(14, 20 * Math.log10(f / (WIDTHS[i]! * (1 + f0 / 1000)))) ] as [number, number]);
+  const out = [f1, f2, f3].map((f, i) => [f, Math.min(14, 20 * Math.log10(f / (WIDTHS[i]! * (1 + f0 / 1000)))) ] as [number, number]);
+  // The fourth, broad: about 3.5 kHz in a woman's mouth, a little lower in a man's, above the third.
+  if (fourth) {
+    const f4 = Math.max(3500 * size * (0.96 + 0.08 * brightness), f3 * 1.12);
+    out.push([f4, Math.min(12, 20 * Math.log10(f4 / (220 * (1 + f0 / 1000))))]);
+    // And a fifth, broader, near 4.5 kHz: a real tract's resonances go on every kilohertz or so, and without them the cascade cuts
+    // everything above the third away (the voice measured 53 dB down at 3-4.5 kHz).
+    const f5 = Math.max(4500 * size * (0.96 + 0.08 * brightness), f4 * 1.15);
+    out.push([f5, Math.min(10, 20 * Math.log10(f5 / (320 * (1 + f0 / 1000))))]);
+  }
+  return out;
 }
+
+/** The lift above the resonances where a fourth stands (dB, before brightness): see voiceSource; set by check:voices to keep the level. */
+const AIR_WITH_FOURTH = 9;
 
 const probes = new WeakMap<BaseAudioContext, BiquadFilterNode>();
 
@@ -646,6 +662,20 @@ function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: numb
   }
   return Math.sqrt(bare / Math.max(1e-9, shaped));
 }
+
+/**
+ * The voice as a person's (16 Dec, the author: the lead voice "still the weakest part of the sound"; "Let's do the voice itself"). Four
+ * things a real voice does that the buzz through three resonances didn't: the breath carried by each pulse of the vocal folds (in the
+ * voice, not a hiss beside it); the brightness moving with the note (softer as it starts, blooming as it opens, relaxing as it lets go);
+ * the small quick unevenness of pitch and level every voice has (jitter and shimmer), on every note, not only the held ones; and a
+ * fourth resonance near 3.5 kHz, the presence of a voice, where a fixed lift stood in for it. `human: false` (`?voice=old`) puts back
+ * the voice as it was.
+ */
+export const voiceSource = { human: true };
+/** Jitter: the filtered noise's gain onto the pitch, in cents (about 4 cents rms; measured by check:voices). */
+const JITTER = 150;
+/** Shimmer: onto the level, as a share of it (about 0.3 dB rms). */
+const SHIMMER = 1.3;
 
 const throats = new WeakMap<BaseAudioContext, { soft: PeriodicWave; full: PeriodicWave }>();
 
@@ -805,7 +835,7 @@ export class Voice implements Instrument {
       straight: true,
       place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
-    }, this.body.size);
+    }, this.body.size, voiceSource.human);
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
     // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
@@ -846,6 +876,21 @@ export class Voice implements Instrument {
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     const waves = throat(ctx);
     const oscs: OscillatorNode[] = [];
+    const human = voiceSource.human;
+    // The note's brightness moving (the voice as a person's): a shelf over the buzz, a few dB down as the note starts, open by about
+    // a tenth of a second, brighter as a held note swells, relaxing as it lets go.
+    const source = ctx.createGain();
+    if (human && !sung?.ghost) {
+      const tilt = ctx.createBiquadFilter();
+      tilt.type = 'highshelf';
+      tilt.frequency.value = 1500;
+      tilt.gain.setValueAtTime(-8, t0);
+      tilt.gain.setTargetAtTime(0, t, 0.07);
+      const held = off - t;
+      if (held > 0.5) tilt.gain.setTargetAtTime(sung?.swell ? 2.5 : 1, t + 0.15, held / 2);
+      tilt.gain.setTargetAtTime(-4, Math.max(t + 0.1, off - 0.04), 0.04);
+      source.connect(tilt).connect(into);
+    } else source.connect(into);
     for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full]] as const) {
       if (level < 0.02) continue;
       const osc = ctx.createOscillator();
@@ -860,9 +905,12 @@ export class Voice implements Instrument {
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(level, t + 0.004);
       } else g.gain.value = level;
-      osc.connect(g).connect(into);
+      osc.connect(g).connect(source);
       oscs.push(osc);
     }
+    // Everything that follows the note's pitch (the buzz, and the breath's pulse below).
+    const pitched: AudioParam[] = oscs.map((o) => o.detune);
+    const extra: OscillatorNode[] = [];
     // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins (a big
     // one on an "h").
     if (this.breathes) {
@@ -876,7 +924,21 @@ export class Voice implements Instrument {
       const airLevel = this.body.breath * (0.05 + 0.08 * (1 - velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
       air.gain.setValueAtTime(!said ? airLevel : airLevel * (consonant === 'h' ? 6 : 3), t);
       air.gain.setTargetAtTime(airLevel, t + 0.02, 0.05);
-      breath.connect(hp).connect(air).connect(into);
+      if (human) {
+        // Carried by the folds' pulses: the air comes through as they open, so it beats with the note and sits in the voice. (At the
+        // steady hiss's power: a third always, the rest pulsed.)
+        const pulse = ctx.createGain();
+        pulse.gain.value = 0.3 * 1.7;
+        const folds = ctx.createOscillator();
+        folds.frequency.value = f0;
+        folds.detune.value = detune + 7 * vr.tone;
+        const depth = ctx.createGain();
+        depth.gain.value = 0.7 * 1.7;
+        folds.connect(depth).connect(pulse.gain);
+        breath.connect(hp).connect(air).connect(pulse).connect(into);
+        pitched.push(folds.detune);
+        extra.push(folds);
+      } else breath.connect(hp).connect(air).connect(into);
     }
     // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
     const v0 = 0.5 * v;
@@ -949,8 +1011,27 @@ export class Voice implements Instrument {
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);
     amp.connect(this.sound);
-    sing(ctx, oscs.map((o) => o.detune), note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
-    this.findTheNote(oscs.map((o) => o.detune), note, pitch, t, end, !!sung?.slideFrom);
+    // Jitter and shimmer (the voice as a person's): the pitch and the level never quite steady, a few cents and a fraction of a dB, quickly
+    // and unevenly, on every note. (Where the voice breathes: Lite's backing singers go without.)
+    if (human && this.breathes) {
+      const n = noiseSource(ctx, t0, end - t0);
+      n.loop = true;
+      const quick = ctx.createBiquadFilter();
+      quick.type = 'lowpass';
+      quick.frequency.value = 45;
+      const jitter = ctx.createGain();
+      jitter.gain.value = JITTER;
+      n.connect(quick).connect(jitter);
+      for (const d of pitched) jitter.connect(d);
+      const slow = ctx.createBiquadFilter();
+      slow.type = 'lowpass';
+      slow.frequency.value = 25;
+      const shimmer = ctx.createGain();
+      shimmer.gain.value = SHIMMER * level;
+      n.connect(slow).connect(shimmer).connect(amp.gain);
+    }
+    sing(ctx, pitched, note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
+    this.findTheNote(pitched, note, pitch, t, end, !!sung?.slideFrom);
     // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
     // held over the bar line ran on into the next bar's "t"): the note before is cut where the mouth shuts. Measured
     // from the author's own syllables (22 Nov): 110-130 ms before p, t, k and a hiss, 80-100 before b and g, 35 before
@@ -963,7 +1044,7 @@ export class Voice implements Instrument {
       before.amp.gain.setTargetAtTime(0, cut, 0.01);
     }
     this.last = { amp, start: t, off };
-    for (const o of oscs) {
+    for (const o of [...oscs, ...extra]) {
       o.start(t0);
       o.stop(end);
     }

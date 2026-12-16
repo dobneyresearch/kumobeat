@@ -7,6 +7,7 @@ import { canInterleave, FUSION_WAY, GUEST_MODES, type GuestMode } from './compos
 import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
+import { voiceSource } from './sound/instruments/voice.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { AHEAD as RENDER_AHEAD } from './engine/ahead.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
@@ -1991,6 +1992,8 @@ setInterval(showMedia, 1000);
  * Rendering ahead on phones and tablets (30 Nov, ahead.ts): the music made a few seconds ahead into finished audio, so a busy moment
  * or a pause on the main thread can't break it. `?ahead=1` or `?ahead=0` to choose.
  */
+// The voice as it was, before it was made a person's (16 Dec): ?voice=old.
+if (new URLSearchParams(location.search).get('voice') === 'old') voiceSource.human = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));
 let quality = 'auto';
 try {

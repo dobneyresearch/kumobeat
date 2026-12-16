@@ -9,7 +9,8 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from '../src/sound/instruments/types.ts';
-import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice } from '../src/sound/instruments/voice.ts';
+import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice, voiceSource } from '../src/sound/instruments/voice.ts';
+import { noiseSource } from '../src/sound/instruments/types.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { encodeWav } from '../src/export/wav.ts';
 
@@ -94,6 +95,20 @@ async function render(make: Make, notes: Sung[], colour: Colour = neutralColour(
   for (const [at, pitch, length, sing] of notes) inst.play({ time: 0.1 + at, pitch, velocity, duration: length, sing });
   const buf = await off.startRendering();
   return [buf.getChannelData(0), buf.getChannelData(1)];
+}
+
+const rmsOf = (x: Float32Array, from: number, seconds: number) => {
+  const a = Math.round(from * FS), n = Math.round(seconds * FS);
+  let s = 0;
+  for (let i = a; i < a + n && i < x.length; i++) s += x[i]! * x[i]!;
+  return Math.sqrt(s / n);
+};
+/** bandShare averaged over windows through a stretch (in energy), dB. */
+function bandOver(x: Float32Array, from: number, seconds: number, lo: number, hi: number): number {
+  const at: number[] = [];
+  for (let t = from; t + 1024 / FS <= from + seconds + 1e-9; t += 512 / FS) at.push(t);
+  const e = at.map((t) => 10 ** (bandShare(x, t, lo, hi) / 10));
+  return 10 * Math.log10(e.reduce((p, q) => p + q, 0) / e.length);
 }
 
 /** The pitch of a stretch of sound, Hz, by autocorrelation (between 50 and 1500 Hz). */
@@ -311,18 +326,49 @@ async function check(port: string): Promise<void> {
       add(`${v.title}: in tune`, Math.abs(mean) <= (v.kind === 'pad' ? 15 : 10), `${mean >= 0 ? '+' : ''}${mean.toFixed(1)} cents (A${v.kind === 'bass' ? 2 : 4})`);
     }
 
+    // The voice as a person's (16 Dec): measured against the voice as it was (voiceSource.human false). Its level beside the soft pluck
+    // is checked above; here the brightness as a note opens, the presence band, and the size of the jitter and shimmer themselves.
+    {
+      const HUMAN0 = voiceSource.human;
+      const take = async (human: boolean) => {
+        voiceSource.human = human;
+        try {
+          return (await render((c, k) => new Voice(c, k), [[0, 64, 1.4, { vowel: 'ah' }]], neutralColour(), 2))[0]!;
+        } finally {
+          voiceSource.human = HUMAN0;
+        }
+      };
+      const [was, now] = [await take(false), await take(true)];
+      const bloom = (x: Float32Array) => bandOver(x, 0.3, 0.15, 1500, 20000) - bandOver(x, 0.1, 0.04, 1500, 20000);
+      add('Voice as a person: brighter as the note opens than as it starts', bloom(now) > bloom(was) + 1.5, `+${bloom(now).toFixed(1)} dB above 1.5 kHz from the start to the held note (was ${bloom(was) >= 0 ? '+' : ''}${bloom(was).toFixed(1)})`);
+      const presence = (x: Float32Array) => bandOver(x, 0.4, 0.6, 3000, 4500);
+      const top = (x: Float32Array) => bandOver(x, 0.4, 0.6, 6000, 20000);
+      add('Voice as a person: more presence near 3.5 kHz, the top little brighter', presence(now) - presence(was) >= 6 && presence(now) - presence(was) <= 16 && top(now) <= top(was) + 10, `3-4.5 kHz ${presence(now).toFixed(1)} dB (was ${presence(was).toFixed(1)}); above 6 kHz ${top(now).toFixed(1)} (was ${top(was).toFixed(1)})`);
+      // The jitter and shimmer as the voice makes them: its noise through the same filters, measured.
+      const off = new OfflineAudioContext(1, FS, FS);
+      const n = noiseSource(off, 0, 1);
+      const lp = off.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 45;
+      n.connect(lp).connect(off.destination);
+      const b = (await off.startRendering()).getChannelData(0);
+      const r = rmsOf(b, 0.2, 0.8);
+      add('Voice as a person: jitter of a few cents, never a wobble', r * 150 > 2 && r * 150 < 8, `${(r * 150).toFixed(1)} cents rms (lowpassed at 45 Hz)`);
+    }
+
     // A person sings (24 Nov): each note found from a little off and settling; high notes strained flat; a trained
     // singer surer. Averaged over a few notes (each finds its note its own way).
     {
       const settling = async (make: Make, pitch: number) => {
         let early = 0;
         let held = 0;
-        for (let k = 0; k < 4; k++) {
+        // (Eight notes, 16 Dec: with the voice's jitter, four were too few to average a coarse pitch reading over.)
+        for (let k = 0; k < 8; k++) {
           const x = (await render(make, [[0.05 * k, pitch, 1]], neutralColour(), 1.6))[0]!;
           early += Math.abs(cents(pitchAt(x, 0.1 + 0.05 * k + 0.02, 0.03), pitch));
           held += cents(pitchAt(x, 0.1 + 0.05 * k + 0.45, 0.1), pitch);
         }
-        return { early: early / 4, held: held / 4 };
+        return { early: early / 8, held: held / 8 };
       };
       const mid = await settling((c, k) => new Voice(c, k), 67);
       const top = await settling((c, k) => new Voice(c, k), 77);

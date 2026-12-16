@@ -589,6 +589,11 @@ The newest and most important direction (19 Nov).
   minor four, borrowed from the minor key), I–V–vi–IV more often. These reach the 30% of pieces whose chords aren't found for a hook
   written first. A verse in its own minor chords was tried and left out: it switched off country's verse in another mode on the same home
   note (verses starting on a minor chord fell 47% → 35%). *Not heard.*
+- The author: "Let's do the voice itself then. My aim is just to listen to sets rather than the lab/ stuff because I find the lab bits
+  really difficult to distinguish, but I hear more clearly over repeated listening to a mix of music strangely enough." **Built (16 Dec),
+  on in the app** (`?voice=old` for the voice as it was): the breath carried by the folds' pulses, the brightness moving through a note,
+  jitter and shimmer on every note, and a fourth and fifth resonance (3–4.5 kHz from 53 to 40 dB under the whole). Level unchanged. LEADS 17.
+  *Not heard*: for the author's sets.
 
 ## Parked ideas and later phases
 

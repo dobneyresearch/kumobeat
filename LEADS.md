@@ -357,3 +357,21 @@ After "this is still the weakest part of the sound… lacking something somewher
 - Heard blind (`vocal-v1.json`): best light 3 of 5 (Britpop, Euro-disco, country), as sung 2 (Motown, soul ballad), full 0. The author was
   "reacting a bit to the style… some a bit dull and shuffly with wah sounds - I'm hearing the watermark": not a clear verdict on the
   production.
+
+## 17. The voice itself, as a person's (16 Dec)
+
+The author: "Let's do the voice itself then. My aim is just to listen to sets rather than the lab/ stuff because I find the lab bits really
+difficult to distinguish, but I hear more clearly over repeated listening to a mix of music strangely enough." Built (16 Dec), on in the app,
+`?voice=old` for the voice as it was (`voiceSource` in `voice.ts`). Four things a real voice does that the buzz through three resonances
+didn't:
+- **The breath carried by the folds' pulses**: the air beats with the note (amplitude-modulated at its pitch), so it sits in the voice
+  instead of a steady hiss beside it.
+- **The brightness moving with the note**: 8 dB softer above 1.5 kHz as it starts, open by about a tenth of a second, a dB or two brighter
+  as a held note goes on (more where it swells), relaxing as it lets go. Measured: +3.0 dB above 1.5 kHz from the start to the held note
+  (was −0.1).
+- **Jitter and shimmer** on every note, not only held ones: the pitch never quite steady (5.3 cents rms, lowpassed at 45 Hz), the level a
+  fraction of a dB.
+- **A fourth and fifth resonance** (about 3.5 and 4.5 kHz), where a fixed lift stood in. Measured on a sung "ah": the voice had almost
+  nothing above 3 kHz, 53 dB under its whole at 3–4.5 kHz; now 40 dB under (+13 dB, the presence of a voice); above 6 kHz unchanged.
+Level kept: as loud as the soft pluck (−0.3 LU); above the band in Britpop, Euro pop, the soul ballad and country, the same to 0.1 dB with
+the old voice and the new. *Not heard.* What to listen for over a set: a voice less muffled and less steady, words a little clearer.
