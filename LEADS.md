@@ -426,3 +426,24 @@ life) held at rest: free, they could take up the vowel itself. The worklet has s
 - **Not yet:** the pair (the duet keeps the synthesised voice), the singer's breath between
   phrases, real attacks. The lab's vowel test by amplitude-weighted centroid read the learned voice's breath and quiet top as brightness
   (its "oo" 1,134 Hz): judged by power instead. *Not heard.* To hear it: Advanced, Lead sound: Learned, in styles with a singer.
+
+## 19. The electric guitars' strings, learned from NSynth (16 Dec)
+
+The author: "I think we will do the guitars too." NSynth (Google Inc., CC BY 4.0): its small sets held only two electric guitars, so the
+author chose the 23.8 GB training set, streamed through `tar` keeping only the electric guitar notes (16,805 notes, 2.3 GB, in
+`private/training/nsynth/`, git-ignored). Recorded at 16 kHz: nothing above 8 kHz is in it.
+
+- **Measured** (`tools/learn-electric.py`, as `learn-guitar.py` measures the classical guitar): 8,543 notes from 47 electric guitars,
+  pitches 40-88, velocity 50 and up; per pitch every 3 semitones, each of the first 16 harmonics' 60 dB decay, its level 0.1 s after the
+  pick, and the pick's lift (its first 40 ms against 0.1-0.2 s). Medians across the guitars (`docs/feasibility/guitar/electric.json`).
+- **What it changed:** the electric tones (clean, jangle, crunch, drive, twang, jazz) had played the classical guitar's decays, a third
+  longer. An electric rings much longer: the fundamental E3 12.4 s (was 8.1), E4 9.1 (4.9), E5 6.5 (2.1), its upper harmonics too. Its
+  levels are the guitars' own (the pick's place and the pickup moved from theirs, as before). Its pick is a layer of its own, the measured
+  lift (upper harmonics 4-9 dB, the fundamental 1-3) dying in about 25 ms, left off a hammer-on: taken back by such long decays, a picked
+  note had started as softly as a hammer-on.
+- **Checked:** check:guitar 95, check:guitar-listen 35. "A hammer-on isn't picked" asked 4 dB less top than a picked note; the old
+  string's fast-dying top, taken back to the pick, had started up to 20 dB bright. The measured guitars' pick comes to about 3 dB over
+  that check's 20 ms: the electric's bar is now 2 dB (measured 2.7), the acoustic's still 4. In songs (Britpop, grunge, metal, funk,
+  country) the tune above the band, the loudness and the limiter within 0.2 dB of before. `?guitar=old` for the electrics as they were.
+  *Not heard.*
+- **Not done:** a learned network for an overdriven, sustained lead (NSynth's are plucked, clean or nearly); the amps are as they were.

@@ -7,6 +7,7 @@
 // strings muted by the fretting hand: the guitar's t and k); palm mutes (the strings damped at the bridge: a closing
 // "t"). The lead bends, slides and shakes as a singer does (voice.ts).
 
+import { ELECTRIC_STRINGS } from './guitar-electric.ts';
 import { timed } from '../../engine/perf.ts';
 import { hardness, type Stroke } from '../../core/inflection.ts';
 import { GUITAR_BODY, GUITAR_BODY_BANDS, GUITAR_STRINGS } from './guitar-learned.ts';
@@ -189,15 +190,22 @@ export function stringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number
 /** The amps whose strings are the learned real guitar's (guitar-learned.ts): the wooden-bodied, unamplified ones. */
 export const LEARNED_STRINGS: ReadonlySet<Amp> = new Set<Amp>(['acoustic', 'nylon', 'ukulele']);
 
+/**
+ * The electric guitars' own strings (16 Dec; tools/learn-electric.py, from NSynth's 47 electric guitars): an electric's harmonics ring
+ * one and a half to three times as long as the classical guitar's (E4's fundamental 9.1 s, the classical's 3.7). `learned: false`
+ * (`?guitar=old`) plays the electrics on the classical guitar's decays and a picked string's spectrum, as before.
+ */
+export const electricSource = { learned: true };
+
 /** The learned string at a pitch: its harmonics' decay times and levels, between the measured pitches. */
-function learnedAt(pitch: number): { t60: number[]; level: number[] } {
-  const rows = GUITAR_STRINGS;
+function learnedAt(pitch: number, rows: { pitch: number; t60: number[]; level: number[]; lift?: number[] }[] = GUITAR_STRINGS): { t60: number[]; level: number[]; lift?: number[] } {
   let i = 0;
   while (i < rows.length - 2 && rows[i + 1]!.pitch <= pitch) i++;
   const a = rows[i]!;
   const b = rows[i + 1]!;
   const w = Math.max(0, Math.min(1, (pitch - a.pitch) / (b.pitch - a.pitch)));
-  return { t60: a.t60.map((v, k) => v * (1 - w) + b.t60[k]! * w), level: a.level.map((v, k) => v * (1 - w) + b.level[k]! * w) };
+  const lift = a.lift && b.lift ? a.lift.map((v, k) => v * (1 - w) + b.lift![k]! * w) : undefined;
+  return { t60: a.t60.map((v, k) => v * (1 - w) + b.t60[k]! * w), level: a.level.map((v, k) => v * (1 - w) + b.level[k]! * w), ...(lift ? { lift } : {}) };
 }
 
 /** A harmonic's level against the fundamental by frequency, from the body bands (above the 16th harmonic). */
@@ -217,19 +225,22 @@ function bodyAt(hz: number): number {
  * out). `pluck` tilts the top (0.35 is the measured nylon guitar's; a steel string's is brighter); `ring` scales the
  * decays (0.75 is the measured guitar's).
  */
-export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true, place = 7, pickup = 0): AudioBuffer {
+export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck: number, seconds = 2.4, ring = 0.75, take = 0, body = true, place = 7, pickup = 0, picked = true): AudioBuffer {
   let cache = strings.get(ctx);
   if (!cache) strings.set(ctx, (cache = new Map()));
   const bucket = Math.round(pluck * 8) / 8;
-  const key = `L${body ? 'b' : 'e'}${pitch}/${bucket}/${ring}/${take}/${place}/${pickup}`;
+  const key = `L${body ? 'b' : electricSource.learned ? 'E' : 'e'}${pitch}/${bucket}/${ring}/${take}/${place}/${pickup}/${picked ? 1 : 0}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size > 240) cache.clear();
   const fs = ctx.sampleRate;
   const f0 = midiToHz(pitch);
   const period = fs / f0;
-  const learned = learnedAt(pitch);
-  const scale = ring / 0.75;
+  // (An electric: its own strings, where learned: their decays as measured, at ring 1; their levels, with the pick's place and the
+  // pickup's moved from the average's.)
+  const electric = !body && electricSource.learned && ring >= 1;
+  const learned = learnedAt(pitch, electric ? ELECTRIC_STRINGS : GUITAR_STRINGS);
+  const scale = electric ? ring : ring / 0.75;
   const count = Math.floor((0.47 * fs) / f0);
   // Each harmonic's decay and level: measured up to the 16th; above, the loss (dB/s) growing with frequency as it
   // does through the last two measured, and the level from the body bands.
@@ -250,7 +261,7 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
     // (An electric's pickup hears the string at one place: near the bridge thin and wiry, at the neck round, with the
     // harmonics that stand still there missing. Without it a clean electric was "plasticky", a jazz box "electronic".)
     const heard = pickup ? Math.max(-14, Math.min(7, at(k, 1 / pickup) - at(1, 1 / pickup))) : 0;
-    level.push(!body ? comb(k) - comb(1) + heard : (k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0)) + moved(k));
+    level.push(electric ? (k <= 16 ? learned.level[k - 1]! : learned.level[15]! + comb(k) - comb(16)) + moved(k) + heard : !body ? comb(k) - comb(1) + heard : (k <= 16 ? learned.level[k - 1]! : bodyAt(hz) - bodyAt(f0)) + moved(k));
   }
   // The loop filter: a loss for every harmonic alike (rho) and a one-pole low-pass (a) for the top, which loses more
   // the higher it goes and levels off, as a real string's does (and never gains, so never rings on). Fitted per note
@@ -295,12 +306,17 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
   // above it, where it had come out as hiss.)
   const tilt = 8 * (pluck - 0.35);
   const line = new Float64Array(n);
+  /** An electric's pick: each harmonic's extra at the pick, as measured (its first 40 ms against a moment later), dying in ~25 ms. */
+  const pick: [number, number, number][] = [];
   for (let k = 1; k <= count; k++) {
     // (Taken back to the pluck by at most 4 dB above 3 kHz: further, the first 15 ms had 8 dB of its energy above
     // 6 kHz where the real guitar's has about 21, and the real nail's click, tools/make-plucks.py, belongs there.)
-    const db = level[k - 1]! + Math.min(k * f0 > 3000 ? 4 : 20, 6 / t60[k - 1]!) + tilt * Math.log2(Math.min(k * f0, 5000) / f0);
+    // (An electric's long-ringing harmonics, taken back by their decays, come to nearly nothing: its pick is a layer of its own, below.)
+    const back = electric ? 0 : Math.min(k * f0 > 3000 ? 4 : 20, 6 / t60[k - 1]!);
+    const db = level[k - 1]! + back + tilt * Math.log2(Math.min(k * f0, 5000) / f0);
     const amp = 10 ** (db / 20) * (0.8 + 0.4 * rand());
     const phase = 2 * Math.PI * rand();
+    if (electric && picked && learned.lift) pick.push([k, amp * Math.max(0, 10 ** (learned.lift[Math.min(15, k - 1)]! / 20) - 1), phase]);
     for (let i = 0; i < n; i++) line[i]! += amp * Math.cos((2 * Math.PI * k * i) / period + phase);
   }
   const length = Math.round(seconds * fs);
@@ -322,6 +338,17 @@ export function learnedStringBuffer(ctx: BaseAudioContext, pitch: number, pluck:
     apOut = a;
     line[idx] = a;
     idx = (idx + 1) % n;
+  }
+  // (The pick's brightness, over the ringing string: a picked note had started as softly as a hammer-on, 16 Dec.)
+  if (pick.length) {
+    const span = Math.min(length, Math.round(0.12 * fs));
+    for (let i = 0; i < span; i++) {
+      const fade = Math.exp(-i / (0.025 * fs));
+      let v = 0;
+      for (const [k, a, ph] of pick) v += a * Math.cos((2 * Math.PI * k * i) / period + ph);
+      out[i]! += v * fade;
+      peak = Math.max(peak, Math.abs(out[i]!));
+    }
   }
   // By its level over the first quarter second, not its peak (a learned pluck's peak depends on how its harmonics'
   // phases happen to line up: a note, and so a chord, came out a few dB either way), never past full scale.
@@ -628,7 +655,7 @@ export class Guitar implements Instrument {
         ? learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, true, place)
         : this.amp === 'bass' || this.amp === 'upright'
           ? stringBuffer(ctx, pitch, struck, 2.4, ring, take)
-          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place, pickupAt),
+          : learnedStringBuffer(ctx, pitch, struck, 2.4, ring, take, false, place, pickupAt, !legato),
     );
     // (Lite: a string plays as it was made: shifted by a cent or two, it is resampled.)
     const drift = this.lite && !this.sings ? 0 : 3 * vr.tone;

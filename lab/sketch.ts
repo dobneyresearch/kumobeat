@@ -23,6 +23,7 @@ import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '
 // Lead sound: Learned (?learned=1): the learned voice where the tune is sung (LEADS 18).
 const learnedLead = new URLSearchParams(location.search).get('learned') === '1';
 import { voiceSource } from '../src/sound/instruments/voice.ts';
+import { electricSource } from '../src/sound/instruments/guitar.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -253,6 +254,8 @@ $<HTMLButtonElement>('#mid').addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 // The voice as it was (16 Dec): ?voice=old, to set the learned voice's level against it.
 if (params.get('voice') === 'old') voiceSource.human = false;
+// The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
+if (params.get('guitar') === 'old') electricSource.learned = false;
 const port = params.get('report');
 if (params.get('auto') === '1' && port) {
   void (async () => {

@@ -349,7 +349,10 @@ async function check(port: string): Promise<void> {
         return hi;
       };
       const quiet = 10 * Math.log10((await two({ slideFrom: -2 })) / (await two({})));
-      add(`Lead, ${style}: a hammer-on isn't picked`, quiet < -4, `${quiet.toFixed(1)} dB of top at its start against a picked note`);
+      // (An electric's bar from the measured guitars, 16 Dec: NSynth's 47 electrics' pick lifts their upper harmonics 4-9 dB over the
+      // first 40 ms, about 3 dB of top over this window; the 4 dB had been set by the old string, whose fast-dying top, taken back to the
+      // pick, started up to 20 dB bright.)
+      add(`Lead, ${style}: a hammer-on isn't picked`, quiet < (style === 'acoustic' ? -4 : -2), `${quiet.toFixed(1)} dB of top at its start against a picked note`);
     }
     for (const amp of ['clean', 'jangle', 'crunch', 'drive'] as Amp[]) {
       const lu = loudness(await render((c, k) => new Guitar(c, leadAmp(amp), k, 1.3), LEAD), FS).integrated - pluckLu;

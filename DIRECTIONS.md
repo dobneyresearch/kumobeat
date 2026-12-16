@@ -596,6 +596,7 @@ The newest and most important direction (19 Nov).
   *Not heard*: for the author's sets.
 - The author: "Do the rhyme by vowel and the verse words and then VocalSet… I think this is worth following through completely."
 - VocalSet, stage 1 (16 Dec, LEADS 18): measured across its 20 singers and the voice's vowels and buzz fitted to them, on in the app (`?voice=old` back); *not heard*. Stage 2 built: a learned voice behind Lead sound: Learned, *not heard*. The author on guitar leads: "Not committing to the guitar stuff yet, but we might do that too": NSynth (CC BY 4.0; 16 kHz, so nothing above 8 kHz), GuitarSet (CC BY 4.0, acoustic), IDMT-SMT-Guitar (CC BY-NC-ND, unusable).
+- The author: "I think we will do the guitars too." The electric guitars' strings learned from NSynth's training set (47 electrics; LEADS 19), on in the app, `?guitar=old` back; *not heard*.
   **Built (16 Dec): rhyme by vowel, and the verses' words** (`words.ts`: `rhymeFor`, `rhymes`). In most pieces (85% by Variation) the
   chorus's call and answer end alike: the same vowel and closing sound on the last syllable, and where that falls unstressed the same vowel
   before it ("a-MO-re / do-LO-re"). Verses now sing words (with Words chosen): each verse its own on the same tune, as a song's verses do,

@@ -1,6 +1,7 @@
 // Kumobeat, the toy: it plays, you steer and respond. Every press lands on the next bar line and shows on the
 // timeline at once (show the future); every response is remembered for the taste model.
 
+import { electricSource } from './sound/instruments/guitar.ts';
 import { beatLikeness, byBeat } from './compose/beats.ts';
 import { shareAt } from './families/verse.ts';
 import { canInterleave, FUSION_WAY, GUEST_MODES, type GuestMode } from './compose/guest.ts';
@@ -1994,6 +1995,8 @@ setInterval(showMedia, 1000);
  */
 // The voice as it was, before it was made a person's (16 Dec): ?voice=old.
 if (new URLSearchParams(location.search).get('voice') === 'old') voiceSource.human = false;
+// The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
+if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));
 let quality = 'auto';
 try {

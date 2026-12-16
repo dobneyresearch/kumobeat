@@ -22,6 +22,14 @@ Everything not listed here is synthesised in code.
 | `harmonica/` | Hohner Special 20 harmonicas in C and F, 17 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `ocarina/` | Ocarina, with vibrato, 10 recordings | VCSL | Versilian Studios and contributors | CC0 |
 
+**The electric guitars** are synthesised here (a plucked string); how long each harmonic rings, its level after the pick, and the
+pick's brightness are fitted to measurements of the electric guitars in [The NSynth Dataset](https://magenta.tensorflow.org/datasets/nsynth)
+(Google Inc.; Engel et al., 2017), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: no recording is
+included or played; only medians across its 47 electric guitars are kept (`docs/feasibility/guitar/electric.json`,
+`src/sound/instruments/guitar-electric.ts`). NSynth is recorded at 16 kHz: above 7.6 kHz the model fills in. Rebuilding: the NSynth
+JSON/WAV sets into `private/training/nsynth/guitar/` (only `guitar_electronic_*` and `examples.json` are needed), then
+`python3 -I tools/learn-electric.py private/training/nsynth/guitar docs/feasibility/guitar/electric.json src/sound/instruments/guitar-electric.ts`.
+
 **The singing voice** is synthesised here; its vowels' resonances and the fall of its buzz are fitted to measurements of
 [VocalSet: A Singing Voice Dataset](https://zenodo.org/records/1442513) by Julia Wilkins, Prem Seetharaman, Alison Wahl and
 Bryan Pardo (Northwestern University, 2018), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: no
