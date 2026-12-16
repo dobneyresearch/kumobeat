@@ -186,11 +186,11 @@ headphones. Listens to Stromae and European music. Prefers choosing between two 
 
 ## Checks
 
-`npm run check:all` runs everything (about 45 minutes): 2,838 unit tests (1 Dec) and the browser checks in headless
+`npm run check:all` runs everything (about 45 minutes): 2,851 unit tests (16 Dec) and the browser checks in headless
 Firefox, including one that plays the toy end to end (89 checks: changes of track and style and the blend, the tabs,
 the track list, Surprise me, Change it pressed twice, the mixer and its Change buttons, the tempo, the road and its
 signs, the dials, the noise map, scenery, reactions, the dial, stay, record, Keep that, proposals…). `npm run
-check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (110), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
+check:sketch` renders all forty-four styles to −14 LUFS (last whole run 25 Nov, `9452b54`: 44 of 44); `check:voices` (125), `check:guitar` (95), `check:guitar-listen` (35), `check:track-end` (6)
 and `check:elements` (7) check the synth voices, horns and percussion, the guitars and the air and earth mix;
 `check:sounds` plays every recorded set. `check:critic-listen` (6), `check:verse-listen` (5) and `check:hook-listen` (5) are the blind tests' pages; `check:mix` (21) is a style's learned balance; `check:hold` (12) is the pause; `check:ahead` (8) is rendering ahead (forced on with `?ahead=1`); `check:listener` (16) is stars, thumbs and keeping a track gone by; `check:lid` (12) is the step grid and the lanes, `check:search` (8) the dial's search, `check:photo` (9) the scene-matching page, a picture's track, Style fusion and the drive's lead-out, `check:two-styles` (3) the blind page for two styles in one song;
 `check:export` (12; `?only=styles&styles=…` for more) renders and reads exports back, `tools/check-export.py` reads them with ffmpeg
@@ -267,10 +267,15 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**Where we are (16 Dec).** `dist/` built from `6b17d9c` for the author to upload (after `git push`): Style fusion on the board, the
-voice's production (off), the verse phrased and made words first, the chorus's lines breathing, gospel's runs and the vamp, country's
-rhythm section and heartstrings, the voice's source made a person's. Waiting on the author: round two at
-`/lab/lines.html`; a longer listen. Since the build: gospel's runs and the outro's vamp (by share; *not heard*), not yet in `dist/`. Country's rhythm section rebuilt ("plodding and dull"): its own drummer and bass, more fingerpicking; blind at `/lab/country.html`, *not heard*. Its heartstrings: the cry in about half its pieces, sadder chord turns, *not heard*. The voice's source made a person's (LEADS 17; `?voice=old` to compare), *not heard*: the author listens in sets, not on lab pages. Rhyme by vowel and words in the verses, *not heard*. VocalSet, stage 1 (LEADS 18): the voice's vowels and buzz fitted to its 20 singers, on in the app (`?voice=old` back to the voice before 16 Dec), *not heard*; credited (CC BY 4.0). Stage 2, a learned voice (two networks from VocalSet's singers, the consonants synthesised), behind Advanced, Lead sound: Learned; *not heard*. The learned voice's rasp. The electric guitars' strings learned from NSynth's 47 electric guitars (LEADS 19; `?guitar=old` back), *not heard*. Not in `dist/` yet: rhyme and verse words, VocalSet. check:browser: "taking a turning changes the style" fails at `7b9f0d3` too (88 of 89), passed when that was committed; not yet looked at. Next on the lead: the voice itself (DIRECTIONS 22); the sensors after.
+**Where we are (the end of 16 Dec).** `dist/` built from `6b17d9c` for the author to upload after `git push` (STATUS's own commit
+after it). In it, since the last upload (`506a1bb`): rhyme by vowel and words in the verses; the voice fitted to VocalSet's singers
+(LEADS 18; also the backing singers and the choir pad; `?voice=old` back); the learned voice with its rasp (Advanced, Lead sound:
+Learned); the electric guitars' strings from NSynth (LEADS 19; `?guitar=old` back). Earlier on 16 Dec and in the upload before: the
+verse phrased and words first, the chorus breathing, gospel's runs and vamp, country's rhythm section and heartstrings, the voice made a
+person's (LEADS 17), Style fusion on the board. *None of it heard yet*: the author listens in sets, not on lab pages. Training data in
+`private/training/` (VocalSet 2.7 GB, NSynth's electric guitars 2.3 GB; git-ignored), kept to rebuild the tables. **Next: the sensors**
+(the phone's motion setting the tempo first, then listening to the room, then phones together); the author: "Still to do sensors".
+check:browser's "taking a turning changes the style" failed twice and then passed (flaky), and check:ahead's "paused and back" once.
 
 **Where we are (the end of 1 Dec, the tenth session).** `dist/` was built at the end of 1 Dec from `2dd0148` for the author to upload
 (fusion and the lead-out in it by link only). This session: Surprise me and Playing around; then the photo, from colour to scene

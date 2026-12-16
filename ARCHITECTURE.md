@@ -451,6 +451,15 @@ resonators), set to the vowel and moving there from a consonant for "la" and "do
 note up (formant tuning), and each note is levelled by the mouth's response at its harmonics, so no note jumps out.
 `Voice` sings the tune; `Choir` (four detuned singers, one vowel chosen by the colour) is a pad.
 
+**The voice from VocalSet (16 Dec; LEADS 17-18):** `voiceSource.human` (default; `?voice=old` off) gives the voice a person's breath,
+bloom, jitter and shimmer and two more resonances, and sings its vowels with resonances and a buzz fitted to VocalSet's 20 singers
+(`voice-learned.ts`, written by `tools/learn-voice.py` then `tools/fit-voice.py`; women's and men's tables by the body's size). The lead,
+the pair, the backing singers, the choir in parts and the choir pad all sing it. **The learned voice** (`voice-net.ts`, `LearnedVoice`):
+Lead sound: Learned with a singer plays two small networks (`public/models/voice-f-net.json`, `voice-m-net.json`;
+`tools/train-voice-net.py`) on the harmonic worklet, whose six control inputs (c0-c5) carry the vowel's weights and the singer's loudness;
+the consonants are `consonantNoise`, the rasp a parallel path on pushed notes. Loaded by `prepareVoiceNets` (`modelled.ts`) through
+`modelsFor` in `live.ts` (`?learned=1` in `lab/sketch.html`).
+
 **The singer's phrasing (`core/inflection.ts`):** the composer marks each tune note with how it is sung (scoop, slide
 from the last note, a vibrato that waits then grows, swell, fall, and a syllable), in `players.ts` `inflections()`:
 plain the first time the tune is heard, freer later and with richness. `sing()` carries it out on any detune parameter,
@@ -463,6 +472,10 @@ syllables in the sharp-beat styles, `rhythmic()`), re-rhythms the tune for scat 
 (`ghosts`). The voice sounds the consonants as filtered noise bursts a few ms ahead of the beat (`consonantNoise`) and
 moves its mouth from each consonant's locus; `tongue()` lends them to winds, reeds, brass, bows and synths (accent,
 noise, a crisp stop); `brassy()` makes horns tongue every note; `plunger()` is brass's "wah"; `bite()` its edge.
+
+**The electric strings (16 Dec; LEADS 19):** the electric tones' strings (`learnedStringBuffer`, no body) take each harmonic's decay,
+level and pick from NSynth's 47 electric guitars (`guitar-electric.ts`, `tools/learn-electric.py`); the pick a short layer, left off a
+hammer-on. `electricSource.learned` (`?guitar=old` off).
 
 **The guitar (19 Nov):** `sound/instruments/guitar.ts`. Karplus–Strong strings computed per note (tuned with an
 all-pass, losses by pitch) and cached as buffers, through a pickup into a shared amp (`Amp`: acoustic, clean,
