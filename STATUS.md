@@ -267,6 +267,10 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**Where we are (16 Dec).** `dist/` built from `75b6445` for the author to upload (after `git push`): Style fusion on the board, the
+voice's production (off), the verse phrased and made words first, the chorus's lines breathing. Waiting on the author: round two at
+`/lab/lines.html`; a longer listen. Next on the lead: gospel's runs and vamps (by share), then the voice itself (DIRECTIONS 22); the sensors after.
+
 **Where we are (the end of 1 Dec, the tenth session).** `dist/` was built at the end of 1 Dec from `2dd0148` for the author to upload
 (fusion and the lead-out in it by link only). This session: Surprise me and Playing around; then the photo, from colour to scene
 matching (eighteen named looks, rhythms, ninths, decided in steps, corrected by the author on 47 of their photos, kept in `private/photos`);
