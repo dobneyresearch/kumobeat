@@ -203,3 +203,37 @@ export function verseLines(sketch: Sketch, spare = false): [[number, number][], 
 export function wordsFirst(sketch: Sketch): boolean {
   return !sketch.plainLines && !sketch.meter && makeRng(sketch.seed, 'lines/words/on').chance(shareAt(0.65, sketch.adventure));
 }
+
+// ---- Gospel's runs, placed by the song (16 Dec) ----------------------------------------------------------------------------------
+// The author: "Though gospel has strong links to pop music" (DIRECTIONS 22). A singer with gospel in them ends a chorus with a run on
+// its last held word: a quick turn of notes down the five-note scale and up into the word, the one syllable carried through them. Placed
+// by the song, never rolled per note: at the end of every chorus after the first (the first is sung plain, so it can be learned), in
+// the pieces that have it, decided once a piece. Most often in the soul and gospel-rooted styles, often with the dance floor's divas,
+// now and then in pop and the café styles; never in the folk, the classical or the machines' tunes.
+const RUNS: Record<string, number> = {
+  motown: 0.75, 'wall-of-sound': 0.75, 'soul-ballad': 0.8, soul: 0.75, funk: 0.6, 'pop-funk': 0.6, 'disco-funk': 0.6,
+  disco: 0.5, 'euro-disco': 0.5, 'nu-disco': 0.45, 'deep-house': 0.45, 'euro-house': 0.4, 'uk-garage': 0.5, 'afro-house': 0.35,
+  amapiano: 0.3, reggaeton: 0.3, 'euro-pop': 0.4, 'liquid-dnb': 0.4, 'g-funk': 0.3,
+  britpop: 0.2, country: 0.25, 'british-beat': 0.15, 'classic-chanson': 0.2, 'french-chanson': 0.15, 'cafe-jazz': 0.25,
+  'swing-crooner': 0.2, 'bossa-nova': 0.15, reggae: 0.2,
+};
+
+/** Whether this piece's singer ends its choruses with a run (decided once a piece, by its style's share and Variation). */
+export function runs(sketch: Sketch, family: Family): boolean {
+  const share = RUNS[family.id] ?? 0;
+  return share > 0 && !sketch.plainLines && !sketch.meter && makeRng(sketch.seed, 'lines/runs').chance(shareAt(share, sketch.adventure));
+}
+
+/**
+ * A run into `target`, `count` notes before it, on the key's five-note scale: down from the notes above, one below and up into it (a
+ * turn); or, where the tune has no room above, up from below and over the top into it. `tones` the notes the tune may use, low to high;
+ * `fivefold` the five-note scale's pitch classes.
+ */
+export function runInto(target: number, tones: readonly number[], fivefold: readonly number[], count: number): number[] {
+  const five = tones.filter((p) => fivefold.includes(((p % 12) + 12) % 12));
+  const above = five.filter((p) => p > target);
+  const below = five.filter((p) => p < target);
+  if (above.length >= count - 1 && below.length) return [...above.slice(0, count - 1).reverse(), below[below.length - 1]!];
+  if (below.length >= count - 1 && above.length) return [...below.slice(-(count - 1)), above[0]!];
+  return [];
+}

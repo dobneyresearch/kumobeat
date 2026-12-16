@@ -8,6 +8,7 @@ import { PPQ } from '../../src/core/time.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 import { isChordTone } from '../../src/theory/chords.ts';
 import { pc } from '../../src/theory/pitch.ts';
+import { runs } from '../../src/compose/lines.ts';
 
 const BAR = 4 * PPQ;
 const STEP = PPQ / 4;
@@ -90,6 +91,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
     // most notes at the same pitch and place (pushed by at most a 16th), with grace notes and a few left out.
     const first = shape(hookSections[0]!);
     for (const s of hookSections.slice(1)) {
+      // (An outro that vamps sings the chorus's last line over and over instead: 16 Dec, lines.ts.)
+      if (s.template === 'outro' && c.motif.segments.length > 1 && runs(c.sketch, f)) continue;
       // (A piece that develops its theme turns the answer upside down in a middle chorus, and draws out the last: the call, 30 Nov.)
       const call = (xs: (number | undefined)[][]) => (c.sketch.develop ? xs.filter(([t]) => t! < 2 * BAR) : xs);
       const later = call(shape(s));

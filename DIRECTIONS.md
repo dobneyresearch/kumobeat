@@ -565,6 +565,13 @@ The newest and most important direction (19 Nov).
   rhythm of one or two before 32% → 4-8%; pushed 11-12%; of the eighth pushes ahead of beats 1 and 3, 87-88% (rock 77%); lines led into
   14-17%. Three arrangement checks now count the tune held over from the bar before (the echo, the counter-melody, the verse brought back
   under the last chorus). *Not heard*: `/lab/lines.html`, round two (as written against all the phrasing).
+- **Built (16 Dec): gospel's runs and the vamp** (`lines.ts`: `runs`, `runInto`). In the pieces that have it (decided once a piece, by
+  style: soul, Motown, Wall of sound most; the dance floor's divas often; pop, country, the café styles now and then; never folk, the
+  classical or the machines' tunes), every chorus after the first ends with a run on its last word: a quick turn of 16ths (16th triplets
+  below 90 bpm) down the five-note scale and up into it, or up and over where there's no room above, the one syllable carried through,
+  taking the breath's place. And the outro vamps: the chorus's last line again and again, with its words, the run every second time and at
+  the end. Measured, all styles 10 seeds: 119 of 410 pieces have the habit, 48 sing a run (the chorus's last word often starts too late in
+  the bar for one), 53 vamp. *Not heard.*
 
 ## Parked ideas and later phases
 

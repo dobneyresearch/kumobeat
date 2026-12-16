@@ -1,0 +1,85 @@
+{
+ "name": "lines-v2",
+ "version": 2,
+ "saved": "2026-12-16T16:31:49.682Z",
+ "answers": {
+  "britpop": {
+   "id": "britpop",
+   "seed": 86570,
+   "order": [
+    "written",
+    "phrased"
+   ],
+   "ratings": {
+    "phrased": "fine",
+    "written": "fine"
+   },
+   "best": "written"
+  },
+  "motown": {
+   "id": "motown",
+   "seed": 66202,
+   "order": [
+    "phrased",
+    "written"
+   ],
+   "ratings": {
+    "phrased": "like",
+    "written": "fine"
+   },
+   "best": "phrased"
+  },
+  "euro-pop": {
+   "id": "euro-pop",
+   "seed": 93543,
+   "order": [
+    "written",
+    "phrased"
+   ],
+   "ratings": {
+    "written": "fine",
+    "phrased": "like"
+   },
+   "best": "phrased"
+  },
+  "pop-funk": {
+   "id": "pop-funk",
+   "seed": 23231,
+   "order": [
+    "phrased",
+    "written"
+   ],
+   "ratings": {
+    "phrased": "like",
+    "written": "fine"
+   },
+   "best": "phrased"
+  },
+  "country": {
+   "id": "country",
+   "seed": 28805,
+   "order": [
+    "written",
+    "phrased"
+   ],
+   "ratings": {
+    "written": "dislike",
+    "phrased": "dislike"
+   },
+   "best": "written"
+  },
+  "soul": {
+   "id": "soul",
+   "seed": 91609,
+   "order": [
+    "phrased",
+    "written"
+   ],
+   "ratings": {
+    "phrased": "dislike",
+    "written": "fine"
+   },
+   "best": "written"
+  }
+ }
+}

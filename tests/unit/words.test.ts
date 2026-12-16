@@ -36,7 +36,8 @@ describe('the chorus has words (when asked for)', () => {
           const later = words(s);
           for (const [k, t] of later) if (first.has(k)) expect(t, `${id} ${seed} ${s.id}`).toBe(first.get(k));
         }
-        const verses = c.sketch.sections.filter((s) => !fullHook(s));
+        // (An outro's vamp sings the chorus's last line, its words too: 16 Dec.)
+        const verses = c.sketch.sections.filter((s) => !fullHook(s) && s.template !== 'outro');
         for (const s of verses) expect(all.some((e) => e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR && e.sing?.text)).toBe(false);
       }
     }

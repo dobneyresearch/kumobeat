@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
-import { breathAfter, breathed, pushLine, pushSize, scanned, verseLines, wordsFirst } from '../../src/compose/lines.ts';
+import { breathAfter, breathed, pushLine, pushSize, runInto, runs, scanned, verseLines, wordsFirst } from '../../src/compose/lines.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 
 const BAR = 3840;
@@ -146,6 +146,26 @@ describe('a line sung against the beat (lines.ts)', () => {
     }
     expect(on / 60).toBeGreaterThan(0.45);
     expect(on / 60).toBeLessThan(0.85);
+  });
+
+  it("a gospel run turns on the five-note scale into its word: down from above, or up from below where there's no room", () => {
+    const c = [0, 2, 4, 7, 9];
+    const tones = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+    expect(runInto(67, tones, c, 4)).toEqual([74, 72, 69, 64]);
+    // (At the very top of the range, no note to go over: no run.)
+    expect(runInto(79, tones, c, 4)).toEqual([]);
+    const up = runInto(76, tones, c, 4);
+    expect(up).toEqual([69, 72, 74, 79]);
+    for (const p of [...runInto(67, tones, c, 4), ...up]) expect(c).toContain(p % 12);
+  });
+
+  it('runs and vamps in some pieces, most in the soul styles, never in the folk or the machines', () => {
+    const share = (id: string) => Array.from({ length: 40 }, (_, i) => compose(FAMILIES[id]!, i + 1).sketch).filter((s) => runs(s, FAMILIES[id]!)).length / 40;
+    expect(share('motown')).toBeGreaterThan(share('britpop'));
+    expect(share('motown')).toBeGreaterThan(0.4);
+    expect(share('britpop')).toBeLessThan(0.45);
+    expect(share('celtic-air')).toBe(0);
+    expect(share('minimal')).toBe(0);
   });
 });
 

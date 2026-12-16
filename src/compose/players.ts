@@ -23,7 +23,7 @@ import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
 import { lyricFor, type Syllable } from './words.ts';
-import { breathed, landsEarly, picksUp, pushLine, verseLines, wordsFirst } from './lines.ts';
+import { breathed, landsEarly, picksUp, pushLine, runInto, runs, verseLines, wordsFirst } from './lines.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -1994,6 +1994,23 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     // (In the darker verse sung closer and softer, where it goes half time, 30 Nov.)
     return phrased(ctx, [...vNotes, ...pickup], ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase);
   }
+  // The vamp (16 Dec, lines.ts): in a piece whose singer runs, the outro sings the chorus's last line again and again, two bars at a time,
+  // with its words, a breath between, and the run on every second time round and at the very end, as the band plays out.
+  if (ctx.section.template === 'outro' && motif.segments.length > 1 && runs(ctx.sketch, ctx.family)) {
+    const line = breathed(motif.segments[motif.segments.length - 1]!, true, false);
+    const vHalf = ctx.inSection % 2;
+    let vamp: Written[] = line.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch, from: line.indexOf(n) }));
+    const again = Math.floor(ctx.inSection / 2);
+    if (vHalf === 1 && vamp.length && (again % 2 === 1 || ctx.inSection === ctx.section.bars - 1)) {
+      const end = vamp[vamp.length - 1]!;
+      if (end.length >= 4 && end.step % 1 === 0) vamp = [...vamp.slice(0, -1), { ...end, run: true }];
+    }
+    // (Onto the outro's own chords.)
+    const fitted = refit(ctx, vamp);
+    vamp = vamp.map((n, i) => ({ ...n, pitch: fitted[i]!.pitch }));
+    const words = ctx.sketch.words ? lyricFor(ctx.sketch.seed, 1, line.map((n) => ({ step: n.step, length: n.length }))) : null;
+    return phrased(ctx, vamp, 0.7, line, words);
+  }
   // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space; in a verse the
   // call is sometimes led into from the bar before (lines.ts).
   const sung = !full && ctx.section.kind !== 'intro';
@@ -2067,11 +2084,18 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
       notes = [...notes.slice(0, -1), { ...end, length: half2, pitch: above, lean: true }, { ...end, step: end.step + half2, length: end.length - half2 }];
     }
   }
+  // A gospel run on the chorus's last held word, at the end of every chorus after the first, in the pieces that have it (lines.ts).
+  if (full && lastPhrase && half === 1 && ctx.inSection === ctx.section.bars - 1 && !firstStatement(ctx) && notes.length && runs(ctx.sketch, ctx.family)) {
+    const end = notes[notes.length - 1]!;
+    // (The run takes the breath's place at the chorus's very end: held to a 16th before the bar line.)
+    const room = 31 - end.step;
+    if (room >= 6 && !end.lean && end.step % 1 === 0) notes = [...notes.slice(0, -1), { ...end, length: Math.max(end.length, room), run: true }];
+  }
   // The chorus has words: each note keeps its place in the phrase, so it sings the same syllable every time round.
   const line = full && motif.segments.length > 1 && segment === motif.segments.length - 1 ? 1 : 0;
   // Fitted to the phrase's rhythm, so the words' stresses fall on its beats.
   const words = full && ctx.sketch.words ? lyricFor(ctx.sketch.seed, line, phrase.map((n) => ({ step: n.step, length: n.length }))) : null;
-  return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i], ...(n.lean ? { lean: true } : {}) })), ...early], velocity, phrase, words);
+  return phrased(ctx, [...notes.map((n, i) => ({ step: n.step - half * 16, length: n.length, pitch: n.pitch, from: froms[i], ...(n.lean ? { lean: true } : {}), ...(n.run ? { run: true } : {}) })), ...early], velocity, phrase, words);
 }
 
 /**
@@ -2080,7 +2104,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
  * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
  * All of it is seeded per bar, so a bar always plays the same way.
  */
-type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean; lean?: boolean; pushed?: boolean };
+type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean; lean?: boolean; pushed?: boolean; run?: boolean };
 
 function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: readonly { pitch: number }[], words: Syllable[] | null = null): NoteEvent[] {
   if (written.length === 0) return [];
@@ -2202,6 +2226,41 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
       });
       out.push({ tick, length: length * STEP, pitch: n.pitch, velocity: v, role: 'hook', sing: { ...singing[i], scoop: undefined, consonant: undefined, slideFrom: line[line.length - 1]! - n.pitch } });
       return;
+    }
+    // A gospel run on the chorus's last word (lines.ts): the word landed on its beat and held a beat, then a quick turn down the five-note
+    // scale and up into it again ("yeah-eh-eh-eh-yeah"), the one syllable carried through; 16ths, or 16th triplets in a slow song; on a
+    // beat, a note of the chord; each step of it a slide of a fourth at most.
+    if (n.run && !push) {
+      const slow = ctx.sketch.bpm < 90;
+      const each = slow ? (2 * STEP) / 3 : STEP;
+      const count = slow ? 5 : 4;
+      // (Held a beat first where the word is long enough; otherwise the run starts on the word itself.)
+      const hold = length * STEP >= PPQ + count * each + 2 * STEP ? PPQ : 0;
+      const tonic = pc(ctx.sketch.scale.tonic);
+      const fivefold = (ctx.sketch.scale.contains(ctx.sketch.scale.tonic + 4) ? [0, 2, 4, 7, 9] : [0, 3, 5, 7, 10]).map((x) => (tonic + x) % 12);
+      const total = length * STEP;
+      const line = total >= hold + count * each + 1.5 * STEP ? runInto(n.pitch, tuneTones(ctx.sketch), fivefold, count) : [];
+      const chord = chordAt(ctx.sketch, ctx.bar);
+      const from = tick + hold;
+      // (Off the beat, never a note the chord avoids nor a semitone above its root.)
+      const avoid = avoidNotes(chord);
+      const root = pc(chord.tones[0]!);
+      const rubs = (p: number) => avoid.has(pc(p)) || (pc(p) - root + 12) % 12 === 1;
+      const fitted = line.map((p, k) => {
+        if (((from + k * each) % BAR) % PPQ !== 0 && !rubs(p)) return p;
+        if (isChordTone(chord, p)) return p;
+        const near = tuneTones(ctx.sketch).filter((q) => isChordTone(chord, q));
+        return near.length ? near.reduce((a, q) => (Math.abs(q - p) < Math.abs(a - p) ? q : a)) : p;
+      });
+      const path = hold ? [n.pitch, ...fitted, n.pitch] : [...fitted, n.pitch];
+      const smooth = path.every((p, k) => k === 0 || (p !== path[k - 1] && Math.abs(p - path[k - 1]!) <= 5));
+      if (line.length === count && smooth && from + count * each < (ctx.bar + 1) * BAR) {
+        if (hold) out.push({ tick, length: hold, pitch: n.pitch, velocity: v, role: 'hook', sing: singing[i] });
+        fitted.forEach((p, k) => out.push({ tick: from + k * each, length: each, pitch: p, velocity: v * (hold || k ? 0.82 : 1), role: 'hook', voice: 'run', sing: hold || k ? { vowel: singing[i]!.vowel, slideFrom: (k ? fitted[k - 1]! : n.pitch) - p } : { ...singing[i]!, vibrato: undefined, swell: undefined } }));
+        const into = from + count * each;
+        out.push({ tick: into, length: Math.max(STEP, tick + total - into), pitch: n.pitch, velocity: v * 0.95, role: 'hook', voice: 'run', sing: { vowel: singing[i]!.vowel, slideFrom: fitted[count - 1]! - n.pitch, vibrato: tick + total - into >= 2 * STEP ? 0.6 : undefined } });
+        return;
+      }
     }
     // A gospel melisma (soul, Motown): a long note reached by a quick run down from two steps above, the voice
     // turning through them into it.
