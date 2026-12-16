@@ -269,7 +269,8 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 **Where we are (the end of 16 Dec).** `dist/` built from `6b17d9c` for the author to upload after `git push` (STATUS's own commit
 after it). In it, since the last upload (`506a1bb`): rhyme by vowel and words in the verses; the voice fitted to VocalSet's singers
-(LEADS 18; also the backing singers and the choir pad; `?voice=old` back); the learned voice with its rasp (Advanced, Lead sound:
+(LEADS 18), **heard and turned off** (the author: "more like a saxophone than a voice… We had it better before"; the voice before
+16 Dec the default again, the new one behind `?voice=new`); the learned voice with its rasp (Advanced, Lead sound:
 Learned); the electric guitars' strings from NSynth (LEADS 19; `?guitar=old` back). Earlier on 16 Dec and in the upload before: the
 verse phrased and words first, the chorus breathing, gospel's runs and vamp, country's rhythm section and heartstrings, the voice made a
 person's (LEADS 17), Style fusion on the board. *None of it heard yet*: the author listens in sets, not on lab pages. Training data in

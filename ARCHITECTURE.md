@@ -451,7 +451,7 @@ resonators), set to the vowel and moving there from a consonant for "la" and "do
 note up (formant tuning), and each note is levelled by the mouth's response at its harmonics, so no note jumps out.
 `Voice` sings the tune; `Choir` (four detuned singers, one vowel chosen by the colour) is a pad.
 
-**The voice from VocalSet (16 Dec; LEADS 17-18):** `voiceSource.human` (default; `?voice=old` off) gives the voice a person's breath,
+**The voice from VocalSet (16 Dec; LEADS 17-18):** `voiceSource.human` (off by default since the author heard it; `?voice=new` on) gives the voice a person's breath,
 bloom, jitter and shimmer and two more resonances, and sings its vowels with resonances and a buzz fitted to VocalSet's 20 singers
 (`voice-learned.ts`, written by `tools/learn-voice.py` then `tools/fit-voice.py`; women's and men's tables by the body's size). The lead,
 the pair, the backing singers, the choir in parts and the choir pad all sing it. **The learned voice** (`voice-net.ts`, `LearnedVoice`):

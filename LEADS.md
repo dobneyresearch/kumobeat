@@ -447,3 +447,8 @@ author chose the 23.8 GB training set, streamed through `tar` keeping only the e
   country) the tune above the band, the loudness and the limiter within 0.2 dB of before. `?guitar=old` for the electrics as they were.
   *Not heard.*
 - **Not done:** a learned network for an overdriven, sustained lead (NSynth's are plucked, clean or nearly); the amps are as they were.
+
+**Heard (16 Dec, in sets on the live site):** the author: "The vocal low sounds very synthesized and not nice. The high voice has too much breaths in it instead of holding a note - much too much clipping/clicking. Doesn't sound normal at all - was better in older versions. Has too much similarity to a saxophone than a voice… We had it better before." The voice before 16 Dec is the default again (`voiceSource.human`
+false); the voice made a person's (17) and fitted to VocalSet (18) stays behind `?voice=new`. Not yet known which of its parts the ear
+objects to: the breath carried in each pulse and the jitter and shimmer (17) are the likeliest for "breaths… clicking"; the flatter buzz
+and fitted resonances (18) for "saxophone". The learned voice (Lead sound: Learned) is unchanged and was not part of what was heard.

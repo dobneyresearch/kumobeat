@@ -252,8 +252,8 @@ $<HTMLButtonElement>('#mid').addEventListener('click', () => {
 
 // Automated: render every family at seed 1, post the WAVs, and check loudness and peaks.
 const params = new URLSearchParams(location.search);
-// The voice as it was (16 Dec): ?voice=old, to set the learned voice's level against it.
-if (params.get('voice') === 'old') voiceSource.human = false;
+// The voice made a person's and fitted to VocalSet (16 Dec; off by default again): ?voice=new.
+if (params.get('voice') === 'new') voiceSource.human = true;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
 const port = params.get('report');

@@ -101,8 +101,9 @@ What it sings is chosen by the listener (the menu under Variation):
 
 Singers: a low and a high lead, or the pair an octave apart (Vocal on the Lead dial, pressed again); a singer keeps their own octave. Backing
 singers answer the lead and sing oohs under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes in some
-(`Palette.voiceGrit`). Since 16 Dec its vowels and buzz are fitted to VocalSet's singers (CC BY 4.0, measured, never played), and
-Lead sound: Learned plays a voice learned from them (`voice-net.ts`; LEADS 18); `?voice=old` for the voice before. The hardest unsolved part is realism: consonants were the big step ("wah-wah" before), and real words in English would
+(`Palette.voiceGrit`). A voice made a person's and fitted to VocalSet's singers (CC BY 4.0, measured, never played) was tried on 16 Dec
+and heard as worse ("more like a saxophone than a voice… We had it better before"): it is behind `?voice=new`, the older voice the
+default. Lead sound: Learned plays a voice learned from VocalSet (`voice-net.ts`; LEADS 18). The hardest unsolved part is realism: consonants were the big step ("wah-wah" before), and real words in English would
 be a project of their own.
 
 ## Adding a style (tried, 25 Nov)

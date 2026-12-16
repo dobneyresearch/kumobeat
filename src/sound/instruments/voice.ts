@@ -717,10 +717,12 @@ function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: numb
  * things a real voice does that the buzz through three resonances didn't: the breath carried by each pulse of the vocal folds (in the
  * voice, not a hiss beside it); the brightness moving with the note (softer as it starts, blooming as it opens, relaxing as it lets go);
  * the small quick unevenness of pitch and level every voice has (jitter and shimmer), on every note, not only the held ones; and a
- * fourth resonance near 3.5 kHz, the presence of a voice, where a fixed lift stood in for it. `human: false` (`?voice=old`) puts back
- * the voice as it was.
+ * fourth resonance near 3.5 kHz, the presence of a voice, where a fixed lift stood in for it; and (LEADS 18) its vowels and buzz fitted
+ * to VocalSet's singers. Off by default since 16 Dec (the author, on hearing it in sets: the low voice "very synthesized and not nice", the
+ * high "too much breaths in it instead of holding a note… much too much clipping/clicking", "more like a saxophone than a voice… We had it
+ * better before"): `human: true` (`?voice=new`) for it.
  */
-export const voiceSource = { human: true };
+export const voiceSource = { human: false };
 /** Jitter: the filtered noise's gain onto the pitch, in cents (about 4 cents rms; measured by check:voices). */
 const JITTER = 150;
 /** Shimmer: onto the level, as a share of it (about 0.3 dB rms). */

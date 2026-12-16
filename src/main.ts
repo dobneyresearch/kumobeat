@@ -1993,8 +1993,9 @@ setInterval(showMedia, 1000);
  * Rendering ahead on phones and tablets (30 Nov, ahead.ts): the music made a few seconds ahead into finished audio, so a busy moment
  * or a pause on the main thread can't break it. `?ahead=1` or `?ahead=0` to choose.
  */
-// The voice as it was, before it was made a person's (16 Dec): ?voice=old.
-if (new URLSearchParams(location.search).get('voice') === 'old') voiceSource.human = false;
+// The voice as it was before 16 Dec is the default again (the author: "We had it better before"); ?voice=new for the voice made a
+// person's and fitted to VocalSet.
+if (new URLSearchParams(location.search).get('voice') === 'new') voiceSource.human = true;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));
