@@ -5,7 +5,7 @@
 // cut into the line where the mouth closes. The singer's moves (sing()) bend its pitch. Lead sound: Learned, with the voice.
 
 import { hardness } from '../../core/inflection.ts';
-import { midiToHz, neutralColour, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
+import { midiToHz, neutralColour, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 import { BODIES, consonantNoise, sing, type Body } from './voice.ts';
 
 const ORDER = ['ah', 'eh', 'ee', 'oh', 'oo'] as const;
@@ -23,6 +23,9 @@ const WEIGHTS: Record<string, number[]> = {
 export const LEARNED_VOICE_LEVEL = 0.076;
 /** The consonants' noise against the vowel (an "s" 4-14 dB under it; check:voices). */
 const SAID = 5;
+/** The rasp's drive into its curve and its level after (set level with the clean voice by check:voices). */
+const RASP_DRIVE = 2;
+const RASP_LEVEL = 0.9;
 
 export class LearnedVoice implements Instrument {
   readonly output: GainNode;
@@ -38,12 +41,17 @@ export class LearnedVoice implements Instrument {
   private started = -1;
   private lastLevel = 0;
   private lastBend: GainNode | null = null;
+  /** The clean voice and its rasp (a singer pushing: a curve, its fizz taken off the top), crossfaded note by note. */
+  private readonly clean: GainNode;
+  private readonly rasp: GainNode;
 
   constructor(
     private readonly ctx: BaseAudioContext,
     model: unknown,
     private readonly colour: Colour = neutralColour(),
     private readonly body: Body = BODIES.high,
+    /** A rasp of the singer's own on the notes they push (the style's: Palette.voiceGrit), as the synthesised voice's. */
+    private readonly rough = 0,
   ) {
     this.node = new AudioWorkletNode(ctx, 'harmonic-voice', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { model, pulse: 1 } });
     const p = this.node.parameters;
@@ -55,7 +63,26 @@ export class LearnedVoice implements Instrument {
     this.controls = [0, 1, 2, 3, 4, 5].map((i) => p.get(`c${i}`)!);
     this.output = ctx.createGain();
     this.output.gain.value = LEARNED_VOICE_LEVEL;
-    this.node.connect(this.output);
+    this.clean = ctx.createGain();
+    this.node.connect(this.clean).connect(this.output);
+    this.rasp = ctx.createGain();
+    this.rasp.gain.value = 0;
+    if (rough > 0 || (colour.grit ?? 0) > 0) {
+      const pre = ctx.createGain();
+      pre.gain.value = RASP_DRIVE;
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = saturationCurve(6);
+      shaper.oversample = '2x';
+      // Added beside the clean voice, only where a rasp is heard (about 1.2-5 kHz): the throat's grain, not an amp's fizz, and the
+      // learned voice's own top kept (crossfaded into it, the rasp had dulled it: energy above 1.5 kHz ×0.7, 16 Dec).
+      const low = ctx.createBiquadFilter();
+      low.type = 'highpass';
+      low.frequency.value = 1200;
+      const top = ctx.createBiquadFilter();
+      top.type = 'lowpass';
+      top.frequency.value = 5000;
+      this.node.connect(pre).connect(shaper).connect(low).connect(top).connect(this.rasp).connect(this.output);
+    }
     this.said = ctx.createGain();
     this.said.gain.value = SAID;
     this.said.connect(this.output);
@@ -97,6 +124,12 @@ export class LearnedVoice implements Instrument {
     this.freq.setValueAtTime(midiToHz(pitch), t);
     this.detune.cancelScheduledValues(t);
     this.detune.setValueAtTime((note.detune ?? 0) + 5 * vr.tone, t);
+    // The rasp on the notes pushed hardest (the chorus's and the line's high points, never a ghost), or the music's own grit.
+    const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (s?.ghost ? 0 : 1);
+    const grit = Math.min(0.35, Math.max(this.colour.grit ?? 0, pushed));
+    const mix = grit > 0.1 ? grit / 0.35 : 0;
+    this.clean.gain.setTargetAtTime(1 - 0.3 * mix, t - 0.01, 0.01);
+    this.rasp.gain.setTargetAtTime(RASP_LEVEL * mix, t - 0.01, 0.01);
     const v0 = 0.5 * velocityGain(velocity);
     const crisp = 0.32 * v0 * (0.8 + 0.4 * this.colour.bright);
     if (joined && !how) {

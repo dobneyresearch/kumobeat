@@ -358,10 +358,10 @@ async function check(port: string): Promise<void> {
     // The learned voice (LEADS 18, stage 2: a network taught by VocalSet's singers), a woman's and a man's: it sounds, as loud as the
     // soft pluck, in tune, its vowels told apart, its consonants heard.
     {
-      const learned = async (sex: 'f' | 'm', notes: Sung[], seconds = 5, velocity = 0.8): Promise<Float32Array[]> => {
+      const learned = async (sex: 'f' | 'm', notes: Sung[], seconds = 5, velocity = 0.8, rough = 0): Promise<Float32Array[]> => {
         const off = new OfflineAudioContext(2, Math.round(seconds * FS), FS);
         const nets = await prepareVoiceNets(off, '/');
-        const inst = new LearnedVoice(off, nets[sex], neutralColour(), sex === 'm' ? BODIES.low : BODIES.high);
+        const inst = new LearnedVoice(off, nets[sex], neutralColour(), sex === 'm' ? BODIES.low : BODIES.high, rough);
         inst.output.connect(off.destination);
         for (const [at, pitch, length, sing] of notes) inst.play({ time: 0.1 + at, pitch, velocity, duration: length, sing });
         const buf = await off.startRendering();
@@ -387,6 +387,11 @@ async function check(port: string): Promise<void> {
         const x = (await learned(sex, [[0, 67, 0.4, { vowel: 'ah', consonant: 's' }]], 1))[0]!;
         const d = 10 * Math.log10((highEnergy(x, 0.04, 0.04, 0) / 0.04) / Math.max(1e-12, highEnergy(x, 0.25, 0.1, 0) / 0.1));
         add(`${who}: "s" heard, 4–14 dB under its vowel`, d > -14 && d < -4, `${d.toFixed(1)} dB`);
+        // The singer's own rasp on pushed notes (a style's voiceGrit): more up top, at about the same loudness.
+        const [plain, raspy] = [await learned(sex, PHRASES.tune, 5, 0.95), await learned(sex, PHRASES.tune, 5, 0.95, 0.3)];
+        const share = (y: Float32Array[]) => highEnergy(y[0]!, 0.1, 3.5, 1500) / Math.max(1e-12, highEnergy(y[0]!, 0.1, 3.5, 0));
+        const rlu = loudness(raspy, FS).integrated - loudness(plain, FS).integrated;
+        add(`${who}: with a rasp, rougher at about the same loudness`, share(raspy) > 1.3 * share(plain) && Math.abs(rlu) <= 1.5, `energy above 1.5 kHz ×${(share(raspy) / share(plain)).toFixed(2)}, ${rlu >= 0 ? '+' : ''}${rlu.toFixed(1)} LU`);
       }
     }
 

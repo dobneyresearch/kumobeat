@@ -543,9 +543,9 @@ export function buildSession(
         {
           const body = (w: Singer) => atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []);
           // The learned voice (LEADS 18), where Lead sound is Learned and its networks are loaded: a woman's for the high singer, a man's
-          // for the low (the pair keeps the synthesised voice; a style's rasp isn't learned yet: the learned voice sings without it).
+          // for the low (the pair keeps the synthesised voice; its rasp on the notes pushed, as the synthesised voice's).
           const nets = sound.learned && sound.singer !== 'both' ? options.models?.voice : undefined;
-          if (nets) return new LearnedVoice(ctx, sound.singer === 'low' ? nets.m : nets.f, colour, body(sound.singer === 'low' ? 'low' : 'high'));
+          if (nets) return new LearnedVoice(ctx, sound.singer === 'low' ? nets.m : nets.f, colour, body(sound.singer === 'low' ? 'low' : 'high'), sound.voiceGrit);
           return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')], sound.voiceGrit) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'), sound.voiceGrit);
         }
       case 'talkbox':

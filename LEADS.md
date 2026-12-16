@@ -420,6 +420,9 @@ life) held at rest: free, they could take up the vowel itself. The worklet has s
 - **Checked** (check:voices, 123): as loud as the soft pluck (+0.2, −0.2 LU), in tune (−0.6, −0.4 cents), the vowels apart by power
   (a woman's "oo" 439 Hz, "ee" 594, "ah" 981; a man's 415, 627, 666), "s" 11 dB under its vowel. In songs (`lab/sketch.html?learned=1`),
   ridden above the band: Britpop −2.5, Euro pop −3.3, country −2.0, the soul ballad −2.0, Motown −2.1; all at −14 LUFS.
-- **Not yet:** the rasp (a style with one sings without it), the pair (the duet keeps the synthesised voice), the singer's breath between
+- **The rasp** (16 Dec, later): a style's own (voiceGrit) on the notes pushed hardest, as the synthesised voice's, added beside the clean
+  voice in the band a rasp is heard in (1.2-5 kHz): energy above 1.5 kHz ×1.6 (women) and ×1.4 (men) on pushed notes, +0.3 and −0.7 LU.
+  (First crossfaded in, through the synthesised voice's 3.6 kHz fizz filter: that dulled the learned top, ×0.7.)
+- **Not yet:** the pair (the duet keeps the synthesised voice), the singer's breath between
   phrases, real attacks. The lab's vowel test by amplitude-weighted centroid read the learned voice's breath and quiet top as brightness
   (its "oo" 1,134 Hz): judged by power instead. *Not heard.* To hear it: Advanced, Lead sound: Learned, in styles with a singer.
