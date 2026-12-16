@@ -23,7 +23,7 @@ import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
 import { lyricFor, type Syllable } from './words.ts';
-import { breathed, landsEarly, picksUp, pushLine } from './lines.ts';
+import { breathed, landsEarly, picksUp, pushLine, verseLines, wordsFirst } from './lines.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -1785,43 +1785,54 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
   const perPhrase = hookNotes.length / hookPhrases.length;
   const pool = perPhrase <= 7 ? VERSE_TALK : perPhrase >= 10 ? VERSE_SPARE : [...VERSE_TALK, ...VERSE_SPARE];
   const rhythm = pool[rng.int(0, pool.length - 1)]!;
+  // Words first (16 Dec, lines.ts): in most pieces the verse's two lines scanned from a hidden stress pattern instead, a pair on one
+  // metre; under a busy hook, sparer (fewer unstressed syllables).
+  const pair = wordsFirst(sketch) ? verseLines(sketch, perPhrase >= 10) : null;
   // The lower part of where the tune is sung, up to just under the hook's middle; within the tune's range (the listener's,
   // and the singer's), so under a hook already sung at the bottom of it the verse sits level with it.
   const all = tuneTones({ ...sketch, scale });
   // (About a sixth at most: the six notes of the scale under the hook's middle; under a hook sung low, the lowest five.)
   const under = all.filter((p) => p <= hookMean - 1);
   const tones = under.length >= 6 ? under.slice(-6) : all.slice(0, 5);
-  const strong = mainNotes(rhythm);
-  let best: number[] = [];
-  let bestScore = -Infinity;
-  for (let c = 0; c < 48; c++) {
-    let i = rng.int(1, Math.max(1, tones.length - 3));
-    const raw = rhythm.map((_, k) => {
-      if (k > 0) i = Math.max(0, Math.min(tones.length - 1, i + rng.pick([0, 0, 0, 1, -1, 1, -1, 2, -2])));
-      return tones[i]!;
-    });
-    let score = 0;
-    raw.forEach((p, k) => {
-      if (strong[k]) score += isChordTone(chordFor(rhythm[k]![0], 0), p) ? 3 : -2;
-      if (k > 0) score += p === raw[k - 1] ? 1 : Math.abs(p - raw[k - 1]!) <= 2 ? 1 : Math.abs(p - raw[k - 1]!) > 4 ? -3 : 0;
-    });
-    const span = Math.max(...raw) - Math.min(...raw);
-    score += span <= 7 ? 3 : -(span - 7);
-    // (Low: under a hook sung at the bottom of the range, as near the bottom as the verse can sit.)
-    score -= (0.6 * raw.reduce((a, p) => a + p - tones[0]!, 0)) / raw.length;
-    if (score > bestScore) [best, bestScore] = [raw, score];
-  }
+  const bestFor = (rhythm: [number, number][]): number[] => {
+    const strong = mainNotes(rhythm);
+    let best: number[] = [];
+    let bestScore = -Infinity;
+    for (let c = 0; c < 48; c++) {
+      let i = rng.int(1, Math.max(1, tones.length - 3));
+      const raw = rhythm.map((_, k) => {
+        if (k > 0) i = Math.max(0, Math.min(tones.length - 1, i + rng.pick([0, 0, 0, 1, -1, 1, -1, 2, -2])));
+        return tones[i]!;
+      });
+      let score = 0;
+      raw.forEach((p, k) => {
+        if (strong[k]) score += isChordTone(chordFor(rhythm[k]![0], 0), p) ? 3 : -2;
+        if (k > 0) score += p === raw[k - 1] ? 1 : Math.abs(p - raw[k - 1]!) <= 2 ? 1 : Math.abs(p - raw[k - 1]!) > 4 ? -3 : 0;
+      });
+      const span = Math.max(...raw) - Math.min(...raw);
+      score += span <= 7 ? 3 : -(span - 7);
+      // (Low: under a hook sung at the bottom of the range, as near the bottom as the verse can sit.)
+      score -= (0.6 * raw.reduce((a, p) => a + p - tones[0]!, 0)) / raw.length;
+      if (score > bestScore) [best, bestScore] = [raw, score];
+    }
+    return best;
+  };
+  const rhythms = pair ?? [rhythm];
+  const bests = rhythms.map(bestFor);
   const cycleBars = Math.max(4, Math.ceil((chords.length * barsPerChord) / 2) * 2);
-  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) =>
-    rhythm.map(([step, length], j) => {
+  const phrases = Array.from({ length: cycleBars / 2 }, (_, k) => {
+    const r = rhythms[k % rhythms.length]!;
+    const best = bests[k % rhythms.length]!;
+    const strong = mainNotes(r);
+    return r.map(([step, length], j) => {
       const chord = chordFor(step, 2 * k);
       const want = best[j]!;
       const avoid = avoidNotes(chord);
       const options = strong[j] ? tones.filter((p) => isChordTone(chord, p)) : tones.filter((p) => !avoid.has(pc(p)));
       const pitch = options.length ? options.reduce((x, p) => (Math.abs(p - want) < Math.abs(x - want) ? p : x), options[0]!) : want;
       return { step, length, pitch };
-    }),
-  );
+    });
+  });
   // Open at the end, never on its home note: on the turn home (the chorus's V) its root or fifth; over another chord, the
   // chorus's fifth or second where the chord has them, otherwise any of its notes but home.
   const last = phrases[phrases.length - 1]!;
@@ -1964,7 +1975,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
     const vIn = ctx.inSection % vCycle;
     const k = Math.floor(vIn / 2);
     // Sung as a singer would, some beat notes pushed ahead of the beat (lines.ts; the same each time the line comes round).
-    const vPhrase = pushLine(ctx.sketch, ctx.family, motif.verse[k]!, `verse/${k}`);
+    const vPhrase = pushLine(ctx.sketch, ctx.family, motif.verse[k]!, `verse/${k}`, true);
     const vHalf = vIn % 2;
     // (Onto the chord that is really playing: a cycle of three chords runs across the verse's four-bar phrases, and a borrowed
     // chord may stand in for one. A pushed note keeps its pitch: it belongs to the beat it is sung ahead of.)

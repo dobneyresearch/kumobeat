@@ -55,8 +55,9 @@ type Note = { step: number; length: number; pitch: number };
  * A line (a two-bar phrase, steps of a 16th from its start) with some of its beat notes sung ahead of the beat and held over it.
  * A note is pushed only where there is room (the note before cut short for it, never below a 16th) and only if it lasts at least an
  * eighth; never the line's first note. `key` names the line, so it is pushed the same way each time. Pushed notes are marked.
+ * `carry`: the short syllables carried earlier with a push may land on a beat (where the caller fits the beats to the chord again).
  */
-export function pushLine<N extends Note>(sketch: Sketch, family: Family, line: readonly N[], key: string): (N & { pushed?: boolean })[] {
+export function pushLine<N extends Note>(sketch: Sketch, family: Family, line: readonly N[], key: string, carry = false): (N & { pushed?: boolean })[] {
   const habit = pushHabit(family) * amount(sketch);
   if (habit <= 0 || sketch.meter || sketch.plainLines) return [...line];
   const size = pushSize(sketch.bpm);
@@ -67,12 +68,32 @@ export function pushLine<N extends Note>(sketch: Sketch, family: Family, line: r
     const strong = n.step % 8 === 0;
     if (!makeRng(sketch.seed, `lines/push/${key}/${n.step}`).chance(Math.min(0.9, habit * (strong ? 1 : 0.4)))) continue;
     const to = n.step - size;
-    const prev = out[i - 1]!;
-    if (prev.step >= to) continue;
-    if (prev.step + prev.length > to) {
-      if (to - prev.step < 1) continue;
-      out[i - 1] = { ...prev, length: to - prev.step };
+    // The notes it would run into: short unstressed syllables just before it move earlier with it (up to three: "fun-ny" sung early
+    // together), and the note before them gives up the time, never below a 16th.
+    const moved = new Map<number, number>();
+    let edge = to;
+    let j = i - 1;
+    let ok = false;
+    while (j >= 0) {
+      const p = out[j]!;
+      if (p.step + p.length <= edge) {
+        ok = true;
+        break;
+      }
+      if (p.length <= 2 && j > 0 && moved.size < 3 && p.step - size > out[j - 1]!.step && p.step % 1 === 0 && (carry || (p.step - size) % 4 !== 0)) {
+        moved.set(j, p.step - size);
+        edge = p.step - size;
+        j--;
+        continue;
+      }
+      if (edge - p.step >= 1 && !moved.has(j)) {
+        out[j] = { ...p, length: edge - p.step };
+        ok = true;
+      }
+      break;
     }
+    if (!ok) continue;
+    for (const [k, step] of moved) out[k] = { ...out[k]!, step };
     out[i] = { ...n, step: to, length: n.length + size, pushed: true };
   }
   return out;
@@ -122,4 +143,63 @@ export function breathed<N extends Note>(line: readonly N[], answer: boolean, ea
   if (length < 2) return out;
   out[k] = { ...last, length };
   return out;
+}
+
+// ---- Words first: a verse line from a hidden stress pattern (16 Dec) -------------------------------------------------------------
+// The author: "words first, then push" (DIRECTIONS 22). In a song the line's rhythm mostly comes from the words: the stressed syllables
+// fall on the strong beats, the unstressed ones fill between, the last stressed word of a line is held and a breath taken; lines come
+// in pairs on one metre. Our verses had drawn their rhythm from seven fixed patterns, the same in every style. Here a line is made the
+// way a line of verse is scanned, without any words: three or four stresses to its two bars, on the half bars, each followed by none to
+// three unstressed syllables (DA, DA-da, DA-da-da: the feet of English verse), the last stress held. Nothing of any song or poem is
+// used, only that shape. The pushes and pickups above then move it as the style's singer does.
+
+/** A line's metre: stresses in each of a pair of lines (4-4, or the hymn and ballad metre, 4-3, whose short line holds longer). */
+export type Metre = [number, number];
+
+/** How many unstressed syllables follow a stress, weighted: one or two most often, as in English speech. */
+const FEET = [0, 1, 1, 1, 2, 2, 2, 3];
+
+/**
+ * A two-bar line, [step, length] in 16ths, from `stresses` stresses (3 or 4) and the unstressed syllables after each (`after`, one per
+ * stress but the last). Stresses on the half bars from the line's start (0, 8, 16, 24; a line of three may start after the one, on the
+ * second beat, with an unstressed syllable or two ahead of it). The unstressed syllables are eighths before the next stress (a short
+ * one between two stresses alone); the stressed note holds until them. The last stress is held to a breath before the bar line.
+ */
+export function scanned(stresses: number, after: readonly number[], late = false): [number, number][] {
+  const start = late && stresses === 3 ? 4 : 0;
+  const out: [number, number][] = [];
+  // (A late line's lead-in: unstressed syllables on the eighths before its first stress.)
+  if (start) for (let u = Math.min(2, after[0] ?? 1); u > 0; u--) out.push([start - 2 * u, 2]);
+  for (let k = 0; k < stresses; k++) {
+    const at = start + 8 * k;
+    if (k === stresses - 1) {
+      // The held word: to a breath before the bar line (a beat), at least a beat and a half.
+      out.push([at, Math.max(6, 28 - at)]);
+      break;
+    }
+    const u = Math.min(3, after[k] ?? 1);
+    out.push([at, 8 - 2 * u]);
+    for (let j = u; j > 0; j--) out.push([at + 8 - 2 * j, 2]);
+  }
+  return out;
+}
+
+/** This piece's verse metre, and the two lines of its pair (the second keeping the first's feet but for one; `spare` under a busy hook). */
+export function verseLines(sketch: Sketch, spare = false): [[number, number][], [number, number][]] {
+  const rng = makeRng(sketch.seed, 'lines/words');
+  const metre: Metre = rng.chance(0.4) ? [4, 3] : rng.chance(0.3) ? [3, 3] : [4, 4];
+  // (Under a busy hook, sparer: a stress alone or with one syllable.)
+  const foot = () => Math.min(spare ? 1 : 3, FEET[rng.int(0, FEET.length - 1)]!);
+  const feet = Array.from({ length: 3 }, foot);
+  const late = rng.chance(0.35);
+  const second = [...feet];
+  // (The second line keeps the first's feet but for one, as a verse's lines scan alike but not identically.)
+  const change = rng.int(0, second.length - 1);
+  second[change] = foot();
+  return [scanned(metre[0], feet), scanned(metre[1], second, late)];
+}
+
+/** Whether this piece's verse is made words first (about two pieces in three, by Variation). */
+export function wordsFirst(sketch: Sketch): boolean {
+  return !sketch.plainLines && !sketch.meter && makeRng(sketch.seed, 'lines/words/on').chance(shareAt(0.65, sketch.adventure));
 }

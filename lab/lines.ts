@@ -1,7 +1,8 @@
 // The verse, phrased (16 Dec, the author: "I want to continue with the phrasing… Yes. Keep building"). The verse's line as written, and
 // as a singer places it: some beat notes pushed ahead of the beat and held over it, some lines led into from the bar before (lines.ts).
 // Six sung styles, each from the start of its first verse into the chorus, the voice leading, levelled to −16 LUFS, the two hidden
-// behind A and B. Saved to docs/feasibility/listening/lines-v1.json.
+// behind A and B. Saved to docs/feasibility/listening/lines-v1.json. Round two (lines-v2): the verse now also made words first (its lines
+// scanned from a hidden stress pattern) and the chorus's lines breathing; as written against all of it.
 import { compose } from '../src/compose/compose.ts';
 import { makeRng } from '../src/core/rng.ts';
 import type { Steering } from '../src/engine/live.ts';
@@ -25,7 +26,7 @@ interface Answer {
   ratings: Partial<Record<Way, Rating>>;
   best?: Way;
 }
-const VERSION = 1;
+const VERSION = 2;
 const KEY = `kumobeat.lines-${VERSION}`;
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 let answers: Record<string, Answer> = {};

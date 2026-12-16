@@ -20,6 +20,7 @@ import type { NoteEvent, Sketch } from './types.ts';
 import { Scale } from '../theory/scales.ts';
 import { isChordTone } from '../theory/chords.ts';
 import { pc } from '../theory/pitch.ts';
+import { pushHabit } from './lines.ts';
 
 export interface Composition {
   sketch: Sketch;
@@ -131,13 +132,14 @@ function leanGivesWay(events: NoteEvent[], sketch: Sketch, family: Family): Note
   });
 }
 
-function verseGivesWay(events: NoteEvent[], sketch: Sketch, s: import('./types.ts').PlannedSection, family: Family): NoteEvent[] {
+function verseGivesWay(events: NoteEvent[], sketch: Sketch, s: import('./types.ts').PlannedSection, family: Family, carried: NoteEvent[] = []): NoteEvent[] {
   const STEP = PPQ / 4;
   const over = (a: NoteEvent, b: NoteEvent, by: number) => Math.min(a.tick + a.length, b.tick + b.length) - Math.max(a.tick, b.tick) >= by;
   const reprise = events.filter((e) => e.voice === 'reprise');
   let out = events;
   if (reprise.length) {
-    const tune = events.filter((e) => e.role === 'hook');
+    // (With the tune's notes held over from the bar before: a note sung ahead of the bar line sounds into it, 16 Dec.)
+    const tune = [...carried, ...events].filter((e) => e.role === 'hook');
     const clash = (e: NoteEvent) => tune.some((t) => over(e, t, STEP / 2) && [0, 1, 2, 10, 11].includes((((e.pitch - t.pitch) % 12) + 12) % 12));
     out = out.filter((e) => e.voice !== 'reprise' || !clash(e));
   }
@@ -212,7 +214,8 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   const intent = sketchIntent(family, sketch);
   const story = planStory(sketch, family);
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
-  const crossing = crossesBars(motif, 16);
+  // (A line sung ahead of the beat or led into from the bar before leans over bar lines the written tune doesn't, 16 Dec: lines.ts.)
+  const crossing = crossesBars(motif, 16) || (!sketch.meter && !sketch.plainLines && pushHabit(family) > 0);
   const guest = options.guest && options.guest.id === sketch.guest ? options.guest : undefined;
   const play = (b: number, section?: import('./types.ts').PlannedSection) => {
     const ctx = barContext(sketch, family, b, intent.snapshot(b * 4 * PPQ), section);
@@ -273,7 +276,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const felt = playFeel(placed, intent.at(b * 4 * PPQ, 'feel'), b, sketch.seed);
     const played = handed ? clearHand(felt, chordAt(sketch, b).tones) : felt;
     // (The bass gives way to a verse's tune first, so what the arrangement then clears is against the bass as it ends up.)
-    const done = applySilence(clearArrangement(yieldToTune(leanGivesWay(verseGivesWay(bassMoves(sketch.tune ? underTheTune(played) : played, sketch, b, family), sketch, s, family), sketch, family), carried), carried), section ? undefined : sketch.silences?.[b], b);
+    const done = applySilence(clearArrangement(yieldToTune(leanGivesWay(verseGivesWay(bassMoves(sketch.tune ? underTheTune(played) : played, sketch, b, family), sketch, s, family, carried), sketch, family), carried), carried), section ? undefined : sketch.silences?.[b], b);
     return onceEach(done);
   };
   const bar = (b: number) => play(b);

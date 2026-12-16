@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
-import { breathAfter, breathed, pushLine, pushSize } from '../../src/compose/lines.ts';
+import { breathAfter, breathed, pushLine, pushSize, scanned, verseLines, wordsFirst } from '../../src/compose/lines.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 
 const BAR = 3840;
@@ -111,6 +111,41 @@ describe('a line sung against the beat (lines.ts)', () => {
       }
     }
     expect(held / lines).toBeLessThan(0.3);
+  });
+
+  it('scans a verse line from its stresses: on the half bars, unstressed syllables between, the last held to a breath', () => {
+    for (const stresses of [3, 4]) {
+      for (const after of [[0, 0, 0], [1, 2, 3], [3, 3, 3], [2, 1, 0]]) {
+        for (const late of [false, true]) {
+          const line = scanned(stresses, after, late);
+          const start = late && stresses === 3 ? 4 : 0;
+          const stressed = Array.from({ length: stresses }, (_, k) => start + 8 * k);
+          for (const at of stressed) expect(line.some(([st]) => st === at)).toBe(true);
+          line.forEach(([st, len], i) => {
+            expect(len).toBeGreaterThanOrEqual(2);
+            if (i > 0) expect(line[i - 1]![0] + line[i - 1]![1]).toBeLessThanOrEqual(st);
+          });
+          const [lastAt, lastLen] = line[line.length - 1]!;
+          expect(lastAt).toBe(stressed[stressed.length - 1]);
+          expect(lastLen).toBeGreaterThanOrEqual(6);
+          expect(lastAt + lastLen).toBeLessThanOrEqual(30);
+        }
+      }
+    }
+  });
+
+  it('makes verses words first in most pieces, a pair of lines on one metre, the same every time', () => {
+    let on = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const sketch = compose(FAMILIES['britpop']!, seed).sketch;
+      if (wordsFirst(sketch)) on++;
+      const [a, b] = verseLines(sketch);
+      expect(verseLines(sketch)).toEqual([a, b]);
+      expect(a.length).toBeGreaterThanOrEqual(3);
+      expect(b.length).toBeGreaterThanOrEqual(3);
+    }
+    expect(on / 60).toBeGreaterThan(0.45);
+    expect(on / 60).toBeLessThan(0.85);
   });
 });
 

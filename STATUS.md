@@ -49,8 +49,10 @@ watermark". Left off for now. **The verse phrased (16 Dec):** the line measured 
 lines never led into, the first chorus looping. Now a verse's beat notes are sometimes sung ahead of the beat and held, and some lines led
 into, by the style's habit; the chorus's lines breathe (an eighth after the call, a beat after the answer) and the answer sometimes comes
 home early (`compose/lines.ts`, DIRECTIONS 22). On in the app. Heard blind (`/lab/lines.html`): phrased best in three of six (Britpop,
-Euro pop, country), as written in three (Motown, pop funk, soul); "they should stay definitely"; the soul and funk styles lighter. check:lines 3,
-check:browser 89, check:ahead 8, tests 2845 (composition snapshots updated: the tune's lines and the parts that answer them; the beat
+Euro pop, country), as written in three (Motown, pop funk, soul); "they should stay definitely"; the soul and funk styles lighter. The
+verse made words first: its lines scanned from a hidden stress pattern, in pairs on one metre (DIRECTIONS 22); round two on the same page,
+*not heard*. check:lines 3,
+check:browser 89, check:ahead 8, tests 2847 (composition snapshots updated: the tune's lines and the parts that answer them; the beat
 table moved by 0.01 in five styles).
 
 **Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked

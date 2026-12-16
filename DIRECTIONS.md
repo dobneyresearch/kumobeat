@@ -555,6 +555,16 @@ The newest and most important direction (19 Nov).
   author: "Done the phrases test. I think they should stay definitely. Interesting that it splits so some of what we have already also
   still works." Kept; the soul and funk styles (whose own hooks already lean) given a lighter habit. (The page renders when played: the
   chorus breaths, built during the listen, may have been in some of the clips.)
+- The author: "Do the words first. Once we have that I'll upload." **Built (16 Dec): the verse made words first** (`lines.ts`:
+  `scanned`, `verseLines`). In about two pieces in three (by Variation) the verse's own tune takes its rhythm from a hidden stress pattern
+  instead of the seven fixed verse rhythms every style had shared: three or four stresses to a two-bar line, on the half bars, each followed
+  by none to three unstressed syllables (the feet of English verse: DA, DA-da, DA-da-da), the last stress held to a breath; lines in pairs
+  on one metre (4-4, 3-3, or the ballad's 4-3, whose short line holds longer and may start after the one), the second scanning like the
+  first but for one foot; under a busy hook, sparer. No song or poem used, only the shape. Then pushed: a stressed syllable sung early
+  carries the short syllables in front of it with it ("fun-ny", the paper's example). Measured, all styles' verses: bars repeating the
+  rhythm of one or two before 32% → 4-8%; pushed 11-12%; of the eighth pushes ahead of beats 1 and 3, 87-88% (rock 77%); lines led into
+  14-17%. Three arrangement checks now count the tune held over from the bar before (the echo, the counter-melody, the verse brought back
+  under the last chorus). *Not heard*: `/lab/lines.html`, round two (as written against all the phrasing).
 
 ## Parked ideas and later phases
 

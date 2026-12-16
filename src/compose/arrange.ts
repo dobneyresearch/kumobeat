@@ -163,11 +163,13 @@ function counter(ctx: BarContext, inBar: NoteEvent[], motif: Motif, carried: Not
     const tick = at(ctx, beat * 4);
     const starts = tune.some((n) => Math.abs(n.tick - tick) < STEP);
     if (starts && beat > 0) continue;
-    const sounding = tune.find((n) => n.tick <= tick + STEP && n.tick + n.length > tick);
+    // (Every tune note sounding there: one held over from the bar before and the next starting, 16 Dec.)
+    const soundingAll = tune.filter((n) => n.tick <= tick + STEP && n.tick + n.length > tick);
+    const sounding = soundingAll[soundingAll.length - 1];
     const way = sounding ? Math.sign(sounding.pitch - lastTune) : 0;
     if (sounding) lastTune = sounding.pitch;
     // Contrary motion: the counter goes the other way from the tune, by the nearest chord tone.
-    const options = tones.filter((p) => p !== last && (!sounding || (!rubs(p, sounding.pitch) && p !== sounding.pitch)));
+    const options = tones.filter((p) => p !== last && soundingAll.every((t) => !rubs(p, t.pitch) && p !== t.pitch));
     if (!options.length) continue;
     const wanted = way > 0 ? options.filter((p) => p < last) : way < 0 ? options.filter((p) => p > last) : options;
     const pool = wanted.length ? wanted : options;
@@ -318,7 +320,12 @@ export function arrange(ctx: BarContext, motif: Motif, events: NoteEvent[], acce
     else if (plan.counter) out.push(...counter(ctx, tune, motif, carried));
     if (plan.oohs) out.push(...oohs(ctx));
   }
-  if (responding ? groupTurn && plan.echo : !tune.length && plan.echo) out.push(...echo(ctx, motif, responding && tune.length ? Math.min(10, Math.ceil(end / 2) * 2 + 1) : 4));
+  // (After any of the tune held over from the bar before: a note sung ahead of the bar line sounds into it, 16 Dec.)
+  const heldOver = Math.max(0, ...carried.filter((e) => e.role === 'hook').map((e) => Math.ceil((e.tick + e.length - ctx.bar * BAR) / STEP)));
+  if (responding ? groupTurn && plan.echo : !tune.length && plan.echo) {
+    const from = Math.max(heldOver % 2 ? heldOver + 1 : heldOver, responding && tune.length ? Math.min(10, Math.ceil(end / 2) * 2 + 1) : 4);
+    if (from <= 10) out.push(...echo(ctx, motif, from));
+  }
   if (accents) {
     if (plan.punches) out.push(...punches(ctx));
     if (responding ? !groupTurn && plan.answers : plan.answers) out.push(...answer(ctx, tune));
