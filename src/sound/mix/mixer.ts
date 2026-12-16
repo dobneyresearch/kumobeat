@@ -33,6 +33,8 @@ export interface ChannelSettings {
   delay?: number;
   /** Send to a short room reverb, linear, post-fader. */
   room?: number;
+  /** Send to a short, bright plate (a produced vocal's), linear, post-fader. Lite sends it to the main reverb instead. */
+  plate?: number;
   bus: 'drums' | 'music';
 }
 
@@ -113,6 +115,10 @@ export class Mixer {
   /** The dub echo (made on the first throw) and each channel's send into it. */
   private dubEcho: { input: GainNode } | null = null;
   private readonly throwSends = new Map<string, GainNode>();
+  /** The plate (made on first use) and a produced vocal's echo throws (made on the first throw), with each channel's send. */
+  private plate: { input: AudioNode } | null = null;
+  private vocalEcho: { input: GainNode } | null = null;
+  private readonly vocalSends = new Map<string, GainNode>();
   private readonly reverbReturn: GainNode;
   private readonly room;
   /** The elements: the air's long reverb and width, the earth's drive (see setElements). */
@@ -480,6 +486,60 @@ export class Mixer {
     send.gain.setTargetAtTime(0, at + length, 0.02);
   }
 
+  /** The plate: a short, bright, dense reverb close behind the voice (about a second; no low end). Lite: the main reverb. */
+  private plateInput(): AudioNode {
+    if (this.options.lite) return this.reverb.input;
+    if (!this.plate) {
+      const plate = createReverb(this.ctx, 1.1, 0.012, 41);
+      const lift = this.ctx.createBiquadFilter();
+      lift.type = 'highshelf';
+      lift.frequency.value = 4000;
+      lift.gain.value = 3;
+      const ret = this.ctx.createGain();
+      ret.gain.value = dbToGain(-1);
+      plate.output.connect(lift).connect(ret).connect(this.musicBus);
+      this.plate = { input: plate.input };
+    }
+    return this.plate.input;
+  }
+
+  /**
+   * A produced vocal's echo throw: the channel from `time` for `length` seconds sent into a clean echo a dotted eighth
+   * behind, repeating three or four times as it fades (the low end and the fizz taken off, so it sits behind the voice).
+   * Unlike the dub's throw, nothing dark or springy: a pop record's. Made on first use.
+   */
+  throwVocal(name: string, time: number, length: number, amount = 1): void {
+    const ch = this.channels.get(name);
+    if (!ch) return;
+    const ctx = this.ctx;
+    if (!this.vocalEcho) {
+      const beat = 60 / this.options.bpm;
+      const echo = createPingPong(ctx, beat * 0.75, 0.42);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 400;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5000;
+      const input = ctx.createGain();
+      const ret = ctx.createGain();
+      ret.gain.value = dbToGain(-3);
+      input.connect(hp).connect(lp).connect(echo.input);
+      echo.output.connect(ret).connect(this.musicBus);
+      this.vocalEcho = { input };
+    }
+    let send = this.vocalSends.get(name);
+    if (!send) {
+      send = ctx.createGain();
+      send.gain.value = 0;
+      ch.output.connect(send).connect(this.vocalEcho.input);
+      this.vocalSends.set(name, send);
+    }
+    const at = Math.max(time - 0.005, ctx.currentTime);
+    send.gain.setTargetAtTime(amount, at, 0.005);
+    send.gain.setTargetAtTime(0, at + length, 0.03);
+  }
+
   channel(name: string, settings: ChannelSettings): Channel {
     const ctx = this.ctx;
     const input = ctx.createGain();
@@ -544,6 +604,11 @@ export class Mixer {
       const send = ctx.createGain();
       send.gain.value = settings.delay;
       output.connect(send).connect(this.delay.input);
+    }
+    if (settings.plate) {
+      const send = ctx.createGain();
+      send.gain.value = settings.plate;
+      output.connect(send).connect(this.plateInput());
     }
     const channel: Channel = { name, input, output, settings, duckGain };
     this.channels.set(name, channel);

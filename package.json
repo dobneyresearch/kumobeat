@@ -43,6 +43,7 @@
     "check:verse-listen": "bash tests/browser/run-page.sh \"lab/verse-listen.html?auto=1\" 300",
     "check:hook-listen": "bash tests/browser/run-page.sh \"lab/hook-listen.html?auto=1\" 300",
     "check:two-styles": "bash tests/browser/run-page.sh \"lab/two-styles.html?auto=1\" 400",
+    "check:vocal": "bash tests/browser/run-page.sh \"lab/vocal.html?auto=1\" 400",
     "check:listener": "bash tests/browser/run-page.sh tests/browser/listener.html 220",
     "check:hold": "bash tests/browser/run-page.sh tests/browser/hold.html 300",
     "check:ahead": "bash tests/browser/run-page.sh tests/browser/ahead.html 300",

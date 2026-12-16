@@ -12,6 +12,7 @@ import { neutralColour, type Colour, type Instrument, type Note } from './instru
 import { atHome, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
+import { throwsHere, vocalChain } from './fx/vocal.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
 
 const riders = new WeakMap<BaseAudioContext, Promise<void>>();
@@ -115,6 +116,12 @@ export interface SoundOptions {
   crescendo?: number;
   /** The dub producer's echo throws, 0–1 (see Palette.dub). */
   dub?: number;
+  /**
+   * The sung lead produced as a pop vocal, 0–1 (16 Dec; `fx/vocal.ts`): 0 as it was sung; about half, compressed, brought
+   * forward and on a plate; 1 the full treatment, with a double in the choruses and echoes thrown off the ends of lines.
+   * Only the voice (the synthesised singer) is produced; every other lead is as it was.
+   */
+  produced?: number;
   /** The bass guitar's body, 0–1 (default 1): less is picked and punchy (disco, Euro-disco pop). */
   bassBody?: number;
   /** House mixes duck the music on each kick; styles that don't pump turn it off. */
@@ -374,8 +381,14 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
     const recorded = part === 'kick' || part === 'hat' || part === 'snare' || (style === 'boombap' && part === 'clap') ? sound.drums : sound.perc;
     if (recorded === 'recorded') mix[part] = { ...mix[part], fader: mix[part].fader + (trims[part] ?? 0) };
   }
+  // A produced voice: on a plate close behind it, with less of the long reverb and the steady echo (the throws are placed).
+  const p = producedVoice(sound);
+  if (p > 0) mix.hook = { ...mix.hook, reverb: (mix.hook.reverb ?? 0) * (1 - 0.5 * p), delay: (mix.hook.delay ?? 0) * (1 - 0.6 * p), plate: 0.35 * p };
   return mix;
 }
+
+/** How far the lead is produced as a pop vocal: only a sung lead is (see SoundOptions.produced). */
+export const producedVoice = (sound: Partial<SoundOptions>): number => (sound.hook === 'voice' ? Math.max(0, Math.min(1, sound.produced ?? 0)) : 0);
 
 /**
  * A small horn section: the trumpet on the tune and the trombone an octave below (or two, high up), a little
@@ -631,6 +644,26 @@ export function buildSession(
             : tuneOrLearned(sound.hook as SetName),
   };
   const settings = mixSettings(sound, style);
+  // The sung lead produced (16 Dec): its channel strip, and in the choruses a second take of it a little behind, a few
+  // cents apart and to one side, under it (the full treatment only; not on Lite, nor for a pair who already sing as two).
+  const produced = producedVoice(sound);
+  const lead = produced > 0 ? vocalChain(ctx, produced, !!options.lite) : null;
+  if (lead) instruments.hook.output.connect(lead.input);
+  const double = lead && produced >= 0.75 && !options.lite && sound.singer !== 'both'
+    ? new Voice(ctx, colour, true, atHome(singerFor(sound.singer ?? 'high', sound.leadRange ?? 0.4), sound.sings ?? []), sound.voiceGrit)
+    : null;
+  // (Its own strip, joining after the rider: through the rider it was heard as the lead growing louder, and the rider
+  // pulled the lead down by up to 3 LU, measured 16 Dec.)
+  let doubled: GainNode | null = null;
+  if (double) {
+    const strip = vocalChain(ctx, produced, !!options.lite);
+    const side = ctx.createStereoPanner();
+    side.pan.value = 0.3;
+    doubled = ctx.createGain();
+    doubled.gain.value = 10 ** (-6 / 20);
+    double.output.connect(strip.input);
+    strip.output.connect(side).connect(doubled);
+  }
   // The hook rider sits between the tune instrument and its channel, listening to the rest of the band.
   let rider: AudioWorkletNode | null = null;
   if (ridable.has(ctx) && !options.solo) {
@@ -684,8 +717,12 @@ export function buildSession(
       trim.connect(meters[GROUP_OF[part]!]);
       return channel.input;
     };
-    if (part === 'hook' && rider) into(instruments[part].output.connect(rider));
-    else into(instruments[part].output);
+    // (A produced voice goes through its channel strip before the rider, so the rider holds it where it was.)
+    const out = part === 'hook' ? (lead ? lead.output : instruments.hook.output) : instruments[part].output;
+    if (part === 'hook' && rider) into(out.connect(rider));
+    else into(out);
+    // The double joins the lead after the rider, at the lead's own trim.
+    if (part === 'hook' && doubled) doubled.connect(trimOf('hook') ?? channel.input);
     if (rider && part !== 'hook') channel.output.connect(rider, 0, 1);
     if (options.solo && options.solo !== part) channel.output.gain.value = 0;
   }
@@ -767,6 +804,9 @@ export function buildSession(
         i.dispose?.();
         i.output.disconnect();
       }
+      double?.output.disconnect();
+      doubled?.disconnect();
+      lead?.output.disconnect();
       for (const m of desks) m.dispose();
     },
     playNote(part, note, where) {
@@ -785,6 +825,11 @@ export function buildSession(
       if (note.front) bringUp(part, time, note.duration, note.front);
       instruments[part].play({ ...note, pitch, time, vary: v, ...(flourish ? { flourish } : {}) });
       if (dub && where) dubThrow(part, time, where);
+      if (part === 'hook' && lead && where) {
+        if (double && where.kind === 'drop') double.play({ ...note, pitch, time: time + 0.019, velocity: note.velocity * 0.92, detune: (note.detune ?? 0) + 7, vary: v });
+        const spb = 60 / bpm;
+        if (produced >= 0.75 && throwsHere(where.kind, where.phrase ?? -1, beat, note.duration / spb)) desks.forEach((m) => m.throwVocal('hook', time + note.duration * 0.4, note.duration * 0.6, 0.8));
+      }
       // The Wall of Sound (24 Nov): in the chorus a second pianist and a second bassist play the same part, a hair
       // late and a few cents apart, so the two blur into one big instrument. A producer's arrangement: the verses
       // have one of each, so the chorus opens out.

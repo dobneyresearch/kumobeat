@@ -505,6 +505,25 @@ The newest and most important direction (19 Nov).
   likelihood of fusion. And add a likelihood of 'fusion' in the advanced settings as a slider so it can be played with by advanced users."
   Done: 60% of the tracks Surprise me picks, the lead-out as often; a Style fusion slider in More controls.
 
+### 22. The lead voice: produced, then phrased (16 Dec)
+
+- 16 Dec, after a longer listen: "Lead voices… this is still the weakest part of the sound. It can work and be OK, but it is lacking
+  something somewhere. Given where we are how can we improve this to capture more of the natural song and pop styles?"
+- Three layers put to the author: how the voice is produced (a pop vocal is the most worked-on thing in a mix; ours went in nearly as sung),
+  the voice itself (a buzz through three resonances), and what it sings (a tune with syllables on it, rather than words with a tune).
+- The author: "I don't sing myself. Add the production elements - I think they are worth doing. Second thing is that I think we need to work
+  on the 'phrasing and rhythm' of the line. I'm wondering if we need to do some development around poetry or open-source songs (eg
+  Christmas Carols) just to get a more natural phrasing. We can look at the voice itself after those."
+- On the sources: "I agree about the churchy-ness of carols. Though gospel has strong links to pop music. My worry about folk music is a bit
+  of a lack of dance-ability. Definitely learn patterns, don't copy (neither songs nor poetry)."
+- **The plan:** (1) the production, compared blind; (2) the line's rhythm measured per style (pushes ahead of the beat, the one left to the
+  kick, repeated cells, gaps between lines) against published figures for pop melody; (3) "words first, then push": a hidden skeleton of
+  stresses sets the tune's rhythm, then the style's habit moves it (pop and Motown an eighth early, funk a sixteenth, reggae laid back),
+  lines in pairs, a held last word and a breath, paired lines rhyming by vowel; patterns learned from public-domain spirituals, early blues,
+  ragtime-era songs and playground chants, never their tunes or words; (4) gospel's runs and vamps, by share; (5) then the voice itself.
+- **Production built (16 Dec), by link and on a lab page, not in the app yet:** `fx/vocal.ts`. Heard at `/lab/vocal.html`, five sung styles
+  three ways. *Not heard.*
+
 ## Parked ideas and later phases
 
 - **Dig and strip** (Phase 2): complexity to simplicity, sampling as reduction.
@@ -543,3 +562,4 @@ The newest and most important direction (19 Nov).
 | 1 Dec 2026 (later) | Photo reading tried: colour alone too random; scene matching instead, named looks from art direction and interior design, two rhythms and the ninths; blending styles as the next idea |
 | 1 Dec 2026 (evening) | Scene matching in steps; the author's style corrections (Sandy, Commotion, Reggae calm and Ska noisy, electronic for bright colours, a red accent towards funk); a track from a picture: tempo, looseness, the grain on the noise map, and two styles interleaved |
 | 1 Dec 2026 (night) | Two styles in one song by ear: two blind rounds, the guest's groove on its own drum kit; Style fusion with Surprise me, partners by beat; a lead-out between tracks on the drive; all parked ("will still need work downstream"); the sensors next |
+| 16 Dec 2026 | Style fusion on the board by chance; the lead voice "still the weakest part": produced as a pop vocal (blind page), then its phrasing (words first, pushes), then the voice itself |

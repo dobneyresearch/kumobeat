@@ -337,3 +337,21 @@ Rhythms by style are in `src/compose/feels.ts` (heard: "the triplets are adding 
 players.ts. 74% of tunes had started on the one and 98% of phrases where the one before had; after, about 70% of the phrases in middle choruses
 come in as written. Not heard. The singer's rasp (`Palette.voiceGrit`, nine styles) was "too much fuzz" and lifted the consonants: a 3.6 kHz
 low-pass, hisses eased 1.6-2 dB, the backing group without its s's; to be reviewed by ear. Answers: see STATUS.
+
+## 16. The voice produced as a pop vocal (16 Dec)
+
+After "this is still the weakest part of the sound… lacking something somewhere". `src/sound/fx/vocal.ts`, `SoundOptions.produced` (0–1,
+`Steering.produced`), only for the sung lead (`hook: 'voice'`):
+
+- **A channel strip before the hook rider** (so the rider still holds the lead against the band): 300 Hz down 2 dB; the voice raised 14 dB
+  into a compressor (threshold −12 to −20, ratio 2 to 4: about 5 dB off the peaks light, 8 full) and a soft saturator, then lowered (less
+  1.5 dB at full, the make-up); presence +3.5 dB at 3 kHz; the esses −3 dB at 7 kHz (a fixed cut: Web Audio's compressor can't listen to the
+  esses alone); air +1.5 dB above 10 kHz. Web Audio's compressor adds its own make-up gain (up to 12 dB): undone, or the lead rose 6 LU.
+- **A plate:** a short bright reverb (1.1 s) close behind the voice, with less of the long reverb and the steady echo. Lite: the main reverb.
+- **The full setting adds a double in the choruses** (a second singer a 19 ms behind, 7 cents up, 6 dB under, to one side; after the rider,
+  which had pulled the lead down 3 LU when it heard the double) and **echo throws** (a clean dotted-eighth echo off the word held at the end
+  of the chorus's eighth bar). Not on Lite (the double), nor for the pair.
+- **Measured** (five styles, the singer alone, the verse into the chorus): presence (2–5 kHz) up 1.4 to 2.0 dB at full; peak to loudness
+  down 0.8 to 2.4 dB in three styles, up 0.8 to 1.4 in Britpop and country (the plate and the throws add peaks); the lead against the mix
+  within −1.2 to +0.9 LU of where it was. `?measure=1` on the lab page.
+- *Not heard.* `/lab/vocal.html`: as sung, light (0.5), full (1), hidden as A–C (`vocal-v1.json`).

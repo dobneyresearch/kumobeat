@@ -38,6 +38,12 @@ played with by advanced users." A track Surprise me picks is fused by the slider
 browser, `kumobeat.fusion`); the lead-out between tracks on the drive by the same chance. On Lite the partner's groove plays on the first
 style's own instruments (no second set). `?fusion=` and `?leadout=` (1 or 0) still force them. Not by Variation: the author set the share.
 *Not heard over a session.* check:photo 11, check:browser 89, check:ahead 8, check:mix 23, check:projects 36, tests 2840.
+**The lead voice, produced (16 Dec).** The author: the lead voice "is still the weakest part of the sound… lacking something somewhere";
+"Add the production elements - I think they are worth doing", then the phrasing ("poetry or open-source songs… learn patterns, don't
+copy"), then the voice itself (DIRECTIONS 22). Built: the sung lead produced as a pop vocal (`fx/vocal.ts`: compressed, brought forward,
+the esses held back, a little warmth, on a plate; at full a double in the choruses and echo throws at line ends), levelled within about 1 LU
+of where it sat (LEADS 16). Off in the app until the author chooses at `/lab/vocal.html` (five sung styles, three ways, blind). *Not
+heard.* check:vocal 3, check:voices 110, tests 2840.
 
 **Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked
 (`LICENSE`, `NOTICE.md`); the build publishes the documents as pages at `/kumobeat/open/` with a link to the source on GitHub,

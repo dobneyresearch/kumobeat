@@ -78,6 +78,8 @@ export interface Steering {
   learned?: boolean;
   /** The lead's range, 0 (pop) to 1 (opera, instrumental), instead of the style's own: the tune's from the next piece, the singer's manner at once. */
   leadRange?: number;
+  /** The sung lead produced as a pop vocal, 0–1 (see SoundOptions.produced): a sound, so a kept piece takes today's. */
+  produced?: number;
   /** Where a kept piece's tune sat (so it comes back as it was kept). */
   tune?: TuneBounds;
   /** A kept piece's mode. */
@@ -595,7 +597,7 @@ const sessionsOf = (seg: Segment): Session[] => (seg.guest ? [seg.session, seg.g
 
 /** What plays a piece: its style's instruments, as saved with it, or as steered. */
 function soundOf(piece: Piece, steering: Steering, composition: Composition) {
-  const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}) }, piece.seed);
+  const { style, sound: s } = soundFor(piece.family, { ...((piece.frozen?.instruments ?? {}) as Partial<SoundOptions>), ...(steering.hook ? { hook: steering.hook } : {}), ...(steering.parts ?? {}), ...(steering.learned ? { learned: true } : {}), ...(steering.singer ? { singer: steering.singer } : {}), ...(steering.leadRange !== undefined ? { leadRange: steering.leadRange } : {}), ...(steering.produced !== undefined ? { produced: steering.produced } : {}) }, piece.seed);
   if (s.hook === 'voice') s.sings = [...composition.motif.segments.flat(), ...(composition.motif.verse?.flat() ?? [])].map((n) => n.pitch);
   return { style, sound: s };
 }
