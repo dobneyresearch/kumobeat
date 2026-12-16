@@ -7,6 +7,7 @@
 // 6b), so they live here as `sing()`, which any instrument with a pitch it can bend calls.
 
 import { hardness, stopsDead, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
+import { LEARNED_TILTS, LEARNED_VOWELS } from './voice-learned.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
@@ -572,9 +573,17 @@ export function mouth(
   /** A fourth resonance, the voice's presence (the voice as a person's: see voiceSource). */
   fourth = false,
 ): AudioNode {
-  const target = formantsFor(VOWELS[vowel], f0, brightness, size, fourth);
-  const from = onset ? formantsFor(VOWELS[onset], f0, brightness, size, fourth) : target;
-  const closed = move.close ? formantsFor(VOWELS[move.close.to], f0, brightness, size, fourth) : null;
+  // The sung vowels as VocalSet's singers have them, where the voice is a person's (learned: LEARNED_VOWELS); the consonants' shapes,
+  // and the hum, as set by hand.
+  const sex = fourth ? learnedFor(size) : null;
+  const learned = (name: Shape) => (sex && name in LEARNED_VOWELS[sex] ? LEARNED_VOWELS[sex][name as keyof (typeof LEARNED_VOWELS)['f']] : null);
+  const shaped = (name: Shape) => {
+    const l = learned(name);
+    return l ? learnedFormants(l.formants, f0, brightness, size, sex!) : formantsFor(VOWELS[name], f0, brightness, size, fourth);
+  };
+  const target = shaped(vowel);
+  const from = onset ? shaped(onset) : target;
+  const closed = move.close ? shaped(move.close.to) : null;
   const input = ctx.createGain();
   let node: AudioNode = input;
   target.forEach(([f, q], i) => {
@@ -598,10 +607,11 @@ export function mouth(
   air.type = 'highshelf';
   air.frequency.value = 3200;
   // (Less of it with a fourth resonance standing where the lift was.)
-  air.gain.value = vowel === 'mm' ? 0 : fourth ? AIR_WITH_FOURTH + 6 * brightness : 11 + 6 * brightness;
+  const lift = learned(vowel);
+  air.gain.value = vowel === 'mm' ? 0 : lift ? lift.air + 6 * (brightness - 0.5) : fourth ? AIR_WITH_FOURTH + 6 * brightness : 11 + 6 * brightness;
   const level = ctx.createGain();
   // Every note as loud as any other: a harmonic landing on a resonance would otherwise jump out.
-  level.gain.value = 0.5 * levelling(ctx, target, f0, vowel === 'mm');
+  level.gain.value = 0.5 * (lift ? levelling(ctx, target, f0, false, air.gain.value) * LEARNED_LEVEL[sex!] : levelling(ctx, target, f0, vowel === 'mm'));
   node.connect(air).connect(level).connect(out);
   return input;
 }
@@ -628,13 +638,38 @@ function formantsFor(shape: [number, number][], f0: number, brightness: number, 
   return out;
 }
 
+/** The learned voice brought to the hand-set one's loudness (its flatter buzz carries its energy higher; set by check:voices). */
+const LEARNED_LEVEL = { f: 2.12, m: 1.95 };
+
+/** Which of VocalSet's singers a body's mouth is learned from: a man's (the low singer's size, 0.84) or a woman's. */
+const learnedFor = (size: number): 'f' | 'm' => (size < 0.92 ? 'm' : 'f');
+
+/**
+ * A learned vowel's five resonances for a note (fitted to VocalSet's singers: tools/fit-voice.py), with the same rules as the hand-set
+ * ones: scaled by the body against its singers' (a woman's 1, a man's 0.84), the upper ones with the colour, the first rising with a high
+ * note and each kept clear above the one below.
+ */
+function learnedFormants(table: readonly (readonly [number, number])[] | number[][], f0: number, brightness: number, size: number, sex: 'f' | 'm'): [number, number][] {
+  const scale = size / (sex === 'm' ? 0.84 : 1);
+  const lift = 0.94 + 0.12 * brightness;
+  const gaps = [1.08, 1.35, 1.3, 1.12, 1.15];
+  const out: [number, number][] = [];
+  table.forEach(([f, q], i) => {
+    const want = f! * scale * (i ? lift : 1);
+    const floor = i ? out[i - 1]![0] * gaps[i]! : f0 * gaps[0]!;
+    out.push([Math.max(want, floor), q!]);
+  });
+  return out;
+}
+
 /** The lift above the resonances where a fourth stands (dB, before brightness): see voiceSource; set by check:voices to keep the level. */
 const AIR_WITH_FOURTH = 9;
 
+const shelves = new WeakMap<BaseAudioContext, BiquadFilterNode>();
 const probes = new WeakMap<BaseAudioContext, BiquadFilterNode>();
 
 /** The gain that brings a note through these resonances to the level of the bare buzz (by its first harmonics). */
-function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: number, hum: boolean): number {
+function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: number, hum: boolean, air?: number): number {
   let probe = probes.get(ctx);
   if (!probe) {
     probe = ctx.createBiquadFilter();
@@ -653,6 +688,20 @@ function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: numb
     probe.getFrequencyResponse(freqs, mag, phase);
     for (let k = 0; k < n; k++) total[k]! *= mag[k]!;
   });
+  // (The learned voice's lift above its resonances counted too: on the highest notes, above its singers', the few harmonics there are sit
+  // under it, and the top of the range stood 4 dB out, 16 Dec.)
+  if (air !== undefined) {
+    let shelf = shelves.get(ctx);
+    if (!shelf) {
+      shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.value = 3200;
+      shelves.set(ctx, shelf);
+    }
+    shelf.gain.value = air;
+    shelf.getFrequencyResponse(freqs, mag, phase);
+    for (let k = 0; k < n; k++) total[k]! *= mag[k]!;
+  }
   let bare = 0;
   let shaped = 0;
   for (let k = 0; k < n; k++) {
@@ -678,12 +727,62 @@ const JITTER = 150;
 const SHIMMER = 1.3;
 
 const throats = new WeakMap<BaseAudioContext, { soft: PeriodicWave; full: PeriodicWave }>();
+const learnedThroats = new WeakMap<BaseAudioContext, Map<string, { soft: PeriodicWave; full: PeriodicWave }>>();
 
 /**
  * The throat's buzz: harmonics falling away, steeper when sung softly (a soft voice is nearly a pure tone; a full one
  * is rich). Built once per context.
  */
-function throat(ctx: BaseAudioContext): { soft: PeriodicWave; full: PeriodicWave } {
+/**
+ * A wave falling as 1/k^tilt, normalised to its peak as a periodic wave is: its rms. (The learned buzz's full wave is much flatter than
+ * its soft one, so at the same peak it carries 7.7 dB less: a singer pushing harder got quieter, Euro pop's lead 7 dB under the band, 16 Dec.)
+ */
+function waveRms(tilt: number): number {
+  const n = 1024;
+  let peak = 0;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const t = (2 * Math.PI * i) / n;
+    let v = 0;
+    for (let k = 1; k < 48; k++) v += Math.sin(k * t) / k ** tilt;
+    peak = Math.max(peak, Math.abs(v));
+    sum += v * v;
+  }
+  return Math.sqrt(sum / n) / peak;
+}
+
+/** How much the learned full wave is raised so soft and full stand as the hand-set pair do (their rms 2.4 dB apart). */
+const balances = new Map<string, number>();
+export function fullBalance(tilts: { soft: number; full: number }): number {
+  const key = `${tilts.soft}/${tilts.full}`;
+  let b = balances.get(key);
+  if (b === undefined) {
+    b = (waveRms(tilts.soft) / waveRms(tilts.full)) * (waveRms(1.05) / waveRms(1.7));
+    balances.set(key, b);
+  }
+  return b;
+}
+
+function throat(ctx: BaseAudioContext, tilts?: { soft: number; full: number }): { soft: PeriodicWave; full: PeriodicWave } {
+  if (tilts) {
+    // The buzz's fall learned from VocalSet's singers (a person's voice), kept for each context and pair.
+    const key = `${tilts.soft}/${tilts.full}`;
+    let m = learnedThroats.get(ctx);
+    if (!m) learnedThroats.set(ctx, (m = new Map()));
+    let w = m.get(key);
+    if (!w) {
+      const wave = (tilt: number) => {
+        const n = 48;
+        const real = new Float32Array(n);
+        const imag = new Float32Array(n);
+        for (let k = 1; k < n; k++) imag[k] = 1 / k ** tilt;
+        return ctx.createPeriodicWave(real, imag);
+      };
+      w = { soft: wave(tilts.soft), full: wave(tilts.full) };
+      m.set(key, w);
+    }
+    return w;
+  }
   let t = throats.get(ctx);
   if (!t) {
     const wave = (tilt: number) => {
@@ -874,9 +973,11 @@ export class Voice implements Instrument {
     // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is. Ghost notes are
     // half said: soft.
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
-    const waves = throat(ctx);
-    const oscs: OscillatorNode[] = [];
     const human = voiceSource.human;
+    const tilts = human ? LEARNED_TILTS[learnedFor(this.body.size)] : undefined;
+    const waves = throat(ctx, tilts);
+    const balance = tilts ? fullBalance(tilts) : 1;
+    const oscs: OscillatorNode[] = [];
     // The note's brightness moving (the voice as a person's): a shelf over the buzz, a few dB down as the note starts, open by about
     // a tenth of a second, brighter as a held note swells, relaxing as it lets go.
     const source = ctx.createGain();
@@ -891,7 +992,7 @@ export class Voice implements Instrument {
       tilt.gain.setTargetAtTime(-4, Math.max(t + 0.1, off - 0.04), 0.04);
       source.connect(tilt).connect(into);
     } else source.connect(into);
-    for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full]] as const) {
+    for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full * balance]] as const) {
       if (level < 0.02) continue;
       const osc = ctx.createOscillator();
       osc.setPeriodicWave(wave);
@@ -949,7 +1050,8 @@ export class Voice implements Instrument {
     // The stops' bursts are small (they were a typewriter's click, 22 Nov); a "t" is mostly its breath, below.
     // (The hisses 5 dB down, 24 Nov: with Latin sung the author heard "a bit of hiss" through the music, the many s's
     // and their echoes.)
-    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 1.66 : sayIt?.breath ? 1.2 : 1.6) : 0;
+    // (The hisses 4 dB up in the learned voice, 16 Dec: its vowels carry far more above 3 kHz, where an "s" sits, and had swallowed it.)
+    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 1.66 * (human ? 1.6 : 1) : sayIt?.breath ? 1.2 : 1.6) : 0;
     const burstAt = sayIt?.breath ? t - sayIt.breath : t;
     if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
     if (sayIt?.breath) {

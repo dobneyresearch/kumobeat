@@ -22,6 +22,14 @@ Everything not listed here is synthesised in code.
 | `harmonica/` | Hohner Special 20 harmonicas in C and F, 17 recordings | VCSL | Versilian Studios and contributors | CC0 |
 | `ocarina/` | Ocarina, with vibrato, 10 recordings | VCSL | Versilian Studios and contributors | CC0 |
 
+**The singing voice** is synthesised here; its vowels' resonances and the fall of its buzz are fitted to measurements of
+[VocalSet: A Singing Voice Dataset](https://zenodo.org/records/1442513) by Julia Wilkins, Prem Seetharaman, Alison Wahl and
+Bryan Pardo (Northwestern University, 2018), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: no
+recording is included or played; only averages across the singers (spectral envelopes by vowel, sex and register, vibrato and
+breath) are kept (`docs/feasibility/voice/`), and the numbers fitted to them (`src/sound/instruments/voice-learned.ts`).
+Rebuilding: download `VocalSet11.zip` from that page, unpack it into `private/training/vocalset/`, then
+`python3 -I tools/learn-voice.py` and `python3 -I tools/fit-voice.py`.
+
 **Share-alike.** Songs made with Kumobeat that contain the drum kit's sounds (and every piece uses at least its crash cymbal) must be shared under the same licence, CC BY-SA 3.0, crediting Alexander Holm's Salamander Drumkit. If that is unacceptable, replace those sounds with others before you publish. Exported MIDI and saved pieces contain no recordings, so they are not affected.
 
 The wind samples are named an octave low in their sources (middle C as "C3"); the build corrects this, checked by

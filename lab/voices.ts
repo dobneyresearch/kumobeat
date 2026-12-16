@@ -343,7 +343,9 @@ async function check(port: string): Promise<void> {
       add('Voice as a person: brighter as the note opens than as it starts', bloom(now) > bloom(was) + 1.5, `+${bloom(now).toFixed(1)} dB above 1.5 kHz from the start to the held note (was ${bloom(was) >= 0 ? '+' : ''}${bloom(was).toFixed(1)})`);
       const presence = (x: Float32Array) => bandOver(x, 0.4, 0.6, 3000, 4500);
       const top = (x: Float32Array) => bandOver(x, 0.4, 0.6, 6000, 20000);
-      add('Voice as a person: more presence near 3.5 kHz, the top little brighter', presence(now) - presence(was) >= 6 && presence(now) - presence(was) <= 16 && top(now) <= top(was) + 10, `3-4.5 kHz ${presence(now).toFixed(1)} dB (was ${presence(was).toFixed(1)}); above 6 kHz ${top(now).toFixed(1)} (was ${top(was).toFixed(1)})`);
+      // (Against VocalSet's singers on the same vowel and note, mid loudness: −22.5 dB at 3-4.5 kHz, −46.5 above 6 kHz, by
+      // tools/learn-voice.py; the voice as it was had −53 and −89.)
+      add('Voice as a person: the presence near 3.5 kHz within 5 dB of real singers\'', Math.abs(presence(now) + 22.5) <= 5 && top(now) >= top(was) - 1, `3-4.5 kHz ${presence(now).toFixed(1)} dB (singers −22.5; was ${presence(was).toFixed(1)}); above 6 kHz ${top(now).toFixed(1)} (singers −46.5; was ${top(was).toFixed(1)})`);
       // The jitter and shimmer as the voice makes them: its noise through the same filters, measured.
       const off = new OfflineAudioContext(1, FS, FS);
       const n = noiseSource(off, 0, 1);

@@ -179,3 +179,4 @@ Settled choices and why, so they aren't reopened without a reason. Newest first.
 | 17 Nov 2026 | **Symbolic engine with rendered audio, not an AI audio model** | Control, explainability, MIDI output and determinism. Quality comes from instruments and the mix |
 | 17 Nov 2026 | **High production standard by default** | In house and hip-hop the sound is half the song, and the users can't fix a muddy mix themselves |
 | 17 Nov 2026 | **The order map carries over from BackgroundGenerator** | Correlated irregularity is what made the backgrounds feel organic, and it matches research on human timing and 1/f fluctuation in music |
+| 16 Dec 2026 | **VocalSet for modelling, not for its voices** | The author: "we use VocalSet for modelling of voices, not directly for the voices they have". Averages across 20 singers fit the synthesised voice's vowels and buzz; no recording is played or shipped; CC BY 4.0, credited. Its vibrato (trained, classical) not taken |

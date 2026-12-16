@@ -20,6 +20,7 @@ import type { LoopEvent, Part, Style } from './proof-loop.ts';
 import { buildSession, prepareSessions, type SoundOptions } from './proof-session.ts';
 import { loadSets, SAMPLE_RATE } from './render.ts';
 import { NETWORKS, prepareModelled, type ModelledName } from '../src/sound/instruments/modelled.ts';
+import { voiceSource } from '../src/sound/instruments/voice.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -244,6 +245,8 @@ $<HTMLButtonElement>('#mid').addEventListener('click', () => {
 
 // Automated: render every family at seed 1, post the WAVs, and check loudness and peaks.
 const params = new URLSearchParams(location.search);
+// The voice as it was (16 Dec): ?voice=old, to set the learned voice's level against it.
+if (params.get('voice') === 'old') voiceSource.human = false;
 const port = params.get('report');
 if (params.get('auto') === '1' && port) {
   void (async () => {

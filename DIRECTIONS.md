@@ -595,6 +595,7 @@ The newest and most important direction (19 Nov).
   jitter and shimmer on every note, and a fourth and fifth resonance (3–4.5 kHz from 53 to 40 dB under the whole). Level unchanged. LEADS 17.
   *Not heard*: for the author's sets.
 - The author: "Do the rhyme by vowel and the verse words and then VocalSet… I think this is worth following through completely."
+- VocalSet, stage 1 (16 Dec, LEADS 18): measured across its 20 singers and the voice's vowels and buzz fitted to them, on in the app (`?voice=old` back); *not heard*. Stage 2, a learned voice, next.
   **Built (16 Dec): rhyme by vowel, and the verses' words** (`words.ts`: `rhymeFor`, `rhymes`). In most pieces (85% by Variation) the
   chorus's call and answer end alike: the same vowel and closing sound on the last syllable, and where that falls unstressed the same vowel
   before it ("a-MO-re / do-LO-re"). Verses now sing words (with Words chosen): each verse its own on the same tune, as a song's verses do,

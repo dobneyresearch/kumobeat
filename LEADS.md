@@ -375,3 +375,36 @@ didn't:
   nothing above 3 kHz, 53 dB under its whole at 3–4.5 kHz; now 40 dB under (+13 dB, the presence of a voice); above 6 kHz unchanged.
 Level kept: as loud as the soft pluck (−0.3 LU); above the band in Britpop, Euro pop, the soul ballad and country, the same to 0.1 dB with
 the old voice and the new. *Not heard.* What to listen for over a set: a voice less muffled and less steady, words a little clearer.
+
+## 18. The voice learned from VocalSet: stage 1, its vowels and its buzz (16 Dec)
+
+The author: "Do the rhyme by vowel and the verse words and then VocalSet. I'm assuming we use VocalSet for modelling of voices, not directly
+for the voices they have? I think this is worth following through completely." Yes: modelling. [VocalSet](https://zenodo.org/records/1442513)
+(Wilkins, Seetharaman, Wahl, Pardo; Northwestern University, 2018; CC BY 4.0): 20 trained singers (11 women, 9 men), 3,613 recordings, 8.8
+hours, downloaded by the author through the browser (Zenodo refuses scripts), unpacked into `private/training/vocalset/` (git-ignored). No
+recording is played or shipped; only averages across the singers are kept, and the singer's own voice is never the target.
+
+- **Measured** (`tools/learn-voice.py`, 1,584 recordings of long tones, scales and arpeggios on five vowels; numpy YIN for the pitch,
+  harmonics to 8 kHz in 1/6-octave bands, each singer's median first): `docs/feasibility/voice/vocalset.json`, the envelope of each vowel by
+  sex, loudness and register; how the top falls with loudness; the noise in the voice (HNR 35–43 dB); the vibrato (women 5.8 Hz, about
+  ±110 cents; men 5.3 Hz, about ±80 cents, from the vibrato takes).
+- **Fitted** (`tools/fit-voice.py`): the voice modelled as `voice.ts` makes it (the buzz, five lowpass resonances, the lift above) and each
+  vowel's five resonances, its lift and the buzz's fall fitted to the singers' middle octave at three loudnesses, women and men apart. Mean
+  error across the bands: women 7.6 → 2.4 dB where fitted, 8.8 → 4.6 on the low and high octaves held back; men 12.4 → 4.9 and 12.1 → 5.1.
+  Written to `src/sound/instruments/voice-learned.ts` (don't edit; run the tool).
+- **In the app**, with the person's voice (LEADS 17), `?voice=old` for both off: the sung vowels' resonances learned (the consonants'
+  shapes and the hum still set by hand), the buzz flatter (1/k^1.0 soft, 1/k^0.5 full; was 1.7 and 1.05), the top as a real singer's:
+  3–4.5 kHz −25.7 dB of the whole on an "ah" (singers −22.5; LEADS 17 had −40, the voice before it −53).
+- **Two levels it needed.** The flatter full wave, normalised to its peak, carries 7.7 dB less than the soft one (the old pair 2.4 dB): a
+  singer pushing harder got quieter, Euro pop's lead 7 dB further under the band. The full wave now raised to the old pair's balance. And
+  the lift above 3.2 kHz counted in levelling each note, where the highest notes (above any VocalSet singer's) stood 4 dB out. "s" and
+  "sh" 4 dB up, as the vowels now fill the band they sit in.
+- **Checked:** check:voices 113 (presence now judged against the singers', within 5 dB); as loud as the soft pluck (+0.1 LU high, −0.0
+  low); even F3–F6 5.8 LU. Above the band, ridden, old → new: Britpop −3.7 → −2.2, country −2.3 → −2.1, the soul ballad −2.0 → −2.0, Euro
+  pop −2.0 → −2.9 (unridden it sits 5 dB lower than the old voice did, so the rider works harder there; not chased further).
+- **Not used, and why:** VocalSet's vibrato is a trained classical singer's, two to five times as wide as a pop singer's; the voice keeps
+  its own. A wider fit (bounds opened) wanted an even flatter buzz (women 1.76/0.2, men 0.5/0.2) and the lift at its limit, 1.7 and 1.3 dB
+  closer: held back as the edge of what the model can do, not a voice. *Not heard.*
+
+**Stage 2, next:** a learned voice, the same kind of small network as the cello and oboe, with the vowel as an input and these consonants
+on top, as a Learned choice for the voice.
