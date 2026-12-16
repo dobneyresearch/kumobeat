@@ -30,8 +30,15 @@ On phones and tablets the music is rendered a few seconds ahead into finished au
 glitched played live); Lite, for slower devices and phones, always plays as an album. Everything for driving the music yourself is under
 Advanced. It is the toy, Phase 1 of the plan, shared privately at dobneyresearch.com/kumobeat. In the lab and by link, not yet on the board
 (1 Dec): a photo read as a scene (`/lab/photo.html`) and made into a track; two styles in one song (the second's groove in the verses on its
-own drum kit, chosen blind at `/lab/two-styles.html`); Style fusion with Surprise me (`?fusion=1`) and a lead-out between tracks on the
-drive (`?leadout=1`). Parked for now: "it will still need work downstream".
+own drum kit, chosen blind at `/lab/two-styles.html`); Style fusion with Surprise me and a lead-out between tracks on the drive: since 16 Dec on
+in the app, by chance (60% of the tracks Surprise me picks, the same for the lead-out), with a "Style fusion" slider in More controls.
+**Style fusion on the board (16 Dec).** The author: "Add fusion and leadout to the build as a randomised feature that comes on when
+choosing the next track with 60% likelihood of fusion. And add a likelihood of 'fusion' in the advanced settings as a slider so it can be
+played with by advanced users." A track Surprise me picks is fused by the slider's chance (60% at first, rolled once a piece; kept in this
+browser, `kumobeat.fusion`); the lead-out between tracks on the drive by the same chance. On Lite the partner's groove plays on the first
+style's own instruments (no second set). `?fusion=` and `?leadout=` (1 or 0) still force them. Not by Variation: the author set the share.
+*Not heard over a session.* check:photo 11, check:browser 89, check:ahead 8, check:mix 23, check:projects 36, tests 2840.
+
 **Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked
 (`LICENSE`, `NOTICE.md`); the build publishes the documents as pages at `/kumobeat/open/` with a link to the source on GitHub,
 `github.com/dobneyresearch/kumobeat`, at the commit built (`tools/publish-open.ts`, at the end of `npm run build`; build after committing,

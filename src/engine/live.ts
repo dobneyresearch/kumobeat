@@ -884,7 +884,7 @@ export class LivePlayer {
       // A lead-out (guest.ts), where the two can take turns: the old piece takes the new one's groove on its own instruments for a
       // phrase first, at its own tempo; then the blend, the new drums in at full playing that groove.
       const old = run.segmentAt(run.nextBar());
-      const leading = this.leadOut && old.piece.family.id !== piece.family.id && canInterleave(old.piece.family, piece.family);
+      const leading = Math.random() < this.leadOut && old.piece.family.id !== piece.family.id && canInterleave(old.piece.family, piece.family);
       let from = -1;
       if (leading) {
         from = this.phraseBar(run, run.nextBar() + 1);
@@ -972,8 +972,8 @@ export class LivePlayer {
     return boundary;
   }
 
-  /** Lead out of a track on the drive with the next one's groove (guest.ts), where the two can take turns. */
-  leadOut = false;
+  /** How often a track on the drive leads out with the next one's groove (guest.ts), where the two can take turns: 0 to 1. */
+  leadOut = 0;
 
   /** The last change of piece: how, when the old piece ended and when the new one started (audio clock). For checks. */
   lastSwitch: { how: Manoeuvre; at: number; start: number; leadFrom?: number } | null = null;

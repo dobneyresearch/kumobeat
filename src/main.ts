@@ -621,15 +621,37 @@ function propose(): string {
  * turns with it (in four, tempos meeting), picked as a surprise is, from the listener's taste and playlist; its groove in the verses, the
  * chorus the first style's own (guest.ts, the way the blind listen chose).
  */
-const fusion = new URLSearchParams(location.search).get('fusion') === '1';
+// On the board (16 Dec, the author: "Add fusion and leadout to the build as a randomised feature that comes on when choosing the next
+// track with 60% likelihood of fusion. And add a likelihood of 'fusion' in the advanced settings as a slider so it can be played with by
+// advanced users"): a track Surprise me picks is fused by that chance, rolled once a piece; the lead-out between tracks by the same.
+// `?fusion=1` or `0` (and `?leadout=1` or `0`) still force it, for checks and listening.
+const FUSION_KEY = 'kumobeat.fusion';
+const FUSION_USUAL = 0.6;
+const asked = (k: string): number | null => {
+  const v = new URLSearchParams(location.search).get(k);
+  return v === '1' ? 1 : v === '0' ? 0 : null;
+};
+/** How often a track takes a second style: the slider, as kept. */
+function fusionChance(): number {
+  const forced = asked('fusion');
+  if (forced !== null) return forced;
+  const v = Number($<HTMLInputElement>('#fusion').value);
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : FUSION_USUAL;
+}
+/** How often a track on the drive leads out with the next one's groove. */
+const leadOutChance = (): number => asked('leadout') ?? fusionChance();
+/** This piece's roll: fused or not is decided once a piece. */
+let fuseRoll: { seed: number; yes: boolean } | null = null;
 /** How often a fusion's partner may be any that can take turns, not only one with a like beat (at the usual Variation). */
 const FAR_PARTNER = 0.25;
 function fuse(): boolean {
-  if (!fusion || !surprise) return false;
+  if (!surprise) return false;
   const host = getFamily(familyId);
   // (Fused already for this piece, with a style that can still take turns with it; a fresh start's surprise changes the style after the
   // piece was proposed, and the partner picked for the old one was lost without a word, 1 Dec.)
   if (pieceScene?.seed === seed && (!pieceScene.steer.guest || canInterleave(host, getFamily(pieceScene.steer.guest)))) return !!pieceScene.steer.guest;
+  if (fuseRoll?.seed !== seed) fuseRoll = { seed, yes: Math.random() < fusionChance() };
+  if (!fuseRoll.yes) return false;
   const list = playlistNow();
   const can = new Set(Object.keys(FAMILIES).filter((g) => (!list || list.has(g)) && !skippedStyles.has(g) && canInterleave(host, getFamily(g))));
   if (!can.size) return false;
@@ -639,7 +661,8 @@ function fuse(): boolean {
   const pool = Math.random() < shareAt(FAR_PARTNER, Number($<HTMLInputElement>('#variation').value)) ? can : new Set(near.slice(0, Math.max(3, Math.ceil(near.length / 3))));
   const guest = proposeStyle(learn(tasteResponses()), familyId, Math.random, 0.3, skippedStyles, recentStyles, pool);
   if (!pool.has(guest)) return false;
-  pieceScene = { seed, steer: { guest, guestMode: FUSION_WAY } };
+  // (Lite: the partner's groove on this style's own instruments, no second set to load and play.)
+  pieceScene = { seed, steer: { guest, guestMode: lite ? 'groove' : FUSION_WAY } };
   return true;
 }
 const fusedWords = (): string => (pieceScene?.seed === seed && pieceScene.steer.guest ? `Fused with ${getFamily(pieceScene.steer.guest).name}: its groove in the verses${beatLikeness(familyId, pieceScene.steer.guest) < 0.7 ? ', a beat further from this one' : ''}.` : '');
@@ -695,7 +718,7 @@ async function playPause(at?: { chapter: number; pieceBar: number }): Promise<vo
     player = new LivePlayer(ctx);
     player.lite = lite;
     // A track on the drive leads out with the next one's groove (1 Dec; by link, ?leadout=1, until heard).
-    player.leadOut = new URLSearchParams(location.search).get('leadout') === '1';
+    player.leadOut = leadOutChance();
     if (renderAhead) player.renderAhead(RENDER_AHEAD);
     if (renderAhead && new URLSearchParams(location.search).get('media') !== '0') asMedia(ctx, player);
     setDecodeRate(ctx.sampleRate);
@@ -2286,6 +2309,27 @@ $<HTMLButtonElement>('#play').addEventListener('click', () => {
   void playPause();
 });
 {
+  // Style fusion's chance (the slider in More controls), kept for this browser.
+  const f = $<HTMLInputElement>('#fusion');
+  const shown = () => ($('#fusion-now').textContent = `${Math.round(Number(f.value) * 100)}%`);
+  try {
+    const kept = localStorage.getItem(FUSION_KEY);
+    if (kept !== null && Number.isFinite(Number(kept))) f.value = String(Math.max(0, Math.min(1, Number(kept))));
+  } catch {
+    // Not kept: the usual.
+  }
+  shown();
+  f.addEventListener('input', () => {
+    shown();
+    try {
+      localStorage.setItem(FUSION_KEY, f.value);
+    } catch {
+      // For this visit.
+    }
+    if (player) player.leadOut = leadOutChance();
+  });
+}
+{
   // Playing around (learning.ts): try things without teaching it.
   const box = $<HTMLInputElement>('#playing-around');
   box.checked = !learning();
@@ -2328,6 +2372,7 @@ function settingsText(): string {
       ['Sound quality', `${quality}${quality === 'auto' ? ` (${lite ? 'lite' : 'full'})` : ''}`],
       ['Listen as', mode],
       ['Surprise me', surprise ? 'on' : 'off'],
+      ['Style fusion', `${Math.round(fusionChance() * 100)}%`],
       ['Playing around', learning() ? 'no' : 'yes, nothing learnt'],
       ['Lead', leadMode],
       ['Energy', String(steering().energy ?? 'follows the piece')],

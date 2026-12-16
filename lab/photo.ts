@@ -2,6 +2,7 @@
 // and three styles with reasons.
 import { lookName, readScene, rhythmWords, steerFor, stylesForScene, trackFor, trackLink, type Scene, type StyleMatch } from '../src/app/scene.ts';
 import { FAMILIES } from '../src/families/index.ts';
+import { canInterleave } from '../src/compose/guest.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 let url = '';
@@ -255,6 +256,38 @@ if (params.get('auto') === '1' && port) {
       check('and the new track arrives', p4.position()?.segment.piece.family.id === 'deep-house' && w4.kumobeat!.state().playing && !errs4.length, `${p4.position()?.segment.piece.family.id} ${errs4.join(' | ')}`);
       f4.contentDocument!.querySelector<HTMLButtonElement>('#play')!.click();
       f4.remove();
+      // Style fusion on the board (16 Dec): by the slider in More controls (60% at first), kept; at 0 never, at 1 every surprise track.
+      const fusedAt = async (kept: string | null): Promise<{ value: string; shown: string; host?: string; guest?: string; leadOut: number; errors: string[] }> => {
+        if (kept === null) localStorage.removeItem('kumobeat.fusion');
+        else localStorage.setItem('kumobeat.fusion', kept);
+        localStorage.removeItem('kumobeat.surpriseOff');
+        const f5 = document.createElement('iframe');
+        f5.src = '/';
+        f5.style.cssText = 'width:900px;height:600px';
+        document.body.append(f5);
+        await new Promise((r) => f5.addEventListener('load', r, { once: true }));
+        const w5 = f5.contentWindow as unknown as Pick<Window, 'addEventListener'> & { kumobeat?: { state: () => { familyId: string }; player: () => { leadOut: number; position: () => { composition: { sketch: { guest?: string } } } | null } | null } };
+        const errors: string[] = [];
+        w5.addEventListener('error', (e) => errors.push(e.message));
+        for (let i = 0; i < 200 && !w5.kumobeat; i++) await new Promise((r) => setTimeout(r, 50));
+        const doc = f5.contentDocument!;
+        const value = doc.querySelector<HTMLInputElement>('#fusion')!.value;
+        const shown = doc.querySelector('#fusion-now')!.textContent ?? '';
+        doc.querySelector<HTMLButtonElement>('#play')!.click();
+        for (let i = 0; i < 400 && !w5.kumobeat!.player()?.position(); i++) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 1500));
+        const p5 = w5.kumobeat!.player()!;
+        const out = { value, shown, host: w5.kumobeat!.state().familyId, guest: p5.position()?.composition.sketch.guest, leadOut: p5.leadOut, errors };
+        doc.querySelector<HTMLButtonElement>('#play')!.click();
+        f5.remove();
+        return out;
+      };
+      const usual = await fusedAt(null);
+      check('Style fusion’s slider: 60% at first', usual.value === '0.6' && usual.shown === '60%' && usual.leadOut === 0.6 && !usual.errors.length, `${usual.value} ${usual.shown} lead-out ${usual.leadOut} ${usual.errors.join(' | ')}`);
+      const never = await fusedAt('0');
+      const always = await fusedAt('1');
+      check('at 0 never fused, no lead-out; at every track, fused (the slider kept)', never.value === '0' && !never.guest && never.leadOut === 0 && always.value === '1' && always.shown === '100%' && (!!always.guest || !Object.values(FAMILIES).some((g) => canInterleave(FAMILIES[always.host!]!, g))) && always.leadOut === 1 && !never.errors.length && !always.errors.length, `0: ${never.guest ?? 'alone'}, lead-out ${never.leadOut}; 1: ${always.host} + ${always.guest ?? 'none (no partner)'}, lead-out ${always.leadOut} ${[...never.errors, ...always.errors].join(' | ')}`);
+      localStorage.removeItem('kumobeat.fusion');
     } catch (e) {
       check('completed', false, (e as Error).stack ?? e);
     }

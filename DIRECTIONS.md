@@ -501,6 +501,9 @@ The newest and most important direction (19 Nov).
   more sensitive"). Still open from "the very very interesting idea" ("blend styles either with interleaving sections, or as a purer
   interpolated blend"): the interpolated blend, part by part; the rows as layers (sky, subject, ground), the columns as time. Next: the
   sensors (section 20).
+- **On the board (16 Dec):** "Add fusion and leadout to the build as a randomised feature that comes on when choosing the next track with 60%
+  likelihood of fusion. And add a likelihood of 'fusion' in the advanced settings as a slider so it can be played with by advanced users."
+  Done: 60% of the tracks Surprise me picks, the lead-out as often; a Style fusion slider in More controls.
 
 ## Parked ideas and later phases
 
@@ -514,8 +517,7 @@ The newest and most important direction (19 Nov).
 - **Demonstrations:** each control shown working the first time it's used.
 - **Other listeners:** a session with people in their early twenties.
 - **Sharing:** the logo and share card exist; a hosted version would make sharing real.
-- **Style fusion and the lead-out** (1 Dec, by link: `?fusion=1`, `?leadout=1`): "will still need work downstream"; a fuller listen first,
-  then a place on the board (shown first). The picture reading paused with them (section 21).
+- **The picture reading** paused (section 21). (Style fusion and the lead-out went on the board on 16 Dec.)
 
 ---
 
