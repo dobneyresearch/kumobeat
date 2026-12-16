@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" type="image/svg+xml" href="/brand/kumobeat-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The voice, layer by layer</title>
+    <link rel="stylesheet" href="/src/ui/app.css" />
+    <link rel="stylesheet" href="./lab.css" />
+    <style>
+      .pair, .free { margin: 20px 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+      .row button, .row label { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+      .row button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .play { font-size: 1.05rem; padding: 12px 18px; min-width: 7em; }
+      .plays { display: flex; gap: 12px; margin: 12px 0; }
+      .note { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font: inherit; }
+      .next { margin-top: 14px; }
+      .muted { color: var(--muted); font-size: 0.85rem; }
+      table { border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+      td, th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+      h2 { margin-top: 28px; }
+    </style>
+  </head>
+  <body>
+    <main class="shell wide">
+      <header class="brand">
+        <h1>The voice, layer by layer</h1>
+        <p class="tagline">Kumobeat · the old voice, with one natural sound added at a time</p>
+      </header>
+      <p class="lever-help">
+        Each pair is the same song from its verse into the chorus, at the same loudness. One of the two is the old voice as it is; the
+        other has one thing added (which one is hidden behind A and B). Play them with the band or the voice alone, choose the one that
+        sounds more like a person singing (or say you can't hear a difference), and add a word if something stands out. It saves as you
+        go. At the bottom you can turn the layers on and off yourself.
+      </p>
+      <p id="status" role="status">Getting ready…</p>
+      <div id="pair"></div>
+      <div id="result"></div>
+      <h2>Try them yourself</h2>
+      <div class="free" id="free"></div>
+    </main>
+    <script type="module" src="./voice-layers.ts"></script>
+  </body>
+</html>

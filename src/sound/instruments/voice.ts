@@ -723,6 +723,36 @@ function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: numb
  * better before"): `human: true` (`?voice=new`) for it.
  */
 export const voiceSource = { human: false };
+
+/**
+ * Layers over the old voice, each on its own (16 Dec, the author: "a mid-point closer to the old vocal style which was OK, but with an
+ * overlay of natural voice type sounds to bring out a more organic feel"; tried at /lab/voice-layers.html). Placed by the breath, never on
+ * every note alike: a singer holds notes clean, and "adds breaths and tremors as the breath gives out". All off: the voice as it is. The
+ * lead singer only (not the backing singers, the choir or the produced double).
+ *   inhale:  a breath taken in the gap before a phrase (most phrases; bigger with more time and before a loud note).
+ *   tire:    as a phrase runs on past two seconds without a breath, its long notes carry more air and waver a little.
+ *   stops:   breath-stops, not clicks: the t, k, p (and b, d, g) bursts and the tongue's ticks softer, the note let go less abruptly.
+ *   release: a long note lets go on a breath.
+ */
+export const voiceLayers = { inhale: false, tire: false, stops: false, release: false };
+/** A rest at least this long (s) is a breath: a new phrase. */
+const PHRASE_GAP = 0.3;
+/** The inhale's level (the lab's measure, 17 Dec: its loudest 50 ms about 15-25 dB under the voice's typical; at 0.5 it had been level with it). */
+const INHALE = 0.07;
+/** The release's breath against the note's. */
+const RELEASE = 0.2;
+/** Tiring: from this long into a phrase (s), fully over this much more. */
+const TIRE_FROM = 2;
+const TIRE_OVER = 3;
+/** Tiring's air (times the voice's steady breath), its waver in pitch (gain on 8 Hz noise: about 4 cents rms at most) and level (about 0.4 dB rms). */
+const TIRE_AIR = 2.5;
+const TIRE_PITCH = 350;
+const TIRE_SHAKE = 5;
+/** The consonants that burst (the soft stops ease them). */
+const STOPPED = new Set(['p', 't', 'k', 'b', 'd', 'g']);
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** A number 0-1 fixed by a time and a pitch (the same every render). */
+const fixedRoll = (t: number, k: number) => (Math.abs(Math.sin(t * 78.233 + k * 12.9898)) * 43758.5453) % 1;
 /** Jitter: the filtered noise's gain onto the pitch, in cents (about 4 cents rms; measured by check:voices). */
 const JITTER = 150;
 /** Shimmer: onto the level, as a share of it (about 0.3 dB rms). */
@@ -876,6 +906,9 @@ export class Voice implements Instrument {
   /** The note before (its level, when it started and ends): a stop or a hiss after it shuts it early. */
   private last: { amp: GainNode; start: number; off: number } | null = null;
 
+  /** When the singer last took a breath: the phrase's start (see voiceLayers). */
+  private breathAt = 0;
+
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly colour: Colour = neutralColour(),
@@ -885,6 +918,8 @@ export class Voice implements Instrument {
     private readonly body: Body = BODIES.high,
     /** A rasp of the singer's own, on the notes they push (the style's: see Palette.voiceGrit). */
     private readonly rough = 0,
+    /** The lead singer: the one voiceLayers are for. */
+    private readonly lead = false,
   ) {
     this.output = ctx.createGain();
     // Matched to the soft pluck's loudness (voices lab, 19 Nov).
@@ -927,6 +962,12 @@ export class Voice implements Instrument {
     const onset = sayIt?.shape ?? null;
     const ahead = sayIt?.ahead ?? 0;
     const t0 = Math.max(0, t - ahead);
+    // A new phrase after a rest long enough to breathe (see voiceLayers).
+    const layered = this.lead && !sung?.ghost;
+    const rest = this.last ? t0 - this.last.off : Infinity;
+    if (rest >= PHRASE_GAP) this.breathAt = t0;
+    const soft = layered && voiceLayers.stops;
+    if (layered && voiceLayers.inhale && rest >= 0.35 && fixedRoll(t, pitch) < 0.75) this.inhale(Math.min(rest, 2), t0, velocity);
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
@@ -1053,7 +1094,7 @@ export class Voice implements Instrument {
     // (The hisses 5 dB down, 24 Nov: with Latin sung the author heard "a bit of hiss" through the music, the many s's
     // and their echoes.)
     // (The hisses 4 dB up in the learned voice, 16 Dec: its vowels carry far more above 3 kHz, where an "s" sits, and had swallowed it.)
-    const said_ = consonant ? crisp * (HISSES.has(consonant) ? 1.66 * (human ? 1.6 : 1) : sayIt?.breath ? 1.2 : 1.6) : 0;
+    const said_ = (consonant ? crisp * (HISSES.has(consonant) ? 1.66 * (human ? 1.6 : 1) : sayIt?.breath ? 1.2 : 1.6) : 0) * (soft && consonant && STOPPED.has(consonant) ? 0.5 : 1);
     const burstAt = sayIt?.breath ? t - sayIt.breath : t;
     if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
     if (sayIt?.breath) {
@@ -1080,13 +1121,18 @@ export class Voice implements Instrument {
       band.frequency.value = hz * (0.9 + 0.2 * this.colour.bright);
       band.Q.value = q;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(crisp * lv, t);
-      g.gain.setTargetAtTime(0, t + 0.002, 0.004);
+      g.gain.setValueAtTime(crisp * lv * (soft ? 0.5 : 1), t);
+      g.gain.setTargetAtTime(0, t + 0.002, soft ? 0.007 : 0.004);
       src.connect(band).connect(g).connect(this.output);
     }
     // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
     if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 2.4);
-    if (stop) consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 2.3 : 2));
+    if (stop) {
+      // (Soft stops: a t, k or p closed on the breath, a small burst and a puff of air after it, not a click.)
+      const breathStop = soft && stopsDead(stop);
+      consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 2.3 : 2) * (breathStop ? 0.4 : 1));
+      if (breathStop) this.puff(off + 0.005, 0.06, crisp * 1.2, 1200);
+    }
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
     const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
@@ -1109,8 +1155,11 @@ export class Voice implements Instrument {
       amp.gain.setTargetAtTime(level * 0.88, t + attack, 0.4);
     }
     // A shorter tail than before (22 Nov): a long one ran into the next note's vowel, a glide between them.
-    if (shut) amp.gain.setTargetAtTime(0, shut, 0.008);
-    else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.08 : stop === 's' ? 0.03 : 0.05) * (1 + 0.3 * vr.decay));
+    // (Released: a long note let go a little more slowly, on a breath, below.)
+    const released = layered && voiceLayers.release && !shut && !hum && stop !== 's' && off - t >= 0.5;
+    if (shut) amp.gain.setTargetAtTime(0, shut, soft ? 0.018 : 0.008);
+    else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.08 : stop === 's' ? 0.03 : 0.05) * (1 + 0.3 * vr.decay) * (released ? 1.6 : 1));
+    if (released) this.puff(off - 0.01, 0.09 + 0.05 * clamp01((off - t - 0.5) / 1.5), RELEASE * v0, 900);
     const sw = swellNode(ctx, note, off);
     if (sw) voiced.connect(sw).connect(amp);
     else voiced.connect(amp);
@@ -1134,6 +1183,37 @@ export class Voice implements Instrument {
       shimmer.gain.value = SHIMMER * level;
       n.connect(slow).connect(shimmer).connect(amp.gain);
     }
+    // Tiring (see voiceLayers): long into a phrase, its long notes carry more air and waver, growing through the note.
+    if (layered && voiceLayers.tire && this.breathes) {
+      const long = clamp01((off - t - 0.3) / 0.5);
+      const tired = (x: number) => long * clamp01((x - this.breathAt - TIRE_FROM) / TIRE_OVER);
+      const [a, b] = [tired(t), tired(off)];
+      if (b > 0.02) {
+        const n = noiseSource(ctx, t, off - t + 0.3);
+        n.loop = true;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 900;
+        const air = ctx.createGain();
+        const base = TIRE_AIR * this.body.breath * 0.1;
+        air.gain.setValueAtTime(base * a, t);
+        air.gain.linearRampToValueAtTime(base * b, off);
+        n.connect(hp).connect(air).connect(into);
+        const slow = ctx.createBiquadFilter();
+        slow.type = 'lowpass';
+        slow.frequency.value = 8;
+        n.connect(slow);
+        const shake = ctx.createGain();
+        shake.gain.setValueAtTime(TIRE_SHAKE * level * a, t);
+        shake.gain.linearRampToValueAtTime(TIRE_SHAKE * level * b, off);
+        slow.connect(shake).connect(amp.gain);
+        const waver = ctx.createGain();
+        waver.gain.setValueAtTime(TIRE_PITCH * a, t);
+        waver.gain.linearRampToValueAtTime(TIRE_PITCH * b, off);
+        slow.connect(waver);
+        for (const d of pitched) waver.connect(d);
+      }
+    }
     sing(ctx, pitched, note, off, this.colour, this.body.vibrato, { param: amp.gain, value: level });
     this.findTheNote(pitched, note, pitch, t, end, !!sung?.slideFrom);
     // The silence before a stop or a hiss, here as well as in the composer (which phrases a bar at a time, so a note
@@ -1145,13 +1225,59 @@ export class Voice implements Instrument {
     if (closing && before && before.off > t - closing && before.start < t) {
       const cut = Math.max(before.start + (t - before.start) / 2, t - closing);
       before.amp.gain.cancelScheduledValues(cut);
-      before.amp.gain.setTargetAtTime(0, cut, 0.01);
+      before.amp.gain.setTargetAtTime(0, cut, soft ? 0.02 : 0.01);
     }
     this.last = { amp, start: t, off };
     for (const o of [...oscs, ...extra]) {
       o.start(t0);
       o.stop(end);
     }
+  }
+
+  /** A breath taken in before a phrase (voiceLayers.inhale): longer and fuller with more time, before a louder note. */
+  private inhale(room: number, before: number, velocity: number): void {
+    const ctx = this.ctx;
+    const size = clamp01(0.45 + 0.35 * clamp01((room - 0.35) / 1.2) + 0.4 * (velocity - 0.6));
+    const length = Math.min(0.42, 0.55 * room) * (0.65 + 0.35 * size);
+    const end = before - 0.05;
+    const start = Math.max(end - length, ctx.currentTime);
+    if (end - start < 0.08) return;
+    const n = noiseSource(ctx, start, end - start + 0.1);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 450;
+    // (Through an open throat: a soft, broad hump, not a hiss.)
+    const band = ctx.createBiquadFilter();
+    band.type = 'peaking';
+    band.frequency.value = 1500 * Math.sqrt(this.body.size);
+    band.Q.value = 0.8;
+    band.gain.value = 6;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5500;
+    const g = ctx.createGain();
+    const peak = INHALE * 0.5 * velocityGain(0.7) * this.body.breath * size;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(peak, start + 0.7 * (end - start));
+    g.gain.linearRampToValueAtTime(0, end);
+    n.connect(hp).connect(band).connect(lp).connect(g).connect(this.output);
+  }
+
+  /** A puff of breath out (a breath-stop's, a release's): air through the open mouth, dying over `length` s. */
+  private puff(at: number, length: number, level: number, hz: number): void {
+    const ctx = this.ctx;
+    const n = noiseSource(ctx, at, length * 3);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = hz;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + 0.012);
+    g.gain.setTargetAtTime(0, at + 0.015, length / 2.5);
+    n.connect(hp).connect(lp).connect(g).connect(this.sound);
   }
 
   /** The pitch found and held as a person sings it (see humanPitch). */
@@ -1180,7 +1306,7 @@ export class Duet implements Instrument {
     // (Level with one singer: check:voices.)
     this.output.gain.value = 1.04;
     this.singers = bodies.map((body, i) => {
-      const voice = new Voice(ctx, colour, true, body, rough);
+      const voice = new Voice(ctx, colour, true, body, rough, true);
       const p = ctx.createStereoPanner();
       p.pan.value = i ? 0.22 : -0.22;
       voice.output.connect(p).connect(this.output);

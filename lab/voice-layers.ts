@@ -1,0 +1,453 @@
+// The voice, layer by layer (16 Dec, the author: "a mid-point closer to the old vocal style which was OK, but with an overlay of natural
+// voice type sounds"; "we might actually need some lab work on this to find out what works and what doesn't. Both short and longer
+// phrases and the kick of something from a chorus. Base is the old voice"). The old voice against the old voice with one layer
+// (voiceLayers in voice.ts: inhale, tire, stops, release), for a high and a low singer, from the start of the first verse into the chorus,
+// levelled to −16 LUFS. Heard in steps, as the author asked ("how it sounds without music - just the rhythm and sounds of the voice…
+// then add music but no instruments (eg acapella…), then we can layer in musical background and call-and-respond… lead voice over a
+// choir"): the voice alone, with the beat, the voices alone (the backing singers and the choir), the voices with the beat, the band;
+// from the verse into the chorus or the last chorus (where the choir sings). Then the layers to turn on and off freely. Saved to
+// docs/feasibility/listening/voice-layers-v1.json.
+import { makeRng } from '../src/core/rng.ts';
+import type { Steering } from '../src/engine/live.ts';
+import { renderPiece } from '../src/export/render.ts';
+import { FAMILIES } from '../src/families/index.ts';
+import { loudness, truePeak } from '../src/sound/master/loudness.ts';
+import { voiceLayers } from '../src/sound/instruments/voice.ts';
+
+type Layer = keyof typeof voiceLayers;
+const LAYERS: readonly Layer[] = ['inhale', 'tire', 'stops', 'release'];
+const NAMES: Record<Layer, string> = {
+  inhale: 'a breath taken before a phrase',
+  tire: 'air and a waver as a long phrase runs out of breath',
+  stops: 'breath-stops, not clicks (t, k, p softer)',
+  release: 'a long note let go on a breath',
+};
+/** The songs: a high singer and a low one in the pairs; two more to try freely. */
+const SONGS: { id: string; singer: 'high' | 'low' }[] = [
+  { id: 'soul-ballad', singer: 'high' },
+  { id: 'britpop', singer: 'low' },
+  { id: 'motown', singer: 'high' },
+  { id: 'country', singer: 'low' },
+];
+const PAIRED = SONGS.slice(0, 2);
+type Way = 'plain' | 'layered';
+/** What is heard: the parts left in (the rest silenced, through the mix's trims). */
+type Hear = 'alone' | 'beat' | 'voices' | 'voicesBeat' | 'band';
+const HEARS: [Hear, string][] = [['alone', 'The voice alone'], ['beat', 'Voice and the beat'], ['voices', 'Voices only (a cappella)'], ['voicesBeat', 'Voices and the beat'], ['band', 'The whole band']];
+const OFF = -80;
+const TRIMS: Record<Hear, import('../src/sound/session.ts').Trims> = {
+  alone: { rhythm: OFF, bass: OFF, drums: OFF, answers: OFF },
+  beat: { rhythm: OFF, bass: OFF, answers: OFF },
+  voices: { rhythm: OFF, bass: OFF, drums: OFF, accents: OFF },
+  voicesBeat: { rhythm: OFF, bass: OFF, accents: OFF },
+  band: {},
+};
+/** Where in the song: the first verse into the chorus, or the last chorus (the choir in its later choruses). */
+type Passage = 'verse' | 'last';
+const PASSAGES: [Passage, string][] = [['verse', 'Verse into the chorus'], ['last', 'The last chorus']];
+type Choice = 'A' | 'B' | 'same';
+interface Answer {
+  key: string;
+  song: string;
+  singer: 'high' | 'low';
+  layer: Layer;
+  seed: number;
+  /** Which way is behind A and B. */
+  order: Way[];
+  choice?: Choice;
+  note?: string;
+}
+const VERSION = 1;
+const KEY = `kumobeat.voice-layers-${VERSION}`;
+const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+let answers: Record<string, Answer> = {};
+try {
+  answers = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Answer>;
+} catch {
+  // Nothing kept yet.
+}
+
+const seedOf = (id: string) => makeRng(20261216 + VERSION, `voice-layers/${id}`).int(1, 99999);
+
+function pairs(): Answer[] {
+  const out: Answer[] = [];
+  for (const layer of LAYERS) {
+    for (const s of PAIRED) {
+      if (!FAMILIES[s.id]) continue;
+      // (A seeded coin for each layer; its two songs the other way round from each other: half the pairs have the layer first.)
+      const flip = makeRng(20261216 + VERSION, `voice-layers/order/${layer}`).chance(0.5) !== (PAIRED.indexOf(s) % 2 === 1);
+      const order: Way[] = flip ? ['layered', 'plain'] : ['plain', 'layered'];
+      out.push({ key: `${s.id}/${layer}`, song: s.id, singer: s.singer, layer, seed: seedOf(s.id), order });
+    }
+  }
+  return out;
+}
+
+/** Renders one at a time: the layers are set for the whole of a render. */
+let queue: Promise<unknown> = Promise.resolve();
+function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear: Hear, passage: Passage = 'verse', stems = false) {
+  const run = async () => {
+    const family = FAMILIES[song]!;
+    const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer, produced: 0 };
+    for (const l of LAYERS) voiceLayers[l] = on.includes(l);
+    try {
+      return await renderPiece({
+        piece: { family, seed: seedOf(song) },
+        steering,
+        trims: TRIMS[hear],
+        tempoScale: 1,
+        stems,
+        seconds: 1,
+        part: (all) => {
+          if (passage === 'last') {
+            // The last chorus: from two bars before it to its end (at most 16 bars).
+            let end = all.length;
+            while (end > 0 && all[end - 1]!.section.kind !== 'drop') end--;
+            let from = end;
+            while (from > 0 && all[from - 1]!.section.kind === 'drop' && all[from - 1]!.section.id === all[end - 1]!.section.id) from--;
+            if (end === 0) return [Math.max(0, all.length - 16), all.length];
+            return [Math.max(0, from - 2), Math.min(end, from + 16)];
+          }
+          const from = Math.max(0, all.findIndex((b) => b.section.kind !== 'drop' && /verse/.test(b.section.template)));
+          const into = all.findIndex((b, i) => i > from && b.section.kind === 'drop');
+          return [from, Math.min(all.length, from + 24, into < 0 ? from + 16 : into + 8)];
+        },
+      });
+    } finally {
+      for (const l of LAYERS) voiceLayers[l] = false;
+    }
+  };
+  const p = queue.then(run, run);
+  queue = p.catch(() => undefined);
+  return p;
+}
+
+/** A clip, levelled to −16 LUFS. */
+async function clip(song: string, singer: 'high' | 'low', on: readonly Layer[], hear: Hear, passage: Passage, ctx: BaseAudioContext): Promise<AudioBuffer> {
+  const r = await render(song, singer, on, hear, passage);
+  const x = r.mix;
+  const target = -16;
+  const gain = Math.min(10 ** ((target - loudness(x, 48000).integrated) / 20), 10 ** ((-1 - truePeak(x)) / 20));
+  const out = ctx.createBuffer(2, x[0].length, 48000);
+  x.forEach((c, i) => out.copyToChannel(c.map((v) => v * gain) as Float32Array<ArrayBuffer>, i));
+  return out;
+}
+
+let audio: AudioContext | null = null;
+const clips = new Map<string, Promise<AudioBuffer>>();
+function clipFor(song: string, singer: 'high' | 'low', on: readonly Layer[], hear: Hear, passage: Passage): Promise<AudioBuffer> {
+  const key = `${song}/${singer}/${[...on].sort().join('+')}/${hear}/${passage}`;
+  let c = clips.get(key);
+  if (!c) clips.set(key, (c = clip(song, singer, on, hear, passage, (audio ??= new AudioContext({ sampleRate: 48000 })))));
+  return c;
+}
+let playing: { src: AudioBufferSourceNode; button: HTMLButtonElement; label: string } | null = null;
+function stop(): void {
+  if (!playing) return;
+  try {
+    playing.src.stop();
+  } catch {
+    // Already over.
+  }
+  playing.button.textContent = `▶ ${playing.label}`;
+  playing = null;
+}
+/** A play button: plays what `get` gives, or stops it. */
+function player(label: string, get: () => Promise<AudioBuffer>): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'respond play';
+  b.textContent = `▶ ${label}`;
+  b.addEventListener('click', () => void (async () => {
+    const was = playing?.button === b;
+    stop();
+    if (was) return;
+    b.textContent = 'Getting ready…';
+    const buffer = await get();
+    if (!b.isConnected) return;
+    await audio!.resume();
+    stop();
+    const src = audio!.createBufferSource();
+    src.buffer = buffer;
+    src.connect(audio!.destination);
+    src.start();
+    playing = { src, button: b, label };
+    b.textContent = `■ ${label}`;
+    src.addEventListener('ended', () => {
+      if (playing?.src === src) stop();
+    });
+  })());
+  return b;
+}
+
+let saving = 0;
+function keep(): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(answers));
+  } catch {
+    // For this visit.
+  }
+  clearTimeout(saving);
+  saving = window.setTimeout(() => void fetch('/__lab/save', { method: 'POST', body: JSON.stringify({ name: `voice-layers-v${VERSION}`, version: VERSION, saved: new Date().toISOString(), answers }) }).catch(() => undefined), 400);
+}
+
+const ALL = pairs();
+let hear: Hear = 'alone';
+let passage: Passage = 'verse';
+
+/** A row of choices, one pressed. */
+function choices<T extends string>(options: [T, string][], now: () => T, set: (v: T) => void): HTMLDivElement {
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const [v, label] of options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(now() === v));
+    b.addEventListener('click', () => {
+      set(v);
+      stop();
+      for (const x of row.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    });
+    row.append(b);
+  }
+  return row;
+}
+const singerName = (s: 'high' | 'low') => (s === 'high' ? 'the high singer' : 'the low singer');
+
+function show(): void {
+  stop();
+  const next = ALL.find((p) => !answers[p.key]?.choice);
+  if (!next) return result();
+  const p = (answers[next.key] ??= next);
+  $('#status').textContent = `${FAMILIES[p.song]!.name}, ${singerName(p.singer)} · pair ${ALL.indexOf(next) + 1} of ${ALL.length}`;
+  const card = document.createElement('div');
+  card.className = 'pair';
+  const first = () => void clipFor(p.song, p.singer, p.order[0] === 'layered' ? [p.layer] : [], hear, passage);
+  const how = choices(HEARS, () => hear, (v) => ((hear = v), first()));
+  const where = choices(PASSAGES, () => passage, (v) => ((passage = v), first()));
+  const plays = document.createElement('div');
+  plays.className = 'plays';
+  p.order.forEach((w, i) => plays.append(player('AB'[i]!, () => clipFor(p.song, p.singer, w === 'layered' ? [p.layer] : [], hear, passage))));
+  const choose = document.createElement('div');
+  choose.className = 'row choose';
+  const nextButton = document.createElement('button');
+  for (const [c, label] of [['A', 'A sounds more like a person'], ['B', 'B sounds more like a person'], ['same', 'No difference I can hear']] as const) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(p.choice === c));
+    b.addEventListener('click', () => {
+      p.choice = c;
+      keep();
+      for (const x of choose.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+      nextButton.disabled = false;
+    });
+    choose.append(b);
+  }
+  const note = document.createElement('input');
+  note.className = 'note';
+  note.placeholder = 'A word, if something stands out (optional): "clicky", "too breathy", "nice"…';
+  note.value = p.note ?? '';
+  note.addEventListener('change', () => {
+    p.note = note.value.trim() || undefined;
+    keep();
+  });
+  nextButton.type = 'button';
+  nextButton.className = 'respond next';
+  nextButton.textContent = 'Next pair';
+  nextButton.disabled = !p.choice;
+  nextButton.addEventListener('click', () => {
+    p.note = note.value.trim() || undefined;
+    keep();
+    show();
+  });
+  card.append(how, where, plays, choose, note, nextButton);
+  $('#pair').replaceChildren(card);
+  // Get the first ready while the page is read.
+  first();
+}
+
+function result(): void {
+  $('#pair').replaceChildren();
+  $('#status').textContent = 'All done: thank you. Here is which was which.';
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th>What was added</th><th>Song</th><th>Your choice</th><th>Note</th></tr>';
+  for (const p of ALL) {
+    const a = answers[p.key]!;
+    const chosen = a.choice === 'same' ? 'no difference' : a.order['AB'.indexOf(a.choice!)] === 'layered' ? 'with it' : 'without it (the old voice)';
+    t.insertAdjacentHTML('beforeend', `<tr><td>${NAMES[p.layer]}</td><td>${FAMILIES[p.song]!.name}, ${singerName(p.singer)}</td><td>${chosen}</td><td>${a.note ?? ''}</td></tr>`);
+  }
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'respond next';
+  again.textContent = 'Start the pairs again';
+  again.addEventListener('click', () => {
+    answers = {};
+    keep();
+    show();
+  });
+  $('#result').replaceChildren(t, again);
+}
+
+/** Free play: a song, the layers on or off, with the band or alone. */
+function free(): void {
+  const box = $('#free');
+  const on = new Set<Layer>();
+  let song = SONGS[0]!;
+  let fHear: Hear = 'alone';
+  let fPassage: Passage = 'verse';
+  const songs = document.createElement('div');
+  songs.className = 'row';
+  for (const s of SONGS.filter((x) => FAMILIES[x.id])) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `${FAMILIES[s.id]!.name}, ${singerName(s.singer)}`;
+    b.setAttribute('aria-pressed', String(s === song));
+    b.addEventListener('click', () => {
+      song = s;
+      stop();
+      for (const x of songs.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    });
+    songs.append(b);
+  }
+  const layers = document.createElement('div');
+  layers.className = 'row';
+  for (const l of LAYERS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = NAMES[l];
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      if (on.has(l)) on.delete(l);
+      else on.add(l);
+      stop();
+      b.setAttribute('aria-pressed', String(on.has(l)));
+    });
+    layers.append(b);
+  }
+  const how = choices(HEARS, () => fHear, (v) => (fHear = v));
+  const where = choices(PASSAGES, () => fPassage, (v) => (fPassage = v));
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'None on is the old voice. Each new mix takes a few seconds to make the first time.';
+  const plays = document.createElement('div');
+  plays.className = 'plays';
+  plays.append(player('Play', () => clipFor(song.id, song.singer, [...on], fHear, fPassage)));
+  box.replaceChildren(songs, layers, how, where, plays, hint);
+}
+
+/**
+ * What each layer adds, measured (?measure=1): the singer alone, the layer on against off, the difference. Its energy against the
+ * voice's (dB), its loudest 50 ms against the voice's typical 50 ms (the median of those it sings in, dB), and how much of it falls
+ * where the voice is silent (more than 30 dB under that typical level).
+ */
+async function measure(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  const mono = (x: [Float32Array, Float32Array]) => x[0].map((v, i) => (v + x[1][i]!) / 2);
+  const W = 2400;
+  for (const s of SONGS.filter((x) => FAMILIES[x.id])) {
+    const plain = mono((await render(s.id, s.singer, [], 'alone', 'verse', true)).stems!.lead);
+    const windows = (x: Float32Array) => {
+      const w: number[] = [];
+      for (let i = 0; i + W <= x.length; i += W) {
+        let e = 0;
+        for (let k = i; k < i + W; k++) e += x[k]! ** 2;
+        w.push(e / W);
+      }
+      return w;
+    };
+    const pw = windows(plain);
+    const sung = pw.filter((e) => e > 1e-9).sort((a, b) => a - b);
+    const typical = sung[Math.floor(sung.length / 2)] ?? 1e-9;
+    const total = pw.reduce((a, b) => a + b, 0);
+    for (const l of LAYERS) {
+      const on = mono((await render(s.id, s.singer, [l], 'alone', 'verse', true)).stems!.lead);
+      const n = Math.min(on.length, plain.length);
+      const d = new Float32Array(n);
+      for (let i = 0; i < n; i++) d[i] = on[i]! - plain[i]!;
+      const dw = windows(d);
+      const added = dw.reduce((a, b) => a + b, 0);
+      const loudest = Math.max(...dw);
+      let gaps = 0;
+      dw.forEach((e, i) => {
+        if (pw[i]! < typical / 1000) gaps += e;
+      });
+      // (An inhale is an event in a gap: counted as runs of windows in the gaps with something added.)
+      let events = 0;
+      let inRun = false;
+      dw.forEach((e, i) => {
+        const hit = pw[i]! < typical / 1000 && e > typical / 1e4;
+        if (hit && !inRun) events++;
+        inRun = hit;
+      });
+      out.push({
+        name: `${s.id} (${s.singer}): ${l}`,
+        ok: true,
+        detail: `added ${(10 * Math.log10(added / total)).toFixed(1)} dB of the voice's energy; loudest 50 ms ${(10 * Math.log10(loudest / typical)).toFixed(1)} dB against the voice's typical; ${((100 * gaps) / Math.max(added, 1e-20)).toFixed(0)}% of it in the gaps; ${events} events in the gaps`,
+      });
+    }
+  }
+  return out;
+}
+
+// The check (?auto=1): the pairs fixed and alternating, a pair rendered and levelled and different, alone and with the band; the page
+// answered through. (?measure=1: what each layer adds.)
+const params = new URLSearchParams(location.search);
+const port = params.get('report');
+if (params.get('measure') === '1' && port) {
+  void (async () => {
+    let results: { name: string; ok: boolean; detail: string }[];
+    try {
+      results = await measure();
+    } catch (e) {
+      results = [{ name: 'measured', ok: false, detail: String((e as Error).stack ?? e) }];
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  })();
+} else if (params.get('auto') === '1' && port) {
+  void (async () => {
+    const results: { name: string; ok: boolean; detail: string }[] = [];
+    const check = (name: string, ok: unknown, detail: unknown = '') => results.push({ name, ok: !!ok, detail: String(detail) });
+    try {
+      const kept = localStorage.getItem(KEY);
+      check('the pairs: every layer for both singers, the same every time, which comes first varied', ALL.length === LAYERS.length * PAIRED.length && JSON.stringify(pairs()) === JSON.stringify(ALL) && ALL.filter((p) => p.order[0] === 'layered').length === ALL.length / 2, ALL.map((p) => `${p.key} ${p.order[0]![0]}`).join('; '));
+      const off = new OfflineAudioContext(2, 1, 48000);
+      for (const [h, where] of [['alone', 'verse'], ['band', 'verse'], ['voices', 'last']] as [Hear, Passage][]) {
+        const p = ALL[0]!;
+        const got = await Promise.all([clip(p.song, p.singer, [], h, where, off), clip(p.song, p.singer, [p.layer], h, where, off)]);
+        const l = got.map((x) => loudness([x.getChannelData(0), x.getChannelData(1)], 48000).integrated);
+        const u = got[0]!.getChannelData(0), v = got[1]!.getChannelData(0);
+        let d = 0;
+        for (let k = 0; k < Math.min(u.length, v.length); k += 7) d += Math.abs(u[k]! - v[k]!);
+        check(`${HEARS.find(([x]) => x === h)![1]}, ${where}: both rendered, levelled, ten to seventy seconds, and different`, Math.abs(l[0]! - l[1]!) < 1 && got.every((x) => x.duration > 10 && x.duration < 70) && d > 1, `${l.map((x) => x.toFixed(1)).join('/')} LUFS, ${got.map((x) => x.duration.toFixed(1)).join('/')} s, difference ${d.toFixed(1)}`);
+      }
+      check('the layers are off again after a render', LAYERS.every((l) => !voiceLayers[l]));
+      {
+        // (The voices alone in the last chorus carry more than the lead: the backing singers, and the choir where the style has one.)
+        const p = ALL[0]!;
+        const [lead, all] = await Promise.all([render(p.song, p.singer, [], 'alone', 'last', true), render(p.song, p.singer, [], 'voices', 'last', true)]);
+        const e = (x: Float32Array) => x.reduce((a, v) => a + v * v, 0);
+        // (What the voices add to the lead alone: their difference; the band's parts against the voices.)
+        const x = all.stems!.lead[0], y = lead.stems!.lead[0];
+        const added = 10 * Math.log10(x.reduce((a, v, i) => a + (v - (y[i] ?? 0)) ** 2, 0) / e(y));
+        const band = 10 * Math.log10((e(all.stems!.drums[0]) + e(all.stems!.bass[0]) + e(all.stems!.rhythm[0]) + 1e-12) / e(x));
+        check('voices only: the backing singers and choir with the lead, no instruments', added > -10 && band < -60, `the singers' difference ${added.toFixed(1)} dB against the lead alone; the band ${band.toFixed(0)} dB under them`);
+      }
+      answers = {};
+      show();
+      document.querySelector<HTMLButtonElement>('.pair .choose button')!.click();
+      document.querySelector<HTMLButtonElement>('.pair .next')!.click();
+      check('chosen: the next pair', /pair 2 of/.test($('#status').textContent!), $('#status').textContent);
+      if (kept === null) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, kept);
+      clearTimeout(saving);
+    } catch (e) {
+      check('completed', false, (e as Error).stack ?? e);
+    }
+    await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: JSON.stringify(results), mode: 'no-cors' });
+  })();
+} else {
+  show();
+  free();
+}

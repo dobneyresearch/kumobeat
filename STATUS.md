@@ -267,6 +267,11 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**17 Dec.** The voice before 16 Dec the default again (heard: the new one "more like a saxophone"; `?voice=new`). The old voice, layer by
+layer (LEADS 20): four natural sounds over it (a breath before a phrase, the breath giving out, breath-stops, a breathy release), off in
+the app, tried blind at `/lab/voice-layers.html`: the voice alone, a cappella, with the beat, with the band. Waiting on the author's ear.
+`dist/` built from `0602976` (the old voice back) awaits upload.
+
 **Where we are (the end of 16 Dec).** `dist/` built from `6b17d9c` for the author to upload after `git push` (STATUS's own commit
 after it). In it, since the last upload (`506a1bb`): rhyme by vowel and words in the verses; the voice fitted to VocalSet's singers
 (LEADS 18), **heard and turned off** (the author: "more like a saxophone than a voice… We had it better before"; the voice before

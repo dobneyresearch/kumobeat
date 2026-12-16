@@ -460,3 +460,32 @@ tremor rising as a phrase runs out of breath; stops made with the breath. **If i
 through a phrase and on a long last note (by the phrase, as every other variation here); softer, breathier stops and the hisses as the
 old voice's; and each part (breath, jitter and shimmer, the bloom, the VocalSet vowels) behind its own switch to be heard alone. Parked
 until the author asks.
+
+## 20. The old voice, layer by layer (17 Dec)
+
+The author: "I want a better lead voice but we seem to have over-embellished. Is there a mid-point closer to the old vocal style which was
+OK, but with an overlay of natural voice type sounds to bring out a more organic feel?"; "we might actually need some lab/ work on this to
+find out what works and what doesn't. Both short and longer phrases and the kick of something from a chorus. Base is the old voice"; and
+"how it sounds without music - just the rhythm and sounds of the voice… then add music but no instruments (eg acapella or solo singing),
+then we can layer in musical background and call-and-respond… lead voice over a choir. It would then allow the voice work to be done
+without the distraction of other instrumentation that catches my ear."
+
+- **Four layers over the old voice** (`voiceLayers` in `voice.ts`, all off; the lead singer only), placed by the breath rather than on
+  every note: *inhale*, a breath taken in a rest of 0.35 s or more before a phrase (three phrases in four; fuller with more time and
+  before a loud note); *tire*, from two seconds into a phrase without a breath, its long notes carry more air and waver a little (about
+  4 cents and 0.4 dB rms at most), growing through the note; *stops*, the t, k, p (and b, d, g) bursts and the tongue's ticks halved, a
+  final t, k or p closed on a puff of breath, notes let go less abruptly; *release*, a note of half a second or more let go on a breath.
+- **`/lab/voice-layers.html`** (`check:voice-layers`, 7): eight blind pairs, the old voice against it with one layer, for each layer
+  a high singer (Soul ballad) and a low one (Britpop), half with the layer first; each heard in steps: the voice alone, voice and the
+  beat, the voices only (a cappella: the backing singers and, in a later chorus, the choir), the voices and the beat, the whole band;
+  from the verse into the chorus or the last chorus. A word can be noted with each choice. Then all four layers to turn on and off on
+  four songs. Saved to `docs/feasibility/listening/voice-layers-v1.json`.
+- **Measured** (`?measure=1`, the singer alone, layer on against off, about 40 s of each song): the inhale's loudest 50 ms 14-25 dB
+  under the voice's typical level (at first level with it: brought down 17 dB), 0-7 breaths a song (Motown 7, Country none: its rests are
+  short); release 7-10 dB under; stops 25-48 dB of the voice's energy (few stops in the soul ballad). Tire's difference is mostly its
+  pitch moving, so its level can't be read this way. Songs unchanged with the layers off (−14 LUFS; the tune ridden as before).
+- To make this work, a render's trims now apply at once at its start (they had faded in over its first few tenths of a second: the band
+  blipped under "the voice alone"); and a trim for the instruments' answers alone (`accents`), for the a cappella.
+- **Limits:** in the app notes are handed over only 0.25 s ahead, so an inhale there would be cut to about 0.2 s (the lab renders whole
+  pieces ahead); not yet in the app. A spoken or chanted voice (a poem's rhythm, the author's first step) is not built: the voice alone
+  here still sings. *Not heard.*

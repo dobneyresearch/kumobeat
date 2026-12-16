@@ -52,7 +52,10 @@ export type Part = 'kick' | 'clap' | 'snare' | 'hat' | 'shaker' | 'conga' | 'per
  */
 export type Group = 'rhythm' | 'bass' | 'lead' | 'drums';
 /** The answers: the backing singers and choir, and what answers the lead (horns, strings…). In the lead's group, and their own besides. */
-export type Trims = Partial<Record<Group | 'answers', number>>;
+export type Trims = Partial<Record<Group | 'answers', number>> & {
+  /** The instruments' answers alone (horns, strings…), not the singers: for the voice lab's a cappella (16 Dec). */
+  accents?: number;
+};
 export const ANSWERS: readonly Part[] = ['backing', 'accents'];
 export const GROUP_OF: Partial<Record<Part, Group>> = {
   kick: 'drums', clap: 'drums', snare: 'drums', hat: 'drums', shaker: 'drums', conga: 'drums', perc: 'drums', crash: 'drums',
@@ -546,7 +549,7 @@ export function buildSession(
           // for the low (the pair keeps the synthesised voice; its rasp on the notes pushed, as the synthesised voice's).
           const nets = sound.learned && sound.singer !== 'both' ? options.models?.voice : undefined;
           if (nets) return new LearnedVoice(ctx, sound.singer === 'low' ? nets.m : nets.f, colour, body(sound.singer === 'low' ? 'low' : 'high'), sound.voiceGrit);
-          return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')], sound.voiceGrit) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'), sound.voiceGrit);
+          return sound.singer === 'both' ? new Duet(ctx, colour, [body('high'), body('low')], sound.voiceGrit) : new Voice(ctx, colour, true, body(sound.singer ?? 'high'), sound.voiceGrit, true);
         }
       case 'talkbox':
         return new TalkBox(ctx, colour);
@@ -774,9 +777,11 @@ export function buildSession(
       const when = at ?? ctx.currentTime;
       Object.assign(levels, t);
       for (const [part, node] of partTrims) {
-        const db = (levels[GROUP_OF[part]!] ?? 0) + (ANSWERS.includes(part) ? (levels.answers ?? 0) : 0);
+        const db = (levels[GROUP_OF[part]!] ?? 0) + (ANSWERS.includes(part) ? (levels.answers ?? 0) : 0) + (part === 'accents' ? (levels.accents ?? 0) : 0);
         node.gain.cancelScheduledValues(when);
-        node.gain.setTargetAtTime(10 ** (db / 20), when, 0.05);
+        // (At the very start, before anything sounds, at once: a render's trims had faded in over its first few tenths of a second.)
+        if (when <= 0) node.gain.setValueAtTime(10 ** (db / 20), 0);
+        else node.gain.setTargetAtTime(10 ** (db / 20), when, 0.05);
       }
     },
     meters() {
