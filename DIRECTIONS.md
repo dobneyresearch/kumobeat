@@ -538,6 +538,13 @@ The newest and most important direction (19 Nov).
   bar before; **chorus lines hardly breathe**, 21-25 notes before a rest of a beat (verses 7.5), lines end on 1.3-1.6 beats; **the first
   chorus loops**, 79% of its bars have the rhythm of one or two bars before (later choruses 30%). So a song's start, its first verse and
   first chorus, is its squarest and most repeated part, in every style.
+- The author: "Yes. Keep building." **Built (16 Dec): the verse phrased as a singer would** (`compose/lines.ts`): in a verse's line
+  (its own tune, or the hook's call), some beat notes sung ahead of their beat and held over it (an eighth from 100 bpm, a sixteenth below:
+  about a quarter of a second, as the paper suggests), beats 1 and 3 more often than 2 and 4; some lines led into from the bar before. Each
+  line pushed the same way every time it comes round; each style its own habit (pop and soul most, the chansons, bossa, jazz, reggae and
+  ballads a little, ska and country less, the Celtic air, the jig, the classical and machine-led styles not at all); each piece its own
+  amount. Measured, all styles' verses: pushed notes 6-7% → 11-12% (first verse 13%), of the eighth pushes ahead of beats 1 and 3 27-39% →
+  58-63%, lines led into 1% → 12-21%. Choruses unchanged. *Not heard*: `/lab/lines.html`, six sung styles, as written against phrased.
 
 ## Parked ideas and later phases
 

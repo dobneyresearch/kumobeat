@@ -39,6 +39,8 @@ export interface PlannedSection {
 export interface Sketch {
   /** The tune scatted wherever it may be (the listener's choice, with a voice leading; 24 Nov). */
   scatted?: boolean;
+  /** The verse lines as written, without a singer's pushes and pickups (lines.ts; for comparing by ear, 16 Dec). */
+  plainLines?: boolean;
   /** A voice leads a style whose lead is written for quick fingers: its quick notes are left out (25 Nov). */
   sung?: boolean;
   /** Where the tune sits, lowest and highest note, if not where tunes are written (range.ts; 24 Nov). */

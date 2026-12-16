@@ -23,6 +23,7 @@ import { tuneBounds } from './range.ts';
 import { grooveDrums, grooveKick } from './grooves.ts';
 import { SCENES } from './scenery.ts';
 import { lyricFor, type Syllable } from './words.ts';
+import { picksUp, pushLine } from './lines.ts';
 import { FAMILIES } from '../families/index.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -1914,15 +1915,17 @@ function heldOff<N extends { step: number; length: number }>(notes: N[]): N[] {
 }
 
 /** The notes that lead into a phrase from the bar before it, where there is room: up or down the scale to its first note. */
-function leadInto(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], first: { step: number; pitch: number }): { step: number; length: number; pitch: number }[] {
-  if (first.step > 1e-6 || !notes.length) return [];
-  const last = notes[notes.length - 1]!;
-  // (At least a beat and a half after the line's last note begins, which is cut short for it.)
-  const from = last.step <= 8 ? 12 : last.step <= 10 ? 14 : 16;
+function leadInto(ctx: BarContext, notes: { step: number; length: number; pitch: number }[], first: { step: number; pitch: number }, most = 2): { step: number; length: number; pitch: number }[] {
+  if (first.step > 1e-6) return [];
+  const last = notes[notes.length - 1];
+  // (At least a beat and a half after the line's last note begins, which is cut short for it; at most `most` notes.)
+  const from = Math.max(16 - 2 * most, !last ? 12 : last.step <= 8 ? 12 : last.step <= 10 ? 14 : 16);
   if (from >= 16) return [];
+  const toward = last ?? first;
   const scale = tuneTones(ctx.sketch);
   const at0 = scale.reduce((best, p, i) => (Math.abs(p - first.pitch) < Math.abs(scale[best]! - first.pitch) ? i : best), 0);
-  const dir = last.pitch > first.pitch ? 1 : -1;
+  // (With no line before it, from above when the line starts low in the tune, otherwise from below.)
+  const dir = last ? (toward.pitch > first.pitch ? 1 : -1) : first.pitch <= scale[Math.floor(scale.length / 3)]! ? 1 : -1;
   const count = (16 - from) / 2;
   const avoid = avoidNotes(ctx.chord);
   const out: { step: number; length: number; pitch: number }[] = [];
@@ -1959,16 +1962,36 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   if (motif.verse && ctx.section.template === 'verse' && !full) {
     const vCycle = motif.verse.length * 2;
     const vIn = ctx.inSection % vCycle;
-    const vPhrase = motif.verse[Math.floor(vIn / 2)]!;
+    const k = Math.floor(vIn / 2);
+    // Sung as a singer would, some beat notes pushed ahead of the beat (lines.ts; the same each time the line comes round).
+    const vPhrase = pushLine(ctx.sketch, ctx.family, motif.verse[k]!, `verse/${k}`);
     const vHalf = vIn % 2;
     // (Onto the chord that is really playing: a cycle of three chords runs across the verse's four-bar phrases, and a borrowed
-    // chord may stand in for one.)
-    const vNotes = refit(ctx, vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch })));
+    // chord may stand in for one. A pushed note keeps its pitch: it belongs to the beat it is sung ahead of.)
+    const inBar = vPhrase.filter((n) => Math.floor(n.step / 16) === vHalf).map((n) => ({ step: n.step - vHalf * 16, length: n.length, pitch: n.pitch, ...(n.pushed ? { pushed: true } : {}) }));
+    const fitted = refit(ctx, inBar);
+    let vNotes: Written[] = inBar.map((n, i) => (n.pushed ? n : fitted[i]!));
+    // Led into the next line from the end of this one, where the singer does (lines.ts).
+    let pickup: Written[] = [];
+    const nextK = (k + 1) % motif.verse.length;
+    if (vHalf === 1 && ctx.inSection + 1 < ctx.section.bars && picksUp(ctx.sketch, ctx.family, `verse/${nextK}`)) {
+      const most = makeRng(ctx.sketch.seed, `lines/pickup/${nextK}/notes`).chance(0.5) ? 1 : 2;
+      pickup = leadInto(ctx, vNotes, motif.verse[nextK]![0]!, most);
+      const cut = pickup[0]?.step;
+      if (cut !== undefined) vNotes = vNotes.map((n) => (n.step + n.length > cut ? { ...n, length: Math.max(1, cut - n.step) } : n));
+    }
     // (In the darker verse sung closer and softer, where it goes half time, 30 Nov.)
-    return phrased(ctx, vNotes, ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase);
+    return phrased(ctx, [...vNotes, ...pickup], ctx.sketch.verseHalf && ctx.section.harmony === 'verse' ? 0.58 : 0.66, vPhrase);
   }
-  // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space.
-  if (!full && segment !== 0) return [];
+  // Intros give a taste: the call, softly. Grooves and verses play only the call of each cycle, leaving space; in a verse the
+  // call is sometimes led into from the bar before (lines.ts).
+  const sung = !full && ctx.section.kind !== 'intro';
+  if (!full && segment !== 0) {
+    if (!sung || inCycle !== cycle - 1 || ctx.inSection + 1 >= ctx.section.bars || !picksUp(ctx.sketch, ctx.family, 'call')) return [];
+    const most = makeRng(ctx.sketch.seed, 'lines/pickup/call/notes').chance(0.5) ? 1 : 2;
+    const into = leadInto(ctx, [], motif.segments[0]![0]!, most);
+    return into.length ? phrased(ctx, into, 0.66, motif.segments[0]!) : [];
+  }
   const velocity = ctx.section.kind === 'intro' ? 0.62 : full ? 0.8 : 0.68;
   // The theme developed, as a classical theme is (30 Nov, the author: "the classical styles can be really good… bringing more of that
   // theme complexity into some of the more basic styles"), placed by the song: in a middle chorus the answer upside down; at the end of
@@ -1977,7 +2000,8 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
   const choruses = ctx.sketch.sections.filter((s) => fullHook(s) && s.kind !== 'break');
   const nth = choruses.findIndex((s) => s.id === ctx.section.id);
   const lastPhrase = segment === motif.segments.length - 1;
-  let phrase = motif.segments[segment]!;
+  // Out of the chorus, the call sung as a singer would, some beat notes pushed ahead of the beat (lines.ts).
+  let phrase: Written[] = sung ? pushLine(ctx.sketch, ctx.family, motif.segments[segment]!, `call/${segment}`) : motif.segments[segment]!;
   let refitted = false;
   if (dev?.invert && lastPhrase && nth > 0 && nth < choruses.length - 1 && !ctx.sketch.chapter) {
     const tones = tuneTones(ctx.sketch);
@@ -2039,7 +2063,7 @@ export function hook(ctx: BarContext, motif: Motif): NoteEvent[] {
  * may be pushed a 16th early, ornamented with a grace note from the scale, played shorter or longer, or left out.
  * All of it is seeded per bar, so a bar always plays the same way.
  */
-type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean; lean?: boolean };
+type Written = { step: number; length: number; pitch: number; from?: number; again?: boolean; lean?: boolean; pushed?: boolean };
 
 function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: readonly { pitch: number }[], words: Syllable[] | null = null): NoteEvent[] {
   if (written.length === 0) return [];
@@ -2083,7 +2107,10 @@ function phrased(ctx: BarContext, written: Written[], velocity: number, phrase: 
     }
     // Accents with the beat; with a sharp beat, harder, and the off-beat 8ths (where the skank and the open hats are)
     // leaning in too.
-    const accent = beat
+    // (A note sung ahead of its beat carries the beat's accent: it is the beat's word, early.)
+    const accent = n.pushed
+      ? beat ? 0.1 : 0.05
+      : beat
       ? strong ? (n.step % 8 === 0 ? 0.12 : 0.08) : n.step % 2 === 0 ? 0.05 : -0.08
       : strong ? (n.step % 8 === 0 ? 0.06 : 0.03) : n.step % 2 === 0 ? 0 : -0.05;
     const lift = high > low ? 0.06 * ((n.pitch - low) / (high - low) - 0.5) : 0;

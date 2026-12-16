@@ -44,6 +44,11 @@ copy"), then the voice itself (DIRECTIONS 22). Built: the sung lead produced as 
 the esses held back, a little warmth, on a plate; at full a double in the choruses and echo throws at line ends), levelled within about 1 LU
 of where it sat (LEADS 16). Off in the app until the author chooses at `/lab/vocal.html` (five sung styles, three ways, blind). *Not
 heard.* check:vocal 3, check:voices 110, tests 2840.
+Heard blind: light best in three of five, as sung in two, full in none; the author "reacting a bit to the style… I'm hearing the
+watermark". Left off for now. **The verse phrased (16 Dec):** the line measured in every style (`npm run measure:lines`): verses square,
+lines never led into, the first chorus looping. Now a verse's beat notes are sometimes sung ahead of the beat and held, and some lines led
+into, by the style's habit (`compose/lines.ts`, DIRECTIONS 22). *Not heard*: `/lab/lines.html`. Next: breaths in the choruses, a less
+looped first chorus. check:lines 3, check:browser 89, tests 2843 (38 snapshots updated: the verse lines and the parts that answer them).
 
 **Open (2 Dec):** free software under the AGPL 3.0 or later with a required credit to Dobney Research and changed versions marked
 (`LICENSE`, `NOTICE.md`); the build publishes the documents as pages at `/kumobeat/open/` with a link to the source on GitHub,

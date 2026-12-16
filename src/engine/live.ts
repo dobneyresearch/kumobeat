@@ -90,6 +90,8 @@ export interface Steering {
   parts?: { bass?: SoundOptions['bass']; keys?: SoundOptions['keys']; drums?: SoundOptions['drums'] };
   /** A new variation of a part's pattern: a different number gives the drums, bass or rhythm another take. */
   tweaks?: Tweaks;
+  /** The verse lines as written, without a singer's pushes and pickups (lines.ts): for the lab's comparisons. */
+  plainLines?: boolean;
   /** From a picture (1 Dec): where in the style's tempo range, 0 slowest to 1 quickest. */
   tempoAt?: number;
   /** From a picture: a second style interleaved with this one, playing the band outside the chorus (guest.ts). */
@@ -228,7 +230,7 @@ type Composed = Pick<Segment, 'piece' | 'steering' | 'journey'>;
 
 /** What a chapter is composed under (the scenery besides). */
 function recipeOf({ piece, steering, journey }: Composed) {
-  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? guestRecipe(steering) : {}), ...(steering.grain ? { grain: steering.grain } : {}) };
+  return { mood: steering.mood, ...journey.key, ...(journey.adventure !== undefined && journey.adventure !== 0.7 ? { adventure: journey.adventure } : {}), evolve: steering.evolve ?? 0.5, words: steering.words || false, ...(scats(piece, steering) ? { scatted: true } : {}), ...(piece.family.shred && voiceLeads(piece, steering) ? { sung: true } : {}), ...(journey.tune ? { tune: journey.tune } : {}), ...(steering.tweaks ? { tweaks: steering.tweaks } : {}), ...(steering.tempoAt !== undefined ? { tempoAt: steering.tempoAt } : {}), ...(guestOf(piece, steering) ? guestRecipe(steering) : {}), ...(steering.grain ? { grain: steering.grain } : {}), ...(steering.plainLines ? { plainLines: true } : {}) };
 }
 
 /** The second style in a piece's recipe: interleaved, or a lead-out's (its groove on the host's instruments, from a bar on). */

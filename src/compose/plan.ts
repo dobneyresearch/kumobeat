@@ -51,6 +51,8 @@ export interface PlanOptions {
   sung?: boolean;
   /** Scat the tune wherever it may be scatted. */
   scatted?: boolean;
+  /** The verse lines as written, without a singer's pushes and pickups (lines.ts): for comparing by ear. */
+  plainLines?: boolean;
   /** Where the tune sits, lowest and highest note (the lead's range, range.ts; as written if not given). */
   tune?: [number, number];
   /**
@@ -258,6 +260,7 @@ export function planSketch(family: Family, seed: number, options: PlanOptions = 
     ...(options.words ? { words: options.words } : {}),
     ...(options.tune ? { tune: options.tune } : {}),
     ...(options.scatted ? { scatted: true } : {}),
+    ...(options.plainLines ? { plainLines: true } : {}),
     ...(options.sung ? { sung: true } : {}),
     ...(detour ? { scene: options.scene } : {}),
     ...(options.from && options.from !== (options.scene ?? 'motorway') ? { fromScene: options.from } : {}),
