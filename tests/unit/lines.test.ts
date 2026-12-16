@@ -48,7 +48,7 @@ describe('a line sung against the beat (lines.ts)', () => {
     let notes = 0;
     let pushed = 0;
     let strong = 0;
-    for (const id of ['britpop', 'euro-pop', 'pop-funk', 'disco']) {
+    for (const id of ['britpop', 'euro-pop', 'reggaeton', 'disco']) {
       for (const seed of [3, 11, 29]) {
         const c = compose(FAMILIES[id]!, seed);
         for (const s of c.sketch.sections.filter((x) => x.kind !== 'drop' && /verse/.test(x.template))) {

@@ -23,6 +23,10 @@ const HABIT: Record<string, number> = {
   // Leaning a little: the jazz and chanson singers (who lay back as often), the ballads, reggae's laid-back line, ska's on-the-beat one.
   'bossa-nova': SOME, 'cafe-jazz': SOME, 'french-chanson': SOME, 'classic-chanson': SOME, chanson: SOME, 'swing-crooner': SOME,
   'soul-ballad': SOME, ska: 0.15, reggae: SOME, country: 0.35,
+  // The soul and funk singers already lean in their own hooks: heard blind (16 Dec, lines-v1), the line as written was liked better in
+  // Motown, pop funk and soul, the phrased one in Britpop, Euro pop and country ("Interesting that it splits so some of what we have
+  // already also still works"). Lighter here.
+  motown: SOME, 'wall-of-sound': SOME, soul: SOME, funk: SOME, 'pop-funk': SOME, 'disco-funk': SOME, 'g-funk': SOME,
 };
 
 /** How often this style's singer pushes a beat note: its own, or a pop singer's. */

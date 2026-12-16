@@ -371,15 +371,15 @@ exports[`'Disco funk, seed 1' > matches its snapshot (so any change to the music
 exports[`'Disco funk, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3975,
-  "hash": 2434886609,
+  "hash": 1466757539,
   "plan": "117 BPM, mixolydian on 7, Dm7 G7 Dm7 G7, intro:2 chorus:8 verse:8 chorus:8 breakdown:8 chorus:8 outro:8",
 }
 `;
 
 exports[`'Disco funk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 4855,
-  "hash": 3168821228,
+  "events": 4859,
+  "hash": 2958537899,
   "plan": "115 BPM, mixolydian on 9, A9 F#m7 A9 Dmaj9, intro:4 verse:8 chorus:8 verse:8 chorus:8 breakdown:8 strip:4 bridge:8 chorus:8 outro:8",
 }
 `;
@@ -747,7 +747,7 @@ exports[`'Minimal, seed 3' > matches its snapshot (so any change to the music is
 exports[`'Motown, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3845,
-  "hash": 3223328339,
+  "hash": 3983772545,
   "plan": "128 BPM, mixolydian on 0, C7 Fmaj7 Dm7 Gm7, intro:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 chorus:8 outro:8",
 }
 `;
@@ -842,8 +842,8 @@ exports[`'Nu-disco, seed 3' > matches its snapshot (so any change to the music i
 
 exports[`'Pop funk, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3022,
-  "hash": 4161244310,
+  "events": 3024,
+  "hash": 2659288265,
   "plan": "112 BPM, dorian on 4, F#m7 Bm7 F#m7 Em7, intro:2 chorus:8 tag:1 verse:8 chorus:8 middle:8 strip:8 chorus:8 outro:8",
 }
 `;
@@ -858,8 +858,8 @@ exports[`'Pop funk, seed 2' > matches its snapshot (so any change to the music i
 
 exports[`'Pop funk, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3722,
-  "hash": 4072068823,
+  "events": 3727,
+  "hash": 1569021002,
   "plan": "114 BPM, dorian on 4, Em9 A9 Em9 A9, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 middle:8 chorus:8 outro:8",
 }
 `;
@@ -1050,8 +1050,8 @@ exports[`'Wall of sound, seed 2' > matches its snapshot (so any change to the mu
 
 exports[`'Wall of sound, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3209,
-  "hash": 505649833,
+  "events": 3207,
+  "hash": 2742305463,
   "plan": "113 BPM, ionian on 0, C F G F, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 drumbreak:4 chorus:8 outro:8",
 }
 `;

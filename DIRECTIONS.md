@@ -551,6 +551,10 @@ The newest and most important direction (19 Nov).
   pieces in five (by Variation) the answer comes home early, the note before its last left out and the last note sung there (not where the
   hook's rhythm is its game, which only breathes). Measured: chorus notes between rests of a beat 21-25 → 12-13; the first chorus's bars
   repeating one or two before 79% → 72%. *Not heard*: on the same page.
+- **Heard blind (16 Dec, `lines-v1.json`):** phrased best in Britpop, Euro pop and country; as written in Motown, pop funk and soul. The
+  author: "Done the phrases test. I think they should stay definitely. Interesting that it splits so some of what we have already also
+  still works." Kept; the soul and funk styles (whose own hooks already lean) given a lighter habit. (The page renders when played: the
+  chorus breaths, built during the listen, may have been in some of the clips.)
 
 ## Parked ideas and later phases
 

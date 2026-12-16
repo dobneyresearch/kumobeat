@@ -48,7 +48,8 @@ Heard blind: light best in three of five, as sung in two, full in none; the auth
 watermark". Left off for now. **The verse phrased (16 Dec):** the line measured in every style (`npm run measure:lines`): verses square,
 lines never led into, the first chorus looping. Now a verse's beat notes are sometimes sung ahead of the beat and held, and some lines led
 into, by the style's habit; the chorus's lines breathe (an eighth after the call, a beat after the answer) and the answer sometimes comes
-home early (`compose/lines.ts`, DIRECTIONS 22). On in the app. *Not heard*: `/lab/lines.html` (as written against phrased). check:lines 3,
+home early (`compose/lines.ts`, DIRECTIONS 22). On in the app. Heard blind (`/lab/lines.html`): phrased best in three of six (Britpop,
+Euro pop, country), as written in three (Motown, pop funk, soul); "they should stay definitely"; the soul and funk styles lighter. check:lines 3,
 check:browser 89, check:ahead 8, tests 2845 (composition snapshots updated: the tune's lines and the parts that answer them; the beat
 table moved by 0.01 in five styles).
 
