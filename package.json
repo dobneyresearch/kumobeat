@@ -31,6 +31,7 @@
     "check:track-end": "bash tests/browser/run-page.sh tests/browser/track-end.html 240",
     "check:guitar-listen": "bash tests/browser/run-page.sh \"lab/guitar-listen.html?auto=1\" 280",
     "measure:beats": "vite-node tools/make-beats.ts",
+    "measure:lines": "vite-node tools/measure-lines.ts",
     "measure:balance": "bash tests/browser/run-page.sh lab/balance.html 1500 docs/feasibility/balance.json && python3 -I tools/make-balance.py",
     "check:lite-cost": "bash tests/browser/run-page.sh tests/browser/lite-cost.html 580",
     "check:session-cost": "bash tests/browser/run-page.sh tests/browser/session-cost.html 120",

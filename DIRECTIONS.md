@@ -526,6 +526,18 @@ The newest and most important direction (19 Nov).
 - **Heard blind (16 Dec, `vocal-v1.json`):** light best in three of five (Britpop, Euro-disco, country), as sung in two (Motown, the soul
   ballad), the full treatment in none. Liked or fine: light 3 of 5, full 3, as sung 4. The author: "I found I was reacting a bit to the style
   because I've got too used to the sounds and find some a bit dull and shuffly with wah sounds - I'm hearing the watermark."
+- The author, on going on: "I want to continue with the phrasing. This is where I hope some of the watermark disappears - it could be
+  shared swing, but it's in the music and instruments, not the production. My problem is that if I listen to tracks individually I can't
+  distinguish well enough what is causing the issue, but if I listen over time my ears pick up the same-iness. Interestingly, because we
+  have variation built in it can change and improve - and only affect the start of the songs, but then have them get better."
+- **The line measured (16 Dec, `npm run measure:lines`, `docs/feasibility/lines/`):** 36 styles in four-four, six seeds each. Against
+  Tan, Lustig and Temperley's 80 rock songs ("Anticipatory Syncopation in Rock", Music Perception 2019): there, a third of stressed
+  syllables are pushed ahead of a beat and held over it (.228 by an eighth, .105 by a sixteenth: about 15% of all notes), and 77% of the
+  eighth pushes come before beats 1 and 3; 19th-century English song has none. Ours: **the verses are square**, 6-7% of notes pushed and
+  only 27-39% of those before beats 1 and 3 (the choruses 17-22% and 75-77%, like rock); **almost no pickups**, 1-3% of lines start in the
+  bar before; **chorus lines hardly breathe**, 21-25 notes before a rest of a beat (verses 7.5), lines end on 1.3-1.6 beats; **the first
+  chorus loops**, 79% of its bars have the rhythm of one or two bars before (later choruses 30%). So a song's start, its first verse and
+  first chorus, is its squarest and most repeated part, in every style.
 
 ## Parked ideas and later phases
 
