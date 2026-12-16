@@ -1,0 +1,82 @@
+{
+ "name": "vocal-v1",
+ "version": 1,
+ "saved": "2026-12-16T14:22:53.712Z",
+ "answers": {
+  "britpop": {
+   "id": "britpop",
+   "seed": 1118,
+   "order": [
+    "sung",
+    "full",
+    "light"
+   ],
+   "ratings": {
+    "sung": "dislike",
+    "full": "dislike",
+    "light": "fine"
+   },
+   "best": "light"
+  },
+  "motown": {
+   "id": "motown",
+   "seed": 77729,
+   "order": [
+    "light",
+    "full",
+    "sung"
+   ],
+   "ratings": {
+    "light": "dislike",
+    "full": "fine",
+    "sung": "fine"
+   },
+   "best": "sung"
+  },
+  "euro-disco": {
+   "id": "euro-disco",
+   "seed": 50640,
+   "order": [
+    "sung",
+    "light",
+    "full"
+   ],
+   "ratings": {
+    "sung": "fine",
+    "light": "like",
+    "full": "like"
+   },
+   "best": "light"
+  },
+  "soul-ballad": {
+   "id": "soul-ballad",
+   "seed": 60204,
+   "order": [
+    "full",
+    "light",
+    "sung"
+   ],
+   "ratings": {
+    "full": "dislike",
+    "light": "dislike",
+    "sung": "fine"
+   },
+   "best": "sung"
+  },
+  "country": {
+   "id": "country",
+   "seed": 8051,
+   "order": [
+    "light",
+    "full",
+    "sung"
+   ],
+   "ratings": {
+    "light": "fine",
+    "full": "fine",
+    "sung": "fine"
+   },
+   "best": "light"
+  }
+ }
+}

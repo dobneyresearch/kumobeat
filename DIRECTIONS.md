@@ -522,7 +522,10 @@ The newest and most important direction (19 Nov).
   lines in pairs, a held last word and a breath, paired lines rhyming by vowel; patterns learned from public-domain spirituals, early blues,
   ragtime-era songs and playground chants, never their tunes or words; (4) gospel's runs and vamps, by share; (5) then the voice itself.
 - **Production built (16 Dec), by link and on a lab page, not in the app yet:** `fx/vocal.ts`. Heard at `/lab/vocal.html`, five sung styles
-  three ways. *Not heard.*
+  three ways.
+- **Heard blind (16 Dec, `vocal-v1.json`):** light best in three of five (Britpop, Euro-disco, country), as sung in two (Motown, the soul
+  ballad), the full treatment in none. Liked or fine: light 3 of 5, full 3, as sung 4. The author: "I found I was reacting a bit to the style
+  because I've got too used to the sounds and find some a bit dull and shuffly with wah sounds - I'm hearing the watermark."
 
 ## Parked ideas and later phases
 

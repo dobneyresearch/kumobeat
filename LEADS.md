@@ -354,4 +354,6 @@ After "this is still the weakest part of the sound… lacking something somewher
 - **Measured** (five styles, the singer alone, the verse into the chorus): presence (2–5 kHz) up 1.4 to 2.0 dB at full; peak to loudness
   down 0.8 to 2.4 dB in three styles, up 0.8 to 1.4 in Britpop and country (the plate and the throws add peaks); the lead against the mix
   within −1.2 to +0.9 LU of where it was. `?measure=1` on the lab page.
-- *Not heard.* `/lab/vocal.html`: as sung, light (0.5), full (1), hidden as A–C (`vocal-v1.json`).
+- Heard blind (`vocal-v1.json`): best light 3 of 5 (Britpop, Euro-disco, country), as sung 2 (Motown, soul ballad), full 0. The author was
+  "reacting a bit to the style… some a bit dull and shuffly with wah sounds - I'm hearing the watermark": not a clear verdict on the
+  production.
