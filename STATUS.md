@@ -271,7 +271,9 @@ where; a run that never reports ends at the limit with "No results arrived".
 layer (LEADS 20): four natural sounds over it (a breath before a phrase, the breath giving out, breath-stops, a breathy release), off in
 the app, tried blind at `/lab/voice-layers.html`: the voice alone, a cappella, with the beat, with the band. Round one heard: the layers don't help while the base tone isn't a voice's (flute, horn, drain pipe). Measured: the old voice
 lacks the singer's formant (2.5-3 kHz; 25-51 dB short); fitted (error against VocalSet 17.7 to 5.1 dB high, 21.6 to 6.6 low) and in
-the lab's round two (LEADS 21), off in the app. Waiting on the author's ear.
+the lab's round two (LEADS 21), off in the app. Round two: the ring chosen 3 of 4; "the low voice is more off" (a lawnmower,
+a cello/trumpet). Measured: his fundamental 47% of the sound (men's 11%) and far too clean (58 dB against 39); matched (fundamental, the
+breath through the ring) in round three, error 4.5 dB, waiting on the author's ear.
 `dist/` built from `0602976` (the old voice back) awaits upload.
 
 **Where we are (the end of 16 Dec).** `dist/` built from `6b17d9c` for the author to upload after `git push` (STATUS's own commit

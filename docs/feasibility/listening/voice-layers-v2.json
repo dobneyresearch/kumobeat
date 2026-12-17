@@ -1,0 +1,58 @@
+{
+ "name": "voice-layers-v2",
+ "version": 2,
+ "saved": "2026-12-17T15:09:40.462Z",
+ "answers": {
+  "soul-ballad/presence": {
+   "key": "soul-ballad/presence",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "presence",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "choice": "A"
+  },
+  "britpop/presence": {
+   "key": "britpop/presence",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "presence",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is very trumpety. B feels better, but there is still a very even pipe-y sound which is very machine like - almost like singing over a lawnmower chugging away very evenly",
+   "choice": "B"
+  },
+  "motown/presence": {
+   "key": "motown/presence",
+   "song": "motown",
+   "singer": "high",
+   "layer": "presence",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A sound more human like. A bit of scratchy tape to it, but more natural. B is purer and in the right direction but has bits that are too pure still.",
+   "choice": "A"
+  },
+  "country/presence": {
+   "key": "country/presence",
+   "song": "country",
+   "singer": "low",
+   "layer": "presence",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "Still trumpet-y. The breathiness of A is better. B is heading too much to a cello/trumpet cross.",
+   "choice": "A"
+  }
+ }
+}

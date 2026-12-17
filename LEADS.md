@@ -517,3 +517,26 @@ The author: "Done the voice tests, but really neither of them are hitting the sp
 - **Where it goes next, in the author's words:** "The natural voice contains a shimmer of breath in it and variation (our noise-sheet) and a little bit of hum (possibly drone) from the sound reverberating in the mouth/head as it is released. It then varies over time so the end has more shimmer and variation. Into this it gets its consonant sounds and rhythm/scat beat that can change the shape of the sound much more than an instrument does - it can't be 'pure' as such but it can be stretched and pushed, so it feels like a singer is trying to be 'pure' but that purity varies by their own physicalness, and then it is modified to give punch and rhythmic hits and glides and verberation according to the words." Of that: the ring is the "hum… reverberating in the mouth/head" part of the tone;
   the shimmer and variation growing to the end of a note is what tiring does over a phrase, which could also be within a long note; the
   consonants shaping the sound more than an instrument's is the next after that. Taken one at a time, each heard on the voice alone.
+
+**Round two heard (17 Dec, `voice-layers-v2.json`):** the ring chosen in 3 of 4 (Soul ballad, Motown, Britpop; Country the old voice).
+The author: "Getting better, but not yet there. The low voice is more off than the high voice." Notes: Motown with it "more human like. A
+bit of scratchy tape to it, but more natural"; Britpop "still a very even pipe-y sound which is very machine like - almost like singing
+over a lawnmower chugging away very evenly"; Country "still trumpet-y. The breathiness of A [the old] is better. B is heading too much to a
+cello/trumpet cross."
+
+**Measured again** (the tone measure now at men's pitches, 131 and 175 Hz, and from 100 Hz, where his fundamental is; my first test had
+sung him at 82 and 110 Hz against men singing 131-260): his fundamental carried 47% of the sound (−3.3 dB of the whole), VocalSet's men's
+about 11% (−9.7); the woman's about right (−2.0 against −3.2). And VocalSet's harmonics-to-noise (1-5 kHz): the old low voice 58.0 dB
+against men's 39.2, far cleaner than any singer (machine-even); with the ring the breath came through it, 30-32 dB, 7-12 dB noisier than
+the singers (the "scratchy tape").
+
+- **Built** (`voiceTone.chest`, `voiceTone.breath`, off): the low singer's buzz under a low shelf (−15 dB at 1.4 times the note), made
+  up to his loudness (×1.85), the ring brought down with it (×0.55, it stood 4-12 dB over the men once the boom was gone); the breath sent
+  to the ring at its own level (a woman's 0.26 of it, a man's 0.44, lifted with his make-up). Rendered: the low singer's error against
+  the men 21.1 (old) to 5.1 (ring) to 4.5 dB, within about 1 dB of them in every region from 100 Hz to 3.6 kHz (3.6-5 kHz 7.5 over);
+  fundamental −9.1 dB (men −9.7); harmonics-to-noise 40.3 (men 39.2); loudness +0.1 LU. The high singer: harmonics-to-noise 38.9
+  (women 41.9), the rest as with the ring.
+- **Lab, round three** (`voice-layers-v3`): four blind pairs, the ring against the ring with the low end and breath matched; the parts
+  apart in free play. *Not heard.*
+- Not yet touched: the buzz's own pulses are identical cycle to cycle (VocalSet has no measure of that here); if the lawnmower stays,
+  that is next.

@@ -587,7 +587,10 @@ export function mouth(
   const from = onset ? shaped(onset) : target;
   const closed = move.close ? shaped(move.close.to) : null;
   const input = ctx.createGain();
-  let node: AudioNode = input;
+  // (The resonances' own way in, apart from the ring's: see mouthWays.)
+  const cascadeIn = ctx.createGain();
+  input.connect(cascadeIn);
+  let node: AudioNode = cascadeIn;
   target.forEach(([f, q], i) => {
     const r = ctx.createBiquadFilter();
     r.type = 'lowpass';
@@ -623,11 +626,17 @@ export function mouth(
     band.frequency.value = p.hz * (size / p.size) * (0.94 + 0.12 * brightness);
     band.Q.value = p.q;
     const g = ctx.createGain();
-    g.gain.value = p.gain;
-    input.connect(band).connect(g).connect(level);
+    // (With the low end matched the ring stood 4-12 dB over the singers from 1.2 kHz up: brought down with it, as fitted.)
+    g.gain.value = p.gain * (voiceTone.chest && learnedFor(size) === 'm' ? CHEST.ring : 1);
+    const ringIn = ctx.createGain();
+    input.connect(ringIn).connect(band).connect(g).connect(level);
+    mouthWays.set(input, { cascade: cascadeIn, ring: ringIn });
   }
   return input;
 }
+
+/** A mouth with the ring: its two ways in, so the breath can be sent to the ring at its own level (see voiceTone.breath). */
+const mouthWays = new WeakMap<AudioNode, { cascade: AudioNode; ring: AudioNode }>();
 
 /**
  * The singer's formant (17 Dec): a band of resonance at 2.5-3 kHz that every trained voice has and the old voice's three resonances
@@ -637,7 +646,24 @@ export function mouth(
  * Off by default (`voiceTone.presence`), tried at /lab/voice-layers.html.
  */
 const PRESENCE = { f: { hz: 3047, q: 2.77, gain: 1.01, size: 1 }, m: { hz: 2606, q: 5, gain: 2.37, size: 0.84 } };
-export const voiceTone = { presence: false };
+export const voiceTone = {
+  presence: false,
+  /**
+   * The low singer's fundamental at real men's share (17 Dec, round two: the low voice still "a very even pipe-y sound… like singing over
+   * a lawnmower chugging away very evenly", "a cello/trumpet cross"): measured, his fundamental carried 47% of the sound, VocalSet's men's
+   * about 11%. A low shelf under his buzz.
+   */
+  chest: false,
+  /**
+   * The breath through the ring at the singers' level: with the ring the voice's breath came through at 2.5-3 kHz, 7-12 dB noisier than
+   * VocalSet's singers between the harmonics ("a bit of scratchy tape"); the old voice's own was 2 dB (high) and 19 dB (low) cleaner.
+   */
+  breath: false,
+};
+/** The chest's shelf: dB, at this many times the note's frequency (fitted by the lab's tone measure to the men's share). */
+const CHEST = { db: -15, at: 1.4, ring: 0.55, makeup: 1.85 };
+/** The breath sent to the ring, against all of it (fitted by the lab's tone measure to the singers' harmonics-to-noise). */
+const RING_BREATH = { f: 0.26, m: 0.44 };
 
 /**
  * A vowel's resonances for a note, as [Hz, Q in dB]. The first formant rises with the note when it is sung above it
@@ -1057,6 +1083,15 @@ export class Voice implements Instrument {
       if (held > 0.5) tilt.gain.setTargetAtTime(sung?.swell ? 2.5 : 1, t + 0.15, held / 2);
       tilt.gain.setTargetAtTime(-4, Math.max(t + 0.1, off - 0.04), 0.04);
       source.connect(tilt).connect(into);
+    } else if (voiceTone.chest && learnedFor(this.body.size) === 'm') {
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'lowshelf';
+      shelf.frequency.value = f0 * CHEST.at;
+      shelf.gain.value = CHEST.db;
+      // (As loud as before: without the boom a held note measured 5.3 LU quieter.)
+      const makeup = ctx.createGain();
+      makeup.gain.value = CHEST.makeup;
+      source.connect(shelf).connect(makeup).connect(into);
     } else source.connect(into);
     for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full * balance]] as const) {
       if (level < 0.02) continue;
@@ -1105,7 +1140,18 @@ export class Voice implements Instrument {
         breath.connect(hp).connect(air).connect(pulse).connect(into);
         pitched.push(folds.detune);
         extra.push(folds);
-      } else breath.connect(hp).connect(air).connect(into);
+      } else {
+        breath.connect(hp).connect(air);
+        const ways = voiceTone.breath ? mouthWays.get(into) : undefined;
+        if (ways) {
+          air.connect(ways.cascade);
+          const some = ctx.createGain();
+          // (The chest's make-up lifts the buzz, not the breath: the breath lifted with it.)
+          const sex = learnedFor(this.body.size);
+          some.gain.value = RING_BREATH[sex] * (voiceTone.chest && sex === 'm' ? CHEST.makeup : 1);
+          air.connect(some).connect(ways.ring);
+        } else air.connect(into);
+      }
     }
     // The consonants' noise: clicks, pops and hisses around the vowel, brighter with the colour.
     const v0 = 0.5 * v;

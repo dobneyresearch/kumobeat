@@ -17,12 +17,24 @@ import { BODIES, Voice, voiceLayers, voiceTone } from '../src/sound/instruments/
 import { neutralColour } from '../src/sound/instruments/types.ts';
 import SINGERS from '../docs/feasibility/voice/vocalset.json';
 
-type Layer = keyof typeof voiceLayers | 'presence';
-const LAYERS: readonly Layer[] = ['presence', 'inhale', 'tire', 'stops', 'release'];
-/** What the blind pairs try (round two: the singer's formant alone). */
-const PAIRED_LAYERS: readonly Layer[] = ['presence'];
-const NAMES: Record<Layer, string> = {
+type Tone = keyof typeof voiceTone;
+type Layer = keyof typeof voiceLayers | Tone;
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath'];
+const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
+const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'inhale', 'tire', 'stops', 'release'];
+/**
+ * What the blind pairs try, over what (round three: the ring as chosen in round two, against it with the low singer's fundamental and the
+ * breath through it matched to VocalSet's singers).
+ */
+const PAIRED_BASE: readonly Layer[] = ['presence'];
+const PAIRED_LAYERS: readonly Layer[] = ['chest+breath' as Layer];
+const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
+const adds = (l: Layer): Layer[] => ADDS[l] ?? [l];
+const NAMES: Record<string, string> = {
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
+  chest: 'less boom in the low voice (its fundamental as real men\'s)',
+  breath: 'the breath through the ring as real singers\'',
+  'chest+breath': 'the ring, with the low end and the breath matched to real singers (against the ring alone)',
   inhale: 'a breath taken before a phrase',
   tire: 'air and a waver as a long phrase runs out of breath',
   stops: 'breath-stops, not clicks (t, k, p softer)',
@@ -63,7 +75,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 2;
+const VERSION = 3;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -97,8 +109,8 @@ function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear
   const run = async () => {
     const family = FAMILIES[song]!;
     const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer, produced: 0 };
-    for (const l of LAYERS) if (l !== 'presence') voiceLayers[l] = on.includes(l);
-    voiceTone.presence = on.includes('presence');
+    for (const l of LAYERS) if (isTone(l)) voiceTone[l] = on.includes(l);
+      else voiceLayers[l] = on.includes(l);
     try {
       return await renderPiece({
         piece: { family, seed: seedOf(song) },
@@ -123,8 +135,8 @@ function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear
         },
       });
     } finally {
-      for (const l of LAYERS) if (l !== 'presence') voiceLayers[l] = false;
-      voiceTone.presence = false;
+      for (const l of LAYERS) if (isTone(l)) voiceTone[l] = false;
+        else voiceLayers[l] = false;
     }
   };
   const p = queue.then(run, run);
@@ -202,6 +214,8 @@ function keep(): void {
 }
 
 const ALL = pairs();
+/** What is on in a pair's two ways: the base, and the base with what it tries. */
+const setOf = (p: Answer, w: Way): Layer[] => [...PAIRED_BASE, ...(w === 'layered' ? adds(p.layer) : [])];
 let hear: Hear = 'alone';
 let passage: Passage = 'verse';
 
@@ -233,12 +247,12 @@ function show(): void {
   $('#status').textContent = `${FAMILIES[p.song]!.name}, ${singerName(p.singer)} · pair ${ALL.indexOf(next) + 1} of ${ALL.length}`;
   const card = document.createElement('div');
   card.className = 'pair';
-  const first = () => void clipFor(p.song, p.singer, p.order[0] === 'layered' ? [p.layer] : [], hear, passage);
+  const first = () => void clipFor(p.song, p.singer, setOf(p, p.order[0]!), hear, passage);
   const how = choices(HEARS, () => hear, (v) => ((hear = v), first()));
   const where = choices(PASSAGES, () => passage, (v) => ((passage = v), first()));
   const plays = document.createElement('div');
   plays.className = 'plays';
-  p.order.forEach((w, i) => plays.append(player('AB'[i]!, () => clipFor(p.song, p.singer, w === 'layered' ? [p.layer] : [], hear, passage))));
+  p.order.forEach((w, i) => plays.append(player('AB'[i]!, () => clipFor(p.song, p.singer, setOf(p, w), hear, passage))));
   const choose = document.createElement('div');
   choose.className = 'row choose';
   const nextButton = document.createElement('button');
@@ -326,7 +340,7 @@ function free(): void {
   for (const l of LAYERS) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = NAMES[l];
+    b.textContent = NAMES[l]!;
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       if (on.has(l)) on.delete(l);
@@ -340,7 +354,7 @@ function free(): void {
   const where = choices(PASSAGES, () => fPassage, (v) => (fPassage = v));
   const hint = document.createElement('p');
   hint.className = 'muted';
-  hint.textContent = 'None on is the old voice. Each new mix takes a few seconds to make the first time.';
+  hint.textContent = 'None on is the old voice. The breath matching works with the ring on. Each new mix takes a few seconds to make the first time.';
   const plays = document.createElement('div');
   plays.className = 'plays';
   plays.append(player('Play', () => clipFor(song.id, song.singer, [...on], fHear, fPassage)));
@@ -443,18 +457,22 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
   const data = SINGERS as unknown as { bands_hz: number[]; envelopes: Record<string, { db: (number | null)[] }> };
   const centres = data.bands_hz;
   const edges = [centres[0]! / 2 ** (1 / 12), ...centres.slice(1).map((c, i) => Math.sqrt(c * centres[i]!)), centres[centres.length - 1]! * 2 ** (1 / 12)];
-  const regions: [number, number][] = [[150, 600], [600, 1200], [1200, 2400], [2400, 3600], [3600, 5000], [5000, 6500]];
+  const regions: [number, number][] = [[100, 300], [300, 600], [600, 1200], [1200, 2400], [2400, 3600], [3600, 5000], [5000, 6500]];
   const N = 32768;
-  const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'ee' | 'oo', presence: boolean) => {
+  type Way = 'old' | 'presence' | 'matched';
+  const WAYS: Way[] = ['old', 'presence', 'matched'];
+  const WAY_NAMES: Record<Way, string> = { old: 'the old voice', presence: 'with the ring (round two)', matched: 'the ring, low end and breath matched' };
+  const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'ee' | 'oo', way: Way) => {
     const ctx = new OfflineAudioContext(1, 48000 * 1.4, 48000);
-    voiceTone.presence = presence;
+    voiceTone.presence = way !== 'old';
+    voiceTone.chest = voiceTone.breath = way === 'matched';
     try {
       const v = new Voice(ctx, neutralColour(), true, body);
       v.output.connect(ctx.destination);
       v.play({ time: 0.05, pitch, duration: 1.2, velocity: 0.8, sing: { vowel } });
       return (await ctx.startRendering()).getChannelData(0);
     } finally {
-      voiceTone.presence = false;
+      voiceTone.presence = voiceTone.chest = voiceTone.breath = false;
     }
   };
   const bandsOf = (x: Float32Array, f0: number) => {
@@ -472,22 +490,47 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
       return inBand.length ? 10 * Math.log10(inBand.reduce((a, c) => a + c, 0) / inBand.length / total) : NaN;
     });
   };
+  /** VocalSet's harmonics-to-noise (tools/learn-voice.py): 1-5 kHz, the bins near a harmonic against those between, median of frames. */
+  const hnrOf = (x: Float32Array, f0: number) => {
+    const n = 4096, bin = 48000 / n;
+    const got: number[] = [];
+    for (let a = Math.round(0.35 * 48000); a + n <= Math.round(1.15 * 48000); a += 2400) {
+      const p = spectrum(x.slice(a, a + n));
+      const near: number[] = [], between: number[] = [];
+      for (let i = Math.ceil(1000 / bin); i < 5000 / bin; i++) {
+        const ph = ((i * bin) / f0) % 1;
+        if (ph < 0.08 || ph > 0.92) near.push(p[i]!);
+        else if (ph > 0.35 && ph < 0.65) between.push(p[i]!);
+      }
+      between.sort((u, v) => u - v);
+      got.push(10 * Math.log10(near.reduce((u, v) => u + v, 0) / near.length / (between[between.length >> 1]! + 1e-30)));
+    }
+    got.sort((u, v) => u - v);
+    return got[got.length >> 1]!;
+  };
   const out: { name: string; ok: boolean; detail: string }[] = [];
-  for (const [sex, body, pitches] of [['f', BODIES.high, [64, 69]], ['m', BODIES.low, [52, 57]]] as const) {
-    const sums = { old: regions.map(() => [0, 0]), presence: regions.map(() => [0, 0]) };
-    const errs = { old: [] as number[], presence: [] as number[] };
+  for (const [sex, body, pitches] of [['f', BODIES.high, [64, 69]], ['m', BODIES.low, [60, 65]]] as const) {
+    const sums = Object.fromEntries(WAYS.map((w) => [w, regions.map(() => [0, 0])])) as Record<Way, number[][]>;
+    const errs = Object.fromEntries(WAYS.map((w) => [w, [] as number[]])) as Record<Way, number[]>;
     const louder: number[] = [];
     const lufs: string[] = [];
+    /** The fundamental's share of the whole, dB: [ours old, ours with the ring, the singers'] for each note. */
+    const fundamental: number[][] = [];
+    const hnr: number[][] = [];
     for (const vowel of ['ah', 'ee', 'oo'] as const) {
       const target = data.envelopes[`${sex}/${vowel}/all/mid`]!.db.map((v) => (v === null ? NaN : v));
       for (const pitch of pitches) {
         // (The low singer sounds an octave under the note written for him.)
         const f0 = 440 * 2 ** ((pitch + body.shift - 69) / 12);
-        const xs = { old: await take(body, pitch, vowel, false), presence: await take(body, pitch, vowel, true) };
+        const xs = { old: await take(body, pitch, vowel, 'old'), presence: await take(body, pitch, vowel, 'presence'), matched: await take(body, pitch, vowel, 'matched') };
         const rms = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
-        louder.push(20 * Math.log10(rms(xs.presence) / rms(xs.old)));
-        lufs.push(`${loudness([xs.old, xs.old], 48000).integrated.toFixed(1)}/${loudness([xs.presence, xs.presence], 48000).integrated.toFixed(1)}`);
-        for (const way of ['old', 'presence'] as const) {
+        louder.push(loudness([xs.matched, xs.matched], 48000).integrated - loudness([xs.old, xs.old], 48000).integrated);
+        lufs.push(`${loudness([xs.old, xs.old], 48000).integrated.toFixed(1)}/${loudness([xs.matched, xs.matched], 48000).integrated.toFixed(1)}`);
+        void rms;
+        const at = centres.findIndex((_, i) => f0 >= edges[i]! && f0 < edges[i + 1]!);
+        hnr.push(WAYS.map((w) => hnrOf(xs[w], f0)));
+        fundamental.push([...WAYS.map((w) => bandsOf(xs[w], f0)[at]!), target[at]!]);
+        for (const way of WAYS) {
           const m = bandsOf(xs[way], f0);
           regions.forEach(([a, b], r) => {
             centres.forEach((c, i) => {
@@ -497,7 +540,7 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
               }
             });
           });
-          const use = centres.map((c, i) => c >= 150 && c <= 6500 && Number.isFinite(m[i]!) && Number.isFinite(target[i]!));
+          const use = centres.map((c, i) => c >= 100 && c <= 6500 && Number.isFinite(m[i]!) && Number.isFinite(target[i]!));
           const top = Math.max(...target.filter((_, i) => use[i]));
           let sw = 0, se = 0;
           use.forEach((u, i) => {
@@ -511,9 +554,13 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
       }
     }
     const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / x.length;
-    for (const way of ['old', 'presence'] as const)
-      out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}, ${way === 'old' ? 'the old voice' : 'with the ring'}`, ok: true, detail: `error against the singers ${mean(errs[way]).toFixed(1)} dB; by region (Hz, dB against them) ${regions.map(([a, b], r) => `${a}-${b} ${(sums[way][r]![0]! / Math.max(1, sums[way][r]![1]!)).toFixed(1)}`).join(', ')}` });
-    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: louder with the ring`, ok: true, detail: `${mean(louder).toFixed(1)} dB rms; LUFS old/with ${lufs.join(' ')} (the lab's clips are levelled)` });
+    for (const way of WAYS)
+      out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}, ${WAY_NAMES[way]}`, ok: true, detail: `error against the singers ${mean(errs[way]).toFixed(1)} dB; by region (Hz, dB against them) ${regions.map(([a, b], r) => `${a}-${b} ${(sums[way][r]![0]! / Math.max(1, sums[way][r]![1]!)).toFixed(1)}`).join(', ')}` });
+    const singersHnr = (SINGERS as unknown as { breath: Record<string, { hnr_db: number }> }).breath[`${sex}/mf`]!.hnr_db;
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: harmonics over the noise between them (1-5 kHz)`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${mean(hnr.map((x) => x[k]!)).toFixed(1)}`).join(', ')} dB; the singers ${singersHnr.toFixed(1)}` });
+    const f = (k: number) => mean(fundamental.map((x) => x[k]!).filter(Number.isFinite));
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: the fundamental's share`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${f(k).toFixed(1)}`).join(', ')} dB; the singers ${f(3).toFixed(1)} (of the whole; at ${pitches.map((p) => (440 * 2 ** ((p + body.shift - 69) / 12)).toFixed(0)).join(' and ')} Hz)` });
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: louder, matched against old`, ok: true, detail: `${mean(louder).toFixed(1)} LU; LUFS old/matched ${lufs.join(' ')} (the lab's clips are levelled)` });
   }
   return out;
 }
@@ -542,14 +589,14 @@ if (params.get('measure') === '1' && port) {
       const off = new OfflineAudioContext(2, 1, 48000);
       for (const [h, where] of [['alone', 'verse'], ['band', 'verse'], ['voices', 'last']] as [Hear, Passage][]) {
         const p = ALL[0]!;
-        const got = await Promise.all([clip(p.song, p.singer, [], h, where, off), clip(p.song, p.singer, [p.layer], h, where, off)]);
+        const got = await Promise.all([clip(p.song, p.singer, setOf(p, 'plain'), h, where, off), clip(p.song, p.singer, setOf(p, 'layered'), h, where, off)]);
         const l = got.map((x) => loudness([x.getChannelData(0), x.getChannelData(1)], 48000).integrated);
         const u = got[0]!.getChannelData(0), v = got[1]!.getChannelData(0);
         let d = 0;
         for (let k = 0; k < Math.min(u.length, v.length); k += 7) d += Math.abs(u[k]! - v[k]!);
         check(`${HEARS.find(([x]) => x === h)![1]}, ${where}: both rendered, levelled, ten to seventy seconds, and different`, Math.abs(l[0]! - l[1]!) < 1 && got.every((x) => x.duration > 10 && x.duration < 70) && d > 1, `${l.map((x) => x.toFixed(1)).join('/')} LUFS, ${got.map((x) => x.duration.toFixed(1)).join('/')} s, difference ${d.toFixed(1)}`);
       }
-      check('the layers are off again after a render', LAYERS.every((l) => l === 'presence' || !voiceLayers[l]) && !voiceTone.presence);
+      check('the layers are off again after a render', LAYERS.every((l) => (isTone(l) ? !voiceTone[l] : !voiceLayers[l])));
       {
         // (The voices alone in the last chorus carry more than the lead: the backing singers, and the choir where the style has one.)
         const p = ALL[0]!;
