@@ -575,3 +575,7 @@ still lots of hum and not real human sound"; Country "A and B are more human lik
 - **Built** (`voiceTone.clean`, off): the band's grit kept off the voice; the singer's own rasp on pushed notes (`voiceGrit`) stays.
 - **Lab, round five** (`voice-layers-v5`): two pairs, Britpop and Grunge, the low singer, round three's voice with the grit and without.
   Grunge added to free play. *Not heard.*
+
+**Round five heard (17 Dec, `voice-layers-v5.json`):** Britpop, the grit kept off the voice chosen: "A [with the grit]. Still very
+megaphone/horny. B is much better but still too much horny." Grunge: no difference, "Don't like either." The author: "Still not there."
+After five rounds the measured tone is within about 5 dB of VocalSet's singers (from 17-21 dB), and the ear still hears a horn.

@@ -1,0 +1,33 @@
+{
+ "name": "voice-layers-v5",
+ "version": 5,
+ "saved": "2026-12-17T17:34:42.808Z",
+ "answers": {
+  "britpop/clean": {
+   "key": "britpop/clean",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "clean",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A. Still very megaphone/horny. B is much better but still too much horny.",
+   "choice": "B"
+  },
+  "grunge/clean": {
+   "key": "grunge/clean",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "clean",
+   "seed": 22041,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "Don't like either.",
+   "choice": "same"
+  }
+ }
+}
