@@ -103,7 +103,7 @@ Singers: a low and a high lead, or the pair an octave apart (Vocal on the Lead d
 singers answer the lead and sing oohs under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes in some
 (`Palette.voiceGrit`). A voice made a person's and fitted to VocalSet's singers (CC BY 4.0, measured, never played) was tried on 16 Dec
 and heard as worse ("more like a saxophone than a voice… We had it better before"): it is behind `?voice=new`, the older voice the
-default. Lead sound: Learned plays a voice learned from VocalSet (`voice-net.ts`; LEADS 18). The hardest unsolved part is realism: consonants were the big step ("wah-wah" before), and real words in English would
+default. Lead sound: Learned plays a voice learned from VocalSet (`voice-net.ts`; LEADS 18). A voice built anew on 17 Dec (the folds' pulses through narrow resonances, in an audio worklet: `sung.ts`, `sung.worklet.ts`; measured against untrained singers by `tools/compare-voices.py`; LEADS 22) is behind `?voice=next`, the old voice still the default until it is heard. The hardest unsolved part is realism: consonants were the big step ("wah-wah" before), and real words in English would
 be a project of their own.
 
 ## Adding a style (tried, 25 Nov)

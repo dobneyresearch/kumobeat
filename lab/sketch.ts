@@ -254,6 +254,8 @@ $<HTMLButtonElement>('#mid').addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 // The voice made a person's and fitted to VocalSet (16 Dec; off by default again): ?voice=new.
 if (params.get('voice') === 'new') voiceSource.human = true;
+// The sung voice made anew (17 Dec, LEADS 22; off by default until heard): ?voice=next.
+if (params.get('voice') === 'next') voiceSource.next = true;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
 const port = params.get('report');

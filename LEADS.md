@@ -579,3 +579,66 @@ still lots of hum and not real human sound"; Country "A and B are more human lik
 **Round five heard (17 Dec, `voice-layers-v5.json`):** Britpop, the grit kept off the voice chosen: "A [with the grit]. Still very
 megaphone/horny. B is much better but still too much horny." Grunge: no difference, "Don't like either." The author: "Still not there."
 After five rounds the measured tone is within about 5 dB of VocalSet's singers (from 17-21 dB), and the ear still hears a horn.
+
+## 22. A new voice, from what the rounds and real singers showed (17 Dec)
+
+The author, after round five: "I think what I want to do is build a new voice sound. I feel like we've got stuck with the voices we
+have a bit and we haven't found a way out. We can keep them as old versions, but I'd like to see if we can move to a new version based on
+what we've learnt now." And before it: "look at non-classical singing voices. Classical tends to want to sound like an instrument.
+Non-classical holds more of a natural voice… compare them to the VocalSet classical voices to understand the gap."
+
+**Real singers, untrained.** Found (licences checked): [vocadito](https://zenodo.org/records/5578807) (CC BY 4.0; 40 short a cappella
+excerpts by 29 untrained volunteers, folk, children's and their own songs, 7 languages), downloaded to `private/training/vocadito/`
+(measured, never played). ccMixter's a cappellas: 44 by men, CC BY or CC0, listed in `private/training/ccmixter/CANDIDATES.md`; its
+server refuses automated downloads (403) and its robots.txt excludes the search, so none fetched (by hand, if wanted). GTSinger,
+M4Singer, OpenSinger, SingStyle111, MUSDB18, MedleyDB: non-commercial or by agreement only. Nothing found for African singing under an
+open licence that is the voice alone (ILAM's archive is CC BY-NC-SA; Google's WAXAL is speech).
+
+**The gap** (`tools/compare-voices.py`: the same measures on every recording, voiced frames, medians; our voice sung dry, its notes caught
+from the song and played again with no room, since the stems carry the mix's reverb; Vocadito split by average pitch, its low group
+probably mostly men, not checked by ear):
+
+| Low voices | VocalSet men | Vocadito, low | Old voice | Sung voice (new) |
+|---|---|---|---|---|
+| Resonance widths F1/F2/F3, Hz | 94/125/174 | 111/149/220 | 268/422/456 | 110/146/253 |
+| Peaks and dips along the harmonics, dB | 6.3 | 5.1 | 3.7 | 3.8 |
+| Fundamental's share, dB | -10.5 | -3.9 | -4.4 | -7.2 |
+| Ring at 2-4 kHz, dB | -14.3 | -25.9 | -19.5 | -31.4 |
+| Harmonics over noise, dB | 37.6 | 19.4 | 39.0 | 27.6 |
+| The second resonance's movement, Hz/s | 607 | 1428 | 212 | 878 |
+
+Both groups of real singers, and both sexes, get brighter as they get louder (+16 to +23 Hz of centroid a dB); the old voice did the
+opposite. The classical ring at 2-4 kHz is a trained singer's: untrained ones have 12 dB less (the `presence` layer had added it).
+Corrected openly: I had guessed the horn came from resonances too narrow; measured, the old voice's were 2-3 times too broad.
+
+**Built** (`voiceSource.next`, `?voice=next`; off, the old voice the default): `src/sound/worklets/sung.worklet.ts` and
+`src/sound/instruments/sung.ts`, a formant synthesiser's way (Klatt's cascade) in an audio worklet, one node a note:
+- the folds' pulses one cycle at a time (KLGLOTT88's flow, its derivative, the closure band-limited), each cycle a little unlike the last
+  (jitter 0.5%, shimmer 4%, seeded: the same render every time);
+- how hard a note is sung (`effort`) sets how long the folds stay open and how sharply they close: soft is rounder (more fundamental),
+  hard brighter and louder (levelled at one effort, so the effort's own loudness stays in). It follows the note: softer as it starts,
+  easing as the level settles, harder as a held note swells and as the tune goes up (0.15 an octave above the singer's easy middle),
+  slackening as the note is let go (the top first, the breath coming through);
+- six narrow resonances (widths 100-400 Hz) from speech's vowels (Peterson and Barney's, Hillenbrand's), scaled by the singer's size,
+  and the nose's branch (m, n, the hum, and a touch of it as a long note is let go: the author's "hum… from the head as it is released");
+- the breath pulsed by each opening, through the same resonances, levelled on its own way in (narrow resonances made it roar);
+- the mouth glides from one vowel to the next where no consonant comes between, and the first three resonances drift a little, slowly
+  (the author's "variation");
+- vowels at their own loudness (an "oo" 4 dB under an "ah"), not all levelled alike.
+Consonants, words, the singer's moves, the backing singers' parts: as before. The backing singers sing it too where they breathe (not
+Lite's). Level against the old voice: songs within 1 dB (-1.0 to +0.8, the voice alone); held notes from -6.9 to +3.7 LU, by design (an
+"oo" quieter, high notes louder); in Britpop's whole mix the voice 0.9 dB further over the band before the rider.
+
+**Its cost:** a whole Britpop rendered offline in 81 s against 50 s with the old voice. Not the worklet's arithmetic (unchanged when
+its per-sample lookups were cut); most likely one worklet node made for every note, lead and backing singers, about a thousand a song.
+One continuous node a singer, as the learned instruments have, would cut it: to do if the voice is kept. Phones (which render ahead)
+not measured.
+
+**Not yet like a real singer** (measured): brightening as it's sung harder is 8.6 Hz/dB on a held low note (2.5 high; real 16-23), and
+across a song's frames between -1 and +8 by two methods; the ring at 2-4 kHz 5 dB under untrained singers; peaks and dips still shallower
+(3.8 against 5.1). Whether any of this is heard as a voice is the ear's.
+
+**Lab, round six** (`/lab/voice-layers.html`, `voice-layers-v6`): four blind pairs, the old voice against the new, Britpop and Country
+(low), Soul ballad and Motown (high), both kept clean of the band's grit; the new voice in free play as "the sung voice made anew". The
+lab's `?measure=1&only=levels` (level by vowel and pitch, and the brightening) and `&only=export` (our voices as WAV, dry, for
+`compare-voices.py`). *Not heard.*

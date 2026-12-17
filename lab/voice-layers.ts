@@ -13,26 +13,37 @@ import type { Steering } from '../src/engine/live.ts';
 import { renderPiece } from '../src/export/render.ts';
 import { FAMILIES } from '../src/families/index.ts';
 import { loudness, truePeak } from '../src/sound/master/loudness.ts';
-import { BODIES, Voice, voiceLayers, voiceTone } from '../src/sound/instruments/voice.ts';
-import { neutralColour } from '../src/sound/instruments/types.ts';
+import { BODIES, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
+import { neutralColour, type Note } from '../src/sound/instruments/types.ts';
 import SINGERS from '../docs/feasibility/voice/vocalset.json';
+import { encodeWav } from '../src/export/wav.ts';
+import { canSing, prepareSung } from '../src/sound/instruments/sung.ts';
 
 type Tone = keyof typeof voiceTone;
-type Layer = keyof typeof voiceLayers | Tone;
+type Layer = keyof typeof voiceLayers | Tone | 'next';
 const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
-const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+/** A layer on or off (the sung voice, LEADS 22, is a voice of its own: voiceSource.next). */
+function setLayer(l: Layer, on: boolean): void {
+  if (l === 'next') voiceSource.next = on;
+  else if (isTone(l)) voiceTone[l] = on;
+  else voiceLayers[l] = on;
+}
+const layerOn = (l: Layer): boolean => (l === 'next' ? voiceSource.next : isTone(l) ? voiceTone[l] : voiceLayers[l]);
+const LAYERS: readonly Layer[] = ['next', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
 /**
- * What the blind pairs try, over what (round five, 17 Dec: round three's voice against it with the band's grit kept off it, in the two
+ * What the blind pairs try, over what (round six, 17 Dec: the old voice against the sung voice made anew, LEADS 22, both kept clean of the
+ * band's grit. Round five, 17 Dec: round three's voice against it with the band's grit kept off it, in the two
  * styles with grit: Britpop and Grunge. Round four, 17 Dec: round three's choice, the ring with the low end and breath matched, against it
  * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
-const PAIRED_BASE: readonly Layer[] = ['presence', 'chest', 'breath'];
-const PAIRED_LAYERS: readonly Layer[] = ['clean'];
+const PAIRED_BASE: readonly Layer[] = ['clean'];
+const PAIRED_LAYERS: readonly Layer[] = ['next'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
 const adds = (l: Layer): Layer[] => ADDS[l] ?? [l];
 const NAMES: Record<string, string> = {
+  next: 'the sung voice made anew (pulses through narrow resonances; LEADS 22)',
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
   breath: 'the breath through the ring as real singers\'',
@@ -52,8 +63,8 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
   { id: 'country', singer: 'low' },
   { id: 'grunge', singer: 'low' },
 ];
-/** Round five: the styles with grit, the low singer. */
-const PAIRED = [SONGS[1]!, SONGS[4]!];
+/** Round six: two low singers and two high (Grunge to try freely). */
+const PAIRED = [SONGS[1]!, SONGS[0]!, SONGS[3]!, SONGS[2]!];
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
 type Hear = 'alone' | 'beat' | 'voices' | 'voicesBeat' | 'band';
@@ -81,7 +92,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 5;
+const VERSION = 6;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -115,8 +126,7 @@ function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear
   const run = async () => {
     const family = FAMILIES[song]!;
     const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer, produced: 0, ...(params.get('vowels') === '1' ? { singing: 'none' as const } : {}) };
-    for (const l of LAYERS) if (isTone(l)) voiceTone[l] = on.includes(l);
-      else voiceLayers[l] = on.includes(l);
+    for (const l of LAYERS) setLayer(l, on.includes(l));
     try {
       return await renderPiece({
         piece: { family, seed: seedOf(song) },
@@ -141,8 +151,7 @@ function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear
         },
       });
     } finally {
-      for (const l of LAYERS) if (isTone(l)) voiceTone[l] = false;
-        else voiceLayers[l] = false;
+      for (const l of LAYERS) setLayer(l, false);
     }
   };
   const p = queue.then(run, run);
@@ -708,6 +717,116 @@ async function measureClicks(): Promise<{ name: string; ok: boolean; detail: str
   return out;
 }
 
+/**
+ * The voice alone as WAV files, for tools/compare-voices.py (?measure=1&only=export, the check's folder for posted files): each song's
+ * singer, the old voice and the best of the rounds (the ring, the low end and the breath matched, the band's grit kept off), verse into
+ * chorus, the singer's stem with the backing singers silent; and on vowels alone.
+ */
+async function exportVoices(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  const ways: [string, Layer[]][] = (params.get('ways') ?? 'old,best,next').split(',').map((w) => [w, w === 'best' ? ['presence', 'chest', 'breath', 'clean'] : w === 'next' ? ['next', 'clean'] : []]);
+  for (const s of SONGS.filter((x) => FAMILIES[x.id])) {
+    for (const [name, on] of ways) {
+      // (Dry, as the real singers were recorded: the lead singer's notes caught as the song plays them, then sung again with no room.)
+      const caught: { voice: Voice; note: Note }[] = [];
+      const play = Voice.prototype.play;
+      Voice.prototype.play = function (this: Voice, note: Note) {
+        if ((this as unknown as { lead: boolean }).lead) caught.push({ voice: this, note: { ...note, ...(note.sing ? { sing: { ...note.sing } } : {}) } });
+        return play.call(this, note);
+      };
+      let length = 0;
+      try {
+        length = (await render(s.id, s.singer, on, 'alone', 'verse', true)).stems!.lead[0].length;
+      } finally {
+        Voice.prototype.play = play;
+      }
+      const ctx = new OfflineAudioContext(1, length, 48000);
+      await prepareSung(ctx);
+      for (const l of LAYERS) setLayer(l, on.includes(l));
+      let mono: Float32Array;
+      try {
+        const was = caught[0]?.voice as unknown as { body: typeof BODIES.high; colour: ReturnType<typeof neutralColour>; rough: number } | undefined;
+        const v = new Voice(ctx, was?.colour ?? neutralColour(), true, was?.body ?? BODIES[s.singer], was?.rough ?? 0, true);
+        v.output.connect(ctx.destination);
+        for (const c of caught) v.play(c.note);
+        mono = (await ctx.startRendering()).getChannelData(0);
+      } finally {
+        for (const l of LAYERS) setLayer(l, false);
+      }
+      const file = `ours-${s.singer}-${s.id}-${name}.wav`;
+      await fetch(`http://127.0.0.1:${port}/file/${file}`, { method: 'POST', body: encodeWav([mono], 48000, 24) as BlobPart, mode: 'no-cors' });
+      out.push({ name: file, ok: true, detail: `${(mono.length / 48000).toFixed(1)} s` });
+    }
+  }
+  return out;
+}
+
+/**
+ * The sung voice's level against the old voice's, note by note (?measure=1&only=levels): every vowel, across each singer's range, a
+ * held note's loudness (LUFS over its middle) with the old voice and the new; and the spread of the difference.
+ */
+async function measureLevels(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'eh' | 'ee' | 'oh' | 'oo', next: boolean, velocity: number) => {
+    const ctx = new OfflineAudioContext(2, 48000 * 1.4, 48000);
+    await prepareSung(ctx);
+    voiceSource.next = next;
+    try {
+      const v = new Voice(ctx, neutralColour(), true, body);
+      v.output.connect(ctx.destination);
+      v.play({ time: 0.05, pitch, duration: 1.2, velocity, sing: { vowel } });
+      const r = await ctx.startRendering();
+      const a = r.getChannelData(0).slice(0.3 * 48000, 1.1 * 48000);
+      return loudness([a, a], 48000).integrated;
+    } finally {
+      voiceSource.next = false;
+    }
+  };
+  for (const [who, body, pitches] of [['high', BODIES.high, [60, 64, 67, 72, 76, 79]], ['low', BODIES.low, [55, 60, 64, 67, 72]]] as const) {
+    const diffs: number[] = [];
+    const rows: string[] = [];
+    for (const vowel of ['ah', 'eh', 'ee', 'oh', 'oo'] as const) {
+      const row: string[] = [];
+      for (const pitch of pitches) {
+        const d = (await take(body, pitch, vowel, true, 0.8)) - (await take(body, pitch, vowel, false, 0.8));
+        diffs.push(d);
+        row.push(d.toFixed(1));
+      }
+      rows.push(`${vowel} ${row.join(' ')}`);
+    }
+    const soft = (await take(body, 64, 'ah', true, 0.4)) - (await take(body, 64, 'ah', false, 0.4));
+    // Brighter as it is sung harder (real singers +16 to +23 Hz of centroid a dB, compare-voices.py): a held ah at five strengths.
+    const pts: [number, number][] = [];
+    for (const vel of [0.45, 0.6, 0.75, 0.9, 1]) {
+      const ctx = new OfflineAudioContext(1, 48000 * 1.4, 48000);
+      await prepareSung(ctx);
+      voiceSource.next = true;
+      try {
+        const v = new Voice(ctx, neutralColour(), true, body);
+        v.output.connect(ctx.destination);
+        v.play({ time: 0.05, pitch: who === 'high' ? 69 : 64, duration: 1.2, velocity: vel, sing: { vowel: 'ah' } });
+        const x = (await ctx.startRendering()).getChannelData(0).slice(0.35 * 48000, 0.35 * 48000 + 32768);
+        const p = spectrum(x);
+        let num = 0;
+        let den = 0;
+        for (let i = 1; i < p.length; i++) {
+          num += i * (48000 / 32768) * p[i]!;
+          den += p[i]!;
+        }
+        pts.push([loudness([x, x], 48000).integrated, num / den]);
+      } finally {
+        voiceSource.next = false;
+      }
+    }
+    const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
+    const my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+    const slope = pts.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0) / Math.max(1e-9, pts.reduce((a, q) => a + (q[0] - mx) ** 2, 0));
+    const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    out.push({ name: `${who}: new minus old, LU (vowels by rows; pitches ${pitches.join(' ')})`, ok: true, detail: `bloom ${slope.toFixed(1)} Hz/dB over ${(pts[4]![0] - pts[0]![0]).toFixed(1)} dB; mean ${mean.toFixed(1)}, from ${Math.min(...diffs).toFixed(1)} to ${Math.max(...diffs).toFixed(1)}; soft ah ${soft.toFixed(1)} | ${rows.join(' | ')}` });
+  }
+  return out;
+}
+
 // The check (?auto=1): the pairs fixed and alternating, a pair rendered and levelled and different, alone and with the band; the page
 // answered through. (?measure=1: what each layer adds.)
 const params = new URLSearchParams(location.search);
@@ -716,7 +835,7 @@ if (params.get('measure') === '1' && port) {
   void (async () => {
     let results: { name: string; ok: boolean; detail: string }[];
     try {
-      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : await measure();
+      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : params.get('only') === 'export' ? await exportVoices() : params.get('only') === 'levels' ? await measureLevels() : await measure();
     } catch (e) {
       results = [{ name: 'measured', ok: false, detail: String((e as Error).stack ?? e) }];
     }
@@ -739,7 +858,22 @@ if (params.get('measure') === '1' && port) {
         for (let k = 0; k < Math.min(u.length, v.length); k += 7) d += Math.abs(u[k]! - v[k]!);
         check(`${HEARS.find(([x]) => x === h)![1]}, ${where}: both rendered, levelled, ten to seventy seconds, and different`, Math.abs(l[0]! - l[1]!) < 1 && got.every((x) => x.duration > 10 && x.duration < 70) && d > 1, `${l.map((x) => x.toFixed(1)).join('/')} LUFS, ${got.map((x) => x.duration.toFixed(1)).join('/')} s, difference ${d.toFixed(1)}`);
       }
-      check('the layers are off again after a render', LAYERS.every((l) => (isTone(l) ? !voiceTone[l] : !voiceLayers[l])));
+      check('the layers are off again after a render', LAYERS.every((l) => !layerOn(l)));
+      {
+        // The sung voice (LEADS 22): the same every time it renders (its pulses' unevenness seeded), and its worklet loaded.
+        const p = ALL[0]!;
+        const [a, b] = [await render(p.song, p.singer, ['next', 'clean'], 'alone', 'verse', true), await render(p.song, p.singer, ['next', 'clean'], 'alone', 'verse', true)];
+        const x = a.stems!.lead[0], y = b.stems!.lead[0];
+        let d = 0;
+        let e = 0;
+        for (let k = 0; k < Math.min(x.length, y.length); k++) {
+          d = Math.max(d, Math.abs(x[k]! - y[k]!));
+          e += x[k]! * x[k]!;
+        }
+        const ctx = new OfflineAudioContext(1, 1, 48000);
+        await prepareSung(ctx);
+        check('the sung voice: its worklet loads, it sings, the same every time', canSing(ctx) && e > 1 && d < 1e-6, `largest difference between two renders ${d.toExponential(1)}; energy ${e.toFixed(0)}`);
+      }
       {
         // (The voices alone in the last chorus carry more than the lead: the backing singers, and the choir where the style has one.)
         const p = ALL[0]!;

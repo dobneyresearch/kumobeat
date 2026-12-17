@@ -1996,6 +1996,8 @@ setInterval(showMedia, 1000);
 // The voice as it was before 16 Dec is the default again (the author: "We had it better before"); ?voice=new for the voice made a
 // person's and fitted to VocalSet.
 if (new URLSearchParams(location.search).get('voice') === 'new') voiceSource.human = true;
+// The sung voice made anew (17 Dec, LEADS 22; off by default until heard): ?voice=next.
+if (new URLSearchParams(location.search).get('voice') === 'next') voiceSource.next = true;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));

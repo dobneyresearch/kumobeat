@@ -267,6 +267,11 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**17 Dec (evening).** A new voice (LEADS 22): measured against untrained singers (Vocadito, CC BY 4.0, measured only) beside VocalSet's
+trained ones; built as a voice is (the folds' pulses through six narrow resonances and the nose, brighter as it's sung harder, gliding
+between vowels), behind `?voice=next` (`voiceSource.next`), the old voice still the default. Round six at `/lab/voice-layers.html`: the
+old against the new, four blind pairs. *Not heard.*
+
 **17 Dec.** The voice before 16 Dec the default again (heard: the new one "more like a saxophone"; `?voice=new`). The old voice, layer by
 layer (LEADS 20): four natural sounds over it (a breath before a phrase, the breath giving out, breath-stops, a breathy release), off in
 the app, tried blind at `/lab/voice-layers.html`: the voice alone, a cappella, with the beat, with the band. Round one heard: the layers don't help while the base tone isn't a voice's (flute, horn, drain pipe). Measured: the old voice

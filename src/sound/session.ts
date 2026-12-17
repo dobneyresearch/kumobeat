@@ -15,6 +15,7 @@ import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guit
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import { throwsHere, vocalChain } from './fx/vocal.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
+import { prepareSung } from './instruments/sung.ts';
 
 const riders = new WeakMap<BaseAudioContext, Promise<void>>();
 
@@ -24,7 +25,7 @@ const riders = new WeakMap<BaseAudioContext, Promise<void>>();
  */
 export async function prepareSessions(ctx: BaseAudioContext): Promise<void> {
   if (!riders.has(ctx)) riders.set(ctx, ctx.audioWorklet.addModule(riderUrl).catch(() => undefined));
-  await riders.get(ctx);
+  await Promise.all([riders.get(ctx), prepareSung(ctx)]);
   ridable.add(ctx);
 }
 const ridable = new WeakSet<BaseAudioContext>();

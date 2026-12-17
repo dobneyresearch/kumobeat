@@ -40,6 +40,14 @@ scales and arpeggios, a woman's and a man's (`public/models/voice-f-net.json`, `
 Rebuilding: download `VocalSet11.zip` from that page, unpack it into `private/training/vocalset/`, then
 `python3 -I tools/learn-voice.py` and `python3 -I tools/fit-voice.py`.
 
+**The sung voice** (`?voice=next`, LEADS 22) is synthesised here; the widths of its resonances, how much it brightens as it is sung
+harder and how breathy it is were set by measuring it against
+[vocadito: A dataset of solo vocals with f0, note, and lyric annotations](https://zenodo.org/records/5578807) by Rachel Bittner,
+Katherine Pasalo, Juan José Bosch, Gabriel Meseguer-Brocal and David Rubinstein (2021), licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), beside VocalSet. Changes: no recording is included or played, and nothing is
+learned from them; they were measured (`tools/compare-voices.py`) and the voice's settings chosen by hand. Rebuilding: unpack the record's
+`vocadito.zip` into `private/training/vocadito/`.
+
 **Share-alike.** Songs made with Kumobeat that contain the drum kit's sounds (and every piece uses at least its crash cymbal) must be shared under the same licence, CC BY-SA 3.0, crediting Alexander Holm's Salamander Drumkit. If that is unacceptable, replace those sounds with others before you publish. Exported MIDI and saved pieces contain no recordings, so they are not affected.
 
 The wind samples are named an octave low in their sources (middle C as "C3"); the build corrects this, checked by

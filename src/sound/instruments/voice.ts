@@ -8,6 +8,7 @@
 
 import { hardness, stopsDead, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
 import { LEARNED_TILTS, LEARNED_VOWELS } from './voice-learned.ts';
+import { canSing, moveMouth, NASAL_RELEASE, noiseGain, sungLevel, sungNode, type Sung } from './sung.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
@@ -784,7 +785,15 @@ function levelling(ctx: BaseAudioContext, formants: [number, number][], f0: numb
  * high "too much breaths in it instead of holding a note… much too much clipping/clicking", "more like a saxophone than a voice… We had it
  * better before"): `human: true` (`?voice=new`) for it.
  */
-export const voiceSource = { human: false };
+export const voiceSource = {
+  human: false,
+  /**
+   * The sung voice, made anew (LEADS 22, 17 Dec; the author: "I'd like to build a new voice sound… based on what we've learnt"): the
+   * folds' pulses one cycle at a time through six narrow resonances and the nose (sung.worklet.ts), brighter as it is sung harder. Off
+   * by default (?voice=next) until heard; where the worklet can't load, the old voice sings.
+   */
+  next: false,
+};
 
 /**
  * Layers over the old voice, each on its own (16 Dec, the author: "a mid-point closer to the old vocal style which was OK, but with an
@@ -797,6 +806,27 @@ export const voiceSource = { human: false };
  *   release: a long note lets go on a breath.
  */
 export const voiceLayers = { inhale: false, tire: false, stops: false, release: false };
+/** The sung voice's effort: how much softer a note starts, how much harder a held note swells, how much it eases as it is let go. */
+const SUNG_ONSET = 0.15;
+const SUNG_SWELL = 0.15;
+const SUNG_LETGO = 0.6;
+/** Harder (louder and brighter) as the tune goes up: this much effort an octave above the middle of the singer's easy range. */
+const SUNG_RISE = 0.15;
+/** How much breathier the sung voice is as a note dies. */
+const SUNG_LETGO_AIR = 2.5;
+/**
+ * The sung voice's vowels at their own loudness (dB against an "ah"), as a voice's are: the open vowels loudest, the closed ones and the
+ * hum quieter (speech's intrinsic intensities, about). The old voice levels them all alike.
+ */
+const SUNG_VOWEL_DB: Partial<Record<string, number>> = { ah: 0, eh: -1, oh: -1.5, ee: -3, oo: -4, mm: -6 };
+/** How much the effort eases as a note's level settles after its attack (the level falls by an eighth). */
+const SUNG_SETTLE = 0.06;
+/** How long the mouth takes to glide from one vowel to the next with no consonant between (s). */
+const SUNG_GLIDE = 0.07;
+/** The sung voice's breath against the old voice's (the worklet's noise beside its pulse: set by the measure against real singers). */
+const SUNG_BREATH = 1;
+/** Air through the sung voice's mouth (its breath, a consonant's): its level out of the resonances, against the old voice's. */
+const SUNG_AIR = 0.5;
 /** A rest at least this long (s) is a breath: a new phrase. */
 const PHRASE_GAP = 0.3;
 /** The inhale's level (the lab's measure, 17 Dec: its loudest 50 ms about 15-25 dB under the voice's typical; at 0.5 it had been level with it). */
@@ -1006,6 +1036,9 @@ export class Voice implements Instrument {
   /** The note before (its level, when it started and ends): a stop or a hiss after it shuts it early. */
   private last: { amp: GainNode; start: number; off: number } | null = null;
 
+  /** The vowel the note before settled on (the sung voice glides on from it). */
+  private lastVowel: string | null = null;
+
   /** When the singer last took a breath: the phrase's start (see voiceLayers). */
   private breathAt = 0;
 
@@ -1071,7 +1104,27 @@ export class Voice implements Instrument {
 
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
-    const mouthIn = mouth(ctx, t0, f0, vowel, onset, mouthOut, this.colour.bright, {
+    // The sung voice (voiceSource.next, LEADS 22): the folds' pulses and the resonances in one worklet node, the note's own.
+    const sungVoice = voiceSource.next && !voiceSource.human && this.breathes && canSing(ctx) ? sungNode(ctx, Math.round(t * 1000) * 7919 + pitch * 131 + 1, t0, end) : null;
+    // How hard the note is sung (the old voice's soft and full voices crossfaded by it; the sung voice's pulse shaped by it).
+    const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
+    if (sungVoice) {
+      // (No consonant between: the mouth glides on from the vowel before, as a singer's does through a slur or a run.)
+      const glided = !onset && this.lastVowel && this.last && t0 - this.last.off < 0.15 && this.lastVowel !== vowel ? this.lastVowel : null;
+      const formants = moveMouth(sungVoice, t0, f0, vowel, onset ?? glided, this.body.size, this.colour.bright, {
+        hold: t - t0,
+        glide: glided ? SUNG_GLIDE : (sayIt?.release ?? 0.01),
+        ...(glided ? { place: SUNG_GLIDE } : {}),
+        place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
+        ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
+      });
+      const fill = ctx.createGain();
+      fill.gain.value = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[vowel] ?? 0) / 20);
+      // (The air through the same resonances at its own level: see noiseGain.)
+      sungVoice.p('noise').value = SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill.gain.value);
+      sungVoice.node.connect(fill).connect(mouthOut);
+    }
+    const mouthIn = sungVoice ? sungVoice.node : mouth(ctx, t0, f0, vowel, onset, mouthOut, this.colour.bright, {
       hold: t - t0,
       glide: sayIt?.release ?? 0.01,
       straight: true,
@@ -1115,9 +1168,8 @@ export class Voice implements Instrument {
         }
       }
     }
-    // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is. Ghost notes are
+    // Soft and full voices: crossfaded by how hard the note is sung and how bright the music is (`full`, above). Ghost notes are
     // half said: soft.
-    const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     const human = voiceSource.human;
     const tilts = human ? LEARNED_TILTS[learnedFor(this.body.size)] : undefined;
     // (Smooth: the harmonics above about 1.5 kHz spread through the cycle; in steps, so a few waves serve every note.)
@@ -1147,8 +1199,9 @@ export class Voice implements Instrument {
       makeup.gain.value = CHEST.makeup;
       source.connect(shelf).connect(makeup).connect(into);
     } else source.connect(into);
+    if (sungVoice) this.shapeSung(sungVoice, note, t0, t, off, f0, detune + 7 * vr.tone, sung?.ghost ? 0.3 : Math.max(0, Math.min(1, 0.1 + 0.9 * velocity + 0.3 * (this.colour.bright - 0.5) + SUNG_RISE * ((pitch - (this.body.easy[0] + this.body.easy[1]) / 2) / 12))), !!sayIt?.breath, sung, said, consonant, hum);
     for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full * balance]] as const) {
-      if (level < 0.02) continue;
+      if (level < 0.02 || sungVoice) continue;
       const osc = ctx.createOscillator();
       osc.setPeriodicWave(wave);
       osc.frequency.value = f0;
@@ -1165,11 +1218,11 @@ export class Voice implements Instrument {
       oscs.push(osc);
     }
     // Everything that follows the note's pitch (the buzz, and the breath's pulse below).
-    const pitched: AudioParam[] = oscs.map((o) => o.detune);
+    const pitched: AudioParam[] = sungVoice ? [sungVoice.p('detune')] : oscs.map((o) => o.detune);
     const extra: OscillatorNode[] = [];
     // Breath: air through the same mouth, more of it in soft notes, and a little puff where a phrase begins (a big
     // one on an "h").
-    if (this.breathes) {
+    if (this.breathes && !sungVoice) {
       const breath = noiseSource(ctx, t0, end - t0);
       breath.loop = true;
       const hp = ctx.createBiquadFilter();
@@ -1351,10 +1404,42 @@ export class Voice implements Instrument {
       before.amp.gain.setTargetAtTime(0, cut, soft ? 0.02 : 0.01);
     }
     this.last = { amp, start: t, off };
+    this.lastVowel = stop ? CLOSE[stop] : vowel;
     for (const o of [...oscs, ...extra]) {
       o.start(t0);
       o.stop(end);
     }
+  }
+
+  /**
+   * The sung voice's pulse over a note (voiceSource.next): its pitch; how hard it is sung (softer as the note starts, opening within a
+   * tenth of a second, harder as a held note swells, easing as it lets go: brighter as it is louder); its breath (a big one on an "h");
+   * after a p, t or k the pulse waits for the beat while the breath sounds; and the hum of the nose as a long note is let go.
+   */
+  private shapeSung(s: Sung, note: Note, t0: number, t: number, off: number, f0: number, cents: number, full: number, waits: boolean, sung: Inflection | undefined, said: boolean, consonant: Consonant | undefined, nasalEnd: boolean): void {
+    s.p('frequency').value = f0;
+    s.p('detune').value = cents;
+    const voicing = s.p('voicing');
+    if (waits) {
+      voicing.setValueAtTime(0, t0);
+      voicing.setValueAtTime(0, t);
+      voicing.linearRampToValueAtTime(1, t + 0.004);
+    } else voicing.setValueAtTime(1, t0);
+    const effort = s.p('effort');
+    const held = off - t;
+    effort.setValueAtTime(Math.max(0, full - SUNG_ONSET), t0);
+    // (Up to the note's strength as its level comes up, then easing with it, as the level settles back from its attack.)
+    effort.linearRampToValueAtTime(full, t + 0.03);
+    effort.setTargetAtTime(Math.max(0, full - SUNG_SETTLE), t + 0.03, 0.4);
+    if (held > 0.5) effort.setTargetAtTime(Math.min(1, full + (note.sing?.swell ? SUNG_SWELL : SUNG_SWELL / 2)), t + 0.15, held / 2);
+    // (Let go: the folds slacken as the sound dies, the top first, and the breath comes through.)
+    effort.setTargetAtTime(Math.max(0, full - SUNG_LETGO), Math.max(t + 0.1, off - 0.04), 0.06);
+    const breath = s.p('breath');
+    const air = SUNG_BREATH * this.body.breath * (0.05 + 0.08 * (1 - note.velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
+    breath.setValueAtTime(!said ? air : air * (consonant === 'h' ? 6 : 3), t0);
+    breath.setTargetAtTime(air, t + 0.02, 0.05);
+    breath.setTargetAtTime(air * SUNG_LETGO_AIR, Math.max(t + 0.1, off - 0.02), 0.06);
+    if (held >= 0.5 && !nasalEnd && !sung?.ghost) s.p('nasal').setTargetAtTime(NASAL_RELEASE, off - Math.min(0.3, held / 3), 0.1);
   }
 
   /** A breath taken in before a phrase (voiceLayers.inhale): longer and fuller with more time, before a louder note. */
