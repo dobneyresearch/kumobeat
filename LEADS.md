@@ -540,3 +540,25 @@ the singers (the "scratchy tape").
   apart in free play. *Not heard.*
 - Not yet touched: the buzz's own pulses are identical cycle to cycle (VocalSet has no measure of that here); if the lawnmower stays,
   that is next.
+
+**Round three heard (17 Dec, `voice-layers-v3.json`):** the low end and breath matched chosen in 3 of 4 (Soul ballad, Britpop, Country;
+Motown the ring alone). The author: "Low voice is a bit better than it was, but still has vibraphone elements. Started to hear a few clicks
+and moving to higher notes drifts towards being more artificial." Notes: Soul ballad "more like a boy soprano"; Britpop "A booms and
+vibraphones. Can hear the clicks in the sound which don't feel connected to the voice… The breath is clicking but less than A"; Country
+"B has less trumpet, but a bit of gregorian chant - as the note gets higher it drifts away soundwise."
+
+- **Higher notes, the tone:** measured at the singers' low, middle and high ranges, the error against them about 5 dB in all three for
+  both singers: the steady tone doesn't drift. Not yet found what does.
+- **The wobble (a vibraphone's tremolo?), measured backwards from my guess:** the loudness at the vibrato's rate (3.5-8 Hz, dB rms)
+  in VocalSet's singers (private recordings, measured, never played): with vibrato women 1.06, men 0.86; singing straight about 0.5. Ours,
+  a held note with full vibrato: 0.13-0.29 (high), 0.12-0.19 (low). Steadier than a singer holding a straight note: the voice is too
+  regular here as well (as in its harmonics-to-noise, 58 against 39 dB). Not yet changed.
+- **The clicks, found:** above 2 kHz the low voice comes as one tick a pulse (its harmonics all start each cycle together): a held ah at
+  110 Hz, nearly every pulse counted as a click (a 2 ms frame 12 dB over the 60 ms around it), its top's loudest 2 ms in each 10 ms 25 dB
+  over the quietest (old voice), 28 matched. VocalSet's long tones under the same count: no clicks; 3.1 dB (men), 1.0 (women). In songs, on
+  vowels alone (no consonants), 26-62 a minute in the old voice, 160-240 matched: the breath and boom had masked them.
+- **Built** (`voiceTone.smooth`, off): the buzz's harmonics above about 1.5 kHz started at their own fixed phases, as a throat and mouth
+  smear them; each harmonic as strong as before. Clicks 0 on held notes, 0-3 a minute in songs; the top 3.4-5.0 dB within the cycle
+  (men 3.1); the tone, the harmonics-to-noise, the fundamental and the loudness identical to the decimal.
+- **Lab, round four** (`voice-layers-v4`): round three's voice against it with no tick in each pulse; free play has every part. `only=`
+  `tone` (`&range=low|mid|high`), `wobble`, `clicks` (`&vowels=1`) measure. *Not heard.*

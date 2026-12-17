@@ -19,21 +19,23 @@ import SINGERS from '../docs/feasibility/voice/vocalset.json';
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone;
-const TONES: readonly Tone[] = ['presence', 'chest', 'breath'];
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
-const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'inhale', 'tire', 'stops', 'release'];
+const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'smooth', 'inhale', 'tire', 'stops', 'release'];
 /**
- * What the blind pairs try, over what (round three: the ring as chosen in round two, against it with the low singer's fundamental and the
+ * What the blind pairs try, over what (round four, 17 Dec: round three's choice, the ring with the low end and breath matched, against it
+ * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
-const PAIRED_BASE: readonly Layer[] = ['presence'];
-const PAIRED_LAYERS: readonly Layer[] = ['chest+breath' as Layer];
+const PAIRED_BASE: readonly Layer[] = ['presence', 'chest', 'breath'];
+const PAIRED_LAYERS: readonly Layer[] = ['smooth'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
 const adds = (l: Layer): Layer[] => ADDS[l] ?? [l];
 const NAMES: Record<string, string> = {
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
   breath: 'the breath through the ring as real singers\'',
+  smooth: 'no tick in each pulse (the buzz\'s top spread through it)',
   'chest+breath': 'the ring, with the low end and the breath matched to real singers (against the ring alone)',
   inhale: 'a breath taken before a phrase',
   tire: 'air and a waver as a long phrase runs out of breath',
@@ -75,7 +77,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 3;
+const VERSION = 4;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -108,7 +110,7 @@ let queue: Promise<unknown> = Promise.resolve();
 function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear: Hear, passage: Passage = 'verse', stems = false) {
   const run = async () => {
     const family = FAMILIES[song]!;
-    const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer, produced: 0 };
+    const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer, produced: 0, ...(params.get('vowels') === '1' ? { singing: 'none' as const } : {}) };
     for (const l of LAYERS) if (isTone(l)) voiceTone[l] = on.includes(l);
       else voiceLayers[l] = on.includes(l);
     try {
@@ -459,20 +461,21 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
   const edges = [centres[0]! / 2 ** (1 / 12), ...centres.slice(1).map((c, i) => Math.sqrt(c * centres[i]!)), centres[centres.length - 1]! * 2 ** (1 / 12)];
   const regions: [number, number][] = [[100, 300], [300, 600], [600, 1200], [1200, 2400], [2400, 3600], [3600, 5000], [5000, 6500]];
   const N = 32768;
-  type Way = 'old' | 'presence' | 'matched';
-  const WAYS: Way[] = ['old', 'presence', 'matched'];
-  const WAY_NAMES: Record<Way, string> = { old: 'the old voice', presence: 'with the ring (round two)', matched: 'the ring, low end and breath matched' };
+  type Way = 'old' | 'presence' | 'matched' | 'smooth';
+  const WAYS: Way[] = ['old', 'presence', 'matched', 'smooth'];
+  const WAY_NAMES: Record<Way, string> = { old: 'the old voice', presence: 'with the ring (round two)', matched: 'the ring, low end and breath matched', smooth: 'matched, and no tick in each pulse' };
   const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'ee' | 'oo', way: Way) => {
     const ctx = new OfflineAudioContext(1, 48000 * 1.4, 48000);
     voiceTone.presence = way !== 'old';
-    voiceTone.chest = voiceTone.breath = way === 'matched';
+    voiceTone.chest = voiceTone.breath = way === 'matched' || way === 'smooth';
+    voiceTone.smooth = way === 'smooth';
     try {
       const v = new Voice(ctx, neutralColour(), true, body);
       v.output.connect(ctx.destination);
       v.play({ time: 0.05, pitch, duration: 1.2, velocity: 0.8, sing: { vowel } });
       return (await ctx.startRendering()).getChannelData(0);
     } finally {
-      voiceTone.presence = voiceTone.chest = voiceTone.breath = false;
+      voiceTone.presence = voiceTone.chest = voiceTone.breath = voiceTone.smooth = false;
     }
   };
   const bandsOf = (x: Float32Array, f0: number) => {
@@ -509,7 +512,10 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
     return got[got.length >> 1]!;
   };
   const out: { name: string; ok: boolean; detail: string }[] = [];
-  for (const [sex, body, pitches] of [['f', BODIES.high, [64, 69]], ['m', BODIES.low, [60, 65]]] as const) {
+  // (Where in the range, ?range=low|mid|high: the singers' own, as VocalSet's envelopes are kept; the low singer sounds an octave down.)
+  const range = (params.get('range') ?? 'mid') as 'low' | 'mid' | 'high';
+  const AT = { low: [[56, 58], [56, 59]], mid: [[64, 69], [60, 65]], high: [[74, 77], [74, 79]] }[range];
+  for (const [sex, body, pitches] of [['f', BODIES.high, AT[0]!], ['m', BODIES.low, AT[1]!]] as const) {
     const sums = Object.fromEntries(WAYS.map((w) => [w, regions.map(() => [0, 0])])) as Record<Way, number[][]>;
     const errs = Object.fromEntries(WAYS.map((w) => [w, [] as number[]])) as Record<Way, number[]>;
     const louder: number[] = [];
@@ -518,14 +524,14 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
     const fundamental: number[][] = [];
     const hnr: number[][] = [];
     for (const vowel of ['ah', 'ee', 'oo'] as const) {
-      const target = data.envelopes[`${sex}/${vowel}/all/mid`]!.db.map((v) => (v === null ? NaN : v));
+      const target = data.envelopes[`${sex}/${vowel}/all/${range}`]!.db.map((v) => (v === null ? NaN : v));
       for (const pitch of pitches) {
         // (The low singer sounds an octave under the note written for him.)
         const f0 = 440 * 2 ** ((pitch + body.shift - 69) / 12);
-        const xs = { old: await take(body, pitch, vowel, 'old'), presence: await take(body, pitch, vowel, 'presence'), matched: await take(body, pitch, vowel, 'matched') };
+        const xs = { old: await take(body, pitch, vowel, 'old'), presence: await take(body, pitch, vowel, 'presence'), matched: await take(body, pitch, vowel, 'matched'), smooth: await take(body, pitch, vowel, 'smooth') };
         const rms = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
-        louder.push(loudness([xs.matched, xs.matched], 48000).integrated - loudness([xs.old, xs.old], 48000).integrated);
-        lufs.push(`${loudness([xs.old, xs.old], 48000).integrated.toFixed(1)}/${loudness([xs.matched, xs.matched], 48000).integrated.toFixed(1)}`);
+        louder.push(loudness([xs.smooth, xs.smooth], 48000).integrated - loudness([xs.matched, xs.matched], 48000).integrated);
+        lufs.push(`${loudness([xs.matched, xs.matched], 48000).integrated.toFixed(1)}/${loudness([xs.smooth, xs.smooth], 48000).integrated.toFixed(1)}`);
         void rms;
         const at = centres.findIndex((_, i) => f0 >= edges[i]! && f0 < edges[i + 1]!);
         hnr.push(WAYS.map((w) => hnrOf(xs[w], f0)));
@@ -559,8 +565,138 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
     const singersHnr = (SINGERS as unknown as { breath: Record<string, { hnr_db: number }> }).breath[`${sex}/mf`]!.hnr_db;
     out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: harmonics over the noise between them (1-5 kHz)`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${mean(hnr.map((x) => x[k]!)).toFixed(1)}`).join(', ')} dB; the singers ${singersHnr.toFixed(1)}` });
     const f = (k: number) => mean(fundamental.map((x) => x[k]!).filter(Number.isFinite));
-    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: the fundamental's share`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${f(k).toFixed(1)}`).join(', ')} dB; the singers ${f(3).toFixed(1)} (of the whole; at ${pitches.map((p) => (440 * 2 ** ((p + body.shift - 69) / 12)).toFixed(0)).join(' and ')} Hz)` });
-    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: louder, matched against old`, ok: true, detail: `${mean(louder).toFixed(1)} LU; LUFS old/matched ${lufs.join(' ')} (the lab's clips are levelled)` });
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: the fundamental's share`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${f(k).toFixed(1)}`).join(', ')} dB; the singers ${f(WAYS.length).toFixed(1)} (of the whole; at ${pitches.map((p) => (440 * 2 ** ((p + body.shift - 69) / 12)).toFixed(0)).join(' and ')} Hz)` });
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: louder, smooth against matched`, ok: true, detail: `${mean(louder).toFixed(1)} LU; LUFS matched/smooth ${lufs.join(' ')} (the lab's clips are levelled)` });
+  }
+  return out;
+}
+
+/**
+ * The wobble in loudness at the vibrato's rate (?measure=1&only=wobble): a held note sung with vibrato, its level in 10 ms frames, the
+ * part of it at 3.5-8 Hz (dB rms), as measured in VocalSet's singers (their vibrato: women 1.06 dB, men 0.86; straight about 0.5).
+ */
+async function measureWobble(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  const wobble = (x: Float32Array) => {
+    const db: number[] = [];
+    for (let i = Math.round(0.9 * 48000); i + 480 <= Math.round(2.18 * 48000); i += 480) {
+      let e = 0;
+      for (let k = i; k < i + 480; k++) e += x[k]! ** 2;
+      db.push(10 * Math.log10(e / 480 + 1e-18));
+    }
+    const W = db.length;
+    const m = db.reduce((a, b) => a + b, 0) / W;
+    let band = 0;
+    for (let k = 1; k < W / 2; k++) {
+      const f = k / (W * 0.01);
+      if (f < 3.5 || f > 8) continue;
+      let re = 0, im = 0;
+      db.forEach((v, n) => {
+        re += (v - m) * Math.cos((2 * Math.PI * k * n) / W);
+        im -= (v - m) * Math.sin((2 * Math.PI * k * n) / W);
+      });
+      band += re * re + im * im;
+    }
+    return Math.sqrt(2 * band) / W;
+  };
+  const ways: [string, Partial<typeof voiceTone>][] = [['old', {}], ['ring', { presence: true }], ['matched', { presence: true, chest: true, breath: true }]];
+  for (const [who, body, pitches] of [['high', BODIES.high, [57, 64, 72]], ['low', BODIES.low, [55, 62, 70]]] as const) {
+    for (const vib of [0.5, 1]) {
+      const row: string[] = [];
+      for (const [name, tone] of ways) {
+        const got: string[] = [];
+        for (const pitch of pitches) {
+          const per: number[] = [];
+          for (const vowel of ['ah', 'ee', 'oo'] as const) {
+            Object.assign(voiceTone, { presence: false, chest: false, breath: false }, tone);
+            try {
+              const ctx = new OfflineAudioContext(1, 48000 * 2.6, 48000);
+              const v = new Voice(ctx, neutralColour(), true, body);
+              v.output.connect(ctx.destination);
+              v.play({ time: 0.05, pitch, duration: 2.3, velocity: 0.8, sing: { vowel, vibrato: vib } });
+              per.push(wobble((await ctx.startRendering()).getChannelData(0)));
+            } finally {
+              Object.assign(voiceTone, { presence: false, chest: false, breath: false });
+            }
+          }
+          got.push((per.reduce((a, b) => a + b, 0) / per.length).toFixed(2));
+        }
+        row.push(`${name} ${got.join('/')}`);
+      }
+      out.push({ name: `wobble, the ${who} singer, vibrato ${vib}`, ok: true, detail: `${row.join('; ')} dB rms (low/middle/high note, ${pitches.map((p) => (440 * 2 ** ((p + body.shift - 69) / 12)).toFixed(0)).join('/')} Hz)` });
+    }
+  }
+  return out;
+}
+
+/**
+ * Clicks in the lead (?measure=1&only=clicks): the singer alone, the verse into the chorus; above 2 kHz in 2 ms frames, a click a frame
+ * 12 dB or more over the median of the 60 ms around it and gone again within 6 ms. Counted per minute, for each way.
+ */
+async function measureClicks(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  const count = async (x: Float32Array) => {
+    const ctx = new OfflineAudioContext(1, x.length, 48000);
+    const b = ctx.createBuffer(1, x.length, 48000);
+    b.copyToChannel(x as Float32Array<ArrayBuffer>, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2000;
+    const hp2 = ctx.createBiquadFilter();
+    hp2.type = 'highpass';
+    hp2.frequency.value = 2000;
+    src.connect(hp).connect(hp2).connect(ctx.destination);
+    src.start();
+    const y = (await ctx.startRendering()).getChannelData(0);
+    const F = 96;
+    const e: number[] = [];
+    for (let i = 0; i + F <= y.length; i += F) {
+      let s2 = 0;
+      for (let k = i; k < i + F; k++) s2 += y[k]! ** 2;
+      e.push(10 * Math.log10(s2 / F + 1e-20));
+    }
+    let clicks = 0;
+    for (let i = 15; i < e.length - 15; i++) {
+      const around = [...e.slice(i - 15, i - 1), ...e.slice(i + 4, i + 16)].sort((a, b) => a - b);
+      const med = around[around.length >> 1]!;
+      if (e[i]! > med + 12 && e[i]! >= e[i - 1]! && e[i]! > e[i + 1]! && e[i + 3]! < e[i]! - 6) clicks++;
+    }
+    // (And how peaky the top is: the loudest 2 ms in each 10 ms over the quietest, median; VocalSet's men 3.1 dB, women 1.0.)
+    const peaky: number[] = [];
+    for (let a = 0; a + 5 <= e.length; a += 5) peaky.push(Math.max(...e.slice(a, a + 5)) - Math.min(...e.slice(a, a + 5)));
+    peaky.sort((u, v) => u - v);
+    lastPeaky = peaky[peaky.length >> 1]!;
+    return (clicks / (x.length / 48000)) * 60;
+  };
+  let lastPeaky = 0;
+  const ways: [string, Layer[]][] = [['old', []], ['ring', ['presence']], ['ring+chest', ['presence', 'chest']], ['ring+breath', ['presence', 'breath']], ['matched', ['presence', 'chest', 'breath']], ['matched+smooth', ['presence', 'chest', 'breath', 'smooth']]];
+  // (A held note first: a click there is the buzz's own, not a note's start or end.)
+  for (const [pitch, vowel] of [[57, 'ah'], [62, 'oo']] as const) {
+    const row: string[] = [];
+    for (const [name, on] of ways) {
+      Object.assign(voiceTone, { presence: on.includes('presence'), chest: on.includes('chest'), breath: on.includes('breath'), smooth: on.includes('smooth') });
+      try {
+        const ctx = new OfflineAudioContext(1, 48000 * 3, 48000);
+        const v = new Voice(ctx, neutralColour(), true, BODIES.low);
+        v.output.connect(ctx.destination);
+        v.play({ time: 0.2, pitch, duration: 2.4, velocity: 0.8, sing: { vowel } });
+        const x = (await ctx.startRendering()).getChannelData(0).slice(Math.round(0.5 * 48000), Math.round(2.4 * 48000));
+        row.push(`${name} ${(await count(x)).toFixed(0)} (${lastPeaky.toFixed(1)} dB)`);
+      } finally {
+        Object.assign(voiceTone, { presence: false, chest: false, breath: false, smooth: false });
+      }
+    }
+    out.push({ name: `clicks a minute, a held ${vowel}, the low singer at ${(440 * 2 ** ((pitch - 12 - 69) / 12)).toFixed(0)} Hz`, ok: true, detail: row.join(', ') });
+  }
+  for (const s of SONGS.filter((x) => FAMILIES[x.id])) {
+    const row: string[] = [];
+    for (const [name, on] of ways) {
+      const lead = (await render(s.id, s.singer, on, 'alone', 'verse', true)).stems!.lead;
+      row.push(`${name} ${(await count(lead[0].map((v, i) => (v + lead[1][i]!) / 2))).toFixed(0)}`);
+    }
+    out.push({ name: `clicks a minute, ${s.id} (${s.singer})`, ok: true, detail: row.join(', ') });
   }
   return out;
 }
@@ -573,7 +709,7 @@ if (params.get('measure') === '1' && port) {
   void (async () => {
     let results: { name: string; ok: boolean; detail: string }[];
     try {
-      results = params.get('only') === 'tone' ? await measureTone() : await measure();
+      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : await measure();
     } catch (e) {
       results = [{ name: 'measured', ok: false, detail: String((e as Error).stack ?? e) }];
     }

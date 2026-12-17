@@ -659,6 +659,12 @@ export const voiceTone = {
    * VocalSet's singers between the harmonics ("a bit of scratchy tape"); the old voice's own was 2 dB (high) and 19 dB (low) cleaner.
    */
   breath: false,
+  /**
+   * The buzz's top spread through each cycle (17 Dec, round three: "clicks in the sound which don't feel connected to the voice"): the low
+   * voice's sound above 2 kHz came as one tick a pulse (a held ah at 110 Hz, nearly every pulse a click, and its loudest 2 ms 12 dB or more
+   * over the rest), VocalSet's men's nearly steady through the cycle (3 dB; no clicks).
+   */
+  smooth: false,
 };
 /** The chest's shelf: dB, at this many times the note's frequency (fitted by the lab's tone measure to the men's share). */
 const CHEST = { db: -15, at: 1.4, ring: 0.55, makeup: 1.85 };
@@ -809,6 +815,44 @@ const SHIMMER = 1.3;
 
 const throats = new WeakMap<BaseAudioContext, { soft: PeriodicWave; full: PeriodicWave }>();
 const learnedThroats = new WeakMap<BaseAudioContext, Map<string, { soft: PeriodicWave; full: PeriodicWave }>>();
+const spreadThroats = new WeakMap<BaseAudioContext, Map<number, { soft: PeriodicWave; full: PeriodicWave }>>();
+
+/**
+ * The old buzz with its upper harmonics' timing spread through the cycle (voiceTone.smooth): each harmonic as strong as before, those from
+ * the `from`th up started at their own fixed phase, as a throat and mouth smear them, so the top no longer arrives as one tick a pulse.
+ * Brought to the old wave's peak scale, so its level is the same.
+ */
+function spreadThroat(ctx: BaseAudioContext, from: number): { soft: PeriodicWave; full: PeriodicWave } {
+  let m = spreadThroats.get(ctx);
+  if (!m) spreadThroats.set(ctx, (m = new Map()));
+  let w = m.get(from);
+  if (!w) {
+    const wave = (tilt: number) => {
+      const n = 48;
+      const amp = Array.from({ length: n }, (_, k) => (k ? 1 / k ** tilt : 0));
+      // The old wave's peak, as a periodic wave is normalised: this one is scaled by the same.
+      let peak = 0;
+      for (let i = 0; i < 1024; i++) {
+        let v = 0;
+        for (let k = 1; k < n; k++) v += amp[k]! * Math.sin((2 * Math.PI * k * i) / 1024);
+        peak = Math.max(peak, Math.abs(v));
+      }
+      const real = new Float32Array(n);
+      const imag = new Float32Array(n);
+      for (let k = 1; k < n; k++) {
+        // (Fixed phases, the same every time; brought in over three harmonics.)
+        const spread = Math.max(0, Math.min(1, (k - from + 1) / 3));
+        const phase = spread * 2 * Math.PI * ((Math.sin(k * 12.9898) * 43758.5453) % 1);
+        real[k] = (amp[k]! / peak) * Math.sin(phase);
+        imag[k] = (amp[k]! / peak) * Math.cos(phase);
+      }
+      return ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+    };
+    w = { soft: wave(1.7), full: wave(1.05) };
+    m.set(from, w);
+  }
+  return w;
+}
 
 /**
  * The throat's buzz: harmonics falling away, steeper when sung softly (a soft voice is nearly a pure tone; a full one
@@ -1067,7 +1111,8 @@ export class Voice implements Instrument {
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     const human = voiceSource.human;
     const tilts = human ? LEARNED_TILTS[learnedFor(this.body.size)] : undefined;
-    const waves = throat(ctx, tilts);
+    // (Smooth: the harmonics above about 1.5 kHz spread through the cycle; in steps, so a few waves serve every note.)
+    const waves = !tilts && voiceTone.smooth ? spreadThroat(ctx, Math.max(2, Math.min(24, Math.round(1500 / f0)))) : throat(ctx, tilts);
     const balance = tilts ? fullBalance(tilts) : 1;
     const oscs: OscillatorNode[] = [];
     // The note's brightness moving (the voice as a person's): a shelf over the buzz, a few dB down as the note starts, open by about

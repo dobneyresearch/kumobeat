@@ -1,0 +1,59 @@
+{
+ "name": "voice-layers-v3",
+ "version": 3,
+ "saved": "2026-12-17T15:32:01.860Z",
+ "answers": {
+  "soul-ballad/chest+breath": {
+   "key": "soul-ballad/chest+breath",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "chest+breath",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is better more like a boy soprano.",
+   "choice": "A"
+  },
+  "britpop/chest+breath": {
+   "key": "britpop/chest+breath",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "chest+breath",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A booms and vibraphones. Can here the clicks in the sound which don't feel connected to the voice. B still has some trumpet reverb in there. The breath is clicking but less than A",
+   "choice": "B"
+  },
+  "motown/chest+breath": {
+   "key": "motown/chest+breath",
+   "song": "motown",
+   "singer": "high",
+   "layer": "chest+breath",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is OK. A few points where it sounds false. B is a bit better.",
+   "choice": "B"
+  },
+  "country/chest+breath": {
+   "key": "country/chest+breath",
+   "song": "country",
+   "singer": "low",
+   "layer": "chest+breath",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A still has the trumpet mute sound, get a bit of clicks and bangs. B has less trumpet, but a bit of gregorian chant - as the note gets higher it drifts away soundwise.",
+   "choice": "B"
+  }
+ }
+}
