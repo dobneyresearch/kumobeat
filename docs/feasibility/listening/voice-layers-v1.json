@@ -1,0 +1,110 @@
+{
+ "name": "voice-layers-v1",
+ "version": 1,
+ "saved": "2026-12-17T14:41:40.785Z",
+ "answers": {
+  "soul-ballad/inhale": {
+   "key": "soul-ballad/inhale",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "inhale",
+   "seed": 36545,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "choice": "B",
+   "note": "Difficult. B seems to have more in it. But it's still too pure/on the nose - so it needs some texture in it."
+  },
+  "britpop/inhale": {
+   "key": "britpop/inhale",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "inhale",
+   "seed": 48138,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is very synthesized. The verb in the voice dominates and is horribly regular - like using a mute on a trumpet. B is also very like a horn, or someone singing into a bottle, but A is much worse",
+   "choice": "B"
+  },
+  "soul-ballad/tire": {
+   "key": "soul-ballad/tire",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "tire",
+   "seed": 36545,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is too flutey - no depth to the sound. B has more in it but still lacks texture - even an opera singer isn't that pure with the note",
+   "choice": "B"
+  },
+  "britpop/tire": {
+   "key": "britpop/tire",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "tire",
+   "seed": 48138,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is a trumpet sound again. Can hear the consonants so there is a 'voice' in there but it's overwhelmed by the very contast verberation.  Extremely mechanical.",
+   "choice": "A"
+  },
+  "soul-ballad/stops": {
+   "key": "soul-ballad/stops",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "stops",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A - too pure again. B has more voice in it, but still very pure.",
+   "choice": "B"
+  },
+  "britpop/stops": {
+   "key": "britpop/stops",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "stops",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is again very mechanical. Not quite so trumpet-y - but still like singing through a pipe. B is more trumpet-y again.",
+   "choice": "A"
+  },
+  "soul-ballad/release": {
+   "key": "soul-ballad/release",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "release",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "choice": "same"
+  },
+  "britpop/release": {
+   "key": "britpop/release",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "release",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "Can hear the 's' on B which is OK, but both are still dominated by the horn-y sound and sense of singing into a pipe or drum",
+   "choice": "B"
+  }
+ }
+}

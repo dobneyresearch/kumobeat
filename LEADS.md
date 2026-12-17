@@ -489,3 +489,31 @@ without the distraction of other instrumentation that catches my ear."
 - **Limits:** in the app notes are handed over only 0.25 s ahead, so an inhale there would be cut to about 0.2 s (the lab renders whole
   pieces ahead); not yet in the app. A spoken or chanted voice (a poem's rhythm, the author's first step) is not built: the voice alone
   here still sings. *Not heard.*
+
+**Round one heard (17 Dec, `voice-layers-v1.json`):** with the layer / without: the inhale 1/1, tiring 2/0, breath-stops 0/2, the release
+1/0 (one "no difference"). The notes, every pair: "too pure/on the nose… needs some texture", "too flutey - no depth", "very like a horn, or
+someone singing into a bottle", "the verb in the voice dominates and is horribly regular - like using a mute on a trumpet", "singing through
+a pipe or drum". The layers sit on a base tone the ear doesn't take for a voice.
+
+## 21. The base tone: the singer's formant (17 Dec)
+
+The author: "Done the voice tests, but really neither of them are hitting the spot. There is something deeper going on with the sound. High vocals sound like a flute. And low vocals sound like trumpets or voices echoing down a drain pipe. I'm not getting enough that makes the base sound resemble a voice."
+
+- **Measured** (the old voice's resonances in `tools/fit-voice.py`'s model, then the voice as rendered, held ah/ee/oo at two middle
+  pitches, against VocalSet's singers in the same bands): the old voice has almost nothing above 2.4 kHz, where every trained voice has a
+  band of resonance (the singer's formant, about 2.5-3 kHz). Rendered: the high singer 25 dB short at 2.4-3.6 kHz, 43 at 3.6-5; the low
+  singer 51 and 56, and 24 short already at 1.2-2.4 kHz (all his sound low and narrow: "down a drain pipe"). Error against the singers
+  17.7 dB (high), 21.6 (low).
+- **Not the fundamental:** on high notes real sopranos are mostly fundamental too (70-90% of the energy at 500-800 Hz, VocalSet); the
+  old voice's 53-99% isn't what makes it a flute; its missing top is. A planned second fix ("high notes") was dropped on this measure.
+- **Built** (`voiceTone.presence`, off; `PRESENCE` in `voice.ts`): one band beside the three resonances (in parallel, as a formant
+  synthesiser adds its upper formants), fitted to the singers (centre, width, level; no narrower than the voice's own): a woman's 3,050 Hz,
+  Q 2.8; a man's 2,600 Hz, Q 5. Rendered: error 17.7 to 5.1 dB (high), 21.6 to 6.6 (low); by region within about 5 dB of the singers from
+  150 Hz to 5 kHz, except the low singer's 600-1200 Hz (6 short) and the high singer's 5-6.5 kHz (10 over). Loudness unchanged (within
+  0.1 dB: the band carries little of the energy, as in real singers). The lead and backing voices; not the choir pad.
+- **Lab, round two** (`/lab/voice-layers.html`, `voice-layers-v2`): four blind pairs, the old voice against it with the ring (Soul ballad and
+  Motown high, Britpop and Country low); the ring and the four layers to combine freely. `?measure=1&only=tone` measures the tone.
+  *Not heard.*
+- **Where it goes next, in the author's words:** "The natural voice contains a shimmer of breath in it and variation (our noise-sheet) and a little bit of hum (possibly drone) from the sound reverberating in the mouth/head as it is released. It then varies over time so the end has more shimmer and variation. Into this it gets its consonant sounds and rhythm/scat beat that can change the shape of the sound much more than an instrument does - it can't be 'pure' as such but it can be stretched and pushed, so it feels like a singer is trying to be 'pure' but that purity varies by their own physicalness, and then it is modified to give punch and rhythmic hits and glides and verberation according to the words." Of that: the ring is the "hum… reverberating in the mouth/head" part of the tone;
+  the shimmer and variation growing to the end of a note is what tiring does over a phrase, which could also be within a long note; the
+  consonants shaping the sound more than an instrument's is the next after that. Taken one at a time, each heard on the voice alone.

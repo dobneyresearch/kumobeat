@@ -572,6 +572,8 @@ export function mouth(
   size = 1,
   /** A fourth resonance, the voice's presence (the voice as a person's: see voiceSource). */
   fourth = false,
+  /** The singer's formant beside the old voice's resonances (see voiceTone). */
+  presence = false,
 ): AudioNode {
   // The sung vowels as VocalSet's singers have them, where the voice is a person's (learned: LEARNED_VOWELS); the consonants' shapes,
   // and the hum, as set by hand.
@@ -613,8 +615,29 @@ export function mouth(
   // Every note as loud as any other: a harmonic landing on a resonance would otherwise jump out.
   level.gain.value = 0.5 * (lift ? levelling(ctx, target, f0, false, air.gain.value) * LEARNED_LEVEL[sex!] : levelling(ctx, target, f0, vowel === 'mm'));
   node.connect(air).connect(level).connect(out);
+  if (presence) {
+    // Beside the cascade, as a formant synthesiser adds its upper formants in parallel (a cascade of low-passes can't let them through).
+    const p = PRESENCE[learnedFor(size)];
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = p.hz * (size / p.size) * (0.94 + 0.12 * brightness);
+    band.Q.value = p.q;
+    const g = ctx.createGain();
+    g.gain.value = p.gain;
+    input.connect(band).connect(g).connect(level);
+  }
   return input;
 }
+
+/**
+ * The singer's formant (17 Dec): a band of resonance at 2.5-3 kHz that every trained voice has and the old voice's three resonances
+ * cut away (measured against VocalSet's singers: 26-50 dB short above 2.4 kHz; the author: high notes "like a flute", low ones "trumpets
+ * or voices echoing down a drain pipe"). Fitted to the singers by tools' model of the voice (centre, width and level, the width no
+ * narrower than the voice's own resonances): the error against them over their range 10.7 to 4.7 dB (women), 14.7 to 5.1 (men).
+ * Off by default (`voiceTone.presence`), tried at /lab/voice-layers.html.
+ */
+const PRESENCE = { f: { hz: 3047, q: 2.77, gain: 1.01, size: 1 }, m: { hz: 2606, q: 5, gain: 2.37, size: 0.84 } };
+export const voiceTone = { presence: false };
 
 /**
  * A vowel's resonances for a note, as [Hz, Q in dB]. The first formant rises with the note when it is sung above it
@@ -977,7 +1000,7 @@ export class Voice implements Instrument {
       straight: true,
       place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
-    }, this.body.size, voiceSource.human);
+    }, this.body.size, voiceSource.human, voiceTone.presence && !voiceSource.human);
     // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
     // the same level.
     // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
