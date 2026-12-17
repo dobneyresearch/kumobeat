@@ -562,3 +562,16 @@ vibraphones. Can hear the clicks in the sound which don't feel connected to the 
   (men 3.1); the tone, the harmonics-to-noise, the fundamental and the loudness identical to the decimal.
 - **Lab, round four** (`voice-layers-v4`): round three's voice against it with no tick in each pulse; free play has every part. `only=`
   `tone` (`&range=low|mid|high`), `wobble`, `clicks` (`&vowels=1`) measure. *Not heard.*
+
+**Round four heard (17 Dec, `voice-layers-v4.json`):** no tick in each pulse chosen once in 4 (Motown; Soul ballad and Country without,
+Britpop no difference): the clicks measured gone, but not heard as better; left off. The author: "Low voice still not working at all on
+Britpop. Much better on the Country test. However, still room for improvement." Notes: Britpop "lots of vibraphone sense and trumpet hum…
+still lots of hum and not real human sound"; Country "A and B are more human like. Still have some 'pure' bits that are a bit violin like."
+
+- **Why Britpop and not Country:** the two songs' tunes sit at the same pitches (median 185 and 196 Hz); Britpop sings more "eh" (30%,
+  Country "ah" 31%), but by vowel the tone is as close to the singers for eh as the rest (4.9 dB). The difference is Britpop's grit
+  (0.25 in its recipe; Grunge 0.5): above 0.1 the whole voice goes through a saturator on every note. Measured, the low singer's error
+  against the men 4.5 dB clean, 8.4 at Britpop's grit, 8.9 at Grunge's, 8-24 dB too much above 1.2 kHz: a brass top no singer has.
+- **Built** (`voiceTone.clean`, off): the band's grit kept off the voice; the singer's own rasp on pushed notes (`voiceGrit`) stays.
+- **Lab, round five** (`voice-layers-v5`): two pairs, Britpop and Grunge, the low singer, round three's voice with the grit and without.
+  Grunge added to free play. *Not heard.*

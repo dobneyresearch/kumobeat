@@ -276,7 +276,9 @@ a cello/trumpet). Measured: his fundamental 47% of the sound (men's 11%) and far
 breath through the ring) in round three, error 4.5 dB. Round three: matched chosen 3 of 4; "vibraphone elements… a few clicks…
 higher notes drifts". Measured: the clicks are the buzz's own (one tick a pulse; real singers none), fixed in round four (`smooth`);
 the voice's loudness steadier than a singer's (0.1-0.3 dB against 0.9-1.1 with vibrato), not yet changed; higher notes' tone not the
-drift. Waiting on the author's ear.
+drift. Round four: smoothing not heard as better (1 of 4); Britpop's low voice "not working at all", Country's much better.
+Found: Britpop's grit puts the whole voice through a saturator (error 4.5 to 8.4 dB); kept off it in round five (`clean`). Waiting on the
+author's ear.
 `dist/` built from `0602976` (the old voice back) awaits upload.
 
 **Where we are (the end of 16 Dec).** `dist/` built from `6b17d9c` for the author to upload after `git push` (STATUS's own commit

@@ -1,0 +1,57 @@
+{
+ "name": "voice-layers-v4",
+ "version": 4,
+ "saved": "2026-12-17T16:44:44.541Z",
+ "answers": {
+  "soul-ballad/smooth": {
+   "key": "soul-ballad/smooth",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "smooth",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "choice": "B"
+  },
+  "britpop/smooth": {
+   "key": "britpop/smooth",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "smooth",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A - lots of vibraphone sense and trumpet hum. B still lots of hum and not real human sound",
+   "choice": "same"
+  },
+  "motown/smooth": {
+   "key": "motown/smooth",
+   "song": "motown",
+   "singer": "high",
+   "layer": "smooth",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "choice": "A"
+  },
+  "country/smooth": {
+   "key": "country/smooth",
+   "song": "country",
+   "singer": "low",
+   "layer": "smooth",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A and B are more human like. Still have some 'pure' bits that are a bit violin like.",
+   "choice": "A"
+  }
+ }
+}

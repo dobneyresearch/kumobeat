@@ -665,6 +665,13 @@ export const voiceTone = {
    * over the rest), VocalSet's men's nearly steady through the cycle (3 dB; no clicks).
    */
   smooth: false,
+  /**
+   * The band's grit kept off the voice (17 Dec, round four: the low voice "still not working at all on Britpop… lots of vibraphone sense
+   * and trumpet hum", much better on Country). Britpop's recipe has grit 0.25 (Grunge's 0.5), and above 0.1 the whole voice went through a
+   * saturator on every note: the low singer's error against VocalSet's men 4.5 dB clean, 8.4 with it, 8-23 dB too much above 1.2 kHz.
+   * The singer's own rasp on pushed notes (Palette.voiceGrit) stays.
+   */
+  clean: false,
 };
 /** The chest's shelf: dB, at this many times the note's frequency (fitted by the lab's tone measure to the men's share). */
 const CHEST = { db: -15, at: 1.4, ring: 0.55, makeup: 1.85 };
@@ -1078,7 +1085,9 @@ export class Voice implements Instrument {
     // (And a singer's own, whatever the band's amps do: on the notes pushed hardest, the chorus's and the line's high
     // points, never the quiet ones: 25 Nov, the author on grunge's low voice, "pretty cool".)
     const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1);
-    const grit = Math.min(0.35, Math.max(this.colour.grit ?? 0, pushed));
+    // (Clean: the band's grit leaves the voice alone; only the singer's own rasp, on the notes pushed: see voiceTone.clean.)
+    const banded = voiceTone.clean ? 0 : (this.colour.grit ?? 0);
+    const grit = Math.min(0.35, Math.max(banded, pushed));
     const into: AudioNode = mouthIn;
     // (After the mouth, as a voice shouted hard into a microphone: the rasp's harmonics aren't filtered away.)
     let voiced: AudioNode = mouthOut;
@@ -1090,10 +1099,10 @@ export class Voice implements Instrument {
       rasp.oversample = '2x';
       const post = ctx.createGain();
       // (The singer's own, a dB and a half louder than the clean voice it comes and goes in, is set level with it.)
-      post.gain.value = (0.42 / (1 + 0.8 * grit)) * (pushed > (this.colour.grit ?? 0) ? 0.83 : 1);
+      post.gain.value = (0.42 / (1 + 0.8 * grit)) * (pushed > banded ? 0.83 : 1);
       mouthOut.connect(pre).connect(rasp).connect(post);
       voiced = post;
-      if (pushed > (this.colour.grit ?? 0)) {
+      if (pushed > banded) {
         // (The singer's own is in the throat, not the amp: its fizz taken off the top, 25 Nov. The rasp lifts what is
         // quiet most, so the breath and the consonants came out as "pschtt" and "shhh".)
         for (const q of [0.54, 1.3]) {

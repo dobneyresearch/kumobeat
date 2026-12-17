@@ -19,16 +19,17 @@ import SINGERS from '../docs/feasibility/voice/vocalset.json';
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone;
-const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth'];
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
-const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'smooth', 'inhale', 'tire', 'stops', 'release'];
+const LAYERS: readonly Layer[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
 /**
- * What the blind pairs try, over what (round four, 17 Dec: round three's choice, the ring with the low end and breath matched, against it
+ * What the blind pairs try, over what (round five, 17 Dec: round three's voice against it with the band's grit kept off it, in the two
+ * styles with grit: Britpop and Grunge. Round four, 17 Dec: round three's choice, the ring with the low end and breath matched, against it
  * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
 const PAIRED_BASE: readonly Layer[] = ['presence', 'chest', 'breath'];
-const PAIRED_LAYERS: readonly Layer[] = ['smooth'];
+const PAIRED_LAYERS: readonly Layer[] = ['clean'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
 const adds = (l: Layer): Layer[] => ADDS[l] ?? [l];
 const NAMES: Record<string, string> = {
@@ -36,6 +37,7 @@ const NAMES: Record<string, string> = {
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
   breath: 'the breath through the ring as real singers\'',
   smooth: 'no tick in each pulse (the buzz\'s top spread through it)',
+  clean: 'the band\'s grit kept off the voice (Britpop, Grunge)',
   'chest+breath': 'the ring, with the low end and the breath matched to real singers (against the ring alone)',
   inhale: 'a breath taken before a phrase',
   tire: 'air and a waver as a long phrase runs out of breath',
@@ -48,8 +50,10 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
   { id: 'britpop', singer: 'low' },
   { id: 'motown', singer: 'high' },
   { id: 'country', singer: 'low' },
+  { id: 'grunge', singer: 'low' },
 ];
-const PAIRED = SONGS;
+/** Round five: the styles with grit, the low singer. */
+const PAIRED = [SONGS[1]!, SONGS[4]!];
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
 type Hear = 'alone' | 'beat' | 'voices' | 'voicesBeat' | 'band';
@@ -77,7 +81,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 4;
+const VERSION = 5;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -464,13 +468,13 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
   type Way = 'old' | 'presence' | 'matched' | 'smooth';
   const WAYS: Way[] = ['old', 'presence', 'matched', 'smooth'];
   const WAY_NAMES: Record<Way, string> = { old: 'the old voice', presence: 'with the ring (round two)', matched: 'the ring, low end and breath matched', smooth: 'matched, and no tick in each pulse' };
-  const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'ee' | 'oo', way: Way) => {
+  const take = async (body: typeof BODIES.high, pitch: number, vowel: 'ah' | 'eh' | 'ee' | 'oh' | 'oo', way: Way) => {
     const ctx = new OfflineAudioContext(1, 48000 * 1.4, 48000);
     voiceTone.presence = way !== 'old';
     voiceTone.chest = voiceTone.breath = way === 'matched' || way === 'smooth';
     voiceTone.smooth = way === 'smooth';
     try {
-      const v = new Voice(ctx, neutralColour(), true, body);
+      const v = new Voice(ctx, { ...neutralColour(), grit: Number(params.get('grit') ?? 0) }, true, body);
       v.output.connect(ctx.destination);
       v.play({ time: 0.05, pitch, duration: 1.2, velocity: 0.8, sing: { vowel } });
       return (await ctx.startRendering()).getChannelData(0);
@@ -523,7 +527,8 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
     /** The fundamental's share of the whole, dB: [ours old, ours with the ring, the singers'] for each note. */
     const fundamental: number[][] = [];
     const hnr: number[][] = [];
-    for (const vowel of ['ah', 'ee', 'oo'] as const) {
+    const byVowel: Record<string, number[]> = {};
+    for (const vowel of (params.get('vowelset') ?? 'ah,ee,oo').split(',') as ('ah' | 'eh' | 'ee' | 'oh' | 'oo')[]) {
       const target = data.envelopes[`${sex}/${vowel}/all/${range}`]!.db.map((v) => (v === null ? NaN : v));
       for (const pitch of pitches) {
         // (The low singer sounds an octave under the note written for him.)
@@ -556,12 +561,14 @@ async function measureTone(): Promise<{ name: string; ok: boolean; detail: strin
             se += w * Math.abs(m[i]! - target[i]!);
           });
           errs[way].push(se / sw);
+          (byVowel[`${vowel}/${way}`] ??= []).push(se / sw);
         }
       }
     }
     const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / x.length;
     for (const way of WAYS)
       out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}, ${WAY_NAMES[way]}`, ok: true, detail: `error against the singers ${mean(errs[way]).toFixed(1)} dB; by region (Hz, dB against them) ${regions.map(([a, b], r) => `${a}-${b} ${(sums[way][r]![0]! / Math.max(1, sums[way][r]![1]!)).toFixed(1)}`).join(', ')}` });
+    out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}, error by vowel`, ok: true, detail: [...new Set(Object.keys(byVowel).map((k) => k.split('/')[0]!))].map((v) => `${v} ${WAYS.map((w) => mean(byVowel[`${v}/${w}`]!).toFixed(1)).join('/')}`).join('; ') + ` dB (${WAYS.join('/')})` });
     const singersHnr = (SINGERS as unknown as { breath: Record<string, { hnr_db: number }> }).breath[`${sex}/mf`]!.hnr_db;
     out.push({ name: `tone, ${sex === 'f' ? 'the high singer' : 'the low singer'}: harmonics over the noise between them (1-5 kHz)`, ok: true, detail: `${WAYS.map((w, k) => `${w} ${mean(hnr.map((x) => x[k]!)).toFixed(1)}`).join(', ')} dB; the singers ${singersHnr.toFixed(1)}` });
     const f = (k: number) => mean(fundamental.map((x) => x[k]!).filter(Number.isFinite));
