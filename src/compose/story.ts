@@ -19,7 +19,8 @@
 import { makeRng } from '../core/rng.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
-import { fullHook } from './players.ts';
+import { shareAt } from '../families/verse.ts';
+import { AS_WRITTEN, fullHook } from './players.ts';
 import { halfTime } from './scenery.ts';
 import type { NoteEvent, PlannedSection, Sketch } from './types.ts';
 
@@ -47,7 +48,16 @@ export interface Story {
   unison: string | null;
   /** The voice's persona (Family.persona). */
   persona: NonNullable<Family['persona']>;
+  /**
+   * A spoken verse (18 Dec, the author: "just the rhythm and sounds of the voice - like reading a poem or some of the unsung music
+   * styles… almost pure voice and rhythm"): in some pieces the first verse is said over the beat, the drums and the bass alone under
+   * it. Its section id, or none.
+   */
+  speaks?: string | null;
 }
+
+/** The share of pieces with a spoken verse, at the usual adventure (shareAt). */
+export const SPOKEN_VERSE = 0.12;
 
 const middleLike = (s: PlannedSection) => s.harmony === 'bridge' || /middle|bridge/.test(s.template);
 
@@ -89,7 +99,14 @@ export function planStory(sketch: Sketch, family: Family): Story {
   const middle = choruses.slice(1, -1).filter((c) => c.roles.includes('hook'));
   const weave = middle.length && rng.chance(Math.min(0.8, 0.3 + adventure)) ? rng.pick(middle).id : null;
   const unison = choruses.length > 1 && last && last.roles.includes('hook') && last.roles.includes('drums') && last.bars >= 4 && rng.chance(0.2 + 0.5 * adventure) ? last.id : null;
-  return { dress, signature, once, weave, unison, persona: family.persona ?? {} };
+  // A spoken verse, in some pieces (its own stream, so nothing else a seed plays moves): the first verse with the tune in it, not where
+  // the verse is half-spoken already (the persona), nor in three-four, nor in the classical styles or those whose tune is as written.
+  const firstVerse = sketch.sections.find((s) => dress[s.id] === 'close' && s.roles.includes('hook') && s.bars >= 4);
+  const speaks =
+    firstVerse && !family.persona?.spoken && !sketch.meter && !sketch.chapter && family.group !== 'Classical' && !AS_WRITTEN.has(family.id) && makeRng(sketch.seed, `story/${family.id}/speaks`).chance(shareAt(SPOKEN_VERSE, sketch.adventure))
+      ? firstVerse.id
+      : null;
+  return { dress, signature, once, weave, unison, persona: family.persona ?? {}, speaks };
 }
 
 const isKick = (e: NoteEvent) => e.voice === 'kick';
@@ -103,6 +120,7 @@ export function dressBar(events: NoteEvent[], story: Story, section: PlannedSect
   let out = applyDress(events, dress, bar, inSection, section.bars, seed);
   // (Not the tune laid bare, the strip: it is the hook itself, quiet, and must stay where the hook is.)
   if ((dress === 'close' || dress === 'fuller') && section.template !== 'strip') out = verseVoice(out, story.persona);
+  if (story.speaks === section.id) out = spokenBar(out, bar);
   if (story.persona.twin) out = twinVoice(out);
   if (story.weave === section.id) out = weaveBar(out, bar);
   if (story.unison === section.id && inSection >= section.bars - 2) out = unisonBar(out, bar, inSection === section.bars - 2);
@@ -122,6 +140,41 @@ function verseVoice(events: NoteEvent[], persona: Story['persona']): NoteEvent[]
       out = { ...out, length: Math.min(out.length, 1.5 * STEP), velocity: out.velocity * 0.92, sing: rest };
     } else if (persona.spoken) out = { ...out, length: Math.min(out.length, 1.5 * STEP) };
     return out;
+  });
+}
+
+/**
+ * A bar of the spoken verse: the band down to the drums and the bass; the tune said rather than sung, each syllable short, its pitch
+ * pulled in towards the bar's middle (a third of its leaps) and falling through the bar as a spoken line does (from two semitones over
+ * to one under), onto the nearest note the bar's tune sings (on a beat, one it sang on a beat), each syllable falling a little at its end and more where a breath follows; no slides, scoops, swells or vibrato.
+ */
+function spokenBar(events: NoteEvent[], bar: number): NoteEvent[] {
+  const kept = events.filter((e) => e.role === 'drums' || e.role === 'bass' || e.role === 'hook');
+  const tune = kept.filter((e) => e.role === 'hook').sort((a, b) => a.tick - b.tick);
+  if (!tune.length) return kept;
+  const sorted = tune.map((e) => e.pitch).sort((a, b) => a - b);
+  const middle = sorted[Math.floor(sorted.length / 2)]!;
+  const pcOf = (p: number) => ((p % 12) + 12) % 12;
+  const onBeat = (e: NoteEvent) => (e.tick - bar * BAR) % (4 * STEP) === 0;
+  const notes = (from: NoteEvent[]) => {
+    const classes = new Set(from.map((e) => pcOf(e.pitch)));
+    return Array.from({ length: 25 }, (_, i) => middle - 12 + i).filter((p) => classes.has(pcOf(p)));
+  };
+  // (Any note the bar's tune sings; on a beat, one it sang on a beat: a chord tone, as the bass under it.)
+  const near = notes(tune);
+  const beats = tune.filter(onBeat);
+  const nearBeat = beats.length ? notes(beats) : near;
+  return kept.map((e) => {
+    if (e.role !== 'hook') return e;
+    const k = Math.max(0, Math.min(1, (e.tick - bar * BAR) / BAR));
+    const said = middle + (e.pitch - middle) / 3 + 2 - 3 * k;
+    // (Onto the nearest note the bar's tune sings, so it stays in the mode and with the bass.)
+    const pitch = [...(onBeat(e) ? nearBeat : near)].sort((x, y) => Math.abs(x - said) - Math.abs(y - said) || x - y)[0]!;
+    const i = tune.indexOf(e);
+    const after = tune[i + 1];
+    const breath = !after || after.tick - (e.tick + e.length) >= 2 * STEP;
+    const { slideFrom: _slide, scoop: _scoop, vibrato: _vibrato, swell: _swell, ...rest } = e.sing ?? {};
+    return { ...e, pitch, length: Math.min(e.length, 1.5 * STEP), velocity: e.velocity * 0.9, sing: { ...rest, fall: breath ? 150 : 50 } };
   });
 }
 

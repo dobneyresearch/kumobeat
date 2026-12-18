@@ -54,7 +54,8 @@ describe('the rhythm guitarists', () => {
       const f = FAMILIES[id]!;
       for (let seed = 1; seed <= 12; seed++) {
         const c = compose(f, seed);
-        const s = c.sketch.sections.find((x) => x.roles.includes('chords') && x.kind !== 'break' && x.kind !== 'build')!;
+        // (Not an intro the voice sings alone, nor the spoken verse: no chords there, by design, 18 Dec.)
+        const s = c.sketch.sections.find((x) => x.roles.includes('chords') && x.kind !== 'break' && x.kind !== 'build' && c.sketch.speaks !== x.id && c.sketch.silences?.[x.startBar] !== 'acappella')!;
         for (let bar = s.startBar; bar < s.startBar + Math.min(4, s.bars); bar++) {
           const ev = c.bar(bar).filter((e) => e.role === 'chords');
           expect(ev.length, `${id} ${seed} ${rhythmFor(f, seed).playing} bar ${bar}`).toBeGreaterThan(0);

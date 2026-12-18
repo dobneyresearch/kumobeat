@@ -1958,7 +1958,7 @@ const ENTRIES: Entry[][] = [
   ['plain', 'held', 'early', 'held'],
   ['plain', 'early', 'plain', 'held'],
 ];
-const AS_WRITTEN = new Set(['anthem', 'dance-anthem', 'minimal', 'furniture', 'crescendo']);
+export const AS_WRITTEN = new Set(['anthem', 'dance-anthem', 'minimal', 'furniture', 'crescendo']);
 export function entryOf(ctx: BarContext, phrase = Math.floor(ctx.inSection / 2)): Entry {
   if (AS_WRITTEN.has(ctx.family.id) || ctx.sketch.meter || firstStatement(ctx) || ctx.section.kind === 'intro') return 'plain';
   const choruses = ctx.sketch.sections.filter((s) => fullHook(s) && s.kind !== 'break');

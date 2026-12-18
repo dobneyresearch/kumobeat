@@ -16,16 +16,16 @@
 //
 // Parameters (a-rate): frequency (Hz) and detune (cents), which the singer's moves (sing()) shape; voicing, effort, breath, nasal (0-1:
 // the nose's branch open, for m and n and a hum); wander (how far the first three resonances drift, about, as a fraction); noise (what the air is multiplied by on its way in: the resonances' gain for noise
-// levelled, so a narrow resonance doesn't make the breath roar); f1-f6, b1-b6 (each resonance's frequency and width, Hz). processorOptions: seed, stop
+// levelled, so a narrow resonance doesn't make the breath roar); rough (how unlike one cycle is the next, 1 a person's usual); f1-f6, b1-b6 (each resonance's frequency and width, Hz). processorOptions: seed, stop
 // (context seconds: the processor ends after it), start (silent before it).
 
 import { openQuotient, tiltCorner } from '../instruments/sung-shape.ts';
 
 declare const currentTime: number;
 
-const PARAMS = ['frequency', 'detune', 'voicing', 'effort', 'breath', 'noise', 'nasal', 'wander', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'] as const;
+const PARAMS = ['frequency', 'detune', 'voicing', 'effort', 'breath', 'noise', 'nasal', 'wander', 'rough', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'] as const;
 const DEFAULTS: Record<(typeof PARAMS)[number], number> = {
-  frequency: 220, detune: 0, voicing: 1, effort: 0.5, breath: 0.05, noise: 1, nasal: 0, wander: 0.02,
+  frequency: 220, detune: 0, voicing: 1, effort: 0.5, breath: 0.05, noise: 1, nasal: 0, wander: 0.02, rough: 1,
   f1: 700, f2: 1200, f3: 2700, f4: 3600, f5: 4500, f6: 5500, b1: 80, b2: 90, b3: 140, b4: 250, b5: 320, b6: 400,
 };
 /** Coefficients are refreshed every this many samples. */
@@ -144,7 +144,7 @@ class SungProcessor extends AudioWorkletProcessor {
       const p = P[k]!;
       return p.length > 1 ? p[i]! : p[0]!;
     };
-    const FREQ = 0, DETUNE = 1, VOICING = 2, EFFORT = 3, BREATH = 4, NOISE = 5, NASAL = 6, WANDER = 7, F1 = 8, B1 = 14;
+    const FREQ = 0, DETUNE = 1, VOICING = 2, EFFORT = 3, BREATH = 4, NOISE = 5, NASAL = 6, WANDER = 7, ROUGH = 8, F1 = 9, B1 = 15;
     const fs = sampleRate;
     let voicing = 1;
     let breath = 0;
@@ -171,11 +171,13 @@ class SungProcessor extends AudioWorkletProcessor {
       this.phase += dt;
       if (this.phase >= 1) {
         this.phase -= 1;
-        // A new cycle: how open, and how unlike the last (about half a percent in period, a few percent in strength: a person's).
+        // A new cycle: how open, and how unlike the last (about half a percent in period, a few percent in strength: a person's; more
+        // with `rough`, as at the ends of a singer's range: voiceTone.air).
         const effort = val(EFFORT, i);
+        const rough = val(ROUGH, i);
         this.oq = openQuotient(effort);
-        this.wobble = 1 + 0.005 * this.normal();
-        this.strength = 1 + 0.04 * this.normal();
+        this.wobble = 1 + 0.005 * rough * this.normal();
+        this.strength = 1 + 0.04 * rough * this.normal();
       }
       const p = this.phase;
       const oq = this.oq;

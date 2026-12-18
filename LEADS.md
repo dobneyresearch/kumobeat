@@ -673,3 +673,37 @@ under the band before the rider (the old voice, the grit through it, 5.4), ridde
 
 **What is left, by these words:** a trace of trumpet in the low singer (Britpop, Grunge: "a little bit of buzzsaw"); the high singer
 flute-like in the slow Soul ballad; the render's cost (one node a note).
+
+**Where the tune sits (18 Dec, measured).** The voice was heard as right in the middle of each singer's range and wrong at its ends.
+The songs' tunes, as sung (a pitch track of the dry exports): Britpop's low singer a median of B2 (124 Hz; his verse low by the persona),
+Grunge's C3, Country's B3 ("very good"); Motown's high singer D4 ("sounds good"), Soul ballad's C5, up to C6 ("quite flute-y"). And at
+the ends the voice was much cleaner than real singers: harmonics over noise 28 dB in Britpop and Grunge, 38 in Soul ballad; vocadito's
+men singing as low as Britpop's tune 14-21 (17.5 at B2, rising 0.63 dB a semitone), its women 26.5. Real voices at their ends are
+breathier and rougher; ours was as clean as in the middle.
+
+**Round eight** (`voice-layers-v8`; the base the voice as the app has it), three switches, all off but the third (as it was):
+- `voiceTone.air`, more air at the ends of the range: the breath up to 6 times and each cycle up to 2.5 times less even (jitter, shimmer:
+  a new `rough` on the worklet), by how far the note is towards the singer's edge (`AIR_EDGE`: the low singer all the way to E3, easing
+  to none by A#4; the high singer from E4, all the way by C5). Fitted from held notes across the range (`?measure=1&only=air`, measured
+  by compare-voices.py; all the way: 7.5 dB less harmonics over noise low, 11 high) to the gap in the songs. On the songs, dry: Britpop
+  28.1 -> 17.2 dB (men there 17.5), Grunge 28.3 -> 17.2, Soul ballad 37.9 -> 29.3 (women 26.5), Country 30.2 -> 22.1 (men's line carried
+  on there about 25), Motown 26.0 -> 24.4; the low singer's tilt and 2-4 kHz a little brighter with it (Britpop -16.6 -> -13.9 dB an
+  octave; men -10.4). Pairs: Britpop, Soul ballad, Grunge, and Country (heard as good: does it spoil the middle?).
+- `voiceTone.home`, the singer's octave set by where the tune sits (`atHomeOctave`): the tune's median within six semitones of the
+  singer's middle (G3 low, E4 high), by whole octaves; not for the pair. Soul ballad's high singer comes down an octave (to about C4),
+  Britpop's and Grunge's low singer go up one (to about B3, Country's height); Country and Motown don't move. Pairs: Soul ballad, Britpop.
+- `voiceSource.backing`, the backing singers and the choir on the new voice (on: as the app has it since the new voice became the
+  default) or on the old one: Motown, Britpop, starting on the voices alone in the last chorus.
+The lab's check now also has each layer change its own pairs. *Not heard.*
+
+**Its cost, looked into (18 Dec).** The whole-style check (`check:sketch`) ran out of its 35 minutes with the new voice the default
+(beside other checks); run in four batches instead. Measured (`?measure=1&only=cost`, `&only=bench`; Firefox, this computer, other work
+running): a whole Britpop 67-70 s with the new voice against 49-50 s with the old; 40 notes of 2 s, 0.8 s against 0.5. The worklet by itself,
+no automation at all, about 5.6 ms of the computer's time a second of note: Firefox's own cost of running a worklet, not the voice's
+arithmetic. Tried, each giving exactly the same sound (checked sample for sample on the dry exports) and no faster: the coefficients worked
+out only when they change, the pitch's ratio cached, the hot loop on local copies of its state; and the resonances and effort read once a
+block. Firefox can't pause an offline render (`OfflineAudioContext.suspend`), so notes can't be handed over as it goes; a note's worklet
+waits silent from the start of the render (cheap: about 0.4 ms a second). The tail after a note (half a second) is needed: at the
+softest release the voice is still only 26 dB down. **Left open:** one worklet a singer, reused note after note (the cost then by singers,
+not notes), which means shaping every note on one node; not done unattended. In the app, notes are made a quarter of a second ahead and
+phones render four-second chunks, so neither waits long; the offline renders (the checks, the lab, a download) pay most.

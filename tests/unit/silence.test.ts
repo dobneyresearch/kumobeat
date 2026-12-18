@@ -26,7 +26,9 @@ describe('structural silence', () => {
           kinds.add(kind);
           const s = c.sketch.sections.find((x) => b >= x.startBar && b < x.startBar + x.bars)!;
           // (A pause at the intro's end, a breath before the first chorus, is fine.)
-          if (kind !== 'pause') expect(s.kind).not.toBe('intro');
+          // (Or the voice alone from the intro's start, the voice first: 18 Dec.)
+          if (kind !== 'pause' && !(kind === 'acappella' && s.kind === 'intro')) expect(s.kind).not.toBe('intro');
+          if (kind === 'acappella' && s.kind === 'intro') for (let k = s.startBar; k < b; k++) expect(c.sketch.silences?.[k]).toBe('acappella');
           const ev = c.bar(b);
           const step = (t: number) => (t - b * BAR) / STEP;
           if (kind === 'stop') expect(ev.filter((e) => band(e.role)).every((e) => step(e.tick) < 0.5)).toBe(true);

@@ -55,9 +55,13 @@ describe.each(cases)('$label', ({ f, seed }) => {
       const role = e.role === 'backing' || e.role === 'accents' ? 'hook' : e.role === 'texture' && f.palette.padUnder ? 'chords' : e.role;
       expect(sectionAt(c.sketch, Math.floor(e.tick / BAR)).roles).toContain(role);
     }
+    // (The spoken verse has only the drums, the bass and the tune; an intro the voice sings alone, only the voices: 18 Dec.)
+    const alone = (s: { startBar: number; bars: number }) => Array.from({ length: s.bars }, (_, i) => c.sketch.silences?.[s.startBar + i]).every((k) => k === 'acappella');
     for (const s of c.sketch.sections.filter((x) => x.bars > 0)) {
       for (const role of s.roles) {
         if (role === 'texture' && s.kind !== 'drop' && s.kind !== 'break') continue;
+        if (c.sketch.speaks === s.id && role !== 'drums' && role !== 'bass' && role !== 'hook') continue;
+        if (alone(s) && role !== 'hook') continue;
         const has = events.some((e) => e.role === role && e.tick >= s.startBar * BAR && e.tick < (s.startBar + s.bars) * BAR);
         expect(has, `${role} in ${s.id}`).toBe(true);
       }

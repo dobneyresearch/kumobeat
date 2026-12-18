@@ -683,7 +683,50 @@ export const voiceTone = {
    * "Both are good"). On by default since; `?room=on` or `?voice=old` for the room again.
    */
   open: true,
+  /**
+   * More breath at the ends of a singer's range, to real singers' (18 Dec, rounds six and seven: the low singer's "trumpet… a little bit
+   * of buzzsaw" in Britpop and Grunge, the high singer "quite flute-y" in Soul ballad, both good in the middle of their range). Measured
+   * (tools/compare-voices.py, dry): the voice's harmonics over the noise between them 28 dB on Britpop's low tune, 38 on Soul ballad's
+   * high one; untrained men singing that low 14-21 (17.5 at B2, rising 0.6 dB a semitone), untrained women 26.5 at any height. The
+   * breath through the voice, and how unlike one cycle of the folds is the next, raised by the note's height to bring it there (AIR_EDGE,
+   * fitted by the lab's ?measure=1&only=air): real voices at their ends are breathier and rougher. Off by default until heard.
+   */
+  air: false,
+  /**
+   * The singer's octave set by where the tune sits (18 Dec; see atHomeOctave): off by default until heard.
+   */
+  home: false,
 };
+
+/**
+ * How far a note is towards the edge of the singer's voice (voiceTone.air), 0-1 by its height: [MIDI note, edge], a line between. At the
+ * edge the breath is EDGE_BREATH times more and each cycle EDGE_ROUGH times more unlike the last (fitted by the lab's ?measure=1&only=air
+ * and tools/compare-voices.py: see voiceTone.air).
+ */
+// (Fitted 18 Dec. In the songs, dry, the voice's harmonics over noise: Britpop's low tune 28.1 dB at B2, Grunge's 28.3 at C3, Country's
+// 30.2 at B3, Motown's 26.0 at D4, Soul ballad's 37.9 at C5; real singers', vocadito's, 17.5 for men at B2 rising 0.63 dB a semitone
+// (fitted to E3; above it, carried on), 26.5 for women. Held notes across the range, the edge all the way: 7.5 dB less (low singer),
+// 11 (high): so the low singer at the edge to E3 (still 3 dB cleaner than the men at B2), easing to none by A#4; the high singer from E4,
+// all the way by C5.)
+const AIR_EDGE: Record<'low' | 'high', [number, number][]> = {
+  low: [[40, 1], [53, 1], [55, 0.88], [58, 0.66], [62, 0.42], [66, 0.2], [70, 0]],
+  high: [[64, 0], [66, 0.2], [68, 0.41], [70, 0.68], [72, 1]],
+};
+const EDGE_BREATH = 5;
+const EDGE_ROUGH = 1.5;
+/** For the lab's fitting: an edge used in place of AIR_EDGE where 0 or more. */
+export const airTrial = { edge: -1 };
+function airEdge(midi: number, low: boolean): number {
+  if (airTrial.edge >= 0) return airTrial.edge;
+  const t = AIR_EDGE[low ? 'low' : 'high'];
+  if (midi <= t[0]![0]) return t[0]![1];
+  for (let i = 1; i < t.length; i++) {
+    const [m1, v1] = t[i]!;
+    const [m0, v0] = t[i - 1]!;
+    if (midi <= m1) return v0 + ((v1 - v0) * (midi - m0)) / (m1 - m0);
+  }
+  return t[t.length - 1]![1];
+}
 /** The chest's shelf: dB, at this many times the note's frequency (fitted by the lab's tone measure to the men's share). */
 const CHEST = { db: -15, at: 1.4, ring: 0.55, makeup: 1.85 };
 /** The breath sent to the ring, against all of it (fitted by the lab's tone measure to the singers' harmonics-to-noise). */
@@ -804,6 +847,10 @@ export const voiceSource = {
    * can get used to listening to it"), `?voice=old` for the voice before it. Where the worklet can't load, the old voice sings.
    */
   next: true,
+  /**
+   * The backing singers and the choir on the sung voice too (on with it, 18 Dec; off: only the lead sings it, the rest the voice before).
+   */
+  backing: true,
 };
 
 /**
@@ -1027,6 +1074,22 @@ export function atHome(b: Body, pitches: number[]): Body {
   if (!pitches.length) return b;
   return { ...b, easy: [Math.min(b.easy[0], Math.min(...pitches) + b.shift), Math.max(b.easy[1], Math.max(...pitches) + b.shift - 2)] };
 }
+/**
+ * The singer's octave set by where the tune sits (voiceTone.home, 18 Dec): the tune's middle note (its median) brought within six
+ * semitones of the singer's own middle, by whole octaves (the low singer's G3, the high singer's E4: where Country's and Motown's tunes
+ * sat, heard as good; Britpop's verse sat at B2, Soul ballad's tune at C5, heard as a trumpet and a flute). Then at home in it as before.
+ * Not for the pair (an octave apart: moving one would break it).
+ */
+export function atHomeOctave(b: Body, pitches: number[], low: boolean): Body {
+  if (!voiceTone.home || !pitches.length) return atHome(b, pitches);
+  const sorted = [...pitches].sort((x, y) => x - y);
+  const middle = sorted[Math.floor(sorted.length / 2)]! + b.shift;
+  const target = low ? HOME.low : HOME.high;
+  const by = 12 * Math.round((target - middle) / 12);
+  return atHome({ ...b, shift: b.shift + by }, pitches);
+}
+/** The singers' own middles (MIDI): G3 and E4. */
+const HOME = { low: 55, high: 64 };
 export function varied(b: Body, by: number): Body {
   return { ...b, size: b.size * (1 + by), breath: b.breath * (1 - 2 * by), vibrato: b.vibrato * (1 + 3 * by) };
 }
@@ -1116,7 +1179,7 @@ export class Voice implements Instrument {
     const amp = ctx.createGain();
     const mouthOut = ctx.createGain();
     // The sung voice (voiceSource.next, LEADS 22): the folds' pulses and the resonances in one worklet node, the note's own.
-    const sungVoice = voiceSource.next && !voiceSource.human && this.breathes && canSing(ctx) ? sungNode(ctx, Math.round(t * 1000) * 7919 + pitch * 131 + 1, t0, end) : null;
+    const sungVoice = voiceSource.next && !voiceSource.human && this.breathes && (this.lead || voiceSource.backing) && canSing(ctx) ? sungNode(ctx, Math.round(t * 1000) * 7919 + pitch * 131 + 1, t0, end) : null;
     // How hard the note is sung (the old voice's soft and full voices crossfaded by it; the sung voice's pulse shaped by it).
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     if (sungVoice) {
@@ -1446,7 +1509,9 @@ export class Voice implements Instrument {
     // (Let go: the folds slacken as the sound dies, the top first, and the breath comes through.)
     effort.setTargetAtTime(Math.max(0, full - SUNG_LETGO), Math.max(t + 0.1, off - 0.04), 0.06);
     const breath = s.p('breath');
-    const air = SUNG_BREATH * this.body.breath * (0.05 + 0.08 * (1 - note.velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
+    const edge = voiceTone.air || airTrial.edge >= 0 ? airEdge(69 + 12 * Math.log2(f0 / 440), this.body.size < 0.92) : 0;
+    s.p('rough').setValueAtTime(1 + EDGE_ROUGH * edge, t0);
+    const air = (1 + EDGE_BREATH * edge) * SUNG_BREATH * this.body.breath * (0.05 + 0.08 * (1 - note.velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
     breath.setValueAtTime(!said ? air : air * (consonant === 'h' ? 6 : 3), t0);
     breath.setTargetAtTime(air, t + 0.02, 0.05);
     breath.setTargetAtTime(air * SUNG_LETGO_AIR, Math.max(t + 0.1, off - 0.02), 0.06);

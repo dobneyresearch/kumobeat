@@ -10,7 +10,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { atHome, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, voiceTone, type Singer, type Tongue } from './instruments/voice.ts';
+import { atHome, atHomeOctave, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, voiceTone, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import { throwsHere, vocalChain } from './fx/vocal.ts';
@@ -550,7 +550,8 @@ export function buildSession(
         return new SynthBrass(ctx, colour);
       case 'voice':
         {
-          const body = (w: Singer) => atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []);
+          // (The singer's octave by where the tune sits, voiceTone.home: not for the pair, an octave apart.)
+          const body = (w: Singer) => (sound.singer === 'both' ? atHome(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? []) : atHomeOctave(singerFor(w, sound.leadRange ?? 0.4), sound.sings ?? [], w === 'low'));
           // The learned voice (LEADS 18), where Lead sound is Learned and its networks are loaded: a woman's for the high singer, a man's
           // for the low (the pair keeps the synthesised voice; its rasp on the notes pushed, as the synthesised voice's).
           const nets = sound.learned && sound.singer !== 'both' ? options.models?.voice : undefined;
@@ -664,7 +665,7 @@ export function buildSession(
   const lead = produced > 0 ? vocalChain(ctx, produced, !!options.lite) : null;
   if (lead) instruments.hook.output.connect(lead.input);
   const double = lead && produced >= 0.75 && !options.lite && sound.singer !== 'both'
-    ? new Voice(ctx, colour, true, atHome(singerFor(sound.singer ?? 'high', sound.leadRange ?? 0.4), sound.sings ?? []), sound.voiceGrit)
+    ? new Voice(ctx, colour, true, atHomeOctave(singerFor(sound.singer ?? 'high', sound.leadRange ?? 0.4), sound.sings ?? [], sound.singer === 'low'), sound.voiceGrit)
     : null;
   // (Its own strip, joining after the rider: through the rider it was heard as the lead growing louder, and the rider
   // pulled the lead down by up to 3 LU, measured 16 Dec.)

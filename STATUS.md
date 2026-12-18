@@ -267,11 +267,29 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**18 Dec (evening): where things stand, for the author's return.**
+- *Done, in the app (the default):* the new voice (round six, 3 of 4), the band's grit kept off it, the singers out of the short room
+  (round seven, 3 of 4); `?voice=old` for the voice before, `?room=on` for the room.
+- *Done, in some pieces (new pieces; saved ones keep their notes):* the voice first (the intro's phrase sung alone, then the band; 0.15 of
+  pieces at the usual Variation) and a spoken verse (the first verse said over the drums and bass; 0.12). To hear them at
+  `/lab/sketch.html`: Motown seed 2, Grunge seed 2, Swing crooner seed 2 (the voice first); Ska seed 3, Wall of sound seed 2, UK garage
+  seed 1 (a spoken verse); Celtic air seed 2 and Drum & bass seed 2 (both). *Not heard.*
+- *Ready to hear:* round eight at `/lab/voice-layers.html`, eight pairs: more air at the ends of the range (Britpop, Soul ballad, Grunge,
+  Country), the singer's octave by the tune (Soul ballad, Britpop), the backing singers and choir on the new voice or the old (Motown,
+  Britpop). Each switch off (or, for the backing singers, as now) until heard.
+- *Looked into, left open:* the new voice's cost (a Britpop offline 67-70 s against 49-50; Firefox's own cost a worklet, not the voice's
+  arithmetic): one worklet a singer would cut it, a rework to do together (LEADS 22). Phones not measured with the new voice.
+- *Still open:* a trace of trumpet low and the flute high until round eight is heard; consonants made by the mouth's own movement
+  rather than bursts; real words in English; a whole style of voice and rhythm (only a device for now); the ccMixter references, by hand.
+
 **18 Dec.** Round six heard: "The new voice is better… implement that as the default so i can get used to listening to it". The sung
 voice is the default, with the band's grit kept off it (`?voice=old` for both as they were). Still "the 'singing into a bottle' sound
 with the Britpop": the singers' short room (0.45 s, through the drums' bus, crunched in Britpop and Grunge) measured at -11 dB of the
 voice alone; `voiceTone.open` keeps them out of it. Round seven: out of the room chosen 3 of 4 (not Country), the default since (`?room=on` for
-it). "I think we're probably settled on new voices." Left: a trace of trumpet low, flute-like high in Soul ballad, the render's cost.
+it). "I think we're probably settled on new voices." Left: a trace of trumpet low, flute-like high in Soul ballad, the render's cost. Measured: both where the tune sits at a
+singer's end (Britpop's verse B2, Soul ballad C5), and the voice there much cleaner than real singers. Round eight at
+`/lab/voice-layers.html`: more air at the ends (`voiceTone.air`), the singer's octave by the tune (`voiceTone.home`), the backing singers
+and choir on the new voice or the old (`voiceSource.backing`); all as the app had them until heard. *Not heard.*
 
 **17 Dec (evening).** A new voice (LEADS 22): measured against untrained singers (Vocadito, CC BY 4.0, measured only) beside VocalSet's
 trained ones; built as a voice is (the folds' pulses through six narrow resonances and the nose, brighter as it's sung harder, gliding

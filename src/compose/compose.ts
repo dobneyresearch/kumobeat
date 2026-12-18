@@ -2,6 +2,7 @@
 
 import { candyBar, dressBar, planStory } from './story.ts';
 import { makeRng } from '../core/rng.ts';
+import { shareAt } from '../families/verse.ts';
 import { PPQ } from '../core/time.ts';
 import type { Family } from '../families/types.ts';
 import { planSketch, sketchIntent, type PlanOptions, takeOf } from './plan.ts';
@@ -197,6 +198,9 @@ export function underTheTune(events: NoteEvent[]): NoteEvent[] {
   return events.flatMap((e) => (moved.has(e) ? (moved.get(e) ? [moved.get(e)!] : []) : [e]));
 }
 
+/** The share of pieces that start with the voice alone, at the usual adventure (shareAt). */
+export const VOICE_FIRST = 0.15;
+
 export function compose(family: Family, seed: number, options: PlanOptions = {}): Composition {
   // Three-four and six-eight have their own players.
   if (family.meter) return composeTriple(family, seed, options);
@@ -213,6 +217,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   if (options.tweaks?.tune) setMotif(sketch, motif);
   const intent = sketchIntent(family, sketch);
   const story = planStory(sketch, family);
+  if (story.speaks) sketch.speaks = story.speaks;
   const handed = !!handFor(family.id, rhythmFor(family, seed).playing);
   // (A line sung ahead of the beat or led into from the bar before leans over bar lines the written tune doesn't, 16 Dec: lines.ts.)
   const crossing = crossesBars(motif, 16) || (!sketch.meter && !sketch.plainLines && pushHabit(family) > 0);
@@ -279,6 +284,18 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
     const done = applySilence(clearArrangement(yieldToTune(leanGivesWay(verseGivesWay(bassMoves(sketch.tune ? underTheTune(played) : played, sketch, b, family), sketch, s, family, carried), sketch, family), carried), carried), section ? undefined : sketch.silences?.[b], b);
     return onceEach(done);
   };
+  // The voice first (18 Dec, the author: "starting with a sung phrase"): in some pieces the intro's phrase is sung alone, the band coming in
+  // after it (the bars from the intro's first to its last with the tune in them, where its first has; its own stream).
+  const intro = sketch.sections[0];
+  if (intro?.kind === 'intro' && intro.bars > 0 && intro.roles.includes('hook') && !sketch.chapter && family.group !== 'Classical' && makeRng(seed, `opening/${family.id}/voice-first`).chance(shareAt(VOICE_FIRST, sketch.adventure))) {
+    const sung = (b: number) => play(b).some((e) => e.role === 'hook');
+    if (sung(intro.startBar)) {
+      let last = intro.startBar;
+      for (let b = intro.startBar + 1; b < intro.startBar + intro.bars; b++) if (sung(b)) last = b;
+      sketch.silences = { ...sketch.silences };
+      for (let b = intro.startBar; b <= last; b++) sketch.silences[b] = 'acappella';
+    }
+  }
   const bar = (b: number) => play(b);
   return {
     sketch,
