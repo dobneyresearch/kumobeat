@@ -128,6 +128,29 @@ function midiFor(c: Composition): Uint8Array {
   });
 }
 
+/**
+ * What this piece does that is new and easy to miss (18 Dec, the author: "I looked at sketch but didn't realise what I needed to listen
+ * to"): the voice first (the intro's bars sung alone) and a spoken verse, with when each comes.
+ */
+function toListenFor(r: Rendered): string {
+  const s = r.composition.sketch;
+  const at = (bar: number) => {
+    const sec = Math.max(0, Math.round((bar * 4 * 60) / s.bpm + LEAD_IN));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  };
+  const out: string[] = [];
+  if (s.silences?.[0] === 'acappella') {
+    let b = 0;
+    while (s.silences[b] === 'acappella') b++;
+    out.push(`The voice first: the intro's phrase sung alone from 0:00, the band coming in at ${at(b)}.`);
+  }
+  if (s.speaks) {
+    const sec = s.sections.find((x) => x.id === s.speaks);
+    if (sec) out.push(`A spoken verse: from ${at(sec.startBar)} to ${at(sec.startBar + sec.bars)}, the words said over the drums and bass.`);
+  }
+  return out.length ? `To listen for: ${out.join(' ')}` : '';
+}
+
 function describe(r: Rendered): string {
   const s = r.composition.sketch;
   const names = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -218,6 +241,7 @@ async function composeAndPlay(): Promise<void> {
   // Stop the old piece at once, so the wait reads as "composing", not as a frozen player.
   stop();
   $('#phase').textContent = 'Composing…';
+  $('#listen').textContent = '';
   $('#status').textContent = `Composing and rendering ${f.name}, seed ${seed}…`;
   const t0 = performance.now();
   current = await renderSketch(f, seed, {
@@ -226,6 +250,7 @@ async function composeAndPlay(): Promise<void> {
     variation: Number($<HTMLInputElement>('#variation').value),
   });
   $('#status').textContent = `${describe(current)} · rendered in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  $('#listen').textContent = toListenFor(current);
   button.disabled = false;
   await play(current);
 }
@@ -237,6 +262,13 @@ for (const f of Object.values(FAMILIES)) {
   $<HTMLSelectElement>('#family').append(o);
 }
 $<HTMLButtonElement>('#go').addEventListener('click', () => void composeAndPlay());
+$<HTMLSelectElement>('#new').addEventListener('change', (e) => {
+  const [id, seed] = (e.target as HTMLSelectElement).value.split('/');
+  if (!id || !FAMILIES[id]) return;
+  $<HTMLSelectElement>('#family').value = id;
+  $<HTMLInputElement>('#seed').value = seed!;
+  void composeAndPlay();
+});
 $<HTMLButtonElement>('#another').addEventListener('click', () => {
   const seed = $<HTMLInputElement>('#seed');
   seed.value = String((Number(seed.value) || 1) + 1);

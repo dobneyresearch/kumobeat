@@ -42,6 +42,29 @@
         <p class="tagline">Kumobeat · Phase 1 · the composer’s first pieces: pick a style, compose, listen</p>
       </header>
       <section class="controls">
+        <label>New to hear
+          <select id="new">
+            <option value="" selected>Choose one…</option>
+            <optgroup label="The voice first: the intro's phrase sung alone, then the band">
+              <option value="motown/2">Motown, seed 2</option>
+              <option value="grunge/2">Grunge, seed 2</option>
+              <option value="swing-crooner/2">Swing crooner, seed 2</option>
+              <option value="disco/1">Disco, seed 1</option>
+              <option value="reggae/3">Reggae, seed 3</option>
+            </optgroup>
+            <optgroup label="A spoken verse: the first verse said over the drums and bass">
+              <option value="wall-of-sound/2">Wall of sound, seed 2</option>
+              <option value="grunge/4">Grunge, seed 4</option>
+              <option value="ska/4">Ska, seed 4</option>
+              <option value="disco-funk/6">Disco funk, seed 6</option>
+              <option value="funk/5">Funk, seed 5</option>
+            </optgroup>
+            <optgroup label="Both in one piece">
+              <option value="celtic-air/2">Celtic air, seed 2</option>
+              <option value="country/7">Country, seed 7</option>
+            </optgroup>
+          </select>
+        </label>
         <label>Style <select id="family"></select></label>
         <label>Seed <input id="seed" type="number" min="1" value="1" /></label>
         <label>Intro
@@ -70,6 +93,7 @@
         <button id="mid" class="secondary" type="button">MIDI</button>
       </section>
       <p id="status" class="info">Each seed is a different piece; the same seed is always the same piece.</p>
+      <p id="listen" class="info"></p>
       <canvas id="timeline" class="timeline" aria-label="Timeline of the piece: a block per beat, height is energy"></canvas>
       <p id="phase" class="phase"></p>
       <p class="info">

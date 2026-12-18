@@ -698,6 +698,22 @@ export const voiceTone = {
    * voice"). On since.
    */
   home: true,
+  /**
+   * A phrase begun as a singer begins one (19 Dec; round eight, the author: "a big 'boop' sound right at the start of the phrase and that
+   * immediately hears as trumpet or trombone… the first hit is like a trumpet burp"). Measured (tools/onsets.py, 109 phrase starts of
+   * Vocadito's untrained singers against ours, dry): a singer starts a phrase about a semitone under (-111 cents) and glides up into it
+   * over some 200 ms (-54 at 60 ms, -27 at 120); is at full level within 20 ms; a shade brighter at once (+40 Hz). Ours was on the note
+   * within 40 ms, took 40-55 ms to come up, and the low singer started darker and opened (a brass player's "bwah"). With it, the sung
+   * voice's first note of a phrase (after a rest of PHRASE_GAP, not already slid or scooped into) starts ONSET_UNDER cents further under,
+   * rising as a singer's does, comes up in ONSET_ATTACK, and at its full effort. Off by default until heard.
+   */
+  onset: false,
+  /**
+   * More air at the ends of the range, gentler (19 Dec; round eight on `air`: chosen 3 of 4 but "B has too much rasp (sounds like a sore
+   * throat) and hiss and rasp in it - just too much, but clean that up and it might work", Britpop "fuzz/rattle", Soul ballad "a squeak"):
+   * the breath alone, BREATHY of air's, the folds' cycles no rougher than usual (the rattle and rasp most likely theirs). Off until heard.
+   */
+  breathy: false,
 };
 
 /**
@@ -716,6 +732,8 @@ const AIR_EDGE: Record<'low' | 'high', [number, number][]> = {
 };
 const EDGE_BREATH = 5;
 const EDGE_ROUGH = 1.5;
+/** The gentler air's share of the breath air adds (voiceTone.breathy). */
+const BREATHY = 0.6;
 /** For the lab's fitting: an edge used in place of AIR_EDGE where 0 or more. */
 export const airTrial = { edge: -1 };
 function airEdge(midi: number, low: boolean): number {
@@ -905,6 +923,10 @@ const SUNG_BREATH = 1;
 const SUNG_AIR = 0.5;
 /** A rest at least this long (s) is a breath: a new phrase. */
 const PHRASE_GAP = 0.3;
+/** A phrase's first note (voiceTone.onset): how far further under it starts (cents), how fast it rises (s, a time constant), its attack (s). */
+const ONSET_UNDER = 70;
+const ONSET_RISE = 0.085;
+const ONSET_ATTACK = 0.012;
 /** The inhale's level (the lab's measure, 17 Dec: its loudest 50 ms about 15-25 dB under the voice's typical; at 0.5 it had been level with it). */
 const INHALE = 0.07;
 /** The release's breath against the note's. */
@@ -1200,6 +1222,8 @@ export class Voice implements Instrument {
     const layered = this.lead && !sung?.ghost;
     const rest = this.last ? t0 - this.last.off : Infinity;
     if (rest >= PHRASE_GAP) this.breathAt = t0;
+    // (A phrase's first note, begun as a singer begins one: voiceTone.onset, the sung voice only.)
+    const begins = voiceTone.onset && rest >= PHRASE_GAP && !sung?.slideFrom && !sung?.scoop && !sung?.ghost;
     const soft = layered && voiceLayers.stops;
     if (layered && voiceLayers.inhale && rest >= 0.35 && fixedRoll(t, pitch) < 0.75) this.inhale(Math.min(rest, 2), t0, velocity);
 
@@ -1326,7 +1350,7 @@ export class Voice implements Instrument {
       makeup.gain.value = CHEST.makeup;
       source.connect(shelf).connect(makeup).connect(into);
     } else source.connect(into);
-    if (sungVoice) this.shapeSung(sungVoice, note, t0, t, off, f0, detune + 7 * vr.tone, sung?.ghost ? 0.3 : Math.max(0, Math.min(1, 0.1 + 0.9 * velocity + 0.3 * (this.colour.bright - 0.5) + SUNG_RISE * ((pitch - (this.body.easy[0] + this.body.easy[1]) / 2) / 12))), !!sayIt?.breath, sung, said, consonant, hum);
+    if (sungVoice) this.shapeSung(sungVoice, note, t0, t, off, f0, detune + 7 * vr.tone, sung?.ghost ? 0.3 : Math.max(0, Math.min(1, 0.1 + 0.9 * velocity + 0.3 * (this.colour.bright - 0.5) + SUNG_RISE * ((pitch - (this.body.easy[0] + this.body.easy[1]) / 2) / 12))), !!sayIt?.breath, sung, said, consonant, hum, begins);
     for (const [wave, level] of [[waves.soft, 1 - full], [waves.full, full * balance]] as const) {
       if (level < 0.02 || sungVoice) continue;
       const osc = ctx.createOscillator();
@@ -1438,7 +1462,7 @@ export class Voice implements Instrument {
     }
 
     // Mm stays soft-edged; a hard consonant snaps the vowel on; soft ones ("l", "n", "w") ease into it.
-    const attack = !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
+    const attack = begins && sungVoice ? ONSET_ATTACK : !said ? 0.03 : consonant === 'r' ? 0.012 : how === 'hard' ? 0.004 : how === 'medium' ? 0.008 : how === 'soft' ? (consonant === 'd' ? 0.012 : 0.03) : vowel === 'mm' ? 0.09 : 0.055;
     const level = v0 * (vowel === 'mm' ? 1.3 : 1);
     if (t > t0 && sayIt?.breath) {
       // The mouth open for the breath; the voice itself comes in on the beat (above).
@@ -1545,7 +1569,7 @@ export class Voice implements Instrument {
    * tenth of a second, harder as a held note swells, easing as it lets go: brighter as it is louder); its breath (a big one on an "h");
    * after a p, t or k the pulse waits for the beat while the breath sounds; and the hum of the nose as a long note is let go.
    */
-  private shapeSung(s: Sung, note: Note, t0: number, t: number, off: number, f0: number, cents: number, full: number, waits: boolean, sung: Inflection | undefined, said: boolean, consonant: Consonant | undefined, nasalEnd: boolean): void {
+  private shapeSung(s: Sung, note: Note, t0: number, t: number, off: number, f0: number, cents: number, full: number, waits: boolean, sung: Inflection | undefined, said: boolean, consonant: Consonant | undefined, nasalEnd: boolean, begins = false): void {
     s.p('frequency').setValueAtTime(f0, t0);
     s.p('detune').setValueAtTime(cents, t0);
     const voicing = s.p('voicing');
@@ -1556,7 +1580,16 @@ export class Voice implements Instrument {
     } else voicing.setValueAtTime(1, t0);
     const effort = s.p('effort');
     const held = off - t;
-    effort.setValueAtTime(Math.max(0, full - SUNG_ONSET), t0);
+    effort.setValueAtTime(Math.max(0, full - (begins ? 0 : SUNG_ONSET)), t0);
+    if (begins) {
+      // (Under the note and rising into it, as a singer starts a phrase: on the pitch's own parameter, ending with the note.)
+      const under = this.ctx.createConstantSource();
+      under.offset.setValueAtTime(-ONSET_UNDER, t0);
+      under.offset.setTargetAtTime(0, t, ONSET_RISE);
+      under.connect(s.p('detune'));
+      under.start(t0);
+      under.stop(off + 0.5);
+    }
     // (Up to the note's strength as its level comes up, then easing with it, as the level settles back from its attack.)
     effort.linearRampToValueAtTime(full, t + 0.03);
     effort.setTargetAtTime(Math.max(0, full - SUNG_SETTLE), t + 0.03, 0.4);
@@ -1564,9 +1597,11 @@ export class Voice implements Instrument {
     // (Let go: the folds slacken as the sound dies, the top first, and the breath comes through.)
     effort.setTargetAtTime(Math.max(0, full - SUNG_LETGO), Math.max(t + 0.1, off - 0.04), 0.06);
     const breath = s.p('breath');
-    const edge = voiceTone.air || airTrial.edge >= 0 ? airEdge(69 + 12 * Math.log2(f0 / 440), this.body.size < 0.92) : 0;
-    s.p('rough').setValueAtTime(1 + EDGE_ROUGH * edge, t0);
-    const air = (1 + EDGE_BREATH * edge) * SUNG_BREATH * this.body.breath * (0.05 + 0.08 * (1 - note.velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
+    const edge = voiceTone.air || voiceTone.breathy || airTrial.edge >= 0 ? airEdge(69 + 12 * Math.log2(f0 / 440), this.body.size < 0.92) : 0;
+    // (Breathy: the breath alone, the cycles no rougher, and less of it: see voiceTone.breathy.)
+    const gentle = voiceTone.breathy && !voiceTone.air && airTrial.edge < 0;
+    s.p('rough').setValueAtTime(1 + (gentle ? 0 : EDGE_ROUGH) * edge, t0);
+    const air = (1 + (gentle ? BREATHY : 1) * EDGE_BREATH * edge) * SUNG_BREATH * this.body.breath * (0.05 + 0.08 * (1 - note.velocity) + 0.04 * this.colour.warmth + 0.06 * Math.max(0, (this.colour.space ?? 0.5) - 0.5));
     breath.setValueAtTime(!said ? air : air * (consonant === 'h' ? 6 : 3), t0);
     breath.setTargetAtTime(air, t + 0.02, 0.05);
     breath.setTargetAtTime(air * SUNG_LETGO_AIR, Math.max(t + 0.1, off - 0.02), 0.06);

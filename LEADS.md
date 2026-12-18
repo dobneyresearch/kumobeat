@@ -742,3 +742,17 @@ was rounded up by a hair), which draws its random unevenness in another order: t
   trumpet or trombone. As it plays out it gets better, but the first hit is like a trumpet burp." The next lead: a phrase's first moment.
   A first measure of the dry leads (the first 60 ms of a phrase against its body) was inconclusive (2-12 phrase starts a song, the
   consonants swinging it; Grunge's first 20-80 ms 4 dB above the body, the others not); to be measured on notes made for it.
+
+**The phrase's start, measured (19 Dec).** `tools/onsets.py`: each phrase start (voiced after 0.3 s unvoiced), its first 300 ms against
+its body (200-400 ms in), frame by frame; Vocadito's 109 phrase starts (its own pitch annotations; measured only) against our dry leads of
+five songs and against phrases made for it (four like notes after a silence, `?measure=1&only=onset`). Real singers: on at once (-2 dB at
+0 ms, +1 at 20), a shade brighter (+40 Hz), and **a semitone under the note, gliding up into it** (-111 cents at the start, -54 at 60 ms,
+-27 at 120, -5 at 200). Ours: 40-55 ms to come up (-20 dB at 0, -9 at 20), on the note within 40 ms, and the low voice starting darker
+(-366 Hz) and opening: the brass player's "bwah", likely the "boop". (The songs' first notes sit 6 dB over what follows in the old voice
+as in the new: the music's, not the voice's; at equal velocity a phrase's notes are level.) `voiceTone.onset`: a phrase's first note (after
+a rest of 0.3 s, not slid or scooped into) starts 70 cents further under and rises with an 85 ms time constant, comes up in 12 ms, at its
+full effort. Measured with it: a vowel-led phrase -5/0 dB at 0/20 ms; the low singer's songs -58 cents at 40 ms, -28 at 80, -5 at 160
+(real -69, -39, -19). Phrases led by a consonant keep the consonant's own way in (most in songs).
+**More air, gentler** (`voiceTone.breathy`): round eight's breath at the ends at 0.6 of it, the folds' cycles no rougher.
+**Round nine** (`voice-layers-v9`; the base as the app has it, the octave down only included): the phrase's start (Britpop, Grunge,
+Country, Motown) and the gentler air (Britpop, Soul ballad, Grunge, Country). *Not heard.*

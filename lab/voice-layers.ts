@@ -21,7 +21,7 @@ import { canSing, prepareSung, sungMade, sungNode } from '../src/sound/instrumen
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone | 'next' | 'backing';
-const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open', 'air', 'home'];
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open', 'air', 'home', 'onset', 'breathy'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
 /** A layer on or off (the sung voice, LEADS 22, is a voice of its own: voiceSource.next). */
 function setLayer(l: Layer, on: boolean): void {
@@ -31,14 +31,15 @@ function setLayer(l: Layer, on: boolean): void {
   else voiceLayers[l] = on;
 }
 const layerOn = (l: Layer): boolean => (l === 'next' ? voiceSource.next : l === 'backing' ? voiceSource.backing : isTone(l) ? voiceTone[l] : voiceLayers[l]);
-const LAYERS: readonly Layer[] = ['next', 'backing', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+const LAYERS: readonly Layer[] = ['next', 'backing', 'onset', 'breathy', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
 /** Each layer as the app has it (since 18 Dec the sung voice and the band's grit kept off it are on): put back after every render. */
 const DEFAULTS = new Map(LAYERS.map((l) => [l, layerOn(l)] as const));
 const backToDefaults = (): void => {
   for (const l of LAYERS) setLayer(l, DEFAULTS.get(l)!);
 };
 /**
- * What the blind pairs try, over what (round eight, 18 Dec: the voice as the app has it, against it with more breath at the ends of the
+ * What the blind pairs try, over what (round nine, 19 Dec: the voice as the app has it, against it with a phrase begun as a singer
+ * begins one (the "boop"), and with gentler air at the ends of the range. Round eight, 18 Dec: the voice as the app has it, against it with more breath at the ends of the
  * singers' ranges, with the singer's octave set by the tune, and with the backing singers and choir on the voice before. Round seven, 18 Dec: the sung voice as the app now has it, against it kept out of the short room,
  * after round six: "The new voice is better… I still get the 'singing into a bottle' sound with the Britpop". Round six, 17 Dec: the old voice against the sung voice made anew, LEADS 22, both kept clean of the
  * band's grit. Round five, 17 Dec: round three's voice against it with the band's grit kept off it, in the two
@@ -46,8 +47,8 @@ const backToDefaults = (): void => {
  * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
-const PAIRED_BASE: readonly Layer[] = ['next', 'backing', 'clean', 'open'];
-const PAIRED_LAYERS: readonly Layer[] = ['air', 'home', 'backing'];
+const PAIRED_BASE: readonly Layer[] = ['next', 'backing', 'clean', 'open', 'home'];
+const PAIRED_LAYERS: readonly Layer[] = ['onset', 'breathy'];
 /** A layer taken away rather than added: its pair is the voice as the app has it against it without the layer. */
 const TAKEN: readonly Layer[] = ['backing'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
@@ -57,6 +58,8 @@ const NAMES: Record<string, string> = {
   open: 'the singers kept out of the short room ("singing into a bottle")',
   backing: 'the backing singers and choir on the new voice too',
   air: 'more breath at the ends of the range (the trumpet low, the flute high)',
+  onset: 'a phrase begun as a singer begins one (under the note and rising into it, at once full; the "boop")',
+  breathy: 'more breath at the ends of the range, gentler (no rougher cycles)',
   home: 'the singer\'s octave set by where the tune sits',
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
@@ -82,7 +85,7 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
  * Country, heard as good; the octave where it moves (Soul ballad down, Britpop up; Grunge's moves up too); the backing singers where a choir
  * sings (Motown, Britpop).
  */
-const PAIRED_BY: Record<string, string[]> = { air: ['britpop', 'soul-ballad', 'grunge', 'country'], home: ['soul-ballad', 'britpop'], backing: ['motown', 'britpop'] };
+const PAIRED_BY: Record<string, string[]> = { onset: ['britpop', 'grunge', 'country', 'motown'], breathy: ['britpop', 'soul-ballad', 'grunge', 'country'] };
 const PAIRED = SONGS;
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
@@ -111,7 +114,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 8;
+const VERSION = 9;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -785,9 +788,46 @@ async function slotsAgainstOwn(): Promise<string[]> {
   return rows;
 }
 
+/**
+ * How a phrase begins (?measure=1&only=onset; round eight: "a big 'boop' sound right at the start of the phrase… like a trumpet burp"):
+ * four like notes after a silence (an "ah", 0.3 s each, joined; plain, and each on an "l"), each singer, the voice as the app has it, with
+ * voiceTone.onset, and the old one, posted as WAV files (onset-{singer}-{plain|l}-{new|onset|old}.wav) for tools/onsets.py; and each note's level (dB, its middle).
+ */
+async function measureOnset(): Promise<{ name: string; ok: boolean; detail: string }[]> {
+  const out: { name: string; ok: boolean; detail: string }[] = [];
+  for (const who of ['low', 'high'] as const)
+    for (const cons of ['plain', 'l'] as const)
+      for (const way of ['new', 'onset', 'old'] as const) {
+        const next = way !== 'old';
+        const ctx = new OfflineAudioContext(1, 48000 * 6, 48000);
+        await prepareSung(ctx);
+        voiceSource.next = next;
+        voiceTone.onset = way === 'onset';
+        let mono: Float32Array;
+        try {
+          const v = new Voice(ctx, neutralColour(), true, BODIES[who], 0, true);
+          v.output.connect(ctx.destination);
+          for (const start of [0.5, 3]) for (let k = 0; k < 4; k++) v.play({ time: start + 0.3 * k, pitch: who === 'low' ? 52 : 64, duration: 0.29, velocity: 0.8, sing: { vowel: 'ah', ...(cons === 'l' ? { consonant: 'l' as const } : {}) } });
+          mono = (await ctx.startRendering()).getChannelData(0);
+        } finally {
+          backToDefaults();
+        }
+        const level = (a: number, b: number) => {
+          let e = 0;
+          for (let i = Math.round(a * 48000); i < Math.round(b * 48000); i++) e += mono[i]! ** 2;
+          return 10 * Math.log10(e / ((b - a) * 48000) + 1e-20);
+        };
+        const notes = [0, 1, 2, 3].map((k) => level(0.5 + 0.3 * k + 0.05, 0.5 + 0.3 * k + 0.25));
+        const name = `onset-${who}-${cons}-${way}.wav`;
+        await fetch(`http://127.0.0.1:${port}/file/${name}`, { method: 'POST', body: encodeWav([mono], 48000, 24) as BlobPart, mode: 'no-cors' });
+        out.push({ name, ok: true, detail: `notes against the fourth: ${notes.map((x) => (x - notes[3]!).toFixed(1)).join(', ')} dB` });
+      }
+  return out;
+}
+
 async function exportVoices(): Promise<{ name: string; ok: boolean; detail: string }[]> {
   const out: { name: string; ok: boolean; detail: string }[] = [];
-  const ways: [string, Layer[]][] = (params.get('ways') ?? 'old,best,next').split(',').map((w) => [w, w === 'best' ? ['presence', 'chest', 'breath', 'clean'] : w === 'next' ? ['next', 'clean'] : w === 'air' ? ['next', 'clean', 'air'] : w === 'home' ? ['next', 'clean', 'home'] : w === 'both' ? ['next', 'clean', 'air', 'home'] : []]);
+  const ways: [string, Layer[]][] = (params.get('ways') ?? 'old,best,next').split(',').map((w) => [w, w === 'best' ? ['presence', 'chest', 'breath', 'clean'] : w === 'next' ? ['next', 'clean'] : w === 'air' ? ['next', 'clean', 'air'] : w === 'home' ? ['next', 'clean', 'home'] : w === 'both' ? ['next', 'clean', 'air', 'home'] : w === 'onset' ? ['next', 'clean', 'home', 'onset'] : w === 'now' ? ['next', 'clean', 'home'] : []]);
   for (const s of SONGS.filter((x) => FAMILIES[x.id])) {
     for (const [name, on] of ways) {
       // (Dry, as the real singers were recorded: the lead singer's notes caught as the song plays them, then sung again with no room.)
@@ -995,7 +1035,7 @@ if (params.get('measure') === '1' && port) {
   void (async () => {
     let results: { name: string; ok: boolean; detail: string }[];
     try {
-      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : params.get('only') === 'export' ? await exportVoices() : params.get('only') === 'levels' ? await measureLevels() : params.get('only') === 'air' ? await measureAir() : params.get('only') === 'bench' ? await measureBench() : params.get('only') === 'cost' ? await measureCost() : await measure();
+      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : params.get('only') === 'onset' ? await measureOnset() : params.get('only') === 'export' ? await exportVoices() : params.get('only') === 'levels' ? await measureLevels() : params.get('only') === 'air' ? await measureAir() : params.get('only') === 'bench' ? await measureBench() : params.get('only') === 'cost' ? await measureCost() : await measure();
     } catch (e) {
       results = [{ name: 'measured', ok: false, detail: String((e as Error).stack ?? e) }];
     }

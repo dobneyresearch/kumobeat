@@ -267,7 +267,12 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**18 Dec (night).** The sung voice on a few worklets a singer (the cost: a Britpop offline 68 s → 49; the same sound). Round eight heard
+**19 Dec (overnight).** Round nine ready at `/lab/voice-layers.html`: a phrase begun as a singer begins one (the "boop": real singers
+start a semitone under and glide up, at full level at once; ours was on the note at once and slower to come up) and gentler air at the
+ends (LEADS 22). The sketch lab has a "New to hear" list (the voice first, a spoken verse, both) and says what to listen for and when.
+*Not heard.*
+
+ The sung voice on a few worklets a singer (the cost: a Britpop offline 68 s → 49; the same sound). Round eight heard
 (LEADS 22): the singer's octave by the tune the default, down only (Soul ballad's high tune brought down, chosen; Britpop's low one left,
 as chosen); more air at the ends left off (3 of 4, but "too much rasp (sounds like a sore throat)", "fuzz/rattle"; a gentler one next); the
 backing singers on the new voice kept. New: "a big 'boop' sound right at the start of the phrase… like a trumpet burp": the next lead,
