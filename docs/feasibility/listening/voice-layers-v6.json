@@ -1,0 +1,59 @@
+{
+ "name": "voice-layers-v6",
+ "version": 6,
+ "saved": "2026-12-18T17:20:30.952Z",
+ "answers": {
+  "britpop/next": {
+   "key": "britpop/next",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "next",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is still quite trumpety but has some humaness underneath. B I can hear the mouth sounds, but still has some trumpet in there.",
+   "choice": "B"
+  },
+  "soul-ballad/next": {
+   "key": "soul-ballad/next",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "next",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is quite flute-y. B is better.",
+   "choice": "B"
+  },
+  "country/next": {
+   "key": "country/next",
+   "song": "country",
+   "singer": "low",
+   "layer": "next",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is still singing into a bottle. B is very good.",
+   "choice": "B"
+  },
+  "motown/next": {
+   "key": "motown/next",
+   "song": "motown",
+   "singer": "high",
+   "layer": "next",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A sounds good. B is a bit too much instrument.",
+   "choice": "A"
+  }
+ }
+}

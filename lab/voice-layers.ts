@@ -21,7 +21,7 @@ import { canSing, prepareSung } from '../src/sound/instruments/sung.ts';
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone | 'next';
-const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean'];
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
 /** A layer on or off (the sung voice, LEADS 22, is a voice of its own: voiceSource.next). */
 function setLayer(l: Layer, on: boolean): void {
@@ -30,20 +30,27 @@ function setLayer(l: Layer, on: boolean): void {
   else voiceLayers[l] = on;
 }
 const layerOn = (l: Layer): boolean => (l === 'next' ? voiceSource.next : isTone(l) ? voiceTone[l] : voiceLayers[l]);
-const LAYERS: readonly Layer[] = ['next', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+const LAYERS: readonly Layer[] = ['next', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+/** Each layer as the app has it (since 18 Dec the sung voice and the band's grit kept off it are on): put back after every render. */
+const DEFAULTS = new Map(LAYERS.map((l) => [l, layerOn(l)] as const));
+const backToDefaults = (): void => {
+  for (const l of LAYERS) setLayer(l, DEFAULTS.get(l)!);
+};
 /**
- * What the blind pairs try, over what (round six, 17 Dec: the old voice against the sung voice made anew, LEADS 22, both kept clean of the
+ * What the blind pairs try, over what (round seven, 18 Dec: the sung voice as the app now has it, against it kept out of the short room,
+ * after round six: "The new voice is better… I still get the 'singing into a bottle' sound with the Britpop". Round six, 17 Dec: the old voice against the sung voice made anew, LEADS 22, both kept clean of the
  * band's grit. Round five, 17 Dec: round three's voice against it with the band's grit kept off it, in the two
  * styles with grit: Britpop and Grunge. Round four, 17 Dec: round three's choice, the ring with the low end and breath matched, against it
  * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
-const PAIRED_BASE: readonly Layer[] = ['clean'];
-const PAIRED_LAYERS: readonly Layer[] = ['next'];
+const PAIRED_BASE: readonly Layer[] = ['next', 'clean'];
+const PAIRED_LAYERS: readonly Layer[] = ['open'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
 const adds = (l: Layer): Layer[] => ADDS[l] ?? [l];
 const NAMES: Record<string, string> = {
   next: 'the sung voice made anew (pulses through narrow resonances; LEADS 22)',
+  open: 'the singers kept out of the short room ("singing into a bottle")',
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
   breath: 'the breath through the ring as real singers\'',
@@ -63,8 +70,8 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
   { id: 'country', singer: 'low' },
   { id: 'grunge', singer: 'low' },
 ];
-/** Round six: two low singers and two high (Grunge to try freely). */
-const PAIRED = [SONGS[1]!, SONGS[0]!, SONGS[3]!, SONGS[2]!];
+/** Round seven: Britpop, where the bottle was heard, and Grunge (both with grit); Country, heard as fine; Motown, the high singer. */
+const PAIRED = [SONGS[1]!, SONGS[2]!, SONGS[4]!, SONGS[3]!];
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
 type Hear = 'alone' | 'beat' | 'voices' | 'voicesBeat' | 'band';
@@ -92,7 +99,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 6;
+const VERSION = 7;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -151,7 +158,7 @@ function render(song: string, singer: 'high' | 'low', on: readonly Layer[], hear
         },
       });
     } finally {
-      for (const l of LAYERS) setLayer(l, false);
+      backToDefaults();
     }
   };
   const p = queue.then(run, run);
@@ -332,7 +339,7 @@ function result(): void {
 /** Free play: a song, the layers on or off, with the band or alone. */
 function free(): void {
   const box = $('#free');
-  const on = new Set<Layer>();
+  const on = new Set<Layer>(LAYERS.filter((l) => DEFAULTS.get(l)));
   let song = SONGS[0]!;
   let fHear: Hear = 'alone';
   let fPassage: Passage = 'verse';
@@ -356,7 +363,7 @@ function free(): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = NAMES[l]!;
-    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-pressed', String(on.has(l)));
     b.addEventListener('click', () => {
       if (on.has(l)) on.delete(l);
       else on.add(l);
@@ -369,7 +376,7 @@ function free(): void {
   const where = choices(PASSAGES, () => fPassage, (v) => (fPassage = v));
   const hint = document.createElement('p');
   hint.className = 'muted';
-  hint.textContent = 'None on is the old voice. The breath matching works with the ring on. Each new mix takes a few seconds to make the first time.';
+  hint.textContent = 'It starts as the app has it (the new voice, kept clean of the grit). With "the sung voice made anew" off it is the old voice; the ring and the breath matching are for the old voice. Each new mix takes a few seconds to make the first time.';
   const plays = document.createElement('div');
   plays.className = 'plays';
   plays.append(player('Play', () => clipFor(song.id, song.singer, [...on], fHear, fPassage)));
@@ -751,7 +758,7 @@ async function exportVoices(): Promise<{ name: string; ok: boolean; detail: stri
         for (const c of caught) v.play(c.note);
         mono = (await ctx.startRendering()).getChannelData(0);
       } finally {
-        for (const l of LAYERS) setLayer(l, false);
+        backToDefaults();
       }
       const file = `ours-${s.singer}-${s.id}-${name}.wav`;
       await fetch(`http://127.0.0.1:${port}/file/${file}`, { method: 'POST', body: encodeWav([mono], 48000, 24) as BlobPart, mode: 'no-cors' });
@@ -779,7 +786,7 @@ async function measureLevels(): Promise<{ name: string; ok: boolean; detail: str
       const a = r.getChannelData(0).slice(0.3 * 48000, 1.1 * 48000);
       return loudness([a, a], 48000).integrated;
     } finally {
-      voiceSource.next = false;
+      backToDefaults();
     }
   };
   for (const [who, body, pitches] of [['high', BODIES.high, [60, 64, 67, 72, 76, 79]], ['low', BODIES.low, [55, 60, 64, 67, 72]]] as const) {
@@ -815,7 +822,7 @@ async function measureLevels(): Promise<{ name: string; ok: boolean; detail: str
         }
         pts.push([loudness([x, x], 48000).integrated, num / den]);
       } finally {
-        voiceSource.next = false;
+        backToDefaults();
       }
     }
     const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
@@ -858,7 +865,26 @@ if (params.get('measure') === '1' && port) {
         for (let k = 0; k < Math.min(u.length, v.length); k += 7) d += Math.abs(u[k]! - v[k]!);
         check(`${HEARS.find(([x]) => x === h)![1]}, ${where}: both rendered, levelled, ten to seventy seconds, and different`, Math.abs(l[0]! - l[1]!) < 1 && got.every((x) => x.duration > 10 && x.duration < 70) && d > 1, `${l.map((x) => x.toFixed(1)).join('/')} LUFS, ${got.map((x) => x.duration.toFixed(1)).join('/')} s, difference ${d.toFixed(1)}`);
       }
-      check('the layers are off again after a render', LAYERS.every((l) => !layerOn(l)));
+      check('the layers as the app has them again after a render', LAYERS.every((l) => layerOn(l) === DEFAULTS.get(l)));
+      {
+        // The short room's share of the voice heard alone (voiceTone.open, round seven): the mix with it less the mix without, unlevelled.
+        const rows: string[] = [];
+        let some = true;
+        for (const id of ['britpop', 'country']) {
+          const sg = SONGS.find((x) => x.id === id)!;
+          const [w, wo] = [(await render(id, sg.singer, ['next', 'clean'], 'alone')).mix, (await render(id, sg.singer, ['next', 'clean', 'open'], 'alone')).mix];
+          let all = 0;
+          let diff = 0;
+          for (let c = 0; c < 2; c++) for (let k = 0; k < Math.min(w[c]!.length, wo[c]!.length); k++) {
+            all += w[c]![k]! ** 2;
+            diff += (w[c]![k]! - wo[c]![k]!) ** 2;
+          }
+          const db = 10 * Math.log10(diff / all);
+          some &&= db > -40;
+          rows.push(`${id} ${db.toFixed(1)} dB of the voice alone; loudness ${loudness(w, 48000).integrated.toFixed(1)} with, ${loudness(wo, 48000).integrated.toFixed(1)} without LUFS`);
+        }
+        check('the short room: its share of the voice heard alone (with it less without)', some, rows.join('; '));
+      }
       {
         // The sung voice (LEADS 22): the same every time it renders (its pulses' unevenness seeded), and its worklet loaded.
         const p = ALL[0]!;

@@ -22,7 +22,7 @@ import { loadSets, SAMPLE_RATE } from './render.ts';
 import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '../src/sound/instruments/modelled.ts';
 // Lead sound: Learned (?learned=1): the learned voice where the tune is sung (LEADS 18).
 const learnedLead = new URLSearchParams(location.search).get('learned') === '1';
-import { voiceSource } from '../src/sound/instruments/voice.ts';
+import { voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
 import { electricSource } from '../src/sound/instruments/guitar.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
@@ -254,8 +254,15 @@ $<HTMLButtonElement>('#mid').addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 // The voice made a person's and fitted to VocalSet (16 Dec; off by default again): ?voice=new.
 if (params.get('voice') === 'new') voiceSource.human = true;
-// The sung voice made anew (17 Dec, LEADS 22; off by default until heard): ?voice=next.
-if (params.get('voice') === 'next') voiceSource.next = true;
+// The sung voice made anew (17 Dec, LEADS 22): the default since 18 Dec (round six heard); ?voice=old for the voice before it, the
+// band's grit on it again and the singers in the short room as they were. The singers kept out of the short room (voiceTone.open,
+// "singing into a bottle"; round seven) since 18 Dec: ?room=on puts them back in it.
+if (params.get('voice') === 'old') {
+  voiceSource.next = false;
+  voiceTone.clean = false;
+  voiceTone.open = false;
+}
+if (params.get('room') === 'on') voiceTone.open = false;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
 const port = params.get('report');

@@ -670,9 +670,19 @@ export const voiceTone = {
    * The band's grit kept off the voice (17 Dec, round four: the low voice "still not working at all on Britpop… lots of vibraphone sense
    * and trumpet hum", much better on Country). Britpop's recipe has grit 0.25 (Grunge's 0.5), and above 0.1 the whole voice went through a
    * saturator on every note: the low singer's error against VocalSet's men 4.5 dB clean, 8.4 with it, 8-23 dB too much above 1.2 kHz.
-   * The singer's own rasp on pushed notes (Palette.voiceGrit) stays.
+   * The singer's own rasp on pushed notes (Palette.voiceGrit) stays. On by default since 18 Dec, with the sung voice (round six was heard
+   * with it); `?voice=old` turns both off.
    */
-  clean: false,
+  clean: true,
+  /**
+   * The voice kept out of the short room (18 Dec, after round six: the new voice "better", but on Britpop "the 'singing into a bottle'
+   * sound… almost like too much reverb instead of letting the voice flow away into the air"). The lead (and the backing singers) were sent
+   * to a 0.45-second room, its first reflections 4 ms behind, returned through the drums' bus: squeezed by the drums' compressor and, in
+   * the styles with grit (Britpop 0.25, Grunge 0.5), crunched with the drums (session.ts reads it). Round seven, 18 Dec: chosen 3 of 4
+   * (Britpop, Grunge, Motown: the room "a bit more of the singing into glass feel", "really trumpet-y/horn-like"; Country with the room,
+   * "Both are good"). On by default since; `?room=on` or `?voice=old` for the room again.
+   */
+  open: true,
 };
 /** The chest's shelf: dB, at this many times the note's frequency (fitted by the lab's tone measure to the men's share). */
 const CHEST = { db: -15, at: 1.4, ring: 0.55, makeup: 1.85 };
@@ -790,9 +800,10 @@ export const voiceSource = {
   /**
    * The sung voice, made anew (LEADS 22, 17 Dec; the author: "I'd like to build a new voice sound… based on what we've learnt"): the
    * folds' pulses one cycle at a time through six narrow resonances and the nose (sung.worklet.ts), brighter as it is sung harder. Off
-   * by default (?voice=next) until heard; where the worklet can't load, the old voice sings.
+   * by default until heard; the default since 18 Dec (round six, the author: "The new voice is better… implement that as the default so i
+   * can get used to listening to it"), `?voice=old` for the voice before it. Where the worklet can't load, the old voice sings.
    */
-  next: false,
+  next: true,
 };
 
 /**

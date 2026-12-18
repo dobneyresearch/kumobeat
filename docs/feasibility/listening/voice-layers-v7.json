@@ -1,0 +1,59 @@
+{
+ "name": "voice-layers-v7",
+ "version": 7,
+ "saved": "2026-12-18T17:33:53.427Z",
+ "answers": {
+  "britpop/open": {
+   "key": "britpop/open",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "open",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A has lost the trumpet but still has a little bit of buzzsaw under it.",
+   "choice": "B"
+  },
+  "motown/open": {
+   "key": "motown/open",
+   "song": "motown",
+   "singer": "high",
+   "layer": "open",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A sounds good. B has a bit more of the singing into glass feel to it.",
+   "choice": "A"
+  },
+  "grunge/open": {
+   "key": "grunge/open",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "open",
+   "seed": 22041,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is really trumpet-y/horn-like. B is better - still a bit of trumpet but probably OK to work with.",
+   "choice": "B"
+  },
+  "country/open": {
+   "key": "country/open",
+   "song": "country",
+   "singer": "low",
+   "layer": "open",
+   "seed": 22507,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "Both are good. B is better when the notes get higher",
+   "choice": "B"
+  }
+ }
+}

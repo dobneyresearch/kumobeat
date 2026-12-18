@@ -83,7 +83,9 @@ export const GRUNGE: Family = {
   grammar: { kick: 'rockKick', snare: 'rockSnare', hats: 'rockHats' },
   groove: 'rock',
   playing: { bass: 'eighths', chords: 'power', perc: 'none' },
-  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap' },
+  // (The lead 4 dB up, 18 Dec: the new voice, the band's grit kept off it, sat 13.1 dB under this band before the rider, the old voice 5.4;
+  // the rider could only bring it to -7.2.)
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'crunch', hook: 'voice', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { hook: 4 } },
   // The earth: gritty, close.
   intent: { mood: 0.25, order: 1, grit: 0.5, space: 0.4 },
 };

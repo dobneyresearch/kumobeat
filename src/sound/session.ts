@@ -10,7 +10,7 @@ import { Sampler, type SampleSet, type SamplerOptions } from './instruments/samp
 import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, TalkBox, Whistle } from './instruments/classic.ts';
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
-import { atHome, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, type Singer, type Tongue } from './instruments/voice.ts';
+import { atHome, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, voiceTone, type Singer, type Tongue } from './instruments/voice.ts';
 import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import { throwsHere, vocalChain } from './fx/vocal.ts';
@@ -389,6 +389,11 @@ export function mixSettings(sound: SoundOptions, style: Style = 'house'): Record
   // A produced voice: on a plate close behind it, with less of the long reverb and the steady echo (the throws are placed).
   const p = producedVoice(sound);
   if (p > 0) mix.hook = { ...mix.hook, reverb: (mix.hook.reverb ?? 0) * (1 - 0.5 * p), delay: (mix.hook.delay ?? 0) * (1 - 0.6 * p), plate: 0.35 * p };
+  // The voice kept out of the short room (voiceTone.open, 18 Dec: "singing into a bottle"): the singers' echo left to the long reverb.
+  if (voiceTone.open) {
+    if (sound.hook === 'voice') mix.hook = { ...mix.hook, room: 0 };
+    mix.backing = { ...mix.backing, room: 0 };
+  }
   return mix;
 }
 

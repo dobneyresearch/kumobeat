@@ -642,3 +642,34 @@ across a song's frames between -1 and +8 by two methods; the ring at 2-4 kHz 5 d
 (low), Soul ballad and Motown (high), both kept clean of the band's grit; the new voice in free play as "the sung voice made anew". The
 lab's `?measure=1&only=levels` (level by vowel and pitch, and the brightening) and `&only=export` (our voices as WAV, dry, for
 `compare-voices.py`). *Not heard.*
+
+**Round six heard (18 Dec), and the default.** The author: "The new voice is better, so I think we should implement that as the default
+so i can get used to listening to it. I still get the 'singing into a bottle' sound with the Britpop - almost like too much reverb
+instead of letting the voice flow away into the air." The sung voice is the default (`voiceSource.next`), and with it the band's grit
+kept off the voice (`voiceTone.clean`; round six was heard with it); `?voice=old` for both as they were. Lite's backing singers, and
+wherever the worklet can't load, still sing the old voice. The cost above (81 s against 50 s a Britpop offline) comes with it: phones not yet measured.
+
+**The bottle (round seven).** Both singers were sent, beside the long reverb (1.8 s, send 0.35 lead, 0.4 backing), to a short room
+(0.45 s, its first reflections 4 ms behind; send 0.2 lead, 0.15 backing) whose return goes into the drums' bus: squeezed by the drums'
+compressor, and in the styles with grit (Britpop 0.25, Grunge 0.5) through the drums' crunch. A very short, bright echo is how a small
+hard space (a bottle, a pipe) colours a sound. Measured, the voice alone in a verse: the room is -11.0 dB of what is heard in Britpop,
+-12.8 dB in Country (which has no grit and opens a little into the hall: its space 0.6); its loudness the same with it or without.
+`voiceTone.open` keeps the singers out of the room, the long reverb as it was; off by default (`?room=off` in the app). Round seven of
+`/lab/voice-layers.html` (`voice-layers-v7`): the voice as the app has it against it kept out of the room, Britpop, Grunge, Country
+(low) and Motown (high). The lab's layers now go back to the app's defaults after each render, and free play starts from them.
+
+**Rounds six and seven heard (18 Dec; `docs/feasibility/listening/voice-layers-v6.json`, `-v7.json`).** Round six, the new voice
+against the old: the new chosen 3 of 4. Britpop: the old "still quite trumpety but has some humaness underneath", the new "I can hear
+the mouth sounds, but still has some trumpet in there"; Country: the old "still singing into a bottle", the new "very good"; Motown: the
+new "sounds good", the old "a bit too much instrument". Soul ballad (the high singer) the one the other way: the new "quite flute-y",
+the old chosen. Round seven, out of the short room against in it: out chosen 3 of 4. Britpop (the room "has lost the trumpet but still
+has a little bit of buzzsaw under it"), Grunge (the room "really trumpet-y/horn-like"; out of it "still a bit of trumpet but probably OK
+to work with"), Motown (the room "a bit more of the singing into glass feel"); Country the other way ("Both are good. B [the room] is
+better when the notes get higher"). The singers out of the room is the default since (`voiceTone.open`; `?room=on` for it). The author:
+"I think we're probably settled on new voices." With them the default, every style renders at -14 LUFS (`check:sketch`, in four batches: the
+whole check ran out of its 35 minutes with the new voice's cost and other checks beside it). Grunge alone fell short: its tune 13.1 dB
+under the band before the rider (the old voice, the grit through it, 5.4), ridden only to -7.2; its lead 4 dB up in its recipe
+(`levels.hook`): -9.1 unridden, -3.9 ridden.
+
+**What is left, by these words:** a trace of trumpet in the low singer (Britpop, Grunge: "a little bit of buzzsaw"); the high singer
+flute-like in the slow Soul ballad; the render's cost (one node a note).

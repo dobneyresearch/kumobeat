@@ -267,6 +267,12 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**18 Dec.** Round six heard: "The new voice is better… implement that as the default so i can get used to listening to it". The sung
+voice is the default, with the band's grit kept off it (`?voice=old` for both as they were). Still "the 'singing into a bottle' sound
+with the Britpop": the singers' short room (0.45 s, through the drums' bus, crunched in Britpop and Grunge) measured at -11 dB of the
+voice alone; `voiceTone.open` keeps them out of it. Round seven: out of the room chosen 3 of 4 (not Country), the default since (`?room=on` for
+it). "I think we're probably settled on new voices." Left: a trace of trumpet low, flute-like high in Soul ballad, the render's cost.
+
 **17 Dec (evening).** A new voice (LEADS 22): measured against untrained singers (Vocadito, CC BY 4.0, measured only) beside VocalSet's
 trained ones; built as a voice is (the folds' pulses through six narrow resonances and the nose, brighter as it's sung harder, gliding
 between vowels), behind `?voice=next` (`voiceSource.next`), the old voice still the default. Round six at `/lab/voice-layers.html`: the

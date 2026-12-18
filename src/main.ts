@@ -8,7 +8,7 @@ import { canInterleave, FUSION_WAY, GUEST_MODES, type GuestMode } from './compos
 import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
-import { voiceSource } from './sound/instruments/voice.ts';
+import { voiceSource, voiceTone } from './sound/instruments/voice.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { AHEAD as RENDER_AHEAD } from './engine/ahead.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
@@ -1996,8 +1996,15 @@ setInterval(showMedia, 1000);
 // The voice as it was before 16 Dec is the default again (the author: "We had it better before"); ?voice=new for the voice made a
 // person's and fitted to VocalSet.
 if (new URLSearchParams(location.search).get('voice') === 'new') voiceSource.human = true;
-// The sung voice made anew (17 Dec, LEADS 22; off by default until heard): ?voice=next.
-if (new URLSearchParams(location.search).get('voice') === 'next') voiceSource.next = true;
+// The sung voice made anew (17 Dec, LEADS 22): the default since 18 Dec (round six heard); ?voice=old for the voice before it, the
+// band's grit on it again and the singers in the short room as they were. The singers kept out of the short room (voiceTone.open,
+// "singing into a bottle"; round seven) since 18 Dec: ?room=on puts them back in it.
+if (new URLSearchParams(location.search).get('voice') === 'old') {
+  voiceSource.next = false;
+  voiceTone.clean = false;
+  voiceTone.open = false;
+}
+if (new URLSearchParams(location.search).get('room') === 'on') voiceTone.open = false;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));

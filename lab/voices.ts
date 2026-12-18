@@ -9,7 +9,7 @@ import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pad, Pluck } from '../src/sound/instruments/synths.ts';
 import { Bodhran, Kick, SideDrum, Snare, Timpani, Vibraslap } from '../src/sound/instruments/drums.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from '../src/sound/instruments/types.ts';
-import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice, voiceSource } from '../src/sound/instruments/voice.ts';
+import { Backing, BODIES, Choir, Duet, singerFor, trainedAs, PLAYINGS, Voice, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
 import { noiseSource } from '../src/sound/instruments/types.ts';
 import { loudness } from '../src/sound/master/loudness.ts';
 import { prepareVoiceNets } from '../src/sound/instruments/modelled.ts';
@@ -735,8 +735,17 @@ async function check(port: string): Promise<void> {
 
     // With grit, the voice rasps (a shouted pub chorus): more of its sound up high, at about the same loudness.
     {
-      const clean = await render(VOICES.voice!.make, PHRASES.tune, neutralColour());
-      const raspy = await render(VOICES.voice!.make, PHRASES.tune, { ...neutralColour(), grit: 0.5 });
+      // (The band's grit is kept off the voice since 18 Dec, voiceTone.clean; ?voice=old puts it back, and that is what is checked here.)
+      const CLEAN0 = voiceTone.clean;
+      voiceTone.clean = false;
+      let clean: Float32Array[];
+      let raspy: Float32Array[];
+      try {
+        clean = await render(VOICES.voice!.make, PHRASES.tune, neutralColour());
+        raspy = await render(VOICES.voice!.make, PHRASES.tune, { ...neutralColour(), grit: 0.5 });
+      } finally {
+        voiceTone.clean = CLEAN0;
+      }
       const share = (x: Float32Array[]) => highEnergy(x[0]!, 0.1, 3.5, 2500) / Math.max(1e-12, highEnergy(x[0]!, 0.1, 3.5, 0));
       const lu = loudness(raspy, FS).integrated - loudness(clean, FS).integrated;
       add('Voice: with grit it rasps, at about the same loudness', share(raspy) > 1.3 * share(clean) && Math.abs(lu) <= 2.5, `energy above 2.5 kHz ×${(share(raspy) / share(clean)).toFixed(2)}, ${lu >= 0 ? '+' : ''}${lu.toFixed(1)} LU`);
