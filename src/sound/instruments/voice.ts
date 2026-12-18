@@ -693,9 +693,11 @@ export const voiceTone = {
    */
   air: false,
   /**
-   * The singer's octave set by where the tune sits (18 Dec; see atHomeOctave): off by default until heard.
+   * The singer's octave set by where the tune sits (18 Dec; see atHomeOctave): down only. Round eight: chosen in Soul ballad, the high tune
+   * brought down ("A is flutely - also has squeaks. B works better"), not in Britpop, the low one raised ("I'd go for B, for the lower
+   * voice"). On since.
    */
-  home: false,
+  home: true,
 };
 
 /**
@@ -1093,7 +1095,8 @@ export function atHome(b: Body, pitches: number[]): Body {
 /**
  * The singer's octave set by where the tune sits (voiceTone.home, 18 Dec): the tune's middle note (its median) brought within six
  * semitones of the singer's own middle, by whole octaves (the low singer's G3, the high singer's E4: where Country's and Motown's tunes
- * sat, heard as good; Britpop's verse sat at B2, Soul ballad's tune at C5, heard as a trumpet and a flute). Then at home in it as before.
+ * sat, heard as good; Britpop's verse sat at B2, Soul ballad's tune at C5, heard as a trumpet and a flute). Down only, never up (round
+ * eight: Soul ballad brought down chosen, Britpop raised not). Then at home in it as before.
  * Not for the pair (an octave apart: moving one would break it).
  */
 export function atHomeOctave(b: Body, pitches: number[], low: boolean): Body {
@@ -1101,7 +1104,8 @@ export function atHomeOctave(b: Body, pitches: number[], low: boolean): Body {
   const sorted = [...pitches].sort((x, y) => x - y);
   const middle = sorted[Math.floor(sorted.length / 2)]! + b.shift;
   const target = low ? HOME.low : HOME.high;
-  const by = 12 * Math.round((target - middle) / 12);
+  // (Down only: a tune sitting low is left where it is, round eight's answer for Britpop.)
+  const by = Math.min(0, 12 * Math.round((target - middle) / 12));
   return atHome({ ...b, shift: b.shift + by }, pitches);
 }
 /** The singers' own middles (MIDI): G3 and E4. */

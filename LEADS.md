@@ -725,3 +725,20 @@ own, and the rasp at -40 dB at worst (its top); the lab's check renders single n
 vibrato, swell and scoop: -135 dB or less; rasped: -67). Against the code before, a note's node now starts a sample earlier (the old start
 was rounded up by a hair), which draws its random unevenness in another order: the same voice, a different throw, not the same samples.
 *Not heard* (nothing in it should be).
+
+**Round eight heard (18 Dec, night; `docs/feasibility/listening/voice-layers-v8.json`).** In the author's words, the layer's side named:
+- More air at the ends (`voiceTone.air`): Britpop not ("A [without]. Ending sounds good, still trumpeting. B has fuzz/rattle in the
+  background"); Soul ballad chosen, reluctantly ("A has a sharp discordant notes in the background. B gets a squeak too. A has a lot of air.
+  Don't really like either"); Grunge chosen ("A is still singing in a bottle. B has too much rasp (sounds like a sore throat) and hiss and
+  rasp in it - just too much, but clean that up and it might work"); Country chosen ("A is fine - but loses shape when note goes high
+  (becomes instrumental)… A is more like a person though"). 3 of 4, each with a fault: the rattle, rasp and squeaks are likely its rougher
+  cycles (`EDGE_ROUGH`) more than its breath. Left off; a gentler one (more breath, the cycles no rougher) for a next round.
+- The singer's octave by the tune (`voiceTone.home`): Soul ballad brought down chosen ("A is flutely - also has squeaks. B works
+  better"); Britpop raised not ("I'd go for B, for the lower voice, but still not fully there"). On since, down only: a tune sitting high
+  for the singer comes down an octave; one sitting low stays.
+- The backing singers on the new voice (`voiceSource.backing`, on already): Motown chosen ("A is more like a person, but both fairly
+  OK"); Britpop the same.
+- And across the round: "On a lot of these there is a big 'boop' sound right at the start of the phrase and that immediately hears as
+  trumpet or trombone. As it plays out it gets better, but the first hit is like a trumpet burp." The next lead: a phrase's first moment.
+  A first measure of the dry leads (the first 60 ms of a phrase against its body) was inconclusive (2-12 phrase starts a song, the
+  consonants swinging it; Grunge's first 20-80 ms 4 dB above the body, the others not); to be measured on notes made for it.

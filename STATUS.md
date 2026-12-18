@@ -267,7 +267,13 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
-**18 Dec (evening): where things stand, for the author's return.**
+**18 Dec (night).** The sung voice on a few worklets a singer (the cost: a Britpop offline 68 s → 49; the same sound). Round eight heard
+(LEADS 22): the singer's octave by the tune the default, down only (Soul ballad's high tune brought down, chosen; Britpop's low one left,
+as chosen); more air at the ends left off (3 of 4, but "too much rasp (sounds like a sore throat)", "fuzz/rattle"; a gentler one next); the
+backing singers on the new voice kept. New: "a big 'boop' sound right at the start of the phrase… like a trumpet burp": the next lead,
+not yet measured cleanly.
+
+
 - *Done, in the app (the default):* the new voice (round six, 3 of 4), the band's grit kept off it, the singers out of the short room
   (round seven, 3 of 4); `?voice=old` for the voice before, `?room=on` for the room.
 - *Done, in some pieces (new pieces; saved ones keep their notes):* the voice first (the intro's phrase sung alone, then the band; 0.15 of

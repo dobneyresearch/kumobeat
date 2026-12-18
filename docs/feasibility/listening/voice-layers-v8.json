@@ -1,0 +1,111 @@
+{
+ "name": "voice-layers-v8",
+ "version": 8,
+ "saved": "2026-12-18T21:37:47.610Z",
+ "answers": {
+  "britpop/air": {
+   "key": "britpop/air",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "air",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A. Ending sounds good, still trumpeting. B has fuzz/rattle in the background",
+   "choice": "A"
+  },
+  "soul-ballad/air": {
+   "key": "soul-ballad/air",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "air",
+   "seed": 36545,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A has a sharp discordant notes in the background. B gets a squeak too. A has a lot of air. Don't really like either",
+   "choice": "A"
+  },
+  "grunge/air": {
+   "key": "grunge/air",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "air",
+   "seed": 22041,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is still singing in a bottle. B has too much rasp (sounds like a sore throat) and hiss and rasp in it - just too much, but clean that up and it might work",
+   "choice": "B"
+  },
+  "country/air": {
+   "key": "country/air",
+   "song": "country",
+   "singer": "low",
+   "layer": "air",
+   "seed": 22507,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is fine - but loses shape when note goes high (becomes instrumental). B sounds better but has the same instrumentalism. A is more like a person though.",
+   "choice": "A"
+  },
+  "soul-ballad/home": {
+   "key": "soul-ballad/home",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "home",
+   "seed": 36545,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is flutely - also has squeaks. B works better.",
+   "choice": "B"
+  },
+  "britpop/home": {
+   "key": "britpop/home",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "home",
+   "seed": 48138,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A has the singing in a bottle effect. B also has it. I'd go for B, for the lower voice, but still not fully there.",
+   "choice": "B"
+  },
+  "motown/backing": {
+   "key": "motown/backing",
+   "song": "motown",
+   "singer": "high",
+   "layer": "backing",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is more like a person, but both fairly OK.",
+   "choice": "A"
+  },
+  "britpop/backing": {
+   "key": "britpop/backing",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "backing",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "On a lot of these there is a big 'boop' sound right at the sound of the phrase and that immediately hears as trumpet or trombone. As it plays out it gets better, but the first hit is like a trumpet burp..",
+   "choice": "same"
+  }
+ }
+}

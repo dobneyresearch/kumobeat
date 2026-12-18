@@ -2003,6 +2003,7 @@ if (new URLSearchParams(location.search).get('voice') === 'old') {
   voiceSource.next = false;
   voiceTone.clean = false;
   voiceTone.open = false;
+  voiceTone.home = false;
 }
 if (new URLSearchParams(location.search).get('room') === 'on') voiceTone.open = false;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.

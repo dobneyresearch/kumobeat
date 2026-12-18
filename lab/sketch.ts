@@ -261,6 +261,7 @@ if (params.get('voice') === 'old') {
   voiceSource.next = false;
   voiceTone.clean = false;
   voiceTone.open = false;
+  voiceTone.home = false;
 }
 if (params.get('room') === 'on') voiceTone.open = false;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
