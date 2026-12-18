@@ -16,18 +16,23 @@
 //
 // Parameters (a-rate): frequency (Hz) and detune (cents), which the singer's moves (sing()) shape; voicing, effort, breath, nasal (0-1:
 // the nose's branch open, for m and n and a hum); wander (how far the first three resonances drift, about, as a fraction); noise (what the air is multiplied by on its way in: the resonances' gain for noise
-// levelled, so a narrow resonance doesn't make the breath roar); rough (how unlike one cycle is the next, 1 a person's usual); f1-f6, b1-b6 (each resonance's frequency and width, Hz). processorOptions: seed, stop
-// (context seconds: the processor ends after it), start (silent before it).
+// levelled, so a narrow resonance doesn't make the breath roar); rough (how unlike one cycle is the next, 1 a person's usual); f1-f6, b1-b6 (each resonance's frequency and width, Hz);
+// on (a note sounding: silent while 0; each time it turns 1 the voice starts afresh, as a new note's, seeded by seedHi and seedLo, two
+// 16-bit halves). One node serves a singer's notes one after another (sung.ts, Voice): the cost of a worklet in Firefox is in how many
+// there are and how long they exist, not in their arithmetic (18 Dec). processorOptions: stop (context seconds: the processor ends after
+// it); otherwise it ends after IDLE_LIFE seconds with no note.
 
 import { openQuotient, tiltCorner } from '../instruments/sung-shape.ts';
 
 declare const currentTime: number;
 
-const PARAMS = ['frequency', 'detune', 'voicing', 'effort', 'breath', 'noise', 'nasal', 'wander', 'rough', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'] as const;
+const PARAMS = ['frequency', 'detune', 'voicing', 'effort', 'breath', 'noise', 'nasal', 'wander', 'rough', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'on', 'seedHi', 'seedLo'] as const;
 const DEFAULTS: Record<(typeof PARAMS)[number], number> = {
   frequency: 220, detune: 0, voicing: 1, effort: 0.5, breath: 0.05, noise: 1, nasal: 0, wander: 0.02, rough: 1,
-  f1: 700, f2: 1200, f3: 2700, f4: 3600, f5: 4500, f6: 5500, b1: 80, b2: 90, b3: 140, b4: 250, b5: 320, b6: 400,
+  f1: 700, f2: 1200, f3: 2700, f4: 3600, f5: 4500, f6: 5500, b1: 80, b2: 90, b3: 140, b4: 250, b5: 320, b6: 400, on: 0, seedHi: 0, seedLo: 1,
 };
+/** How long a node lives with no note (seconds of the context's time): sung.ts reuses one only well within it. */
+const IDLE_LIFE = 30;
 /** Coefficients are refreshed every this many samples. */
 const STEP = 16;
 /** The nose's resonance (Hz, and its width) and where its anti-resonance goes when the nose is open (Klatt's). */
@@ -46,6 +51,9 @@ class Resonator {
     this.c = -r * r;
     this.b = 2 * r * Math.cos((2 * Math.PI * Math.min(f, 0.45 * fs)) / fs);
     this.a = 1 - this.b - this.c;
+  }
+  reset(): void {
+    this.y1 = this.y2 = 0;
   }
   run(x: number): number {
     const y = this.a * x + this.b * this.y1 + this.c * this.y2;
@@ -70,6 +78,9 @@ class AntiResonator {
     this.b = -b / a;
     this.c = -c / a;
   }
+  reset(): void {
+    this.x1 = this.x2 = 0;
+  }
   run(x: number): number {
     const y = this.a * x + this.b * this.x1 + this.c * this.x2;
     this.x2 = this.x1;
@@ -84,9 +95,11 @@ class SungProcessor extends AudioWorkletProcessor {
   }
 
   private phase = 0;
-  private seed: number;
-  private readonly start: number;
+  private seed = 1;
   private readonly stop: number;
+  /** A note sounding; and when the last one ended (-1: none yet). */
+  private active = false;
+  private offAt = -1;
   private readonly formants = [new Resonator(), new Resonator(), new Resonator(), new Resonator(), new Resonator(), new Resonator()];
   private readonly nasalPole = new Resonator();
   private readonly nasalZero = new AntiResonator();
@@ -101,10 +114,8 @@ class SungProcessor extends AudioWorkletProcessor {
   /** The tongue and jaw never quite still: each of the first three resonances drifting a little, slowly (a few Hz), its own way. */
   private readonly drift = [0, 0, 0];
 
-  constructor(options?: { processorOptions?: { seed?: number; start?: number; stop?: number } }) {
+  constructor(options?: { processorOptions?: { stop?: number } }) {
     super();
-    this.seed = ((options?.processorOptions?.seed ?? 1) >>> 0) || 1;
-    this.start = options?.processorOptions?.start ?? 0;
     this.stop = options?.processorOptions?.stop ?? Infinity;
     this.nasalPole.set(NASAL_POLE, NASAL_WIDTH, sampleRate);
     this.nasalZero.set(NASAL_POLE, NASAL_WIDTH, sampleRate);
@@ -119,6 +130,22 @@ class SungProcessor extends AudioWorkletProcessor {
     return this.seed / 4294967296;
   }
 
+  /** A new note: everything as a fresh voice's. */
+  private begin(seed: number): void {
+    this.seed = seed >>> 0 || 1;
+    this.phase = 0;
+    this.oq = 0.6;
+    this.wobble = 1;
+    this.strength = 1;
+    this.tilted = 0;
+    this.tiltA = 1;
+    this.hpX = this.hpY = 0;
+    this.drift.fill(0);
+    for (const r of this.formants) r.reset();
+    this.nasalPole.reset();
+    this.nasalZero.reset();
+  }
+
   /** About normal, unit variance (three uniforms). */
   private normal(): number {
     return (this.random() + this.random() + this.random() - 1.5) * 2;
@@ -131,11 +158,11 @@ class SungProcessor extends AudioWorkletProcessor {
       out.fill(0);
       return false;
     }
-    // Silent until the note begins (a note is made ahead of its time).
-    const first = Math.ceil((this.start - currentTime) * sampleRate);
-    if (first >= out.length) {
+    // Silent between notes (a note is made ahead of its time); gone after a long while with none.
+    const on = parameters.on!;
+    if (!this.active && on[0]! < 0.5 && on[on.length - 1]! < 0.5) {
       out.fill(0);
-      return true;
+      return !(this.offAt >= 0 && currentTime - this.offAt > IDLE_LIFE);
     }
     const input = _inputs[0]?.[0];
     // (Each parameter's values for this block, looked up once: a-rate gives 128, a constant 1.)
@@ -144,17 +171,27 @@ class SungProcessor extends AudioWorkletProcessor {
       const p = P[k]!;
       return p.length > 1 ? p[i]! : p[0]!;
     };
-    const FREQ = 0, DETUNE = 1, VOICING = 2, EFFORT = 3, BREATH = 4, NOISE = 5, NASAL = 6, WANDER = 7, ROUGH = 8, F1 = 9, B1 = 15;
+    const FREQ = 0, DETUNE = 1, VOICING = 2, EFFORT = 3, BREATH = 4, NOISE = 5, NASAL = 6, WANDER = 7, ROUGH = 8, F1 = 9, B1 = 15, SEED_HI = 22, SEED_LO = 23;
     const fs = sampleRate;
     let voicing = 1;
     let breath = 0;
     let noise = 1;
     for (let i = 0; i < out.length; i++) {
-      if (i < first) {
+      let fresh = false;
+      if ((on.length > 1 ? on[i]! : on[0]!) < 0.5) {
+        if (this.active) {
+          this.active = false;
+          this.offAt = currentTime + i / sampleRate;
+        }
         out[i] = 0;
         continue;
       }
-      if (i % STEP === 0 || i === Math.max(0, first)) {
+      if (!this.active) {
+        this.active = true;
+        this.begin(val(SEED_HI, i) * 65536 + val(SEED_LO, i));
+        fresh = true;
+      }
+      if (i % STEP === 0 || fresh) {
         const wander = val(WANDER, i);
         for (let k = 0; k < 3; k++) this.drift[k]! += 0.0063 * ((48000 / fs) * 1) * (this.normal() - this.drift[k]!);
         for (let k = 0; k < 6; k++) this.formants[k]!.set(val(F1 + k, i) * (k < 3 ? 1 + 18 * wander * this.drift[k]! : 1), val(B1 + k, i), fs);

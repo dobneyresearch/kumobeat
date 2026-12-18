@@ -13,11 +13,11 @@ import type { Steering } from '../src/engine/live.ts';
 import { renderPiece } from '../src/export/render.ts';
 import { FAMILIES } from '../src/families/index.ts';
 import { loudness, truePeak } from '../src/sound/master/loudness.ts';
-import { airTrial, BODIES, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
+import { airTrial, BODIES, slotTrial, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
 import { neutralColour, type Note } from '../src/sound/instruments/types.ts';
 import SINGERS from '../docs/feasibility/voice/vocalset.json';
 import { encodeWav } from '../src/export/wav.ts';
-import { canSing, prepareSung, sungNode } from '../src/sound/instruments/sung.ts';
+import { canSing, prepareSung, sungMade, sungNode } from '../src/sound/instruments/sung.ts';
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone | 'next' | 'backing';
@@ -747,6 +747,44 @@ async function measureClicks(): Promise<{ name: string; ok: boolean; detail: str
  * singer, the old voice and the best of the rounds (the ring, the low end and the breath matched, the band's grit kept off), verse into
  * chorus, the singer's stem with the backing singers silent; and on vowels alone.
  */
+/**
+ * The singer's slots (Voice.slots, 18 Dec) against a node a note, as before: notes alone, with a consonant, overlapping and reused, held
+ * with vibrato, a swell and a scoop, and a pushed note through the rasp; the largest difference against each render's loudest (dB).
+ */
+async function slotsAgainstOwn(): Promise<string[]> {
+  const cases: [string, number, Note[]][] = [
+    ['plain', 0, [{ time: 0.1, pitch: 52, duration: 0.5, velocity: 0.7, sing: { vowel: 'ah' } }]],
+    ['overlapping and reused', 0, [{ time: 0.1, pitch: 52, duration: 0.5, velocity: 0.7, sing: { vowel: 'ah' } }, { time: 0.4, pitch: 55, duration: 0.5, velocity: 0.7, sing: { vowel: 'oh', consonant: 'd' } }, { time: 2.0, pitch: 57, duration: 0.5, velocity: 0.7, sing: { vowel: 'ee', consonant: 'l' } }]],
+    ['held', 0, [{ time: 0.1, pitch: 52, duration: 1.5, velocity: 0.7, sing: { vowel: 'ah', vibrato: 1, swell: 0.5, scoop: 40 } }]],
+    ['rasped', 0.3, [{ time: 0.1, pitch: 52, duration: 0.8, velocity: 0.95, sing: { vowel: 'ah' } }]],
+  ];
+  const rows: string[] = [];
+  for (const [name, rough, notes] of cases) {
+    const got: Float32Array[] = [];
+    for (const own of [true, false]) {
+      const ctx = new OfflineAudioContext(1, 48000 * 3, 48000);
+      await prepareSung(ctx);
+      slotTrial.own = own;
+      try {
+        const v = new Voice(ctx, neutralColour(), true, BODIES.low, rough, true);
+        v.output.connect(ctx.destination);
+        for (const n of notes) v.play(n);
+        got.push((await ctx.startRendering()).getChannelData(0));
+      } finally {
+        slotTrial.own = false;
+      }
+    }
+    let d = 0;
+    let peak = 0;
+    for (let k = 0; k < got[0]!.length; k++) {
+      d = Math.max(d, Math.abs(got[0]![k]! - got[1]![k]!));
+      peak = Math.max(peak, Math.abs(got[0]![k]!));
+    }
+    rows.push(`${name} ${(20 * Math.log10(Math.max(1e-12, d) / peak)).toFixed(0)}`);
+  }
+  return rows;
+}
+
 async function exportVoices(): Promise<{ name: string; ok: boolean; detail: string }[]> {
   const out: { name: string; ok: boolean; detail: string }[] = [];
   const ways: [string, Layer[]][] = (params.get('ways') ?? 'old,best,next').split(',').map((w) => [w, w === 'best' ? ['presence', 'chest', 'breath', 'clean'] : w === 'next' ? ['next', 'clean'] : w === 'air' ? ['next', 'clean', 'air'] : w === 'home' ? ['next', 'clean', 'home'] : w === 'both' ? ['next', 'clean', 'air', 'home'] : []]);
@@ -798,10 +836,11 @@ async function measureCost(): Promise<{ name: string; ok: boolean; detail: strin
     for (const next of [true, false]) {
       const steering: Steering = { energy: null, mood: family.intent.mood ?? 0.5, variation: 0.7, evolve: 0.5, richness: 0.5, element: 0.5, words: true, hook: 'voice', singer: 'low', produced: 0 };
       voiceSource.next = next;
+      sungMade.slots = sungMade.own = 0;
       const t = performance.now();
       try {
         const r = await renderPiece({ piece: { family, seed: seedOf(song) }, steering, trims: {}, stems: false, tempoScale: 1, seconds: 1 });
-        times.push(`${next ? 'new' : 'old'} ${((performance.now() - t) / 1000).toFixed(1)} s for ${(r.mix[0].length / 48000).toFixed(0)} s`);
+        times.push(`${next ? 'new' : 'old'} ${((performance.now() - t) / 1000).toFixed(1)} s for ${(r.mix[0].length / 48000).toFixed(0)} s${next ? ` (${sungMade.slots} slots, ${sungMade.own} notes on their own)` : ''}`);
       } finally {
         backToDefaults();
       }
@@ -1033,6 +1072,13 @@ if (params.get('measure') === '1' && port) {
         const ctx = new OfflineAudioContext(1, 1, 48000);
         await prepareSung(ctx);
         check('the sung voice: its worklet loads, it sings, the same every time', canSing(ctx) && e > 1 && d < 1e-6, `largest difference between two renders ${d.toExponential(1)}; energy ${e.toFixed(0)}`);
+      }
+      {
+        // The singer's few nodes, reused note after note (18 Dec: the cost), sound as a node a note did: the same to rounding, the rasp's
+        // curve a shade apart at its very top (-40 dB at worst in a song).
+        const rows = await slotsAgainstOwn();
+        const db = rows.map((r) => Number(r.split(' ').pop()));
+        check('the sung voice on a few nodes a singer: as on one a note (largest difference, dB under the peak)', db.slice(0, -1).every((x) => x < -100) && db[db.length - 1]! < -50, rows.join('; '));
       }
       {
         // (The voices alone in the last chorus carry more than the lead: the backing singers, and the choir where the style has one.)

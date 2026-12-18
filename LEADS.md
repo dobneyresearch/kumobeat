@@ -707,3 +707,21 @@ waits silent from the start of the render (cheap: about 0.4 ms a second). The ta
 softest release the voice is still only 26 dB down. **Left open:** one worklet a singer, reused note after note (the cost then by singers,
 not notes), which means shaping every note on one node; not done unattended. In the app, notes are made a quarter of a second ahead and
 phones render four-second chunks, so neither waits long; the offline renders (the checks, the lab, a download) pay most.
+
+**Its cost, cut (18 Dec, late; the author: "Can you do the one worklet per singer to cut the cost").** First measured again: with the
+worklet's sound-making taken out altogether (every sample silent), a Britpop still took 66 s against 68: the cost was never the voice's
+work but how many of its nodes there were and how long each existed. A whole piece rendered offline makes every note's node at the start,
+and each is called by Firefox for every block until its note (about 300 in a Britpop; the bench's 40 waiting notes made that look cheap,
+wrongly: corrected here). So each singer now has a few nodes (slots), each taken for a note and free again once everything the note does
+has ended (its half-second tail, its bends and vibrato: 0.8 s after it); a note turns its node on (`on`) and starts it afresh, its state
+cleared and seeded as a new node's (`seedHi`, `seedLo`), so it sounds as before. The note's level, swell and rise and fall are on the
+slot's way out; a singer's own rasp on pushed notes has slots of its own, one curve (the strongest drive) set to each note's drive by the
+gains either side of it (tanh(x d)/tanh(d) the same shape; the old curve's clip at its very top the only difference). A slot unused for 20
+s is let go; its worklet ends itself after 30 s with nothing to sing (`IDLE_LIFE`), so nothing runs on after a piece.
+Measured (Firefox, this computer, two checks beside it): Britpop 68.1 s → 48.9 (the old voice 49.8-53.2), Soul ballad 48.1 → 32.0 (old
+30.0), Grunge 31.1 (old 34.7); a song's nodes 28-38 rather than about 300. The same sound: every note on its own node against the slots,
+the dry lead of five songs (Britpop, Grunge, Country, Motown, Soul ballad) the same to -124 dB (rounding) with the rasped notes on their
+own, and the rasp at -40 dB at worst (its top); the lab's check renders single notes both ways (plain, overlapping and reused, held with
+vibrato, swell and scoop: -135 dB or less; rasped: -67). Against the code before, a note's node now starts a sample earlier (the old start
+was rounded up by a hair), which draws its random unevenness in another order: the same voice, a different throw, not the same samples.
+*Not heard* (nothing in it should be).

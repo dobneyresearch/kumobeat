@@ -166,15 +166,43 @@ export interface Sung {
   p: (name: string) => AudioParam;
 }
 
-export function sungNode(ctx: BaseAudioContext, seed: number, start: number, stop: number): Sung {
+/** How many of the worklet's nodes have been made (the lab's measure of the cost): a singer's slots, and nodes for one note only. */
+export const sungMade = { slots: 0, own: 0 };
+
+/** A node of the sung voice, silent until a note is begun on it (sungNote); `stop` ends it (otherwise it ends after a long while unused). */
+export function sungVoiceNode(ctx: BaseAudioContext, stop = Infinity): Sung {
   const node = new AudioWorkletNode(ctx, 'sung-voice', {
     numberOfInputs: 1,
     numberOfOutputs: 1,
     outputChannelCount: [1],
-    processorOptions: { seed: seed >>> 0 || 1, start, stop },
+    processorOptions: { stop },
   });
-  return { node, p: (name) => node.parameters.get(name)! };
+  const params = new Map<string, AudioParam>();
+  sungMade[stop === Infinity ? 'slots' : 'own']++;
+  return { node, p: (name) => params.get(name) ?? params.set(name, node.parameters.get(name)!).get(name)! };
 }
+
+/** A note on a node, from `start` to `stop` (context seconds): the voice starts afresh then, seeded. */
+export function sungNote(s: Sung, seed: number, start: number, stop: number): void {
+  const u = seed >>> 0 || 1;
+  s.p('seedHi').setValueAtTime(Math.floor(u / 65536), start);
+  s.p('seedLo').setValueAtTime(u % 65536, start);
+  s.p('on').setValueAtTime(1, start);
+  s.p('on').setValueAtTime(0, stop);
+}
+
+/** A node for one note only (ended after it). */
+export function sungNode(ctx: BaseAudioContext, seed: number, start: number, stop: number): Sung {
+  const s = sungVoiceNode(ctx, stop);
+  sungNote(s, seed, start, stop);
+  return s;
+}
+
+/**
+ * How long a singer's node may wait unused and still be taken for a note (seconds): well within the worklet's own IDLE_LIFE (30 s), after
+ * which it ends itself, so a singer no longer singing (a piece over) leaves nothing running.
+ */
+export const REUSE_WITHIN = 20;
 
 /**
  * Set the mouth's resonances over a note: from a consonant's place (held `hold`, then opened in a straight move: the first resonance at

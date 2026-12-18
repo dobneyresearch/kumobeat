@@ -8,7 +8,7 @@
 
 import { hardness, stopsDead, type Consonant, type Inflection, type Stop } from '../../core/inflection.ts';
 import { LEARNED_TILTS, LEARNED_VOWELS } from './voice-learned.ts';
-import { canSing, moveMouth, NASAL_RELEASE, noiseGain, sungLevel, sungNode, type Sung } from './sung.ts';
+import { canSing, moveMouth, NASAL_RELEASE, noiseGain, REUSE_WITHIN, sungLevel, sungNode, sungNote, sungVoiceNode, type Sung } from './sung.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 // ---- The singer's phrasing, for any instrument ------------------------------------------------------------------
@@ -881,6 +881,22 @@ const SUNG_VOWEL_DB: Partial<Record<string, number>> = { ah: 0, eh: -1, oh: -1.5
 const SUNG_SETTLE = 0.06;
 /** How long the mouth takes to glide from one vowel to the next with no consonant between (s). */
 const SUNG_GLIDE = 0.07;
+/** A slot of a singer's sung voice (see Voice.slots): its worklet, the note's level, the rasp where it has one, and the note's rise and fall. */
+interface Slot {
+  s: Sung;
+  shape: GainNode;
+  amp: GainNode;
+  rasp: { pre: GainNode; post: GainNode } | null;
+  /** Until when it's taken; when its note stops sounding. */
+  busy: number;
+  end: number;
+}
+/** For the lab's check: every note on its own node of the sung voice, as before 18 Dec (the slots should sound the same). */
+export const slotTrial = { own: false };
+/** The rasp's strongest drive (grit at its most, 0.35): a slot's curve, the note's own drive set by the gains before and after it. */
+const RASP_MOST = 2 + 6 * 0.35;
+/** How long after a note's end what it does to the pitch goes on (sing()'s bends and vibrato: off + 0.8): its slot is free after. */
+const SING_TAIL = 0.8;
 /** The sung voice's breath against the old voice's (the worklet's noise beside its pulse: set by the measure against real singers). */
 const SUNG_BREATH = 1;
 /** Air through the sung voice's mouth (its breath, a consonant's): its level out of the resonances, against the old voice's. */
@@ -1116,6 +1132,13 @@ export class Voice implements Instrument {
   /** When the singer last took a breath: the phrase's start (see voiceLayers). */
   private breathAt = 0;
 
+  /**
+   * The singer's sung voices (voiceSource.next), each taken for a note and free again once everything that note does has ended (its tail,
+   * its bends): a few a singer, not one a note (18 Dec: a Britpop's lead alone was 220 worklets; Firefox's cost is in how many there are and
+   * how long they exist). Each note starts its node afresh, so the sound is as one node a note's. Its level and its rise and fall follow it.
+   */
+  private readonly slots: Slot[] = [];
+
   constructor(
     private readonly ctx: BaseAudioContext,
     private readonly colour: Colour = neutralColour(),
@@ -1176,10 +1199,26 @@ export class Voice implements Instrument {
     const soft = layered && voiceLayers.stops;
     if (layered && voiceLayers.inhale && rest >= 0.35 && fixedRoll(t, pitch) < 0.75) this.inhale(Math.min(rest, 2), t0, velocity);
 
-    const amp = ctx.createGain();
+    // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
+    // the same level.
+    // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
+    // singer pushes, but the guitars are the ones through the amp.)
+    // (And a singer's own, whatever the band's amps do: on the notes pushed hardest, the chorus's and the line's high
+    // points, never the quiet ones: 25 Nov, the author on grunge's low voice, "pretty cool".)
+    const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1);
+    // (Clean: the band's grit leaves the voice alone; only the singer's own rasp, on the notes pushed: see voiceTone.clean.)
+    const banded = voiceTone.clean ? 0 : (this.colour.grit ?? 0);
+    const grit = Math.min(0.35, Math.max(banded, pushed));
+    // The sung voice (voiceSource.next, LEADS 22): the folds' pulses and the resonances in one worklet node: one of the singer's few
+    // (slots), or the note's own where the rasp comes between it and the note's rise and fall.
+    const sings = voiceSource.next && !voiceSource.human && this.breathes && (this.lead || voiceSource.backing) && canSing(ctx);
+    const seed = Math.round(t * 1000) * 7919 + pitch * 131 + 1;
+    const rasped = grit > 0.1;
+    const slot = sings && !slotTrial.own && (!rasped || pushed > banded) ? this.slotFor(t0, end, off + SING_TAIL, rasped) : null;
+    if (slot) sungNote(slot.s, seed, t0, end);
+    const sungVoice = slot ? slot.s : sings ? sungNode(ctx, seed, t0, end) : null;
+    const amp = slot ? slot.amp : ctx.createGain();
     const mouthOut = ctx.createGain();
-    // The sung voice (voiceSource.next, LEADS 22): the folds' pulses and the resonances in one worklet node, the note's own.
-    const sungVoice = voiceSource.next && !voiceSource.human && this.breathes && (this.lead || voiceSource.backing) && canSing(ctx) ? sungNode(ctx, Math.round(t * 1000) * 7919 + pitch * 131 + 1, t0, end) : null;
     // How hard the note is sung (the old voice's soft and full voices crossfaded by it; the sung voice's pulse shaped by it).
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     if (sungVoice) {
@@ -1192,11 +1231,30 @@ export class Voice implements Instrument {
         place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
         ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
       });
-      const fill = ctx.createGain();
-      fill.gain.value = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[vowel] ?? 0) / 20);
+      const fill = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[vowel] ?? 0) / 20);
       // (The air through the same resonances at its own level: see noiseGain.)
-      sungVoice.p('noise').value = SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill.gain.value);
-      sungVoice.node.connect(fill).connect(mouthOut);
+      sungVoice.p('noise').setValueAtTime(SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill), t0);
+      if (slot) {
+        // (The note's level, and its swell (swellNode's): on the slot's way out, or after the rasp where it has one. The rasp's own drive
+        // set by its gains, as `grit` below would: tanh(x d) / tanh(d) is the slot's curve, tanh at RASP_MOST, fed x d / RASP_MOST.)
+        slot.shape.gain.setValueAtTime(fill, t0);
+        const d = 2 + 6 * grit;
+        const g = slot.rasp ? slot.rasp.post.gain : slot.shape.gain;
+        const level = slot.rasp ? (0.42 / (1 + 0.8 * grit)) * 0.83 * (Math.tanh(RASP_MOST) / Math.tanh(d)) : fill;
+        if (slot.rasp) {
+          slot.rasp.pre.gain.setValueAtTime((3 + 6 * grit) * (d / RASP_MOST), t0);
+          g.setValueAtTime(level, t0);
+        }
+        const swell = sung?.swell;
+        if (swell) {
+          g.setValueAtTime(level * (1 - 0.5 * swell), t);
+          g.linearRampToValueAtTime(level, t + Math.max(0.05, (off - t) * 0.85));
+        }
+      } else {
+        const g = ctx.createGain();
+        g.gain.value = fill;
+        sungVoice.node.connect(g).connect(mouthOut);
+      }
     }
     const mouthIn = sungVoice ? sungVoice.node : mouth(ctx, t0, f0, vowel, onset, mouthOut, this.colour.bright, {
       hold: t - t0,
@@ -1205,20 +1263,11 @@ export class Voice implements Instrument {
       place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
       ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
     }, this.body.size, voiceSource.human, voiceTone.presence && !voiceSource.human);
-    // With grit (the earth: a shouted pub chorus, 20 Nov), the voice is pushed into a rasp before its mouth, at much
-    // the same level.
-    // (Held under 0.35, 24 Nov: in metal, grit 0.7, the author heard "a bit too much overdrive" on the voice; a
-    // singer pushes, but the guitars are the ones through the amp.)
-    // (And a singer's own, whatever the band's amps do: on the notes pushed hardest, the chorus's and the line's high
-    // points, never the quiet ones: 25 Nov, the author on grunge's low voice, "pretty cool".)
-    const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1);
-    // (Clean: the band's grit leaves the voice alone; only the singer's own rasp, on the notes pushed: see voiceTone.clean.)
-    const banded = voiceTone.clean ? 0 : (this.colour.grit ?? 0);
-    const grit = Math.min(0.35, Math.max(banded, pushed));
+    // (The rasp: see `grit`, above.)
     const into: AudioNode = mouthIn;
     // (After the mouth, as a voice shouted hard into a microphone: the rasp's harmonics aren't filtered away.)
     let voiced: AudioNode = mouthOut;
-    if (grit > 0.1) {
+    if (grit > 0.1 && !slot) {
       const pre = ctx.createGain();
       pre.gain.value = 3 + 6 * grit;
       const rasp = ctx.createWaveShaper();
@@ -1410,10 +1459,12 @@ export class Voice implements Instrument {
     if (shut) amp.gain.setTargetAtTime(0, shut, soft ? 0.018 : 0.008);
     else amp.gain.setTargetAtTime(0, stop === 's' ? off - 0.02 : off, (hum ? 0.08 : stop === 's' ? 0.03 : 0.05) * (1 + 0.3 * vr.decay) * (released ? 1.6 : 1));
     if (released) this.puff(off - 0.01, 0.09 + 0.05 * clamp01((off - t - 0.5) / 1.5), RELEASE * v0, 900);
-    const sw = swellNode(ctx, note, off);
-    if (sw) voiced.connect(sw).connect(amp);
-    else voiced.connect(amp);
-    amp.connect(this.sound);
+    if (!slot) {
+      const sw = swellNode(ctx, note, off);
+      if (sw) voiced.connect(sw).connect(amp);
+      else voiced.connect(amp);
+      amp.connect(this.sound);
+    }
     // Jitter and shimmer (the voice as a person's): the pitch and the level never quite steady, a few cents and a fraction of a dB, quickly
     // and unevenly, on every note. (Where the voice breathes: Lite's backing singers go without.)
     if (human && this.breathes) {
@@ -1491,8 +1542,8 @@ export class Voice implements Instrument {
    * after a p, t or k the pulse waits for the beat while the breath sounds; and the hum of the nose as a long note is let go.
    */
   private shapeSung(s: Sung, note: Note, t0: number, t: number, off: number, f0: number, cents: number, full: number, waits: boolean, sung: Inflection | undefined, said: boolean, consonant: Consonant | undefined, nasalEnd: boolean): void {
-    s.p('frequency').value = f0;
-    s.p('detune').value = cents;
+    s.p('frequency').setValueAtTime(f0, t0);
+    s.p('detune').setValueAtTime(cents, t0);
     const voicing = s.p('voicing');
     if (waits) {
       voicing.setValueAtTime(0, t0);
@@ -1516,6 +1567,49 @@ export class Voice implements Instrument {
     breath.setTargetAtTime(air, t + 0.02, 0.05);
     breath.setTargetAtTime(air * SUNG_LETGO_AIR, Math.max(t + 0.1, off - 0.02), 0.06);
     if (held >= 0.5 && !nasalEnd && !sung?.ghost) s.p('nasal').setTargetAtTime(NASAL_RELEASE, off - Math.min(0.3, held / 3), 0.1);
+  }
+
+  /**
+   * A slot of the sung voice free for a note from `t0` (sounding until `end`, everything it does ended by `busy`); a new one if none is.
+   * One left unused longer than REUSE_WITHIN is let go (its worklet ends itself).
+   */
+  private slotFor(t0: number, end: number, busy: number, rasped: boolean): Slot {
+    const ctx = this.ctx;
+    const now = Math.max(t0, ctx.currentTime);
+    for (let i = this.slots.length - 1; i >= 0; i--) if (this.slots[i]!.end + REUSE_WITHIN < now) this.slots.splice(i, 1);
+    let slot = this.slots.find((x) => x.busy <= t0 && !!x.rasp === rasped);
+    if (!slot) {
+      const s = sungVoiceNode(ctx);
+      const shape = ctx.createGain();
+      const amp = ctx.createGain();
+      amp.gain.value = 0;
+      s.node.connect(shape);
+      let rasp: Slot['rasp'] = null;
+      if (rasped) {
+        // (The singer's own rasp, as `grit` makes it a note: pushed, shaped, levelled, its fizz taken off the top.)
+        const pre = ctx.createGain();
+        const shaper = ctx.createWaveShaper();
+        shaper.curve = saturationCurve(RASP_MOST);
+        shaper.oversample = '2x';
+        const post = ctx.createGain();
+        let out: AudioNode = shape.connect(pre).connect(shaper).connect(post);
+        for (const q of [0.54, 1.3]) {
+          const top = ctx.createBiquadFilter();
+          top.type = 'lowpass';
+          top.frequency.value = 3600;
+          top.Q.value = 20 * Math.log10(q);
+          out = out.connect(top);
+        }
+        out.connect(amp);
+        rasp = { pre, post };
+      } else shape.connect(amp);
+      amp.connect(this.sound);
+      slot = { s, shape, amp, rasp, busy, end };
+      this.slots.push(slot);
+    }
+    slot.busy = busy;
+    slot.end = end;
+    return slot;
   }
 
   /** A breath taken in before a phrase (voiceLayers.inhale): longer and fuller with more time, before a louder note. */

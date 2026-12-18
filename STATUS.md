@@ -277,8 +277,12 @@ where; a run that never reports ends at the limit with "No results arrived".
 - *Ready to hear:* round eight at `/lab/voice-layers.html`, eight pairs: more air at the ends of the range (Britpop, Soul ballad, Grunge,
   Country), the singer's octave by the tune (Soul ballad, Britpop), the backing singers and choir on the new voice or the old (Motown,
   Britpop). Each switch off (or, for the backing singers, as now) until heard.
-- *Looked into, left open:* the new voice's cost (a Britpop offline 67-70 s against 49-50; Firefox's own cost a worklet, not the voice's
-  arithmetic): one worklet a singer would cut it, a rework to do together (LEADS 22). Phones not measured with the new voice.
+- *Done (late, 18 Dec):* the new voice's cost: each singer on a few worklets reused note after note, not one a note (LEADS 22): a Britpop
+  offline 68 s → 49 (the old voice 50-53), Soul ballad 48 → 32 (old 30); the same sound (to rounding; the rasp's very top -40 dB at worst).
+  Phones not yet measured with the new voice.
+- *Found, not the voice's:* on phones (rendering ahead), now and then a four-second chunk fails to render and is silent (`check:ahead`,
+  Euro pop in Lite: 2 of 9 runs of the code before this change, 1 of 5 after it; an error thrown in the recorded instruments' `play`,
+  sampler.ts, caught as "Rendering ahead:" and passed over). Not yet found which note.
 - *Still open:* a trace of trumpet low and the flute high until round eight is heard; consonants made by the mouth's own movement
   rather than bursts; real words in English; a whole style of voice and rhythm (only a device for now); the ccMixter references, by hand.
 
