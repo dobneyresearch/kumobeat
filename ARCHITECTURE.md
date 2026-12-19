@@ -110,16 +110,18 @@ src/
                      over, a track's lead-out into the next), how alike two styles' beats are (beats.ts, a kept table), the song
                      as a story (story.ts: section dress, moments, weave, unison, personas, the sameness measure),
                      chords varied on repeats (harmony.ts), the tune's rhythms by style (feels.ts), a piece's notes kept
-                     and thawed (frozen.ts), the hit-craft critic
+                     and thawed (frozen.ts), the hit-craft critic, the words sung (words.ts: Latin-like; english.ts: English,
+                     behind a switch)
   journey/           [planned, step 20] the colour space, places, position and heading, drivers
   engine/            the live player (runs, segments, chapters, morphs and the lead-out, detours, a second style's own instruments), scheduler, timers, build and drop;
                      rendering ahead on phones and tablets (ahead.ts: the player schedules ahead, its sessions record, chunks
                      rendered offline with a run-in and played through its own bus);
                      manoeuvres [planned, step 21]
   sound/
-    instruments/     synthesised drums and synths, the sampler; classic synth voices [planned, step 24]
+    instruments/     synthesised drums and synths, the sampler, classic synth voices, guitars; the voice (voice.ts: the singer,
+                     its moves, consonants and switches; sung.ts: the sung voice's worklet nodes, its vowels' resonances)
     fx/ mix/ master/ effects, channels and buses, offline mastering and loudness
-    worklets/        AudioWorklet processors
+    worklets/        AudioWorklet processors (sung.worklet.ts: the sung voice; the harmonic voice for learned tones)
     session.ts       instruments and mix for a style, playing notes by part; the hook rider [planned, step 18]
   export/            WAV, MIDI and ZIP, the recorder, a piece rendered off the clock (render.ts), stems that add up to
                      the mix (stems.ts), export.worker.ts
@@ -459,6 +461,32 @@ Lead sound: Learned with a singer plays two small networks (`public/models/voice
 `tools/train-voice-net.py`) on the harmonic worklet, whose six control inputs (c0-c5) carry the vowel's weights and the singer's loudness;
 the consonants are `consonantNoise`, the rasp a parallel path on pushed notes. Loaded by `prepareVoiceNets` (`modelled.ts`) through
 `modelsFor` in `live.ts` (`?learned=1` in `lab/sketch.html`).
+
+**The sung voice (17-18 Dec; LEADS 22), the default since 18 Dec:** `sound/worklets/sung.worklet.ts`, the processor `sung-voice`.
+The vocal folds' pulse made a cycle at a time (Klatt's KLGLOTT88: a smooth rise and a sharper fall, its open share by the effort, `sung-shape.ts`), with breath and a little
+unevenness (jitter, shimmer, `wander`, `rough`), through six resonances in cascade (Klatt resonators; a nose's pole and zero for "m", "n"),
+`f1`-`f6` and their widths `b1`-`b6` moved as a-rate parameters. Louder means a sharper closing, so brighter. `sung.ts` gives each vowel's
+resonances (`SUNG_SHAPES`: women's, scaled by the singer's size; English's own vowels and glides among them) and `moveMouth` schedules the
+mouth from a consonant's place or the last vowel to this one, then toward a moving vowel's second part (`toward`) or a closing stop.
+`voice.ts` `Voice.play` decides the note (vowel, consonant, stop, onset, air, rasp) and drives the node; the consonants' noise is still
+made beside it (`consonantNoise`). **Slots:** a singer keeps a few nodes (`Voice.slots`) and gives a note the first free one: a node is
+switched to a new note by its `on` parameter (with `seedHi`/`seedLo`, so the unevenness is the same each render) and starts it fresh; a
+node goes idle (cheap) between notes and ends itself after 30 s unused. Rasped notes have their own slots, through a fixed shaper. Firefox's
+cost is per node rather than per sample, so this took a Britpop rendered offline from 68 to 49 s. Its switches are `voiceTone` (each
+documented where it is declared); `?voice=old` plays the voice below.
+
+**The words (`compose/words.ts`, `compose/english.ts`):** a phrase's notes (their places in the bar and lengths) get a syllable each:
+`lyricFor(seed, phrase, notes, rhyme)`, the chorus's line the same every time and each verse its own. Latin-like by default (a word bank
+from lorem ipsum and old Latin; Latin's stress rule; rhyme by last vowel). With `lyricTone.english` on, `englishLine` draws lines from
+word patterns over a bank of about 130 common words (each with its sounds, stressed syllable and part of speech), keeps those with a
+syllable a note, takes the one whose stresses best fit the strong beats, and ends paired lines on one rhyme family. A `Syllable` carries
+`vowel` (the nearest of the six, for every instrument), `shade` and `glide` (English's own vowel and where it moves, for the sung voice),
+`consonant` (including English's "rr" and "y"), `lead` ("s" before a consonant), `stop`; `inflections()` in `players.ts` copies them
+onto the note's `Inflection`.
+
+**Devices with the voice (18 Dec):** the voice first (`compose.ts`, `VOICE_FIRST`: the intro's phrase sung alone as a silence of kind
+`'acappella'`, the band after) and a spoken first verse (`story.ts`, `spokenBar`, `sketch.speaks`: short falling syllables over the drums
+and bass), each by its share (`shareAt`).
 
 **The singer's phrasing (`core/inflection.ts`):** the composer marks each tune note with how it is sung (scoop, slide
 from the last note, a vibrato that waits then grows, swell, fall, and a syllable), in `players.ts` `inflections()`:

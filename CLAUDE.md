@@ -81,6 +81,8 @@ own listener's words, and not rewrite what is there.
 | Two styles taking turns in one song (interleaving), and how one hands over | `src/compose/guest.ts`; the guest's own instruments in `src/engine/live.ts`; heard at `/lab/two-styles.html`; Style fusion (60% of Surprise me's tracks, the slider in More controls) in `src/main.ts` (`fuse`), partners by beat in `src/compose/beats.ts`; the drive's lead-out (`?leadout=1`) in `switchTo` |
 | Which instruments a style's lead may be; from style to sound | `src/app/route.ts` |
 | Instruments, the voice, guitars; the mix | `src/sound/instruments/`, `src/sound/session.ts` |
+| The sung voice (sound) | `src/sound/instruments/voice.ts` (`Voice`, `voiceTone`), `sung.ts`, `src/sound/worklets/sung.worklet.ts` |
+| The words it sings | `src/compose/words.ts` (Latin-like), `src/compose/english.ts`; onto the notes in `inflections()` in `players.ts` |
 | Playing live, blends, steering | `src/engine/live.ts` |
 | The app | `src/main.ts`, `index.html`, `src/ui/` |
 
@@ -99,14 +101,42 @@ What it sings is chosen by the listener (the menu under Variation):
   rule, consonants carry over onto the next vowel ("lo-re-mip-sum"), and runs of la-la and an open "ooh" on a long last note are mixed in.
   "Sung" adds the singer's bends; "plain" leaves them out.
 
-Singers: a low and a high lead, or the pair an octave apart (Vocal on the Lead dial, pressed again); a singer keeps their own octave. Backing
-singers answer the lead and sing oohs under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes in some
-(`Palette.voiceGrit`). A voice made a person's and fitted to VocalSet's singers (CC BY 4.0, measured, never played) was tried on 16 Dec
-and heard as worse ("more like a saxophone than a voice… We had it better before"): it is behind `?voice=new`, the older voice the
-default. Lead sound: Learned plays a voice learned from VocalSet (`voice-net.ts`; LEADS 18). A voice built anew on 17 Dec (the folds' pulses through narrow resonances, in an audio worklet: `sung.ts`, `sung.worklet.ts`; measured against untrained singers by `tools/compare-voices.py`; LEADS 22; each singer on a few worklet nodes reused note after note, `Voice.slots`, since Firefox's cost is in how many nodes there are, not their work) has been the default since 18 Dec (round six: "The new voice is better"), the band's grit kept off it; `?voice=old` for the voice before it. On Britpop it was still heard as "singing into a bottle": the singers are kept out of the short room since round seven (`voiceTone.open`; `?room=on` for it). In some pieces the voice comes first (the intro's phrase sung alone, the band after: `compose.ts`, `VOICE_FIRST`) and the first verse is spoken over the drums and bass (`story.ts`, `spokenBar`), each by its share (18 Dec). Words in English (19 Dec, `compose/english.ts`, `lyricTone.english`, `?words=english`; off until heard): common words in simple
-lines, rhymed by family, the stresses on the beats, English's own vowels and moving vowels for the sung voice (`Inflection.shade`,
-`.glide`; every other instrument sings the nearest of the six). The hardest unsolved part is realism: consonants were the big step
-("wah-wah" before); made in the mouth they need the worklet's own output for the mouth's air (LEADS 23).
+- **Words, in English** (19 Dec; not in the menu, off until heard: `?words=english`, `lyricTone.english`): common words in simple lines (`compose/english.ts`),
+  chosen so their stresses fall on the strong beats, paired lines rhyming by family ("night, light, tonight"); everyday words put together
+  by chance, no song's words. English's own vowels and its moving vowels ("day", "night") go to the sung voice only
+  (`Inflection.shade`, `.glide`); every other instrument sings the nearest of the six (`Vowel`).
+
+**Singers.** A low and a high lead, or the pair an octave apart (Vocal on the Lead dial, pressed again). A singer sings the tune in their
+own octave, brought down an octave when it sits high, never raised (`voiceTone.home`). Backing singers answer the lead and sing oohs
+under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes in some (`Palette.voiceGrit`).
+
+**Which voice plays** (`src/sound/instruments/`):
+- **The sung voice, the default since 18 Dec** (LEADS 22): pulses from the vocal folds, one cycle at a time, through six narrow resonances,
+  in an audio worklet (`sung.ts`, `worklets/sung.worklet.ts`); brighter as it gets louder, gliding between vowels. Measured against
+  untrained singers (Vocadito, measured only) by `tools/compare-voices.py`, and its phrase starts by `tools/onsets.py`. Each singer plays on
+  a few worklet nodes reused note after note (`Voice.slots`): Firefox's cost is in how many nodes there are, not their work (one node a
+  note cost 68 s for a Britpop rendered offline, the slots 49). A node is switched to a new note by its `on` parameter and starts it
+  fresh; the lab check holds that reused nodes sound as one a note does.
+- `?voice=old`: the voice before it (three resonances, in `voice.ts`).
+  `?voice=new`: a version fitted to VocalSet (heard as worse, 16 Dec). Lead sound: Learned: a small network learned from VocalSet
+  (`voice-net.ts`, LEADS 18). VocalSet and Vocadito are measured, never played.
+- **Its switches** are `voiceTone` in `voice.ts`, each with a doc comment saying what it does and who heard it. On: `clean` (the
+  band's grit kept off the voice), `open` (out of the short room: Britpop's "singing into a bottle"; `?room=on` puts it back), `home`.
+  Off until heard (round nine): `onset` (a phrase begun as a singer begins one, a little under the note: the "trumpet burp"), `breathy`
+  (more breath at the ends of the range, gently). Off after hearing: `air`, and the older layers.
+
+**Devices with the voice**, each by its share in a piece, never every piece: the voice first (the intro's phrase sung alone, the band after:
+`compose.ts`, `VOICE_FIRST`) and a spoken first verse over the drums and bass (`story.ts`, `spokenBar`).
+
+**Where the author listens.** `/lab/voice-layers.html`: blind pairs, round by round, the same passage levelled, the order varied; answers
+saved in the browser, exported to `docs/feasibility/listening/voice-layers-v<N>.json`. A new thing to hear is a switch, then a layer in
+`voice-layers.ts` (`TONES` or `LAYERS`, `NAMES`, `PAIRED_LAYERS`, and its songs in `PAIRED_BY`: an even number, half heard first), the
+round's text in the html and `VERSION` raised for a new round; `?auto=1` checks every layer changes its pairs. `/lab/sketch.html` has a
+"New to hear" list: pieces with a new device, and what to listen for and when; keep it up to date when a device is added.
+
+**Unsolved.** Realism. Consonants were the big step ("wah-wah" before) but are still noise beside the voice: sent through its mouth they
+came out 27-91 dB quieter, as the note's own rise and fall shuts it at the burst; the worklet needs an output of its own for the mouth's air
+(LEADS 23). English words lack clusters (br, tr, fr) and sing "th" as "d".
 
 ## Adding a style (tried, 25 Nov)
 

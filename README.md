@@ -53,6 +53,7 @@ change, listen to the old and the new without knowing which is which, and write 
 | **Harmony and bass.** Voice-leading, cadences, a bass that goes somewhere, a middle eight | `harmony.ts`, `players.ts`, the recipes |
 | **Song form.** Find the strongest part, open on it, strip back to it; phrases and bars of odd lengths | `story.ts`, `forms.ts`, `plan.ts` |
 | **The sound of a player.** A real saxophonist's phrasing, a drummer's touch, a singer's words | `src/sound/instruments/` |
+| **The singing voice.** Synthesised, with no recorded singers: consonants made in the mouth, English words with clusters, a voice that sounds like a person rather than an instrument | `voice.ts`, `sung.worklet.ts`, `english.ts`; LEADS 22-23, `/lab/voice-layers.html` |
 | **Other metres and tunings.** Four-four, three-four and six-eight so far, all in equal temperament | `triple.ts`, `src/theory/` |
 | **Another way in.** The steering, the road, the photo to a style, dancers, runners, a classroom | `src/main.ts`, `src/ui/`, `src/app/` |
 
