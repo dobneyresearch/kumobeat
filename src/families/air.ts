@@ -68,7 +68,11 @@ export const CELTIC: Family = {
   sections: {
     intro: { bars: [4], intent: { energy: [0.2, 0.25] }, roles: ['bass', 'chords', 'hook'], kind: 'intro' },
     verse: { bars: [8], intent: { energy: [0.3, 0.35], density: [0.3, 0.3] }, roles: ['bass', 'chords', 'hook'] },
-    hook: { bars: [8], intent: { energy: [0.45, 0.5], density: [0.4, 0.4] }, roles: ['bass', 'chords', 'hook'] },
+    // (The chorus opening out more, 19 Dec, the author: Celtic air's "chorus could come up more into the sound - too much in the background":
+    // its tune had a thousand harmony notes around it, the backing singers nearly as strong. The energy up from 0.45-0.5, the tune 2 dB
+    // up and the backing 2 dB back, and the fader ridden with the energy (crescendo 8: the chorus about 2.4 dB over the verse; the energy
+    // and the levels alone moved it 0.2 dB, measured), below. ?celtic=old for as before.)
+    hook: { bars: [8], intent: { energy: [0.58, 0.62], density: [0.45, 0.45] }, roles: ['bass', 'chords', 'hook'] },
     rest: { bars: [4], intent: { energy: [0.2, 0.2] }, roles: ['bass', 'chords'], kind: 'break' },
     outro: { bars: [4, 8], intent: { energy: [0.3, 0.15] }, roles: ['bass', 'chords', 'hook'] },
   },
@@ -78,7 +82,7 @@ export const CELTIC: Family = {
   ],
   grammar: { kick: 'houseKick', snare: 'backbeat', hats: 'rockHats' },
   playing: { bass: 'drone', chords: 'pad', perc: 'none' },
-  palette: { accent: 'harp', stacked: true, drums: 'synth', perc: 'none', chords: 'pad', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house' },
+  palette: { accent: 'harp', stacked: true, drums: 'synth', perc: 'none', chords: 'pad', hook: 'voice', bass: 'synth', warm: false, pump: false, mix: 'house', levels: { hook: 2, backing: -2 }, crescendo: 8 },
   // Layers of voices: more of the arrangement than anywhere.
   arrange: 1.4,
   intent: { mood: 0.45, order: 1, energy: 0.3, density: 0.3, space: 0.9, warmth: 0.55 },

@@ -170,6 +170,9 @@ function tripleHook(ctx: BarContext, motif: Motif, meter: Meter): NoteEvent[] {
 /** The soul ballad's six-eight (a slow twelve-eight): its own drums, piano and bass. */
 const ballad = (ctx: BarContext) => ctx.family.groove === 'ballad';
 
+/** The waltz as it was before 19 Dec (a kick on every one, the bass leaning): ?waltz=old. */
+export const waltzTrial = { old: false };
+
 function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   if (!ctx.section.roles.includes('drums')) return [];
   const out: NoteEvent[] = [];
@@ -177,7 +180,20 @@ function tripleDrums(ctx: BarContext, meter: Meter): NoteEvent[] {
   const e = ctx.intent.energy;
   const hit = (step: number, voice: string, pitch: number, v: number) => out.push({ tick: at(ctx.bar, step), length: STEP, pitch, velocity: Math.min(1, v), role: 'drums', voice });
   const phraseEnd = ctx.inSection % 4 === 3;
-  if (meter === '3/4') {
+  if (meter === '3/4' && !waltzTrial.old) {
+    // The waltz danced (19 Dec, the author: Musette waltz "is dull in the rhythm section - very plodding - a waltz is a graceful dance and it
+    // sounds like a stomp"; the kick had hit one at 0.7-0.9 every bar under the bass and the guitar's bass note). One is a touch, not a
+    // thump (the bass and the guitar's bass note have it); two and three a brush's swish, two a hair early as a dancer lifts (the Viennese
+    // lilt), three lighter; the kick only at the top of a four-bar phrase.
+    const early = -Math.round(0.05 * BAR / 3);
+    if (ctx.inSection % 4 === 0) hit(0, 'kick', 36, 0.35 + 0.1 * e);
+    const lilt = (step: number, voice: string, pitch: number, v: number) => out.push({ tick: at(ctx.bar, step) + early, length: STEP, pitch, velocity: Math.min(1, v), role: 'drums', voice });
+    lilt(4, 'shaker', 70, 0.5 + 0.15 * e);
+    hit(8, 'shaker', 70, 0.35 + 0.1 * e);
+    lilt(4, 'snare', 38, 0.14 + 0.08 * e);
+    hit(8, 'snare', 38, 0.1 + 0.06 * e);
+    if (phraseEnd && rng.chance(0.5)) hit(11, 'snare', 38, 0.16);
+  } else if (meter === '3/4') {
     // The waltz: a soft kick on one, brushes on two and three.
     hit(0, 'kick', 36, 0.7 + 0.2 * e);
     for (const s of [4, 8]) hit(s, 'snare', 38, 0.28 + 0.15 * e);
@@ -224,7 +240,8 @@ function tripleBass(ctx: BarContext, meter: Meter, tune: NoteEvent[] = []): Note
     const pitch = [want, root, low].find((p) => clear(p, tick, length * STEP)) ?? want;
     return { tick, length: length * STEP, pitch, velocity: v, role: 'bass' as const };
   };
-  if (meter === '3/4') return [note(0, 3.5, ctx.inSection % 2 && fifth ? low : root)];
+  // (The waltz danced, waltzTrial: the bass on one lighter and lifted, not leaning on the bar.)
+  if (meter === '3/4') return waltzTrial.old ? [note(0, 3.5, ctx.inSection % 2 && fifth ? low : root)] : [note(0, 2.5, ctx.inSection % 2 && fifth ? low : root, 0.74)];
   const rng = ctx.rng('triple/bass');
   // The soul ballad's bass syncopates: the root, a pickup on the 16th before the second beat, the octave or fifth on
   // it, a push before the next bar.
@@ -376,7 +393,7 @@ function tripleBacking(ctx: BarContext, motif: Motif, meter: Meter, tune: NoteEv
   const full = fullHook(ctx.section);
   const vowel = ctx.intent.mood < 0.45 ? 'oo' : 'ah';
   const barLength = TRIPLE_STEPS * STEP - STEP / 2;
-  if (f.palette.padUnder && ctx.section.roles.includes('chords') && ctx.section.kind !== 'intro') {
+  if (f.palette.padUnder && ctx.section.roles.includes('chords') && ctx.section.kind !== 'intro' && (f.palette.padUnder !== 'drops' || ctx.section.kind === 'drop')) {
     // The organ: the root low, the chord stacked above it.
     const root = 48 + pc(ctx.chord.root - 48);
     for (const iv of [0, ...tones.slice(1)]) out.push({ tick: at(ctx.bar, 0), length: barLength, pitch: root + iv + (iv ? 12 : 0), velocity: 0.55, role: 'texture', voice: 'pad' });

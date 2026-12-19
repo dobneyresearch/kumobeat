@@ -127,7 +127,7 @@ export const METAL: Family = {
   playing: { bass: 'eighths', chords: 'chug', perc: 'none' },
   // The tune 4 dB up against the wall of guitars (it sat 11 dB under the band, more than the rider's 6 dB can make
   // up).
-  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'drive', twin: true, hook: 'guitar', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { hook: 7 }, hookTrim: 3 },
+  palette: { accent: 'guitar', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'metal', twin: true, hook: 'guitar', bass: 'electric', warm: false, pump: false, mix: 'boombap', levels: { hook: 7 }, hookTrim: 3 },
   intent: { mood: 0.15, order: 1, grit: 0.7, space: 0.45 },
 };
 

@@ -103,8 +103,9 @@ export interface Palette {
   bass: 'synth' | '808' | 'log' | 'electric' | 'upright';
   /** Per-part level trims, dB (Motown: the rhythm section back, the group and the horns forward). */
   levels?: Partial<Record<'kick' | 'clap' | 'snare' | 'hat' | 'perc' | 'bass' | 'keys' | 'pad' | 'hook' | 'backing' | 'accents', number>>;
-  /** The pad (the organ in Motown) plays under every section that has chords, not only drops and breaks. */
-  padUnder?: boolean;
+  /** The pad (the organ in Motown) plays under every section that has chords, not only drops and breaks; 'drops': under the choruses
+   * only (French chanson's accordion, 19 Dec). */
+  padUnder?: boolean | 'drops';
   /** The bass's level against the mix, dB: negative sits it back (a crooner's, furniture music's). */
   bassTrim?: number;
   /** How far each player drifts in time, as a share of the usual (2: a loose, raucous pub band). */

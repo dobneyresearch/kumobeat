@@ -786,3 +786,28 @@ mouth 27-91 dB quieter, by consonant (a closing t, k, p 62-91 dB; a voiced b, d,
 into the mouth comes out under the note's own rise and fall, which is nearly shut during a stop's closure and after a closing stop,
 just when the burst comes. To do it properly, the worklet would give the mouth's air an output of its own (with its own envelope,
 open at the burst), beside the voice's; the next step for the consonants, with the closures (the voice bar of b, d, g) shaped there too.
+
+## 24. Metal's guitars (19 Dec)
+
+The author: "Metal - still don't like the sound of the lead guitar and the rhythm has too much grunge. Lead guitar doesn't quite have
+hammer on/offs - either a slide or clearer hammer-ons. Should be played down the neck… Lead is too much accoustic - full metal guitars have
+a metal 'scream' to them - very vocal with a lot of musical energy - almost like a guitar violin mix."
+
+What it was: the rhythm on the drive amp at Metal's grit (0.7), about four times the drive of Grunge's crunch, its mids pushed before the
+amp: woolly. The lead a plucked string dying away under the drive, no sustain; a hammer-on only on a slur the composer marked (a whole step
+at most), three quarters as loud and duller; no slides.
+
+What it is now (`metalTone` in `guitar.ts`; `?metal=old` for all three):
+- `rhythm`: the amp `metal`: the lows cut at 170 Hz before the drive, the drive 24 grown by the grit only (1 + grit, not 1 + 3·grit + 6·grit),
+  after it the mids scooped (-6 dB at 550 Hz) and a presence peak (+3 dB at 2.8 kHz), the cab opened to 6.2 kHz. Measured on the guitar lab's
+  chugs at grit 0.7: low mids (200-800 Hz) 43% → 39%, bite (2-5 kHz) 6% → 9%, crest 2.0 → 3.8 (less squashed: the chug's attack), 1.1 dB
+  quieter.
+- `scream`: on a note of 0.3 s or more, the string's own sound held on (a few of its cycles looped from 0.2 s in, in step with the string,
+  bent and shaken with it), coming up as the pluck fades and blooming over a long note, as feedback does at volume and as a bow keeps a
+  violin's string going; a resonance after the amp (+5 dB at 1.2 kHz) where a cocked wah sits. A held note's level a second in against its
+  start: -6.4 → -0.2 dB. The lead trimmed 2 dB to stay level with the soft pluck (+0.4 LU).
+- `legato`: a quick run's steps (up to three semitones, notes under 0.3 s) hammered on and pulled off: not picked, at 0.95 of a picked
+  note's level and nearly as bright (at high gain they are), coming in over 2.5 ms; a long note after a leap of a minor third to a fifth slid
+  into along the string, two in three. Measured: the run's later notes against its first, picked +0.6 dB, hammered +0.8.
+- "Played down the neck": read as along a string (the slides and hammer-ons); if it meant lower on the neck, the lead's register is the next
+  change. *Not heard.*

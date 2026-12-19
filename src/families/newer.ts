@@ -44,9 +44,11 @@ export const FRENCH_CHANSON: Family = {
     middle: { bars: [8], intent: { energy: [0.6, 0.65] }, roles: ['drums', 'bass', 'chords'], harmony: 'bridge' },
     outro: { bars: [4], intent: { energy: [0.6, 0.4] }, roles: ['bass', 'chords', 'hook'] },
   },
+  // (No middle, 19 Dec, the author: French chanson "doesn't need a quiet fill section or drum": every piece had eight bars with no tune
+  // after its second chorus, often with a strip and a bridge after them. `chansonTrial.old` (?chanson=old) for it.)
   forms: [
-    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
-    ['intro', 'chorus', 'verse', 'chorus', 'middle', 'chorus', 'outro'],
+    ['intro', 'verse', 'chorus', 'verse', 'chorus', 'chorus', 'outro'],
+    ['intro', 'chorus', 'verse', 'chorus', 'verse', 'chorus', 'outro'],
   ],
   grammar: { kick: 'skaKick', snare: 'jazzSnare', hats: 'jazzRide' },
   groove: 'jazz',
@@ -55,11 +57,13 @@ export const FRENCH_CHANSON: Family = {
   // The verses half-spoken, clipped: the chanson singer telling the story.
   persona: { spoken: true },
   // (No rasp on the voice: "too much fuzz on vocal", the author, 30 Nov; a little suits the guitar bands best.)
-  palette: { accent: 'accordion', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
+  // (The accordion held under the choruses, 19 Dec, the author: "Would also have an accordian in here"; it was the pad's choice, but no
+  // section had a pad. And the voice 2 dB forward: "can bring the lead sound forward a bit".)
+  palette: { accent: 'accordion', padUnder: 'drops', drums: 'recorded', perc: 'none', chords: 'guitar', amp: 'acoustic', hook: 'voice', bass: 'upright', warm: true, pump: false, mix: 'boombap',
     // (23 Nov, the author: "a lot of overdrive sound and beeps"; measured: the kick as loud as the bass, the pompe
     // the loudest part, 6.6 dB over the tune, the accordion's answers the brightest by 15-30 dB.) The kick feathered,
     // the pompe under the tune, the accordion back.
-    levels: { keys: -1, kick: -6, accents: -4 } },
+    levels: { keys: -1, kick: -6, accents: -4, pad: -3, hook: 2 } },
   // Clean (the grit drove the whole band, and the dark map side adds more), a small room.
   intent: { mood: 0.35, order: 1, warmth: 0.6, grit: 0.05, space: 0.4 },
 };

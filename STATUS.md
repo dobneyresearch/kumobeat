@@ -267,6 +267,27 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**19 Dec (later): the styles the author listened to.** Each note turned into something measured and changed in the app, the old way
+kept behind a flag (`families/trials.ts`; `?styles=before` for all of them). *Not heard.*
+- *Builds* (Euro house's and Metal's "clap-climb to drop… cliched over time"): every build had rolled into the drop (40 of 40 Euro house
+  pieces, 32 of 40 Metal). Now a piece rolls by a share (`BUILD_ROLL` 0.35, through the Variation dial); in the rest the groove carries
+  under the rising layers and the drums stop for the last bar. Every style with builds. `?builds=old`.
+- *Metal's guitars* (LEADS 24): the rhythm on a tight metal amp (the lows cut before the drive, less drive from the grit, the mids scooped,
+  a presence peak): low mids 43% → 39%, bite 6% → 9%, crest 2.0 → 3.8, 1.1 dB quieter. The lead sustained like a driven string at volume
+  (a held note's level a second in -6.4 dB → -0.2 against its start), a resonance after the amp where a wah sits (800-1600 Hz 25% → 26%),
+  quick runs hammered on and pulled off as loud as picked notes, a long note after a leap slid into (two in three). `?metal=old`.
+- *Musette waltz* ("plodding… sounds like a stomp"): the kick only at the top of each phrase, and soft; a swish on two and three, two a
+  hair early; the bass shorter and lighter. Measured: the low end of beat one no longer stands out (+0.1/+0.3 dB → +0.4/+0.6 for beats
+  two and three against it); attacks 15% softer. `?waltz=old`.
+- *French chanson*: no middle (every piece had eight bars without the tune, often a strip and a bridge after them); the accordion held
+  under the choruses (it was the pad's choice, but no section had a pad); the voice 2 dB up. `?chanson=old`.
+- *Celtic air* ("the chorus could come up more"): its chorus 0.8-1.0 dB over the verse → 3.0-3.3 (the fader ridden with the energy,
+  `crescendo` 8; the chorus's energy up; the tune 2 dB up, the backing 2 back). `?celtic=old`.
+- *Euro-disco's bass* ("very familiar on repeated playings"): three rhythms, each in 17-21 of 30 pieces → nine, the verse's and the
+  chorus's each the piece's own (the commonest now in 14 of 30, 6% of bars). `?discobass=old`.
+- *To ask:* "Should be played down the neck": read as the lead moving along a string (slides and hammer-ons) rather than across the
+  strings; it may have meant lower on the neck (a lower register), which is still open.
+
 **19 Dec (overnight).** Round nine ready at `/lab/voice-layers.html`: a phrase begun as a singer begins one (the "boop": real singers
 start a semitone under and glide up, at full level at once; ours was on the note at once and slower to come up) and gentler air at the
 ends (LEADS 22). The sketch lab has a "New to hear" list (the voice first, a spoken verse, both) and says what to listen for and when.

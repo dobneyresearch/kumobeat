@@ -24,6 +24,8 @@ import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '
 const learnedLead = new URLSearchParams(location.search).get('learned') === '1';
 import { voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
 import { lyricTone } from '../src/compose/words.ts';
+import { applyStyleTrials } from '../src/families/trials.ts';
+import { buildPlan } from '../src/compose/players.ts';
 import { electricSource } from '../src/sound/instruments/guitar.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
@@ -149,6 +151,22 @@ function toListenFor(r: Rendered): string {
     const sec = s.sections.find((x) => x.id === s.speaks);
     if (sec) out.push(`A spoken verse: from ${at(sec.startBar)} to ${at(sec.startBar + sec.bars)}, the words said over the drums and bass.`);
   }
+  // The styles changed on 19 Dec (families/trials.ts; the same seed with ?styles=before for as it was).
+  const first = (kind: string) => s.sections.find((x) => x.kind === kind);
+  const build = first('build');
+  if (build) {
+    const plan = buildPlan(s, r.family, build.id);
+    out.push(plan.roll ? `The build at ${at(build.startBar)} rolls into the drop (a third of pieces now).` : `The build at ${at(build.startBar)} carries the groove and stops for its last bar, the drop coming in on the silence (no roll).`);
+  }
+  const chorus = s.sections.find((x) => x.kind === 'drop' || x.template === 'hook');
+  const notes: Record<string, string> = {
+    metal: "Metal's guitars: the rhythm tighter (the mids scooped, less wool), the lead sustaining into a scream on held notes, its quick runs hammered on and pulled off, a long note after a leap slid into.",
+    chanson: 'The waltz lifted: a soft touch on one, a swish on two and three (two a hair early), the bass lighter and shorter.',
+    'french-chanson': `No middle section; the accordion held under the choruses${chorus ? ` (from ${at(chorus.startBar)})` : ''}; the voice 2 dB up.`,
+    'celtic-air': `The chorus opening out${chorus ? ` at ${at(chorus.startBar)}` : ''}: about 3 dB over the verse.`,
+    'euro-disco': "The bass: the verse's figure and the chorus's this piece's own (from nine, not three).",
+  };
+  if (notes[r.family.id]) out.push(notes[r.family.id]!);
   return out.length ? `To listen for: ${out.join(' ')}` : '';
 }
 
@@ -301,6 +319,9 @@ if (params.get('room') === 'on') voiceTone.open = false;
 if (params.get('words') === 'english') lyricTone.english = true;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
+// The style changes of 19 Dec, each with a way back (families/trials.ts): ?builds=old, ?metal=old, ?waltz=old, ?chanson=old,
+// ?celtic=old, ?discobass=old; ?styles=before for all of them.
+applyStyleTrials(params);
 const port = params.get('report');
 if (params.get('auto') === '1' && port) {
   void (async () => {

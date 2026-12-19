@@ -5,7 +5,7 @@
 import type { Inflection, Stroke } from '../src/core/inflection.ts';
 import { STRUMS } from '../src/compose/players.ts';
 import { encodeWav } from '../src/export/wav.ts';
-import { Guitar, LEAD_TONE, preparePlucks, plucksLoaded, type GuitarLead, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
+import { Guitar, LEAD_TONE, metalTone, preparePlucks, plucksLoaded, type GuitarLead, strumDelay, type Amp } from '../src/sound/instruments/guitar.ts';
 import { loadSampleSet, Sampler } from '../src/sound/instruments/sampler.ts';
 import { Bass, Pluck } from '../src/sound/instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument } from '../src/sound/instruments/types.ts';
@@ -91,7 +91,8 @@ function rhythmPart(style: string, playing: string | null, amp?: Amp): { evs: Ev
   const wanted = (r: ReturnType<typeof rhythmFor>) => r.playing === (playing ?? f.playing.chords) && (r.amp ?? 'clean') === (amp ?? f.palette.amp ?? 'clean');
   while (seed < 400 && !wanted(rhythmFor(f, seed))) seed++;
   const c = compose(f, seed);
-  const s = c.sketch.sections.find((x) => x.roles.includes('chords') && x.kind !== 'break' && x.kind !== 'build')!;
+  // (A section the guitar plays in from its first bar: not an intro the voice sings alone, 18 Dec.)
+  const s = c.sketch.sections.find((x) => x.roles.includes('chords') && x.kind !== 'break' && x.kind !== 'build' && c.bar(x.startBar).some((e) => e.role === 'chords'))!;
   const evs: Ev[] = [];
   const tick = 60 / 120 / PPQ;
   for (let bar = s.startBar; bar < s.startBar + 4; bar++)
@@ -199,6 +200,50 @@ const above = (x: Float32Array, hz: number, from = 0, to = x.length / FS) => {
   }
   return e / Math.max(1e-12, all);
 };
+
+/**
+ * Metal's guitars (19 Dec, metalTone): the chugs on the drive amp and on the metal amp at Metal's grit, how much of each is in the
+ * low mids (the "grunge") and the bite, at what loudness; the lead's held note with the scream and without (its level a second in
+ * against its first tenth); a quick run's hammered notes against picked ones.
+ */
+async function metal(add: (name: string, ok: boolean, detail: string) => void, save: (name: string, ch: Float32Array[]) => unknown): Promise<void> {
+  const grit = { ...neutralColour(), grit: 0.7 };
+  const crest = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
+  const band = (x: Float32Array, lo: number, hi: number) => above(x, lo) - above(x, hi);
+  const chugs = strum(STRUMS.chug.loud[1]!, true);
+  const [drive, tight] = [await render((c, k) => new Guitar(c, 'drive', k), chugs, grit), await render((c, k) => new Guitar(c, 'metal', k), chugs, grit)];
+  save('metal-chugs-drive', drive);
+  save('metal-chugs-metal', tight);
+  const say = (x: Float32Array[]) => `low mids (200-800 Hz) ${(100 * band(x[0]!, 200, 800)).toFixed(0)}%, bite (2-5 kHz) ${(100 * band(x[0]!, 2000, 5000)).toFixed(0)}%, under 150 Hz ${(100 * (1 - above(x[0]!, 150))).toFixed(0)}%, crest ${crest(x[0]!).toFixed(1)}, ${loudness(x, FS).integrated.toFixed(1)} LUFS`;
+  add('Metal chugs: the drive amp and the metal amp (low mids, bite, lows, crest, loudness)', band(tight[0]!, 200, 800) < band(drive[0]!, 200, 800) && Math.abs(loudness(tight, FS).integrated - loudness(drive, FS).integrated) <= 3, `drive: ${say(drive)}; metal: ${say(tight)}`);
+  const held: Ev[] = [{ at: 0, pitch: 69, length: 2.2, velocity: 0.85, sing: {} }];
+  const lead = async (on: boolean) => {
+    metalTone.scream = on;
+    try {
+      return await render((c, k) => new Guitar(c, 'drive', k, 1.3, 1, 'metal'), held, grit, 2.8);
+    } finally {
+      metalTone.scream = true;
+    }
+  };
+  const [plain, scream] = [await lead(false), await lead(true)];
+  save('metal-lead-plain', plain);
+  save('metal-lead-scream', scream);
+  const kept = (x: Float32Array) => 10 * Math.log10(energy(x, 1.2, 1.4) / energy(x, 0.15, 0.35));
+  add('Metal lead: a held note sustains with the scream (its level a second in against its start, dB)', kept(scream[0]!) > kept(plain[0]!) + 3, `without ${kept(plain[0]!).toFixed(1)} dB, with ${kept(scream[0]!).toFixed(1)} dB; mids 800-1600 Hz ${(100 * band(plain[0]!, 800, 1600)).toFixed(0)}% → ${(100 * band(scream[0]!, 800, 1600)).toFixed(0)}%`);
+  const run: Ev[] = [64, 66, 67, 69, 67, 66, 64, 62].map((p, i) => ({ at: 0.12 * i, pitch: p, length: 0.12, velocity: 0.8, sing: {} }));
+  const legato = async (on: boolean) => {
+    metalTone.legato = on;
+    try {
+      return (await render((c, k) => new Guitar(c, 'drive', k, 1.3, 1, 'metal'), run, grit, 1.5))[0]!;
+    } finally {
+      metalTone.legato = true;
+    }
+  };
+  const [picked, hammered] = [await legato(false), await legato(true)];
+  // (The notes after the first: their level against the first's, each 0.12 s.)
+  const after = (x: Float32Array) => 10 * Math.log10(energy(x, 0.1 + 0.12, 0.1 + 0.96) / 7 / energy(x, 0.1, 0.1 + 0.12));
+  add('Metal lead: a quick run hammered on and pulled off, about as loud as picked (dB, the later notes against the first)', Math.abs(after(hammered) - after(picked)) < 4, `picked ${after(picked).toFixed(1)}, hammered ${after(hammered).toFixed(1)}`);
+}
 
 async function check(port: string): Promise<void> {
   const results: { name: string; ok: boolean; detail: string }[] = [];
@@ -429,6 +474,7 @@ async function check(port: string): Promise<void> {
     const lead = (await render((c, k) => new Guitar(c, 'crunch', k, 1.3), [{ at: 0, pitch: 69, length: 0.8, velocity: 0.8, sing: { scoop: 200 } }], neutralColour(), 1.4))[0]!;
     const [start, settled] = [cents(pitchAt(lead, 0.11, 0.03), 69), cents(pitchAt(lead, 0.5, 0.08), 69)];
     add('The lead bends up into a note', start < -60 && Math.abs(settled) < 15, `${start.toFixed(0)} cents at the start, ${settled.toFixed(0)} later`);
+    await metal(add, save);
   } catch (e) {
     add('guitar check completed', false, String(e));
   }

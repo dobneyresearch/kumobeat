@@ -69,6 +69,7 @@ own listener's words, and not rewrite what is there.
 | To change… | Look in |
 |---|---|
 | A style: tempo, chords, form, feel, instruments | `src/families/*.ts` (a recipe, about 50 lines; `types.ts` explains every field) |
+| A style change with a way back (one URL flag each, `?styles=before` for all) | `src/families/trials.ts` |
 | The rhythms a style's tune is drawn from | `src/compose/feels.ts` |
 | The verse's own tune (`planVerse`), its other mode (`plan.ts`), back under the last chorus (`reprise` in `arrange.ts`) | `src/compose/players.ts` and those |
 | The hook written first and chords found for it, in some pieces | `src/compose/hookfirst.ts` |

@@ -11,7 +11,7 @@ import { Accordion, Acid, Bells, Lead, Organ, SoftSquare, Strings, SynthBrass, T
 import { Bass, Bass808, ElectricPiano, LogDrum, Pad, Pluck } from './instruments/synths.ts';
 import { neutralColour, type Colour, type Instrument, type Note } from './instruments/types.ts';
 import { atHome, atHomeOctave, Backing, Duet, singerFor, Choir, JOIN_OF, PLAYINGS, Voice, voiceTone, type Singer, type Tongue } from './instruments/voice.ts';
-import { Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
+import { metalTone, Guitar, LEAD_TONE, type Amp, type GuitarLead } from './instruments/guitar.ts';
 import { Mixer, type ChannelSettings } from './mix/mixer.ts';
 import { throwsHere, vocalChain } from './fx/vocal.ts';
 import riderUrl from './worklets/rider.worklet.ts?worker&url';
@@ -246,18 +246,18 @@ export const HOUSE_HOOK_FADER: Record<SoundOptions['hook'], number> = {
  */
 // Driven guitars fill everything: 4 dB further back, so the tune and the twin lead sit on top (metal's tune was 5 dB
 // under the band, ridden, 19 Nov).
-export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, bass: -9, banjo: -9, upright: -9, twang: -9, jazz: -9, nylon: -9, ukulele: -9 };
+export const GUITAR_FADER: Record<Amp, number> = { acoustic: -9, clean: -9, jangle: -9, crunch: -9, drive: -13, metal: -13, bass: -9, banjo: -9, upright: -9, twang: -9, jazz: -9, nylon: -9, ukulele: -9 };
 function guitarChannel(sound: SoundOptions): ChannelSettings {
   const amp = sound.amp ?? 'clean';
-  const driven = amp === 'crunch' || amp === 'drive';
+  const driven = amp === 'crunch' || amp === 'drive' || amp === 'metal';
   return { fader: GUITAR_FADER[amp], bus: 'music', highpass: 90, pan: -0.25, duck: 0.2, reverb: driven ? 0.1 : 0.2, room: 0.2, delay: driven ? 0 : 0.05 };
 }
 
 /** The lead guitar's amp: a step hotter than the rhythm's (a clean rhythm, a crunchy lead; driven stays driven). */
-export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' || amp === 'banjo' ? amp : amp === 'drive' || amp === 'crunch' ? 'drive' : 'crunch');
+export const leadAmp = (amp: Amp | undefined): Amp => (amp === 'acoustic' || amp === 'banjo' ? amp : amp === 'drive' || amp === 'metal' || amp === 'crunch' ? 'drive' : 'crunch');
 /** The lead guitarist: the style's, or one to suit the rhythm guitar's amp. */
 export const guitarLeadFor = (sound: Pick<SoundOptions, 'amp' | 'guitarLead'>): GuitarLead =>
-  sound.guitarLead ?? (sound.amp === 'acoustic' || sound.amp === 'banjo' ? 'acoustic' : sound.amp === 'nylon' ? 'nylon' : sound.amp === 'drive' ? 'metal' : 'blues');
+  sound.guitarLead ?? (sound.amp === 'acoustic' || sound.amp === 'banjo' ? 'acoustic' : sound.amp === 'nylon' ? 'nylon' : sound.amp === 'drive' || sound.amp === 'metal' ? 'metal' : 'blues');
 
 function houseMix(sound: SoundOptions): Record<BandPart, ChannelSettings> {
   const warm = sound.warm;
@@ -643,7 +643,7 @@ export function buildSession(
     // A bodhrán and a vibraslap ride along with whatever plays the hand percussion.
     perc: new PercussionRouter(ctx, recordedPerc ? kit('percussion') : new Conga(ctx)),
     bass: sound.bass === '808' ? new Bass808(ctx) : sound.bass === 'log' ? new LogDrum(ctx) : sound.bass === 'acid' ? new Acid(ctx, colour) : sound.bass === 'electric' ? new Guitar(ctx, 'bass', colour, 0, sound.bassBody ?? 1, undefined, !!options.lite) : sound.bass === 'upright' ? new Guitar(ctx, 'upright', colour, 0, 1, undefined, !!options.lite) : new Bass(ctx),
-    keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp ?? 'clean', colour, 0, 1, undefined, !!options.lite) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
+    keys: sound.keys === 'guitar' ? new Guitar(ctx, sound.amp === 'metal' && !metalTone.rhythm ? 'drive' : sound.amp ?? 'clean', colour, 0, 1, undefined, !!options.lite) : sound.keys === 'epiano' ? new ElectricPiano(ctx) : sampler(sound.keys),
     pad: sound.pad === 'strings' ? new Strings(ctx, colour) : sound.pad === 'choir' ? new Choir(ctx, colour) : sound.pad === 'organ' ? new Organ(ctx, colour) : sound.pad === 'accordion' ? new Accordion(ctx, colour) : new Pad(ctx, !!options.lite),
     hook:
       sound.hook === 'pluck'

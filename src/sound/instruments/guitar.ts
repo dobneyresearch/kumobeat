@@ -15,7 +15,7 @@ import { sing } from './voice.ts';
 import { midiToHz, neutralColour, noiseSource, saturationCurve, variation, velocityGain, type Colour, type Instrument, type Note } from './types.ts';
 
 /** The amp and the guitar into it: an acoustic, a clean electric, a bright jangle, crunch, or full drive. */
-export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'bass' | 'banjo' | 'upright' | 'twang' | 'jazz' | 'nylon' | 'ukulele';
+export type Amp = 'acoustic' | 'clean' | 'jangle' | 'crunch' | 'drive' | 'metal' | 'bass' | 'banjo' | 'upright' | 'twang' | 'jazz' | 'nylon' | 'ukulele';
 
 /**
  * How a lead guitarist plays (the guitar plan, 22 Nov: "several types of rhythm guitar and lead guitar"): the blues-
@@ -43,6 +43,16 @@ export interface Touch {
 }
 
 /** The tone each lead plays through. */
+/**
+ * Metal's guitars (19 Dec, the author on Metal: "still don't like the sound of the lead guitar and the rhythm has too much grunge. Lead guitar
+ * doesn't quite have hammer on/offs - either a slide or clearer hammer-ons… Lead is too much accoustic - full metal guitars have a metal
+ * 'scream' to them - very vocal with a lot of musical energy - almost like a guitar violin mix"). `rhythm`: the tight metal amp for its
+ * chords (else the drive). `scream`: the lead sustained as a driven string does at volume (a held note blooming into feedback, as a
+ * bow keeps a violin's going), its mids pushed. `legato`: its runs hammered on and pulled off (clear, nearly as loud as a picked note, as
+ * high gain makes them), and a long note after a leap slid into along the string. ?metal=old for all three as before.
+ */
+export const metalTone = { rhythm: true, scream: true, legato: true };
+
 export const LEAD_TONE: Record<GuitarLead, Amp> = { blues: 'crunch', metal: 'drive', country: 'twang', slide: 'twang', jazz: 'jazz', nylon: 'nylon', acoustic: 'acoustic' };
 
 /** Each lead's habits: how often it bends up into a long note, by how much (semitones) and how fast; its vibrato
@@ -75,6 +85,10 @@ const AMPS: Record<Amp, { drive: number; pickup: number; q: number; cab: number;
   // The bass guitar: round, picked with the fingers, a little hair from the amp.
   bass: { drive: 1.5, pickup: 1100, q: 0.8, cab: 2600, level: 1.24, pluck: 0.18, lead: 1 },
   drive: { drive: 16, pickup: 3800, q: 1.4, cab: 4600, level: 0.42, pluck: 0.55, lead: 0.203 },
+  // Metal's rhythm (19 Dec, the author: Metal's "rhythm has too much grunge"; it had the drive amp at the style's grit, about four times
+  // Grunge's crunch, and its mids pushed): high gain but tight. The lows cut before the amp (so a chug stays a thud, not a wool), less
+  // gain from the grit, the mids scooped after it and a presence peak: the chug's bite. `metalTone.rhythm` (?metal=old for the drive).
+  metal: { drive: 24, pickup: 4200, q: 1.3, cab: 6200, level: 0.42, pluck: 0.6, lead: 0.203 },
   // The guitar plan (22 Nov). A Telecaster's twang: bright bridge pickup, clean, picked hard (country, slide).
   twang: { drive: 1.5, pickup: 7500, q: 2.2, cab: 9000, level: 3.743, pluck: 0.8, lead: 0.246 },
   // A jazz box on the neck pickup: warm, round, the top rolled off, picked softly.
@@ -490,11 +504,12 @@ export class Guitar implements Instrument {
     const tight = ctx.createBiquadFilter();
     tight.type = 'highpass';
     // The basses keep their fundamentals (a low E is 41 Hz: a 70 Hz high-pass made the bass thin, 20 Nov).
-    tight.frequency.value = amp === 'bass' || amp === 'upright' ? 28 : a.drive > 3 ? 110 : 70;
+    tight.frequency.value = amp === 'bass' || amp === 'upright' ? 28 : amp === 'metal' ? 170 : a.drive > 3 ? 110 : 70;
     const level = ctx.createGain();
     // A bass with less body is quieter: made up, so swapping its body keeps its level (guitar lab, 20 Nov).
     const bodyMakeup = amp === 'bass' ? 1 + 1.03 * (1 - body) : 1;
-    level.gain.value = a.level * (sings ? a.lead : 1) * bodyMakeup;
+    // (Metal's lead with its scream sustains, so it is louder for the same tune: 1.9 LU over the soft pluck, measured; brought back.)
+    level.gain.value = a.level * (sings ? a.lead : 1) * bodyMakeup * (sings && lead === 'metal' && metalTone.scream ? 0.8 : 1);
     this.trim = level.gain.value;
     this.makeup = ctx.createGain();
     if (amp === 'upright') {
@@ -549,7 +564,7 @@ export class Guitar implements Instrument {
       mids.type = 'peaking';
       mids.frequency.value = 800;
       mids.Q.value = 0.7;
-      mids.gain.value = a.drive > 3 ? 5 : 1;
+      mids.gain.value = amp === 'metal' ? 1.5 : a.drive > 3 ? 5 : 1;
       // Into the amp at a guitar's level, well below full scale, so a clean amp stays clean and only drive (or grit)
       // breaks it up.
       const pre = ctx.createGain();
@@ -559,7 +574,30 @@ export class Guitar implements Instrument {
       weight.type = 'lowshelf';
       weight.frequency.value = 140;
       weight.gain.value = amp === 'bass' ? 9 : 0;
-      this.input.connect(squeeze).connect(tight).connect(weight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(cab).connect(level).connect(this.output);
+      if (amp === 'metal') {
+        // After the amp: the mids scooped, a presence peak (a metal rhythm's tight bite).
+        const scoop = ctx.createBiquadFilter();
+        scoop.type = 'peaking';
+        scoop.frequency.value = 550;
+        scoop.Q.value = 0.8;
+        scoop.gain.value = -6;
+        const presence = ctx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.value = 2800;
+        presence.Q.value = 1;
+        presence.gain.value = 3;
+        this.input.connect(squeeze).connect(tight).connect(weight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(scoop).connect(presence).connect(cab).connect(level).connect(this.output);
+      } else if (sings && lead === 'metal' && metalTone.scream) {
+        // The metal lead's voice (19 Dec, the author: "full metal guitars have a metal 'scream' to them - very vocal… almost like a guitar
+        // violin mix"): a resonance after the amp around where a cocked wah sits (before it, the drive flattened it: no change measured),
+        // so it sings, as well as the sustain (`play`).
+        const wah = ctx.createBiquadFilter();
+        wah.type = 'peaking';
+        wah.frequency.value = 1200;
+        wah.Q.value = 1.4;
+        wah.gain.value = 5;
+        this.input.connect(squeeze).connect(tight).connect(weight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(wah).connect(cab).connect(level).connect(this.output);
+      } else this.input.connect(squeeze).connect(tight).connect(weight).connect(mids).connect(pre).connect(this.shaper).connect(this.makeup).connect(cab).connect(level).connect(this.output);
     }
   }
 
@@ -570,7 +608,8 @@ export class Guitar implements Instrument {
     if (Math.abs(grit - this.lastGrit) < 0.05) return;
     this.lastGrit = grit;
     const base = AMPS[this.amp].drive;
-    const d = base * (1 + 3 * grit) + 6 * grit;
+    // (Metal's rhythm takes less from the grit: tight, not fuzzed.)
+    const d = this.amp === 'metal' ? base * (1 + grit) : base * (1 + 3 * grit) + 6 * grit;
     this.shaper.curve = saturationCurve(d);
     // Driven harder, at about the same loudness: what a string at a typical level comes out at, kept level.
     const out = (k: number) => Math.tanh(0.07 * k) / Math.tanh(k);
@@ -614,13 +653,20 @@ export class Guitar implements Instrument {
     const rested = !prior || t - prior.off > 0.25;
     const near = !!prior && t <= prior.off + 0.03 && t > prior.start;
     const slur = note.sing?.slideFrom;
-    const legato = line && near && slur !== undefined && Math.abs(slur) <= 2;
-    const glided = line && this.lead === 'slide' && near && prior!.pitch !== pitch && Math.abs(prior!.pitch - pitch) <= 7;
+    // (Metal, metalTone.legato: a quick run's steps hammered on and pulled off; a long note after a leap of up to a fifth slid into, about
+    // two in three, along the string. A metal player plays a line on one string or two, moving down the neck, not picking every note.)
+    const metalLine = this.lead === 'metal' && metalTone.legato && line && near && !!prior && prior.pitch !== pitch;
+    const run = metalLine && Math.abs(prior!.pitch - pitch) <= 3 && note.duration < 0.3;
+    const legato = line && near && ((slur !== undefined && Math.abs(slur) <= 2) || run);
+    const leap = metalLine && !legato && Math.abs(prior!.pitch - pitch) >= 3 && Math.abs(prior!.pitch - pitch) <= 7 && note.duration >= 0.3 && chance01(pitch * 3.7 + t * 13.1) < 0.65;
+    const glided = (line && this.lead === 'slide' && near && prior!.pitch !== pitch && Math.abs(prior!.pitch - pitch) <= 7) || leap;
+    const clear = this.lead === 'metal' && metalTone.legato;
     if (leading) this.down = rested || legato ? true : !this.down;
     const pickRoll = leading ? chance01(pitch * 7.13 + t * 91.7) : 0.5;
     const place = leading ? [4.6, 5.6, 7, 8.6][Math.floor(pickRoll * 4)]! : 7;
     // (A pull-off plucks the string a little as the finger leaves; a hammer-on hardly at all.)
-    const how = !leading ? 0 : legato ? (slur! > 0 ? -0.22 : -0.4) * (played ? 0.5 : 1) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
+    // (Clear, metal's: at high gain a hammer-on comes out nearly as bright and loud as a picked note.)
+    const how = !leading ? 0 : legato ? ((slur ?? pitch - prior!.pitch) > 0 ? -0.22 : -0.4) * (played ? 0.5 : 1) * (clear ? 0.3 : 1) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
     // Spoken: how the note is struck, from how a singer would begin it.
     //   dug (a t, k or p; or the first of a phrase, loud): the pick bites, choked a moment before, bright, sharp, the
     //     level spiking and settling; sometimes raked into across muted strings.
@@ -690,7 +736,7 @@ export class Guitar implements Instrument {
         before!.g.gain.cancelScheduledValues(t);
         before!.g.gain.setTargetAtTime(0, t, 0.006);
         skip = 0.012;
-        level *= legato ? 0.75 : 0.9;
+        level *= legato ? (clear ? 0.95 : 0.75) : 0.9;
         if (slides) {
           rates.push((p) => {
             p.setValueAtTime(2 ** ((before!.pitch - pitch) / 12), t);
@@ -734,7 +780,7 @@ export class Guitar implements Instrument {
         prior!.g.gain.cancelScheduledValues(at);
         prior!.g.gain.setTargetAtTime(0, at, 0.005);
       }
-      const rise = gesture === 'touched' ? 0.002 + 0.007 * spoken : legato || glided ? 0.006 : this.lead === 'nylon' || this.lead === 'jazz' ? 0.003 : 0.0012 + 0.002 * (1 - velocity);
+      const rise = gesture === 'touched' ? 0.002 + 0.007 * spoken : (legato || glided) && clear ? 0.0025 : legato || glided ? 0.006 : this.lead === 'nylon' || this.lead === 'jazz' ? 0.003 : 0.0012 + 0.002 * (1 - velocity);
       g.gain.setValueAtTime(0, t);
       if (gesture === 'dug' && spoken) {
         g.gain.linearRampToValueAtTime(level * (1 + 0.6 * spoken), t + rise);
@@ -847,6 +893,24 @@ export class Guitar implements Instrument {
           sg.gain.setTargetAtTime(0, t, 0.002);
           scrape.connect(sb).connect(sg).connect(this.input);
         }
+      }
+      if (this.lead === 'metal' && metalTone.scream && leading && note.duration >= 0.3 && !this.lite) {
+        // The scream (metalTone): a driven string at volume doesn't die away. The string's own sound held on (looped a few of its cycles
+        // from a moment in, in step with the string as it plays), coming up as the pluck fades and blooming over a long note into the
+        // amp, as feedback does and as a bow keeps a violin's string going: the vibrato and bends move it with the string.
+        const held = ctx.createBufferSource();
+        held.buffer = src.buffer;
+        const period = 1 / midiToHz(pitch);
+        held.loop = true;
+        held.loopStart = 0.2;
+        held.loopEnd = 0.2 + Math.max(1, Math.round(0.05 / period)) * period;
+        held.detune.value = src.detune.value;
+        const hg = ctx.createGain();
+        hg.gain.setValueAtTime(0, t);
+        hg.gain.linearRampToValueAtTime(0.5, t + 0.25);
+        hg.gain.setTargetAtTime(1.1, t + 0.3, 0.6);
+        held.connect(hg).connect(pu);
+        swings.push(held);
       }
       if (this.sings && note.sing) sing(ctx, swings.map((n) => n.detune), note, off, this.colour, this.sings, { param: g.gain, value: level });
       // A bass's body: its fundamental, as an amp and a DI give it (the string alone put a twelfth of its energy low

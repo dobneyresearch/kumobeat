@@ -99,8 +99,19 @@ const BUILD_WEIGHTS: Record<'house' | 'afro' | 'hiphop' | 'band', [BuildKind, nu
 
 const MELODIC: BuildKind[] = ['stabs', 'rise', 'sweep'];
 
+/**
+ * The share of pieces whose builds roll into the drop (19 Dec, the author: "Euro house clap-climb to drop becomes cliched over time", and
+ * in Metal "(and clap-climb drop)"): before, every build had a roll speeding up (40 of 40 Euro house pieces). Now a piece rolls by this
+ * share (shareAt); in the rest its builds carry the groove under the rising layers and the drums drop out for the last bar, the drop
+ * coming in on the silence. `buildTrial.always` for the old way (?builds=old).
+ */
+export const BUILD_ROLL = 0.35;
+export const buildTrial = { always: false };
+
 export interface BuildPlan {
   layers: BuildKind[];
+  /** A roll speeding up into the drop (the piece's choice, BUILD_ROLL); without one the groove carries and stops for the last bar. */
+  roll: boolean;
   /** Half a beat of silence before the drop: a breath. */
   breath: boolean;
 }
@@ -116,7 +127,9 @@ export function buildPlan(sketch: Sketch, family: Family, sectionId: string): Bu
         : family.group === 'Dance'
           ? 'house'
           : 'band';
-  const weights = BUILD_WEIGHTS[kind];
+  // (By the piece, not the section: a piece's builds are alike.)
+  const roll = buildTrial.always || makeRng(sketch.seed, `build/roll/${family.id}`).chance(shareAt(BUILD_ROLL, sketch.adventure));
+  const weights = roll ? BUILD_WEIGHTS[kind] : BUILD_WEIGHTS[kind].filter(([k]) => !ROLL_VOICE[k] && k !== 'stomp');
   const pick = (from: [BuildKind, number][]) => {
     const total = from.reduce((a, [, w]) => a + w, 0);
     let x = rng.next() * total;
@@ -130,7 +143,7 @@ export function buildPlan(sketch: Sketch, family: Family, sectionId: string): Bu
     const others = weights.filter(([k]) => MELODIC.includes(k) !== MELODIC.includes(first));
     if (others.length) layers.push(pick(others));
   }
-  return { layers, breath: rng.chance(0.5) };
+  return { layers, roll, breath: rng.chance(0.5) };
 }
 
 /** The roll's hits in one bar of a build, from the shared timing (doubling each quarter of the build). */
@@ -229,6 +242,16 @@ export function drums(ctx: BarContext): NoteEvent[] {
     const plan = buildPlan(ctx.sketch, ctx.family, section.id);
     const keeps = buildKeeps(ctx.inSection / section.bars);
     const rolls = plan.layers.filter((k) => ROLL_VOICE[k]);
+    if (!plan.roll) {
+      // No roll (BUILD_ROLL): the groove carries on under the rising layers, its kick and hats, and stops for the last bar.
+      if (plan.layers.includes('sweep') && ctx.inSection === 0) out.push({ tick: at(ctx, 0), length: section.bars * BAR, pitch: 117, velocity: 0.75, role: 'drums', voice: 'perc' });
+      if (lastBar) return out;
+      // (Four on the floor in dance; a band's kick on one and three, and the and of three; metal's on every eighth.)
+      const kicks: Pattern = ctx.family.group === 'Dance' ? GRAMMARS.houseKick(ctx.rng('kick'), 0.5) : new Array(16).fill(0).map((_, st) => (ctx.family.groove === 'metal' ? (st % 2 ? 0 : 0.8) : st === 0 || st === 8 ? 0.9 : st === 10 ? 0.6 : 0));
+      out.push(...hitsFrom(ctx, kicks, 'kick', 36));
+      out.push(...hitsFrom(ctx, GRAMMARS.houseHats(ctx.rng('hats'), 0.45), 'hat', 42, 0.8));
+      return out;
+    }
     // A build always has something driving it: a melodic build gets a quiet roll underneath (the hats in dance, the
     // toms in a band; no longer the clap).
     const band = ctx.family.group !== 'Dance';
@@ -616,14 +639,30 @@ function pushWith(ctx: BarContext, notes: NoteEvent[]): NoteEvent[] {
  * now and then a ghost note, in a rhythm of 8ths and 16ths that changes from bar to bar within the piece's own
  * feel. The chord's notes on the beats keep it from ever rubbing; the notes between walk to the next one.
  */
+/** Euro-disco's bass as it was before 19 Dec (three rhythms): ?discobass=old. */
+export const discoBassTrial = { old: false };
+
 function melodicBass(ctx: BarContext, root: number, kind: 'beat' | 'motown'): NoteEvent[] {
   const rng = ctx.rng('bass/melodic');
+  // (Euro-disco's, the only style with this bass, 19 Dec, the author: its "bass line ends up sounding very familiar on repeated playings";
+  // measured: three rhythms, each in 17-21 of 30 pieces. Now nine, from straight pumping eighths to the syncopated three, the verse's
+  // and the chorus's each the piece's own, so pieces and their choruses differ. `discoBassTrial.old` for the three: ?discobass=old.)
   const rhythms: number[][] =
     kind === 'motown'
       ? [
           [0, 3, 4, 6, 7, 8, 10, 11, 12, 14],
           [0, 2, 3, 4, 6, 8, 9, 10, 12, 14, 15],
           [0, 3, 4, 5, 6, 8, 11, 12, 14],
+          ...(discoBassTrial.old
+            ? []
+            : [
+                [0, 2, 4, 6, 8, 10, 12, 14],
+                [0, 4, 6, 8, 12, 14],
+                [0, 3, 6, 8, 11, 14],
+                [0, 2, 3, 4, 6, 8, 10, 11, 12, 14],
+                [0, 4, 7, 8, 12, 14, 15],
+                [0, 2, 4, 6, 8, 10, 12, 13, 14, 15],
+              ]),
         ]
       : [
           [0, 3, 4, 6, 8, 10, 12, 14],
@@ -631,7 +670,7 @@ function melodicBass(ctx: BarContext, root: number, kind: 'beat' | 'motown'): No
           [0, 2, 4, 6, 8, 11, 12, 14],
         ];
   // The piece's own rhythm; another on the last bar of a phrase, and a note dropped or added now and then.
-  const main = makeRng(ctx.pattern, `bass/melodic/${kind}`).int(0, rhythms.length - 1);
+  const main = discoBassTrial.old || kind !== 'motown' ? makeRng(ctx.pattern, `bass/melodic/${kind}`).int(0, rhythms.length - 1) : makeRng(ctx.sketch.seed, `bass/melodic/${kind}/${ctx.section.kind === 'drop' ? 'chorus' : 'verse'}`).int(0, rhythms.length - 1);
   let steps = rhythms[ctx.inSection % 4 === 3 ? (main + 1) % rhythms.length : main]!.filter((s, i) => i === 0 || !rng.chance(0.08 + 0.1 * (0.5 - ctx.intent.richness)));
   if (rng.chance(0.25 + 0.3 * ctx.intent.richness)) steps = [...new Set([...steps, rng.pick([5, 9, 13])])].sort((a, b) => a - b);
   const scale = ctx.sketch.scale;
@@ -2670,12 +2709,12 @@ export function texture(ctx: BarContext): NoteEvent[] {
   }
   // By a lake or in the clouds (a place with a pad), a pad lies under everything.
   const padded = !!ctx.sketch.scene && !!SCENES[ctx.sketch.scene].pad;
-  if (!ctx.section.roles.includes('texture') && !padded && !(ctx.family.palette.padUnder && ctx.section.roles.includes('chords'))) return [];
+  if (!ctx.section.roles.includes('texture') && !padded && !(ctx.family.palette.padUnder && ctx.section.roles.includes('chords') && (ctx.family.palette.padUnder !== 'drops' || ctx.section.kind === 'drop'))) return [];
   // The hip-hop mix's styles have no pad otherwise (it was silent there).
   const lake = padded && ctx.section.kind !== 'intro';
   const hipHopMix = (ctx.family.palette.mix ?? (ctx.family.palette.pump ? 'house' : 'boombap')) === 'boombap';
   // A style with a pad under everything (Motown's gospel organ) plays it wherever the chords are.
-  const under = !!ctx.family.palette.padUnder && ctx.section.roles.includes('chords');
+  const under = !!ctx.family.palette.padUnder && ctx.section.roles.includes('chords') && (ctx.family.palette.padUnder !== 'drops' || ctx.section.kind === 'drop');
   if (hipHopMix && !lake && !under) return [];
   if (!(ctx.section.kind === 'drop' || ctx.section.kind === 'break' || lake || under)) return [];
   // A soft pad on the chord, low root and upper tones, held through the bar.
