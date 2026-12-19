@@ -75,7 +75,9 @@ export const FRENCH_CHANSON: Family = {
 export const COUNTRY: Family = {
   id: 'country',
   // The verse: its own tune in some pieces, another mode in fewer (26 Nov).
-  ownVerse: VERSE,
+  // (A story told in nearly every verse, 19 Dec: the author, "country is more Rawhide or Stand by your man story telling". ?country=old.)
+  ownVerse: { tune: 0.95, view: VERSE.view },
+  tells: true,
   name: 'Country',
   group: 'Folk',
   description:

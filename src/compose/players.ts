@@ -1854,6 +1854,18 @@ const VERSE_TALK: [number, number][][] = [
   [[2, 1], [3, 1], [4, 2], [6, 2], [8, 2], [10, 6], [18, 2], [20, 2], [22, 2], [24, 2], [26, 6]],
   [[4, 2], [6, 2], [8, 2], [10, 2], [12, 4], [20, 2], [22, 2], [24, 8]],
 ];
+/**
+ * A storyteller's verse (19 Dec, the author on Country: "Country vocal lead though isn't very 'country music' ish - country is more
+ * Rawhide or Stand by your man story telling"): a line coming in just before the beat, running on in eighths and a dotted push, landing
+ * on a held note; or ending with the pickup into the next line. Many syllables on few notes (`Family.tells`), in the spirit of the
+ * storytelling ballads and the trail songs, no song's tune.
+ */
+const VERSE_STORY: [number, number][][] = [
+  [[3, 1], [4, 2], [6, 1], [7, 1], [8, 2], [10, 2], [12, 4], [19, 1], [20, 2], [22, 2], [24, 8]],
+  [[2, 2], [4, 1], [5, 1], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [16, 8], [28, 2], [30, 2]],
+  [[4, 2], [6, 2], [8, 1], [9, 1], [10, 2], [12, 2], [14, 2], [16, 10], [27, 1], [28, 2], [30, 2]],
+  [[0, 3], [3, 1], [4, 2], [6, 2], [8, 4], [14, 2], [16, 3], [19, 1], [20, 2], [22, 2], [24, 8]],
+];
 const VERSE_SPARE: [number, number][][] = [
   [[0, 6], [6, 2], [8, 8], [20, 4], [24, 8]],
   [[2, 2], [4, 8], [16, 4], [20, 4], [24, 8]],
@@ -1872,11 +1884,13 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
   const hookNotes = hookPhrases.flat();
   const hookMean = hookNotes.reduce((a, n) => a + n.pitch, 0) / hookNotes.length;
   const perPhrase = hookNotes.length / hookPhrases.length;
-  const pool = perPhrase <= 7 ? VERSE_TALK : perPhrase >= 10 ? VERSE_SPARE : [...VERSE_TALK, ...VERSE_SPARE];
+  // (A storyteller's verse is never spare: the story is told in it.)
+  const tells = !!FAMILIES[sketch.familyId]?.tells;
+  const pool = tells ? [...VERSE_STORY, ...VERSE_STORY, ...VERSE_TALK] : perPhrase <= 7 ? VERSE_TALK : perPhrase >= 10 ? VERSE_SPARE : [...VERSE_TALK, ...VERSE_SPARE];
   const rhythm = pool[rng.int(0, pool.length - 1)]!;
   // Words first (16 Dec, lines.ts): in most pieces the verse's two lines scanned from a hidden stress pattern instead, a pair on one
   // metre; under a busy hook, sparer (fewer unstressed syllables).
-  const pair = wordsFirst(sketch) ? verseLines(sketch, perPhrase >= 10) : null;
+  const pair = wordsFirst(sketch) && !tells ? verseLines(sketch, perPhrase >= 10) : null;
   // The lower part of where the tune is sung, up to just under the hook's middle; within the tune's range (the listener's,
   // and the singer's), so under a hook already sung at the bottom of it the verse sits level with it.
   const all = tuneTones({ ...sketch, scale });
@@ -1896,7 +1910,8 @@ function planVerse(sketch: Sketch, hookPhrases: HookNote[][]): HookNote[][] {
       let score = 0;
       raw.forEach((p, k) => {
         if (strong[k]) score += isChordTone(chordFor(rhythm[k]![0], 0), p) ? 3 : -2;
-        if (k > 0) score += p === raw[k - 1] ? 1 : Math.abs(p - raw[k - 1]!) <= 2 ? 1 : Math.abs(p - raw[k - 1]!) > 4 ? -3 : 0;
+        // (A storyteller recites: more of the line on one note.)
+        if (k > 0) score += p === raw[k - 1] ? (tells ? 2.5 : 1) : Math.abs(p - raw[k - 1]!) <= 2 ? 1 : Math.abs(p - raw[k - 1]!) > 4 ? -3 : 0;
       });
       const span = Math.max(...raw) - Math.min(...raw);
       score += span <= 7 ? 3 : -(span - 7);

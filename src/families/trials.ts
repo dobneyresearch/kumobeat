@@ -5,7 +5,8 @@ import { buildTrial, discoBassTrial } from '../compose/players.ts';
 import { waltzTrial } from '../compose/triple.ts';
 import { metalTone } from '../sound/instruments/guitar.ts';
 import { CELTIC } from './air.ts';
-import { FRENCH_CHANSON } from './newer.ts';
+import { COUNTRY, FRENCH_CHANSON } from './newer.ts';
+import { VERSE } from './verse.ts';
 
 /** Each change's flag (?builds=old and so on) and what it puts back. */
 export const STYLE_TRIALS: Record<string, () => void> = {
@@ -29,6 +30,12 @@ export const STYLE_TRIALS: Record<string, () => void> = {
     CELTIC.sections = { ...CELTIC.sections, hook: { ...CELTIC.sections.hook!, intent: { energy: [0.45, 0.5], density: [0.4, 0.4] } } };
     const { levels: _l, crescendo: _c, ...palette } = CELTIC.palette;
     CELTIC.palette = palette;
+  },
+  // Country's verse as it was (its own tune in some pieces, not told as a story).
+  country: () => {
+    const { tells: _t, ...rest } = COUNTRY;
+    Object.assign(COUNTRY, { ...rest, ownVerse: VERSE });
+    delete (COUNTRY as { tells?: boolean }).tells;
   },
   // Euro-disco's three bass rhythms.
   discobass: () => void (discoBassTrial.old = true),

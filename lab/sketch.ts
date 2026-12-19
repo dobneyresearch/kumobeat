@@ -164,6 +164,7 @@ function toListenFor(r: Rendered): string {
     chanson: 'The waltz lifted: a soft touch on one, a swish on two and three (two a hair early), the bass lighter and shorter.',
     'french-chanson': `No middle section; the accordion held under the choruses${chorus ? ` (from ${at(chorus.startBar)})` : ''}; the voice 2 dB up.`,
     'celtic-air': `The chorus opening out${chorus ? ` at ${at(chorus.startBar)}` : ''}: about 3 dB over the verse.`,
+    country: 'The verse told as a story: lines coming in just before the beat, more words on fewer notes, landing on a held note.',
     'euro-disco': "The bass: the verse's figure and the chorus's this piece's own (from nine, not three).",
   };
   if (notes[r.family.id]) out.push(notes[r.family.id]!);
@@ -323,7 +324,8 @@ if (params.get('rasp') === 'on') voiceTone.rasp = true;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
 // The style changes of 19 Dec, each with a way back (families/trials.ts): ?builds=old, ?metal=old, ?waltz=old, ?chanson=old,
-// ?celtic=old, ?discobass=old; ?styles=before for all of them.
+// ?celtic=old, ?discobass=old,
+// ?country=old; ?styles=before for all of them.
 applyStyleTrials(params);
 const port = params.get('report');
 if (params.get('auto') === '1' && port) {

@@ -227,6 +227,11 @@ export interface Family {
    */
   persona?: { lowVerse?: boolean; spoken?: boolean; twin?: boolean };
   /**
+   * The verse tells a story (19 Dec, Country): its own tune in nearly every piece, in a storyteller's rhythms (in just before the beat,
+   * running eighths, landing on a held note) and recited, many syllables on few notes.
+   */
+  tells?: boolean;
+  /**
    * The verses' own progressions (for sections with harmony 'verse'), in the same key: e.g. centred on the relative
    * minor (vi–IV–V–vi) under a major chorus, the 70s pop lift.
    */

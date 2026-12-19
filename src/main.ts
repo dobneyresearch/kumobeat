@@ -2016,7 +2016,8 @@ if (new URLSearchParams(location.search).get('rasp') === 'on') voiceTone.rasp = 
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 // The style changes of 19 Dec, each with a way back (families/trials.ts): ?builds=old, ?metal=old, ?waltz=old, ?chanson=old,
-// ?celtic=old, ?discobass=old; ?styles=before for all of them.
+// ?celtic=old, ?discobass=old,
+// ?country=old; ?styles=before for all of them.
 applyStyleTrials(new URLSearchParams(location.search));
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));
 let quality = 'auto';

@@ -290,6 +290,10 @@ kept behind a flag (`families/trials.ts`; `?styles=before` for all of them). *No
   under the choruses (it was the pad's choice, but no section had a pad); the voice 2 dB up. `?chanson=old`.
 - *Celtic air* ("the chorus could come up more"): its chorus 0.8-1.0 dB over the verse → 3.0-3.3 (the fader ridden with the energy,
   `crescendo` 8; the chorus's energy up; the tune 2 dB up, the backing 2 back). `?celtic=old`.
+- *Country's verse told as a story* (the author: "Country vocal lead though isn't very 'country music' ish - country is more Rawhide or
+  Stand by your man story telling"; `Family.tells`): its own verse tune in nearly every piece, in a storyteller's rhythms, recited.
+  Measured over 40 pieces: notes a bar 3.7 → 4.9, repeated notes 45% → 51%, phrases coming in before the beat 34% → 61%, range 6.9 →
+  5.8 semitones; pieces with their own verse 28 → 31. `?country=old`.
 - *Euro-disco's bass* ("very familiar on repeated playings"): three rhythms, each in 17-21 of 30 pieces → nine, the verse's and the
   chorus's each the piece's own (the commonest now in 14 of 30, 6% of bars). `?discobass=old`.
 - *Metal's lead taut* (the author: "By down the string I meant one string played closer to the bridge which is the common more taught

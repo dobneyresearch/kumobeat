@@ -250,8 +250,8 @@ exports[`'Country, seed 1' > matches its snapshot (so any change to the music is
 
 exports[`'Country, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
-  "events": 3256,
-  "hash": 856385461,
+  "events": 3308,
+  "hash": 1769862655,
   "plan": "103 BPM, mixolydian on 4, A Bm A Bm, intro:2 verse:8 chorus:8 drumbreak:4 verse:8 chorus:8 solo:8 chorus:8 outro:4",
 }
 `;
