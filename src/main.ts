@@ -2008,8 +2008,11 @@ if (new URLSearchParams(location.search).get('voice') === 'old') {
   voiceTone.home = false;
 }
 if (new URLSearchParams(location.search).get('room') === 'on') voiceTone.open = false;
-// The words in English (19 Dec, compose/english.ts; off until heard): ?words=english.
-if (new URLSearchParams(location.search).get('words') === 'english') lyricTone.english = true;
+// (English since 19 Dec, the author: "I'd keep English words on - I think that needs a fuller listen over time"; ?words=latin for the
+// Latin-like.)
+if (new URLSearchParams(location.search).get('words') === 'latin') lyricTone.english = false;
+// The singer's rasp off since round nine (voiceTone.rasp): ?rasp=on for it.
+if (new URLSearchParams(location.search).get('rasp') === 'on') voiceTone.rasp = true;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 // The style changes of 19 Dec, each with a way back (families/trials.ts): ?builds=old, ?metal=old, ?waltz=old, ?chanson=old,

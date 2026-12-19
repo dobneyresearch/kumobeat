@@ -102,7 +102,8 @@ What it sings is chosen by the listener (the menu under Variation):
   rule, consonants carry over onto the next vowel ("lo-re-mip-sum"), and runs of la-la and an open "ooh" on a long last note are mixed in.
   "Sung" adds the singer's bends; "plain" leaves them out.
 
-- **Words, in English** (19 Dec; not in the menu, off until heard: `?words=english`, `lyricTone.english`): common words in simple lines (`compose/english.ts`),
+- **Words, in English** (19 Dec; the default since round nine, "I'd keep English words on… a fuller listen over time"; `?words=latin` for
+  the Latin-like; `lyricTone.english`): common words in simple lines (`compose/english.ts`),
   chosen so their stresses fall on the strong beats, paired lines rhyming by family ("night, light, tonight"); everyday words put together
   by chance, no song's words. English's own vowels and its moving vowels ("day", "night") go to the sung voice only
   (`Inflection.shade`, `.glide`); every other instrument sings the nearest of the six (`Vowel`).
@@ -123,8 +124,9 @@ under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes
   (`voice-net.ts`, LEADS 18). VocalSet and Vocadito are measured, never played.
 - **Its switches** are `voiceTone` in `voice.ts`, each with a doc comment saying what it does and who heard it. On: `clean` (the
   band's grit kept off the voice), `open` (out of the short room: Britpop's "singing into a bottle"; `?room=on` puts it back), `home`.
-  Off until heard (round nine): `onset` (a phrase begun as a singer begins one, a little under the note: the "trumpet burp"), `breathy`
-  (more breath at the ends of the range, gently). Off after hearing: `air`, and the older layers.
+  On since round nine: `onset` (a phrase begun as a singer begins one, a little under the note: the "trumpet burp"). Off after hearing:
+  `rasp` (the singer's own rasp on pushed notes: "the voice should not have the rasp… cleaner and more natural over the top"; `?rasp=on`),
+  `breathy`, `air`, and the older layers.
 
 **Devices with the voice**, each by its share in a piece, never every piece: the voice first (the intro's phrase sung alone, the band after:
 `compose.ts`, `VOICE_FIRST`) and a spoken first verse over the drums and bass (`story.ts`, `spokenBar`).

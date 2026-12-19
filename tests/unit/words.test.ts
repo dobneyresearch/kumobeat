@@ -1,13 +1,18 @@
 // Words that don't matter (words.ts): the chorus sings the same Latin-like syllables on the same notes every time.
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compose } from '../../src/compose/compose.ts';
 import { fullHook } from '../../src/compose/players.ts';
 import { PPQ } from '../../src/core/time.ts';
-import { lyricFor, rhymeFor, sung, word } from '../../src/compose/words.ts';
+import { lyricFor, lyricTone, rhymeFor, sung, word } from '../../src/compose/words.ts';
 import { FAMILIES } from '../../src/families/index.ts';
 
 const BAR = 4 * PPQ;
+
+// (The Latin-like words: English has been the default since 19 Dec, english.test.ts.)
+let was = true;
+beforeAll(() => void ((was = lyricTone.english), (lyricTone.english = false)));
+afterAll(() => void (lyricTone.english = was));
 
 describe('the chorus has words (when asked for)', () => {
   it('off by default: no words anywhere', () => {

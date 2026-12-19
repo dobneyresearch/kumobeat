@@ -21,9 +21,10 @@ import { englishLine } from './english.ts';
 
 /**
  * The words in English (19 Dec, english.ts): common words in simple lines, rhymed, their stresses on the beats; Latin-like otherwise.
- * Off until heard (?words=english in the app and the sketch lab; the voices lab's round nine).
+ * On since 19 Dec (round nine didn't tell them apart; the author: "I'd keep English words on - I think that needs a fuller listen over
+ * time"); ?words=latin in the app and the sketch lab for the Latin-like.
  */
-export const lyricTone = { english: false };
+export const lyricTone = { english: true };
 
 /** The word bank: lorem ipsum and Latin of songs and prayers, by syllables. */
 const WORDS = [

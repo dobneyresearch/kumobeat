@@ -713,15 +713,24 @@ export const voiceTone = {
    * over some 200 ms (-54 at 60 ms, -27 at 120); is at full level within 20 ms; a shade brighter at once (+40 Hz). Ours was on the note
    * within 40 ms, took 40-55 ms to come up, and the low singer started darker and opened (a brass player's "bwah"). With it, the sung
    * voice's first note of a phrase (after a rest of PHRASE_GAP, not already slid or scooped into) starts ONSET_UNDER cents further under,
-   * rising as a singer's does, comes up in ONSET_ATTACK, and at its full effort. Off by default until heard.
+   * rising as a singer's does, comes up in ONSET_ATTACK, and at its full effort. Round nine (19 Dec): chosen 3 of 4 (Country: "A is very
+   * good"); the default since.
    */
-  onset: false,
+  onset: true,
   /**
    * More air at the ends of the range, gentler (19 Dec; round eight on `air`: chosen 3 of 4 but "B has too much rasp (sounds like a sore
    * throat) and hiss and rasp in it - just too much, but clean that up and it might work", Britpop "fuzz/rattle", Soul ballad "a squeak"):
-   * the breath alone, BREATHY of air's, the folds' cycles no rougher than usual (the rattle and rasp most likely theirs). Off until heard.
+   * the breath alone, BREATHY of air's, the folds' cycles no rougher than usual (the rattle and rasp most likely theirs). Round nine:
+   * chosen 1 of 4 ("bit instrumental", "in a bottle with a clipped top"): left off.
    */
   breathy: false,
+  /**
+   * The singer's own rasp on the notes pushed hardest (Palette.voiceGrit: Britpop, Grunge and others). Off since round nine (19 Dec, the
+   * author: "what comes out strongly is that the voice should not have the rasp. The instruments can have it, but I think the voice
+   * itself needs to be cleaner and more natural over the top (the constrast will be better)"; in the pairs: "too much rasp… not so even
+   * d-d-d-d-d-d", "turn off the rasp of voices or make it really minimal"; Country, which has none, heard best). ?rasp=on for it.
+   */
+  rasp: false,
 };
 
 /**
@@ -1241,7 +1250,7 @@ export class Voice implements Instrument {
     // singer pushes, but the guitars are the ones through the amp.)
     // (And a singer's own, whatever the band's amps do: on the notes pushed hardest, the chorus's and the line's high
     // points, never the quiet ones: 25 Nov, the author on grunge's low voice, "pretty cool".)
-    const pushed = this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1);
+    const pushed = voiceTone.rasp ? this.rough * Math.max(0, Math.min(1, (velocity - 0.7) / 0.2)) * (sung?.ghost ? 0 : 1) : 0;
     // (Clean: the band's grit leaves the voice alone; only the singer's own rasp, on the notes pushed: see voiceTone.clean.)
     const banded = voiceTone.clean ? 0 : (this.colour.grit ?? 0);
     const grit = Math.min(0.35, Math.max(banded, pushed));

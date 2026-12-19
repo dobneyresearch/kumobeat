@@ -42,8 +42,9 @@ describe('English lines', () => {
 });
 
 describe('the switch', () => {
-  beforeAll(() => void (lyricTone.english = true));
-  afterAll(() => void (lyricTone.english = false));
+  let was = true;
+  beforeAll(() => void ((was = lyricTone.english), (lyricTone.english = true)));
+  afterAll(() => void (lyricTone.english = was));
   it('lyricFor sings English when on; a piece composes with it', () => {
     const l = lyricFor(7, 'chorus', notes(6), rhymeFor(7, 'chorus'));
     expect(l.length).toBe(6);

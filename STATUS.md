@@ -267,6 +267,13 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**19 Dec (evening).** Round nine heard (LEADS 22): the voice without its rasp in every style ("the voice should not have the rasp. The
+instruments can have it… cleaner and more natural over the top"; `?rasp=on`); the phrase's start the default (3 of 4); the gentler air left
+off (1 of 4); English words the default though not told apart ("needs a fuller listen over time"; `?words=latin`). Phones: the silent
+four seconds found (a note started a moment early fell before its chunk's render and threw; fixed, none in 9 runs, 2 in 10 before);
+`?measure` now measures the voice new and old (on the computer the lead 1.5% of real time against 1.2%, the backing 1.7 against 1.1;
+the phone not yet). Britpop's "bottle" still heard in every pair: to hear again without the rasp. *Not heard.*
+
 **19 Dec (later): the styles the author listened to.** Each note turned into something measured and changed in the app, the old way
 kept behind a flag (`families/trials.ts`; `?styles=before` for all of them). *Not heard.*
 - *Builds* (Euro house's and Metal's "clap-climb to drop… cliched over time"): every build had rolled into the drop (40 of 40 Euro house
