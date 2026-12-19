@@ -193,7 +193,7 @@ export interface Family {
    * The drummer: how the grammars become a kit part, with its own percussion and fills. Unset: house for
    * four-on-the-floor styles, boom-bap otherwise.
    */
-  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk' | 'country' | 'ballad';
+  groove?: 'garage' | 'breakbeat' | 'trap' | 'amapiano' | 'dembow' | 'bossa' | 'jazz' | 'ska' | 'rock' | 'metal' | 'motown' | 'funk' | 'disco' | 'folk' | 'country' | 'ballad' | 'stomp';
   /**
    * How the tune is phrased: 'rhythmic' (a sharp beat: the tune locks to it, detached, accented with the beat and the
    * off-beats, few slides; ska, funk, soul, Motown, disco, the guitar bands) or 'legato' (sung across the beat).

@@ -47,4 +47,5 @@ export const BALANCE: Record<string, Record<Group, number | null>> = {
   'dance-anthem': { rhythm: -6, bass: -2.5, lead: -15.5, drums: -1.5 },
   'minimal': { rhythm: -8.5, bass: -2, lead: -6.5, drums: null },
   'nocturne': { rhythm: -2, bass: null, lead: -4.5, drums: null },
+  'voices': { rhythm: null, bass: null, lead: -1.5, drums: -5 },
 };

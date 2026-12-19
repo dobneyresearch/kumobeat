@@ -86,7 +86,10 @@ export function planStory(sketch: Sketch, family: Family): Story {
   }
   // The signature: most pieces have one; it marks every way into a chorus.
   const kinds: Candy[] = ['swell', 'stab', 'riser', 'impact'];
-  const signature = rng.chance(0.8) ? rng.pick(kinds) : null;
+  // (Drawn the same everywhere, so nothing else a seed plays moves; none where there are only people, hands and feet: a producer's
+  // sweep or orchestra stab isn't theirs, Voices and hands, 19 Dec.)
+  const drawn = rng.chance(0.8) ? rng.pick(kinds) : null;
+  const signature = family.groove === 'stomp' ? null : drawn;
   // Once in the piece: the beat drops out for the last bar before a later chorus (the band holds its breath).
   const once: Record<number, Candy> = {};
   const later = choruses.slice(1);
@@ -98,7 +101,7 @@ export function planStory(sketch: Sketch, family: Family): Story {
   const adventure = family.adventure ?? ({ Mellow: 0.45, 'Soul & funk': 0.4, 'Pop & global': 0.35, 'Guitar bands': 0.3 } as Record<string, number>)[family.group] ?? 0.15;
   const middle = choruses.slice(1, -1).filter((c) => c.roles.includes('hook'));
   const weave = middle.length && rng.chance(Math.min(0.8, 0.3 + adventure)) ? rng.pick(middle).id : null;
-  const unison = choruses.length > 1 && last && last.roles.includes('hook') && last.roles.includes('drums') && last.bars >= 4 && rng.chance(0.2 + 0.5 * adventure) ? last.id : null;
+  const unison = choruses.length > 1 && last && last.roles.includes('hook') && last.roles.includes('drums') && last.roles.includes('bass') && last.bars >= 4 && rng.chance(0.2 + 0.5 * adventure) ? last.id : null;
   // A spoken verse, in some pieces (its own stream, so nothing else a seed plays moves): the first verse with the tune in it, not where
   // the verse is half-spoken already (the persona), nor in three-four, nor in the classical styles or those whose tune is as written.
   const firstVerse = sketch.sections.find((s) => dress[s.id] === 'close' && s.roles.includes('hook') && s.bars >= 4);

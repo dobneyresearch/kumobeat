@@ -262,5 +262,11 @@
   "bass": null,
   "lead": -4.5,
   "drums": null
+ },
+ "voices": {
+  "rhythm": null,
+  "bass": null,
+  "lead": -1.5,
+  "drums": -5
  }
 }

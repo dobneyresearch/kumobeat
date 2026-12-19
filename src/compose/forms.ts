@@ -22,13 +22,19 @@ export const SHARED_SECTIONS: Record<string, SectionTemplate> = {
 /** A section template by name: the style's own, or a shared one. */
 /** Does the style have drums at all (furniture music and the Celtic air don't)? */
 export const hasDrums = (family: Family) => Object.values(family.sections).some((t) => t.roles.includes('drums'));
+/** Does the style ever play this part (Voices and hands has no bass or chords, 19 Dec)? */
+const plays = (family: Family, role: 'bass' | 'chords') => Object.values(family.sections).some((t) => t.roles.includes(role));
 
 export function templateOf(family: Family, name: string): SectionTemplate {
   const own = family.sections[name];
   const t = own ?? SHARED_SECTIONS[name];
   if (!t) throw new Error(`No section '${name}' in ${family.id}`);
-  // A shared section in a style without drums plays without them.
-  return own || hasDrums(family) ? t : { ...t, roles: t.roles.filter((r) => r !== 'drums') };
+  // A shared section in a style without drums plays without them; without a bass or chords (voices alone), without those.
+  if (own) return t;
+  // (Only where there is neither: a nocturne's piano has no bass of its own but its shared sections keep one, as they always have.)
+  const band = plays(family, 'bass') || plays(family, 'chords');
+  const lacks = (r: string) => (r === 'drums' && !hasDrums(family)) || ((r === 'bass' || r === 'chords') && !band);
+  return t.roles.some(lacks) ? { ...t, roles: t.roles.filter((r) => !lacks(r)) } : t;
 }
 
 /** Is this section where the hook plays in full (a drop, a chorus, a hook)? */
@@ -46,6 +52,8 @@ const laterPayoff = (form: string[], family: Family) => {
 const MOVES: Record<string, Move> = {
   // A middle eight before the last chorus.
   bridge: (form, family) => {
+    // (Its point is new chords: not where nobody plays chords.)
+    if (!plays(family, 'chords')) return null;
     const at = laterPayoff(form, family);
     if (at < 0 || form.includes('bridge')) return null;
     return [...form.slice(0, at), 'bridge', ...form.slice(at)];

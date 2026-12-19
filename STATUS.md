@@ -8,7 +8,7 @@ for somebody taking it on their own journey with their own Claude; no licence is
 
 ## In one paragraph
 
-Kumobeat composes music live in forty-four styles (eight groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
+Kumobeat composes music live in forty-five styles (eight groups: Dance, Hip-hop, Mellow, Pop & global, Guitar bands,
 Soul & funk, Folk, Classical), in four-four, three-four and six-eight, and lets you steer it. Press Play and it drives
 through the tracks, each about two and a half minutes (house, furniture music and the crescendo longer), blending one
 into the next. Surprise me is on from the start and picks from your playlist (styles and groups ticked on or off).
@@ -125,7 +125,7 @@ on the timeline). Two tabs: **Listen** and **Advanced** (it remembers which). Ho
 
 ## What exists
 
-- **Forty-four styles, in eight groups** (the list is in `src/families/`; the history of each is in the table under
+- **Forty-five styles, in eight groups** (the list is in `src/families/`; the history of each is in the table under
   Known gaps): Dance (Euro house, deep house, Afro house, nu-disco, UK garage, drum & bass, disco, disco funk, dance
   anthem), Hip-hop (boom-bap, trap, Dilla swing, G-funk), Mellow (lo-fi hip-hop, bossa nova, café jazz, Celtic air, swing
   crooner), Pop & global (Euro pop, amapiano, reggaeton, ska, Euro-disco pop, reggae), Guitar bands (British beat, grunge,
@@ -267,6 +267,16 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**19 Dec (night): Voices and hands, a style of voice and rhythm** (`src/families/voices.ts`; the author: "I'd like to do 9 -
+particularly the style build on voice and rhythm", and from LEADS 20: "just the rhythm and sounds of the voice… then add music but no
+instruments… then… call-and-respond… lead voice over a choir"). No instruments: the voice alone to begin (35 of 40 pieces), the verse
+half-spoken and told as a story over stomps (the cajón's bass) and claps (a single clap in the verse, the group's in the chorus: the
+`stomp` groove, grooves.ts), the chorus answered by a group and sung with them, a choir growing chorus by chorus (backing notes a bar
+2.9, 14.5, 16.2, 20.6), the voices alone before the last chorus. No producer's sweeps or stabs; shared sections play only what it has
+(forms.ts), no middle eight (it is new chords), no unison (it needs a bass). 2.5 minutes on average; −14.0 LUFS, the voice 1.2 dB over
+the hands and the singers ridden; its balance measured (lead −1.5, drums −5). On the road under Earthy and Green and wild. In the sketch
+lab's "New to hear". *Not heard.*
+
 **19 Dec (evening).** Round nine heard (LEADS 22): the voice without its rasp in every style ("the voice should not have the rasp. The
 instruments can have it… cleaner and more natural over the top"; `?rasp=on`); the phrase's start the default (3 of 4); the gentler air left
 off (1 of 4); English words the default though not told apart ("needs a fuller listen over time"; `?words=latin`). Phones: the silent
@@ -331,7 +341,7 @@ not yet measured cleanly.
   Euro pop in Lite: 2 of 9 runs of the code before this change, 1 of 5 after it; an error thrown in the recorded instruments' `play`,
   sampler.ts, caught as "Rendering ahead:" and passed over). Not yet found which note.
 - *Still open:* a trace of trumpet low and the flute high until round eight is heard; consonants made by the mouth's own movement
-  rather than bursts; real words in English; a whole style of voice and rhythm (only a device for now); the ccMixter references, by hand.
+  rather than bursts; real words in English; a whole style of voice and rhythm (Voices and hands, 19 Dec evening); the ccMixter references, by hand.
 
 **18 Dec.** Round six heard: "The new voice is better… implement that as the default so i can get used to listening to it". The sung
 voice is the default, with the band's grit kept off it (`?voice=old` for both as they were). Still "the 'singing into a bottle' sound
@@ -955,7 +965,7 @@ except the early drive centre, the tracks and the mixer.
 src/core/       time, seeded randomness, noise, the order field and its settings under the lid (noisemap.ts), curves, the
                 intent bus, the project model
 src/theory/     pitch, scales and modes, chords, voicing, guitar shapes, rhythm, schemata
-src/families/   the forty-four style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk), the verse's and the hook's
+src/families/   the forty-five style recipes (house, hiphop, mellow, more, wider, guitar, soul, disco, air, folk), the verse's and the hook's
                 shares (verse.ts)
 src/compose/    the planner, the players, the grooves, the forms, the scenery, the arrangement (arrange.ts), the hook first (hookfirst.ts), the choir (choir.ts), the rhythm hand
                 (hand.ts), the tune's range (range.ts), chords varied

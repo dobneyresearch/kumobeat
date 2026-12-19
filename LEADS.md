@@ -495,6 +495,11 @@ without the distraction of other instrumentation that catches my ear."
 someone singing into a bottle", "the verb in the voice dominates and is horribly regular - like using a mute on a trumpet", "singing through
 a pipe or drum". The layers sit on a base tone the ear doesn't take for a voice.
 
+**19 Dec: a style of it.** The author: "I'd like to do 9 - particularly the style build on voice and rhythm". Voices and hands
+(`families/voices.ts`) follows the order above: the voice alone, then the voices with hands and feet (stomps on a cajón's bass, claps),
+call and response with a group, a choir growing under the chorus, the voices alone again before the end. The verse is half-spoken and
+told as a story (persona `spoken`, `tells`). It lets the voice be heard "without the distraction of other instrumentation". *Not heard.*
+
 ## 21. The base tone: the singer's formant (17 Dec)
 
 The author: "Done the voice tests, but really neither of them are hitting the spot. There is something deeper going on with the sound. High vocals sound like a flute. And low vocals sound like trumpets or voices echoing down a drain pipe. I'm not getting enough that makes the base sound resemble a voice."

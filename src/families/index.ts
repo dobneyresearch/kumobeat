@@ -12,6 +12,7 @@ import { CELTIC, FURNITURE } from './air.ts';
 import { CHANSON, IRISH_JIG } from './folk.ts';
 import { AMAPIANO, LIQUID_DNB, REGGAETON, TRAP, UK_GARAGE } from './wider.ts';
 import { BRITPOP, CLASSIC_CHANSON, COUNTRY, FRENCH_CHANSON, REGGAE } from './newer.ts';
+import { VOICES } from './voices.ts';
 
 export const FAMILIES: Record<string, Family> = {
   [EURO_HOUSE.id]: EURO_HOUSE,
@@ -58,6 +59,7 @@ export const FAMILIES: Record<string, Family> = {
   [DANCE_ANTHEM.id]: DANCE_ANTHEM,
   [MINIMAL.id]: MINIMAL,
   [NOCTURNE.id]: NOCTURNE,
+  [VOICES.id]: VOICES,
 };
 
 export function family(id: string): Family {

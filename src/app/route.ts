@@ -61,6 +61,8 @@ export const STYLE_HOOKS: Record<string, SoundOptions['hook'][]> = {
   // The classic chanson (23 Nov): the big voice above all; the strings or the accordion now and then.
   'classic-chanson': ['voice', 'voice', 'voice', 'violin', 'accordion', 'cello'],
   'country': ['voice', 'guitar', 'voice', 'guitar', 'violin'],
+  // Voices and hands (19 Dec): only ever sung.
+  'voices': ['voice'],
   // (23 Nov, the author: reggae "still getting an electronic sounding lead": the harmonica, "way too electric" before,
   // out; the sax in; the lead guitar clean.)
   // (24 Nov: the voice sounded electronic with the words off; with Latin sung its consonants help the beat, so it stays.
@@ -214,7 +216,7 @@ export function padFor(f: Family, seed: number): SoundOptions['pad'] {
  */
 export const LOW_SINGER: readonly string[] = [
   'reggae', 'ska', 'swing-crooner', 'classic-chanson', 'french-chanson', 'chanson', 'country', 'soul', 'soul-ballad', 'motown', 'funk',
-  'british-beat', 'britpop', 'grunge', 'metal', 'anthem', 'bossa-nova', 'cafe-jazz', 'boom-bap', 'dilla', 'g-funk',
+  'british-beat', 'britpop', 'grunge', 'metal', 'anthem', 'bossa-nova', 'cafe-jazz', 'boom-bap', 'dilla', 'g-funk', 'voices',
 ];
 
 /**

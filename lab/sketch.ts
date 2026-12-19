@@ -168,6 +168,17 @@ function toListenFor(r: Rendered): string {
     'euro-disco': "The bass: the verse's figure and the chorus's this piece's own (from nine, not three).",
   };
   if (notes[r.family.id]) out.push(notes[r.family.id]!);
+  // The new style (19 Dec): where its parts come.
+  if (r.family.id === 'voices') {
+    const alone = s.sections.find((x) => x.template === 'alone');
+    const first = s.sections.find((x) => x.roles.includes('drums'));
+    const choruses = s.sections.filter((x) => x.template === 'chorus');
+    out.push(
+      `No instruments: ${s.sections[0]!.bars ? 'the voice alone to begin, then ' : ''}the verse half-spoken over stomps and claps${first ? ` (from ${at(first.startBar)})` : ''}; ` +
+        `the chorus answered by a group and sung with them, a choir coming in from the second${choruses[1] ? ` (${at(choruses[1].startBar)})` : ''}; ` +
+        `${alone ? `the voices alone at ${at(alone.startBar)}, ` : ''}then the last chorus with everyone.`,
+    );
+  }
   return out.length ? `To listen for: ${out.join(' ')}` : '';
 }
 

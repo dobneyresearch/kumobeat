@@ -131,6 +131,11 @@ under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes
 **Devices with the voice**, each by its share in a piece, never every piece: the voice first (the intro's phrase sung alone, the band after:
 `compose.ts`, `VOICE_FIRST`) and a spoken first verse over the drums and bass (`story.ts`, `spokenBar`).
 
+**A style of the voice alone: Voices and hands** (`families/voices.ts`, 19 Dec): no instruments, only the voices, stomps and claps (the
+`stomp` groove in `grooves.ts`, on the recorded hand percussion). The place to hear the voice "without the distraction of other
+instrumentation". A style with no bass or chords anywhere gets the shared sections without them (`templateOf` in `forms.ts`), no middle
+eight, no unison and no producer's signature: keep that in mind when adding a device that brings the band in.
+
 **Where the author listens.** `/lab/voice-layers.html`: blind pairs, round by round, the same passage levelled, the order varied; answers
 saved in the browser, exported to `docs/feasibility/listening/voice-layers-v<N>.json`. A new thing to hear is a switch, then a layer in
 `voice-layers.ts` (`TONES` or `LAYERS`, `NAMES`, `PAIRED_LAYERS`, and its songs in `PAIRED_BY`: an even number, half heard first), the
@@ -163,7 +168,8 @@ came out 27-91 dB quieter, as the note's own rise and fall shuts it at the burst
 - A hook that ends on a repeated note grates over a session: the catch steps into its last note.
 - A story in each song; choruses that open out; answers about level with the lead where nobody sings over them.
 - Tracks of about two and a half minutes. More listening than operating, and a rejection easier than a selection.
-- No new styles for the moment (forty-four; a Bacharach-spirited one held). The slip road and the driving controls are parked.
+- No new styles for the moment (forty-five: Voices and hands added 19 Dec by the author's choice, "particularly the style build on voice
+  and rhythm"; a Bacharach-spirited one held). The slip road and the driving controls are parked.
 
 These are opinions, and the author, who says they aren't particularly musical, would like to hear them overturned by somebody who is.
 On this repository's main branch they stand until the author says otherwise.

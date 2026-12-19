@@ -104,7 +104,7 @@ src/
   core/              rng, noise, the order field and the listener's hands on it (noisemap.ts: a picture's grain, re-roll, area size,
                      paint), curves, time (ticks, tempo map), the intent bus, the project model
   theory/            pitch, scales and modes, chords, voicing and voice-leading, rhythm grammars, schemata
-  families/          the forty-four style recipes, by group (verse.ts: the verse's and the hook's shares by the piece) (newer.ts: chanson, country, reggae, Britpop) (each with its own track length, `track`)
+  families/          the forty-five style recipes, by group (voices.ts: Voices and hands, no instruments) (verse.ts: the verse's and the hook's shares by the piece) (newer.ts: chanson, country, reggae, Britpop) (each with its own track length, `track`)
   compose/           the planner, the five players, grooves, forms, scenery, the arrangement (arrange.ts), the hook written
                      first and its chords found (hookfirst.ts), a second style taking the verses (guest.ts: interleaving, the ways it takes
                      over, a track's lead-out into the next), how alike two styles' beats are (beats.ts, a kept table), the song

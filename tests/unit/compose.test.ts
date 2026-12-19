@@ -128,7 +128,8 @@ describe.each(cases)('$label', ({ f, seed }) => {
         if (buildPlan(c.sketch, f, s.id).roll) expect(Math.max(...counts), s.id).toBeGreaterThanOrEqual(14);
         else expect(Math.max(...counts.slice(0, 4), counts[5]!), s.id).toBe(0);
       }
-      if (s.kind === 'drop') expect(inside.some((e) => e.voice === 'crash' && e.tick === s.startBar * BAR)).toBe(true);
+      // (Not where there are no drums, nor hands and feet with no kit: Voices and hands, 19 Dec.)
+      if (s.kind === 'drop' && s.roles.includes('drums') && f.groove !== 'stomp') expect(inside.some((e) => e.voice === 'crash' && e.tick === s.startBar * BAR)).toBe(true);
     }
   });
 

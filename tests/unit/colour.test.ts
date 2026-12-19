@@ -30,7 +30,8 @@ describe('richness: stripped back to rich', () => {
       expect(hi, id).toBeGreaterThanOrEqual(mid - 0.1);
       if (lo < mid) thinner++;
     }
-    expect(thinner).toBeGreaterThanOrEqual(Object.keys(FAMILIES).length - 2);
+    // (Less one: Voices and hands has no chords to thin, 19 Dec.)
+    expect(thinner).toBeGreaterThanOrEqual(Object.keys(FAMILIES).length - 3);
   });
 
   it('stripped back, the bass keeps to the main beats', () => {

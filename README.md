@@ -1,6 +1,6 @@
 # Kumobeat
 
-Music that composes itself as it plays, and lets you steer. Press Play and it drives through tracks in forty-four styles, from house
+Music that composes itself as it plays, and lets you steer. Press Play and it drives through tracks in forty-five styles, from house
 and reggaeton to Motown, jigs and nocturnes; say what you like and it learns. It runs in a browser.
 
 Every note is composed by the code here, from rules about rhythm, harmony, phrasing and how songs tell a story. No model

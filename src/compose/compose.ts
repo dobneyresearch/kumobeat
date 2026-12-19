@@ -287,7 +287,7 @@ export function compose(family: Family, seed: number, options: PlanOptions = {})
   // The voice first (18 Dec, the author: "starting with a sung phrase"): in some pieces the intro's phrase is sung alone, the band coming in
   // after it (the bars from the intro's first to its last with the tune in them, where its first has; its own stream).
   const intro = sketch.sections[0];
-  if (intro?.kind === 'intro' && intro.bars > 0 && intro.roles.includes('hook') && !sketch.chapter && family.group !== 'Classical' && makeRng(seed, `opening/${family.id}/voice-first`).chance(shareAt(VOICE_FIRST, sketch.adventure))) {
+  if (intro?.kind === 'intro' && intro.bars > 0 && intro.roles.includes('hook') && intro.roles.length > 1 && !sketch.chapter && family.group !== 'Classical' && makeRng(seed, `opening/${family.id}/voice-first`).chance(shareAt(VOICE_FIRST, sketch.adventure))) {
     const sung = (b: number) => play(b).some((e) => e.role === 'hook');
     if (sung(intro.startBar)) {
       let last = intro.startBar;

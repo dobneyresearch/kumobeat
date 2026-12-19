@@ -39,6 +39,7 @@ export const CHOIRS: Record<string, ChoirStyle> = {
   minimal: { texture: 'hum', sections: ['full', 'grow'] },
   crescendo: { texture: 'hold', sections: ['sixth', 'last'] },
   'classic-chanson': { texture: 'hum' },
+  voices: { texture: 'answer' },
 };
 
 /** A chord in four parts, bass to soprano: every way that keeps the ranges, the spacing and the chord's sense. */

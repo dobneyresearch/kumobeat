@@ -54,7 +54,37 @@ const BACKBEAT: Record<Groove, { voice: string; pitch: number }> = {
   folk: { voice: 'snare', pitch: 38 },
   country: { voice: 'snare', pitch: 38 },
   ballad: { voice: 'snare', pitch: 38 },
+  stomp: { voice: 'perc', pitch: 39 },
 };
+
+/**
+ * Hands and feet (19 Dec, Voices and hands): no kit. The stomp on the cajón's bass (96), on one and three with a pickup now and then;
+ * a single clap (89) on two and four in a verse, the group's claps (39) in a chorus, doubled on the off-beats as it lifts; nothing where
+ * the voices sing alone (a section without drums). Its carries are claps and stomps too: a run of claps into a new section, a double
+ * clap at the end of eight bars.
+ */
+function stompDrums(ctx: BarContext): NoteEvent[] {
+  const { section, intent } = ctx;
+  const out: NoteEvent[] = [];
+  const drop = section.kind === 'drop';
+  const lastBar = ctx.inSection === section.bars - 1;
+  const pair = ctx.rng(`stomp/pair/${Math.floor(ctx.inSection / 2)}`);
+  const pickup = section.kind !== 'break' && pair.chance(0.3 + 0.4 * intent.energy);
+  for (const st of [0, 8]) perc(out, ctx, st, 96, st === 0 ? 0.9 : 0.8);
+  if (pickup) perc(out, ctx, pair.pick([6, 14]), 96, 0.6);
+  const clap = drop ? 39 : 89;
+  for (const st of [4, 12]) perc(out, ctx, st, clap, drop ? 0.85 : 0.7);
+  if (drop && intent.energy > 0.8) for (const st of [6, 14]) perc(out, ctx, st, 89, 0.45);
+  const rng = ctx.rng('drums/carry');
+  const next = ctx.sketch.sections.find((s) => s.startBar === section.startBar + section.bars);
+  if (lastBar && next && next.template !== section.template) {
+    for (const [i, st] of [12, 13, 14, 15].entries()) perc(out, ctx, st, 39, 0.5 + 0.1 * i);
+  } else if (ctx.inSection % 8 === 7 && rng.chance(0.6)) {
+    perc(out, ctx, 14.5, 89, 0.5);
+    perc(out, ctx, 15, 89, 0.6);
+  }
+  return out;
+}
 
 export const backbeatOf = (g: Groove) => BACKBEAT[g];
 
@@ -102,6 +132,7 @@ function countrySnare(ctx: BarContext, drop: boolean): Pattern {
 }
 
 export function grooveDrums(ctx: BarContext, groove: Groove): NoteEvent[] {
+  if (groove === 'stomp') return stompDrums(ctx);
   const { section, intent, family } = ctx;
   const out: NoteEvent[] = [];
   const vary = ctx.rng('variation');

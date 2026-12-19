@@ -1032,6 +1032,30 @@ exports[`'UK garage, seed 3' > matches its snapshot (so any change to the music 
 }
 `;
 
+exports[`'Voices and hands, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 895,
+  "hash": 1779895865,
+  "plan": "99 BPM, mixolydian on 9, G A G A, intro:2 verse:8 pre:4 chorus:8 verse:8 pre:4 chorus:8 alone:4 chorus:8 outro:2",
+}
+`;
+
+exports[`'Voices and hands, seed 2' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 993,
+  "hash": 3668933331,
+  "plan": "88 BPM, mixolydian on 2, G Am D Bm, intro:0 verse:8 chorus:8 verse:8 chorus:8 alone:4 drumbreak:4 strip:4 chorus:8 outro:2",
+}
+`;
+
+exports[`'Voices and hands, seed 3' > matches its snapshot (so any change to the music is deliberate) 1`] = `
+{
+  "events": 973,
+  "hash": 3235722518,
+  "plan": "97 BPM, mixolydian on 5, F Bb F Bb F Dm F Bb, intro:2 verse:8 chorus:8 verse:8 chorus:8 alone:4 strip:4 chorus:8",
+}
+`;
+
 exports[`'Wall of sound, seed 1' > matches its snapshot (so any change to the music is deliberate) 1`] = `
 {
   "events": 3412,
