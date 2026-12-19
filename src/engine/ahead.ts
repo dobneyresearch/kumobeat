@@ -24,6 +24,8 @@ export type Recipe = Omit<Parameters<typeof buildSession>[2], 'realtime'>;
 export const CHUNKS = [1, 2, 4];
 export const RUN_IN = 1.5;
 export const FADE = 0.03;
+/** How long before a chunk's first note its render starts (room for a note played a little early). */
+const EARLY = 0.25;
 /** How far ahead of what is heard the player schedules (seconds): from Play, it grows to this, so the music starts soon. */
 export const AHEAD = 8;
 export const AHEAD_START = 3.5;
@@ -104,7 +106,9 @@ export class Recorded implements Session {
 }
 
 /** The chunks rendered, how long they took, and how close to when they were needed (for the speed meter). */
-export const aheadStats = { chunks: 0, late: 0, skipped: 0, renderMs: 0, renderMax: 0, spareMin: Infinity };
+/** (failed: chunks that threw, passed over and so silent; dropped: notes that threw, left out of their chunk; errors: the first few, with
+ * where they were thrown, for ?perf.) */
+export const aheadStats = { chunks: 0, late: 0, skipped: 0, renderMs: 0, renderMax: 0, spareMin: Infinity, failed: 0, dropped: 0, errors: [] as string[] };
 
 /** Renders the recorded sessions' chunks, one at a time, earliest first, and schedules them on the live context. */
 export class Renderer {
@@ -161,6 +165,8 @@ export class Renderer {
     } catch (e) {
       // (The chunk is passed over: render moved on before it could fail.)
       console.warn('Rendering ahead:', e);
+      aheadStats.failed++;
+      if (aheadStats.errors.length < 5) aheadStats.errors.push(String((e as Error)?.stack ?? e).slice(0, 1500));
     } finally {
       this.busy = false;
     }
@@ -183,7 +189,10 @@ export class Renderer {
     if (!notes.length && !s.notes.some(({ note }) => note.time < t0 && note.time + note.duration + 2 > t0)) return;
     const started = performance.now();
     const rate = this.ctx.sampleRate;
-    const off = new OfflineAudioContext(2, Math.ceil((t1 - base + 0.01) * rate), rate);
+    // (The render starts EARLY before the first note it plays: an instrument may start a note a little before its time (a drum's push, a
+    // sampled note's attack), and before the context's zero it threw, losing the chunk: four seconds of silence on phones, 19 Dec.)
+    const origin = base - EARLY;
+    const off = new OfflineAudioContext(2, Math.ceil((t1 - origin + 0.01) * rate), rate);
     await prepareSessions(off);
     await preparePlucks(off, this.base);
     const models = await this.models(off, s.recipe.sound);
@@ -192,11 +201,20 @@ export class Renderer {
     const before = <T extends { at: number }>(xs: T[]) => [...xs].reverse().find((x) => x.at <= base);
     const tr = before(s.trims);
     if (tr) session.setTrims(tr.t, 0);
-    for (const x of s.trims) if (x.at > base && x.at < t1) session.setTrims(x.t, x.at - base);
+    for (const x of s.trims) if (x.at > base && x.at < t1) session.setTrims(x.t, x.at - origin);
     const co = before(s.colours);
     if (co) session.setColour(co.c, 0);
-    for (const x of s.colours) if (x.at > base && x.at < t1) session.setColour(x.c, x.at - base);
-    for (const { part, note, where } of notes) session.playNote(part, { ...note, time: note.time - base }, where);
+    for (const x of s.colours) if (x.at > base && x.at < t1) session.setColour(x.c, x.at - origin);
+    // (One note that can't be played loses only itself, not the chunk: 19 Dec, a hi-hat had thrown and four seconds went silent. What it
+    // was is kept, for ?perf and the check.)
+    for (const { part, note, where } of notes) {
+      try {
+        session.playNote(part, { ...note, time: note.time - origin }, where);
+      } catch (e) {
+        aheadStats.dropped++;
+        if (aheadStats.errors.length < 5) aheadStats.errors.push(`${part} ${JSON.stringify({ ...note, time: note.time - origin, sing: undefined })}: ${String((e as Error)?.message ?? e)} @ ${String((e as Error)?.stack ?? '').split('\n')[0]}`.slice(0, 1500));
+      }
+    }
     const buffer = await off.startRendering();
     session.dispose();
     const ms = performance.now() - started;
@@ -217,7 +235,7 @@ export class Renderer {
     g.gain.setValueAtTime(1, t1 - FADE);
     g.gain.linearRampToValueAtTime(0, t1);
     src.connect(g).connect(s.into);
-    src.start(when, RUN_IN + (when - from), t1 - when);
+    src.start(when, EARLY + RUN_IN + (when - from), t1 - when);
     src.onended = () => {
       src.disconnect();
       g.disconnect();

@@ -14,7 +14,7 @@ async function until(fn: () => unknown, ms = 15000): Promise<boolean> {
   }
   return false;
 }
-interface Ahead { chunks: number; renderMs: number; renderMaxMs: number; spareMinMs: number; late: number; skipped: number }
+interface Ahead { chunks: number; renderMs: number; renderMaxMs: number; spareMinMs: number; late: number; skipped: number; failed: number; dropped: number; errors: string[] }
 interface Toy {
   state: () => { playing: boolean; seed: number; familyId: string };
   player: () => (LivePlayer & { rendering: boolean }) | null;
@@ -58,6 +58,7 @@ async function run(): Promise<void> {
   await sleep(12000);
   clearInterval(sample);
   const a = toy.perf().ahead;
+  check('no chunk failed to render (a failed one is silent), no note left out', !!a && !a.failed && !a.dropped, a?.errors.join(' || '));
   check('chunks rendered in time: none late or skipped', !!a && a.chunks > 8 && a.late === 0 && a.skipped === 0 && a.spareMinMs > 200, JSON.stringify(a));
   // Within a track the sound is continuous: no window of silence between the first sound and the change (album tracks may breathe at
   // the change itself).

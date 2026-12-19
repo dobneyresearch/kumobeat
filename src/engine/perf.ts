@@ -129,7 +129,7 @@ export function report(ctx: BaseAudioContext | null, lite = false): { lines: str
     /** Recordings that couldn't be had (loading.ts), and why. */
     recordingsFailed: trouble.length,
     recordingsTrouble: trouble.slice(-3),
-    ahead: aheadStats.chunks ? { chunks: aheadStats.chunks, renderMs: Math.round(aheadStats.renderMs / aheadStats.chunks), renderMaxMs: Math.round(aheadStats.renderMax), spareMinMs: Math.round(1000 * aheadStats.spareMin), late: aheadStats.late, skipped: aheadStats.skipped } : null,
+    ahead: aheadStats.chunks ? { chunks: aheadStats.chunks, renderMs: Math.round(aheadStats.renderMs / aheadStats.chunks), renderMaxMs: Math.round(aheadStats.renderMax), spareMinMs: Math.round(1000 * aheadStats.spareMin), late: aheadStats.late, skipped: aheadStats.skipped, failed: aheadStats.failed, dropped: aheadStats.dropped, errors: aheadStats.errors } : null,
     drawMs: { n: perf.draw.n, mean: +mean(perf.draw).toFixed(2), max: Math.round(perf.draw.max), perSecond: minutes ? Math.round(perf.draw.total / (minutes * 60)) : 0 },
   };
   const lines = [

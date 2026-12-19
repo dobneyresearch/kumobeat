@@ -755,7 +755,21 @@ full effort. Measured with it: a vowel-led phrase -5/0 dB at 0/20 ms; the low si
 (real -69, -39, -19). Phrases led by a consonant keep the consonant's own way in (most in songs).
 **More air, gentler** (`voiceTone.breathy`): round eight's breath at the ends at 0.6 of it, the folds' cycles no rougher.
 **Round nine** (`voice-layers-v9`; the base as the app has it, the octave down only included): the phrase's start (Britpop, Grunge,
-Country, Motown) and the gentler air (Britpop, Soul ballad, Grunge, Country). *Not heard.*
+Country, Motown) and the gentler air (Britpop, Soul ballad, Grunge, Country).
+
+**Round nine heard** (19 Dec; `docs/feasibility/listening/voice-layers-v9.json`). The author: "what comes out strongly is that the voice
+should not have the rasp. The instruments can have it, but I think the voice itself needs to be cleaner and more natural over the top (the
+constrast will be better). I couldn't quite pick up the difference between latin and English sounding to be honest."
+- The phrase's start: chosen 3 of 4 (Grunge, Country, Motown; Britpop the plain). Country: "A is very good". The default now.
+- The gentler air: 1 of 4 (Country): "OK - bit instrumental… a bit more instrumental" (Soul ballad); "sounds like in a bottle with a
+  clipped top" (Grunge). Left off.
+- English words: 1 for, 2 against, 1 the same; "couldn't quite pick up the difference". Left off (`?words=english`).
+- The rasp, in its notes throughout: "too much rasp… it's like the rasp itself needs a decay or wobble on it so it's not so even
+  d-d-d-d-d-d" (Grunge); "since country was better, we really turn off the rasp of voices or make it really minimal" (Britpop); "Really
+  would take the rasp back a long way" (Grunge). The rasp off the voice in every style (the instruments keep their grit).
+- Britpop still "singing in a bottle" in every pair: to be heard again without the rasp.
+- Country: "Country vocal lead though isn't very 'country music' ish - country is more Rawhide or Stand by your man story telling": a
+  note on the style's tune, open.
 
 ## 23. Words in English, and the consonants (19 Dec)
 
