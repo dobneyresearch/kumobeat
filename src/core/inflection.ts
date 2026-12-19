@@ -9,8 +9,8 @@
 /** The vowels a wordless voice sings on. */
 export type Vowel = 'oo' | 'oh' | 'ah' | 'eh' | 'ee' | 'mm';
 
-/** The consonant a syllable starts with. */
-export type Consonant = 'd' | 't' | 'k' | 'g' | 'b' | 'p' | 'l' | 'n' | 'w' | 'sh' | 'h' | 's' | 'f' | 'v' | 'm' | 'r';
+/** The consonant a syllable starts with. ('r' is a tapped r, Latin's; 'rr' English's, the tongue drawn back; 'y' as in "you".) */
+export type Consonant = 'd' | 't' | 'k' | 'g' | 'b' | 'p' | 'l' | 'n' | 'w' | 'sh' | 'h' | 's' | 'f' | 'v' | 'm' | 'r' | 'y' | 'rr';
 
 /** The consonant a syllable ends with: a stop ("dat", "bop", "dook"), a hum ("doom", "dun") or a hiss ("dees"). */
 export type Stop = 't' | 'p' | 'k' | 'm' | 'n' | 's';
@@ -51,6 +51,13 @@ export interface Inflection {
   ghost?: boolean;
   /** The written syllable, where the chorus has words (see compose/words.ts). */
   text?: string;
+  /**
+   * English's own vowel where `vowel` is the nearest of the six (19 Dec: ih, ae, uh, er, aw, uu): the sung voice sings it; everything
+   * else sings `vowel`.
+   */
+  shade?: string;
+  /** A vowel that moves (English's "ay", "eye", "ow", "oy"), or a closing "l" or "r": where the mouth goes as the note goes on (the sung voice). */
+  glide?: string;
 }
 
 /**

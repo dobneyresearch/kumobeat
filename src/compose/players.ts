@@ -2574,6 +2574,11 @@ export function inflections(ctx: BarContext, notes: { step: number; length: numb
     if (w) {
       sung.vowel = w.vowel;
       sung.text = w.text;
+      // (English's own vowel, and where it moves to: 19 Dec, words.ts.)
+      if (w.shade) sung.shade = w.shade;
+      else delete sung.shade;
+      if (w.glide && !again[i]) sung.glide = w.glide;
+      else delete sung.glide;
       if (!again[i] && (sung.slideFrom === undefined || w.consonant)) {
         // A word's consonant is said even where the pitch slides into it: "lo-rem" slurred still says its r (the
         // Latin had turned to wah-wah with the consonants slurred away, 22 Nov). A word starting on its vowel is

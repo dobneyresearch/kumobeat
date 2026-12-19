@@ -47,6 +47,16 @@ export const SUNG_SHAPES: Record<string, Shape> = {
   g: { f: [280, 1900, 2300] },
   w: { f: [300, 650, 2300] },
   n: { f: [250, 1600, 2600], nasal: 1 },
+  // English's (19 Dec; Hillenbrand's women): the vowels the six don't cover, and its glides. "er" and "rr" with the third resonance drawn
+  // down (the r's colour), as far as the resonances' spacing allows.
+  ih: { f: [430, 2480, 3070] },
+  ae: { f: [860, 2050, 2850] },
+  uh: { f: [760, 1400, 2780] },
+  er: { f: [500, 1450, 1950] },
+  aw: { f: [750, 1140, 2830] },
+  uu: { f: [470, 1160, 2680] },
+  y: { f: [310, 2790, 3310] },
+  rr: { f: [380, 1050, 1650] },
 };
 /** The upper resonances, a woman's (Hz); a man's lower by his size. */
 const UPPER = [3900, 4900, 5900];
@@ -216,11 +226,13 @@ export function moveMouth(
   onset: string | null,
   size: number,
   brightness: number,
-  move: { hold?: number; glide?: number; place?: number; close?: { at: number; to: string } },
+  move: { hold?: number; glide?: number; place?: number; close?: { at: number; to: string }; toward?: { at: number; to: string } },
 ): [number, number][] {
   const target = resonances(vowel, f0, size, brightness);
   const from = onset ? resonances(onset, f0, size, brightness) : target;
   const closed = move.close ? resonances(move.close.to, f0, size, brightness) : null;
+  // (A vowel that moves, "ay", "eye", or a closing "l": the mouth on its way there over the note's second half.)
+  const toward = move.toward ? resonances(move.toward.to, f0, size, brightness) : null;
   const hold = move.hold ?? 0;
   target.forEach(([f, bw], i) => {
     const fp = s.p(`f${i + 1}`);
@@ -233,6 +245,10 @@ export function moveMouth(
       fp.linearRampToValueAtTime(f, t + hold + Math.max(0.002, over));
       bp.setValueAtTime(from[i]![1], t + hold);
       bp.linearRampToValueAtTime(bw, t + hold + Math.max(0.002, over));
+    }
+    if (toward && move.toward) {
+      fp.setTargetAtTime(toward[i]![0], move.toward.at, 0.04);
+      bp.setTargetAtTime(toward[i]![1], move.toward.at, 0.04);
     }
     if (closed && move.close) {
       fp.setTargetAtTime(closed[i]![0], move.close.at, 0.012);

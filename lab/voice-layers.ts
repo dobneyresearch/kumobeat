@@ -14,24 +14,26 @@ import { renderPiece } from '../src/export/render.ts';
 import { FAMILIES } from '../src/families/index.ts';
 import { loudness, truePeak } from '../src/sound/master/loudness.ts';
 import { airTrial, BODIES, slotTrial, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
+import { lyricTone } from '../src/compose/words.ts';
 import { neutralColour, type Note } from '../src/sound/instruments/types.ts';
 import SINGERS from '../docs/feasibility/voice/vocalset.json';
 import { encodeWav } from '../src/export/wav.ts';
 import { canSing, prepareSung, sungMade, sungNode } from '../src/sound/instruments/sung.ts';
 
 type Tone = keyof typeof voiceTone;
-type Layer = keyof typeof voiceLayers | Tone | 'next' | 'backing';
+type Layer = keyof typeof voiceLayers | Tone | 'next' | 'backing' | 'english';
 const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open', 'air', 'home', 'onset', 'breathy'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
 /** A layer on or off (the sung voice, LEADS 22, is a voice of its own: voiceSource.next). */
 function setLayer(l: Layer, on: boolean): void {
-  if (l === 'next') voiceSource.next = on;
+  if (l === 'english') lyricTone.english = on;
+  else if (l === 'next') voiceSource.next = on;
   else if (l === 'backing') voiceSource.backing = on;
   else if (isTone(l)) voiceTone[l] = on;
   else voiceLayers[l] = on;
 }
-const layerOn = (l: Layer): boolean => (l === 'next' ? voiceSource.next : l === 'backing' ? voiceSource.backing : isTone(l) ? voiceTone[l] : voiceLayers[l]);
-const LAYERS: readonly Layer[] = ['next', 'backing', 'onset', 'breathy', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+const layerOn = (l: Layer): boolean => (l === 'english' ? lyricTone.english : l === 'next' ? voiceSource.next : l === 'backing' ? voiceSource.backing : isTone(l) ? voiceTone[l] : voiceLayers[l]);
+const LAYERS: readonly Layer[] = ['next', 'backing', 'english', 'onset', 'breathy', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
 /** Each layer as the app has it (since 18 Dec the sung voice and the band's grit kept off it are on): put back after every render. */
 const DEFAULTS = new Map(LAYERS.map((l) => [l, layerOn(l)] as const));
 const backToDefaults = (): void => {
@@ -48,7 +50,7 @@ const backToDefaults = (): void => {
  * breath through it matched to VocalSet's singers).
  */
 const PAIRED_BASE: readonly Layer[] = ['next', 'backing', 'clean', 'open', 'home'];
-const PAIRED_LAYERS: readonly Layer[] = ['onset', 'breathy'];
+const PAIRED_LAYERS: readonly Layer[] = ['onset', 'breathy', 'english'];
 /** A layer taken away rather than added: its pair is the voice as the app has it against it without the layer. */
 const TAKEN: readonly Layer[] = ['backing'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
@@ -60,6 +62,7 @@ const NAMES: Record<string, string> = {
   air: 'more breath at the ends of the range (the trumpet low, the flute high)',
   onset: 'a phrase begun as a singer begins one (under the note and rising into it, at once full; the "boop")',
   breathy: 'more breath at the ends of the range, gentler (no rougher cycles)',
+  english: 'the words in English (common words, rhymed, the stresses on the beats) rather than Latin-like',
   home: 'the singer\'s octave set by where the tune sits',
   presence: 'the ring of a voice (2.5-3 kHz, the old voice lacks it)',
   chest: 'less boom in the low voice (its fundamental as real men\'s)',
@@ -85,7 +88,7 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
  * Country, heard as good; the octave where it moves (Soul ballad down, Britpop up; Grunge's moves up too); the backing singers where a choir
  * sings (Motown, Britpop).
  */
-const PAIRED_BY: Record<string, string[]> = { onset: ['britpop', 'grunge', 'country', 'motown'], breathy: ['britpop', 'soul-ballad', 'grunge', 'country'] };
+const PAIRED_BY: Record<string, string[]> = { onset: ['britpop', 'grunge', 'country', 'motown'], breathy: ['britpop', 'soul-ballad', 'grunge', 'country'], english: ['britpop', 'motown', 'country', 'grunge'] };
 const PAIRED = SONGS;
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
@@ -824,6 +827,7 @@ async function measureOnset(): Promise<{ name: string; ok: boolean; detail: stri
       }
   return out;
 }
+
 
 async function exportVoices(): Promise<{ name: string; ok: boolean; detail: string }[]> {
   const out: { name: string; ok: boolean; detail: string }[] = [];

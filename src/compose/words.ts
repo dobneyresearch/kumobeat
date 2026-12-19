@@ -17,6 +17,13 @@
 import type { Consonant, Stop, Vowel } from '../core/inflection.ts';
 import { makeRng } from '../core/rng.ts';
 import { shareAt } from '../families/verse.ts';
+import { englishLine } from './english.ts';
+
+/**
+ * The words in English (19 Dec, english.ts): common words in simple lines, rhymed, their stresses on the beats; Latin-like otherwise.
+ * Off until heard (?words=english in the app and the sketch lab; the voices lab's round nine).
+ */
+export const lyricTone = { english: false };
 
 /** The word bank: lorem ipsum and Latin of songs and prayers, by syllables. */
 const WORDS = [
@@ -46,6 +53,9 @@ export interface Syllable {
   stop?: Stop;
   /** The word's stressed syllable. */
   stress?: boolean;
+  /** English's own vowel and where it moves to, for the sung voice (see Inflection.shade, .glide). */
+  shade?: string;
+  glide?: string;
 }
 
 /** Letters as the voice can say them: "c" hard (or soft before e and i, "che"), "qu" a "k", a tapped "r". */
@@ -114,6 +124,7 @@ export function lyricFor(seed: number, phrase: number | string, slots: number | 
   const notes: Slot[] = typeof slots === 'number' ? Array.from({ length: slots }, (_, i) => ({ step: 4 * i, length: 4 })) : slots;
   const count = notes.length;
   const rng = makeRng(seed, `words/${phrase}`);
+  if (lyricTone.english) return joined(englishLine(makeRng(seed, `words/english/${phrase}`), notes, rhyme ? rhymeIndex(rhyme) : null));
   const out: Syllable[] = [];
   // How much of the line is the singer's own sounds, per piece: some lyrics nearly all words, some half "la la".
   const vocal = 0.15 + 0.3 * makeRng(seed, 'words/vocal').next();
@@ -161,7 +172,11 @@ export function lyricFor(seed: number, phrase: number | string, slots: number | 
     else out[n] = respell({ ...end, vowel: rhyme.vowel, ...(rhyme.stop ? { stop: rhyme.stop } : {}) }, !rhyme.stop);
     if (rhyme.before && n > 0 && !out[n]!.stress && !OPEN.includes(out[n]!.text)) out[n - 1] = respell({ ...out[n - 1]!, vowel: rhyme.before }, false);
   }
-  // Words joined as sung: a closing consonant carries over to a next syllable that starts on its vowel.
+  return joined(out);
+}
+
+/** Words joined as sung: a closing consonant carries over to a next syllable that starts on its vowel. */
+function joined(out: Syllable[]): Syllable[] {
   for (let i = 0; i + 1 < out.length; i++) {
     const [a, b] = [out[i]!, out[i + 1]!];
     if (a.stop && !b.consonant && !OPEN.includes(b.text)) {
@@ -171,6 +186,13 @@ export function lyricFor(seed: number, phrase: number | string, slots: number | 
     }
   }
   return out;
+}
+
+/** A rhyme as a number (the English words' rhyme family): the same for the same rhyme, so paired lines share it. */
+function rhymeIndex(r: Rhyme): number {
+  let h = 7;
+  for (const c of `${r.vowel}/${r.stop ?? ''}/${r.before ?? ''}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
 }
 
 // ---- Rhyme by vowel, and the verses' words (16 Dec) ------------------------------------------------------------------------------

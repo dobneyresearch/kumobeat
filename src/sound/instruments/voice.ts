@@ -208,6 +208,9 @@ const VOWELS = {
   g: [[280, 0], [1900, -12], [2300, -20]],
   w: [[300, 0], [650, -14], [2300, -30]],
   n: [[250, 0], [1100, -24], [2300, -34]],
+  // English's glides (19 Dec): a "y" where an "ee" is, an "r" with the third resonance drawn down.
+  y: [[290, 0], [2150, -12], [2950, -16]],
+  rr: [[350, 0], [1100, -10], [1700, -14]],
 } satisfies Record<string, [number, number][]>;
 const WIDTHS = [80, 100, 140];
 
@@ -260,6 +263,9 @@ const ARTICULATION: Record<Consonant, Articulation> = {
   v: { shape: 'b', ahead: 0.035, murmur: 0.2, release: 0.008 },
   // The "w" alone stays slow: it is the wah, kept for the horns' plunger and whoever asks for it.
   w: { shape: 'w', ahead: 0.03, murmur: 0.4, release: 0.06 },
+  // English's (19 Dec): a "y" from an "ee", an "r" with the tongue drawn back (its third resonance low): both glides, voiced through.
+  y: { shape: 'y', ahead: 0.03, murmur: 0.4, release: 0.04 },
+  rr: { shape: 'rr', ahead: 0.03, murmur: 0.35, release: 0.05 },
 };
 
 /** Where the mouth is for each consonant, and how long it holds there before opening (the talk box's, glided). */
@@ -307,6 +313,8 @@ const BURSTS: Record<Consonant | `-${Stop}`, Burst[]> = {
   n: [],
   m: [],
   w: [],
+  y: [],
+  rr: [],
   '-t': [[0.025, 0.01, 'bandpass', 4500, 1.2, 0.45]],
   '-p': [[0.02, 0.006, 'lowpass', 1200, 0.7, 0.4]],
   '-k': [[0.025, 0.012, 'bandpass', 3000, 3, 0.45]],
@@ -896,7 +904,7 @@ const SUNG_LETGO_AIR = 2.5;
  * The sung voice's vowels at their own loudness (dB against an "ah"), as a voice's are: the open vowels loudest, the closed ones and the
  * hum quieter (speech's intrinsic intensities, about). The old voice levels them all alike.
  */
-const SUNG_VOWEL_DB: Partial<Record<string, number>> = { ah: 0, eh: -1, oh: -1.5, ee: -3, oo: -4, mm: -6 };
+const SUNG_VOWEL_DB: Partial<Record<string, number>> = { ah: 0, eh: -1, oh: -1.5, ee: -3, oo: -4, mm: -6, ae: -0.5, aw: -0.5, uh: -1, ih: -2, er: -2, uu: -3 };
 /** How much the effort eases as a note's level settles after its attack (the level falls by an eighth). */
 const SUNG_SETTLE = 0.06;
 /** How long the mouth takes to glide from one vowel to the next with no consonant between (s). */
@@ -1251,15 +1259,16 @@ export class Voice implements Instrument {
     const full = sung?.ghost ? 0 : Math.max(0, Math.min(1, 0.25 + 0.6 * velocity + 0.3 * (this.colour.bright - 0.5)));
     if (sungVoice) {
       // (No consonant between: the mouth glides on from the vowel before, as a singer's does through a slur or a run.)
-      const glided = !onset && this.lastVowel && this.last && t0 - this.last.off < 0.15 && this.lastVowel !== vowel ? this.lastVowel : null;
-      const formants = moveMouth(sungVoice, t0, f0, vowel, onset ?? glided, this.body.size, this.colour.bright, {
+      const glided = !onset && this.lastVowel && this.last && t0 - this.last.off < 0.15 && this.lastVowel !== (sung?.shade ?? vowel) ? this.lastVowel : null;
+      const formants = moveMouth(sungVoice, t0, f0, sung?.shade ?? vowel, onset ?? glided, this.body.size, this.colour.bright, {
+        ...(sung?.glide ? { toward: { at: t + Math.max(0.06, 0.55 * (off - t)), to: sung.glide } } : {}),
         hold: t - t0,
         glide: glided ? SUNG_GLIDE : (sayIt?.release ?? 0.01),
         ...(glided ? { place: SUNG_GLIDE } : {}),
         place: consonant === 'w' ? 0.06 : consonant === 'r' ? 0.015 : 0.04,
         ...(stop ? { close: { at: hum ? off - 0.06 : off - 0.025, to: CLOSE[stop] } } : {}),
       });
-      const fill = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[vowel] ?? 0) / 20);
+      const fill = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[sung?.shade ?? vowel] ?? SUNG_VOWEL_DB[vowel] ?? 0) / 20);
       // (The air through the same resonances at its own level: see noiseGain.)
       sungVoice.p('noise').setValueAtTime(SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill), t0);
       if (slot) {
@@ -1557,7 +1566,7 @@ export class Voice implements Instrument {
       before.amp.gain.setTargetAtTime(0, cut, soft ? 0.02 : 0.01);
     }
     this.last = { amp, start: t, off };
-    this.lastVowel = stop ? CLOSE[stop] : vowel;
+    this.lastVowel = stop ? CLOSE[stop] : (sung?.glide ?? sung?.shade ?? vowel);
     for (const o of [...oscs, ...extra]) {
       o.start(t0);
       o.stop(end);

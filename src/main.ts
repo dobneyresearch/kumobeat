@@ -9,6 +9,7 @@ import { tooFewCores, tooSlow } from './app/slow.ts';
 import { setThrift, trouble } from './sound/instruments/loading.ts';
 import { setDecodeRate } from './sound/instruments/sampler.ts';
 import { voiceSource, voiceTone } from './sound/instruments/voice.ts';
+import { lyricTone } from './compose/words.ts';
 import { perf, report as perfReport, timed, watch as watchPerf } from './engine/perf.ts';
 import { AHEAD as RENDER_AHEAD } from './engine/ahead.ts';
 import { BAR, LivePlayer, type Manoeuvre, type Piece, type Steering } from './engine/live.ts';
@@ -2006,6 +2007,8 @@ if (new URLSearchParams(location.search).get('voice') === 'old') {
   voiceTone.home = false;
 }
 if (new URLSearchParams(location.search).get('room') === 'on') voiceTone.open = false;
+// The words in English (19 Dec, compose/english.ts; off until heard): ?words=english.
+if (new URLSearchParams(location.search).get('words') === 'english') lyricTone.english = true;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 const renderAhead = ((p) => (p === '1' ? true : p === '0' ? false : handheld()))(new URLSearchParams(location.search).get('ahead'));

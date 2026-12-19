@@ -271,6 +271,9 @@ where; a run that never reports ends at the limit with "No results arrived".
 start a semitone under and glide up, at full level at once; ours was on the note at once and slower to come up) and gentler air at the
 ends (LEADS 22). The sketch lab has a "New to hear" list (the voice first, a spoken verse, both) and says what to listen for and when.
 *Not heard.*
+Also in round nine: the words in English (LEADS 23: common words in simple lines, rhymed, the stresses on the beats; English's vowels,
+its moving ones, a "y" and an English "r"), `?words=english` in the app. Consonants made in the mouth tried and taken out (bursts through
+the mouth came out under the note's own rise and fall: the worklet needs an output for the mouth's air; LEADS 23). *Not heard.*
 
  The sung voice on a few worklets a singer (the cost: a Britpop offline 68 s → 49; the same sound). Round eight heard
 (LEADS 22): the singer's octave by the tune the default, down only (Soul ballad's high tune brought down, chosen; Britpop's low one left,

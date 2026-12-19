@@ -756,3 +756,33 @@ full effort. Measured with it: a vowel-led phrase -5/0 dB at 0/20 ms; the low si
 **More air, gentler** (`voiceTone.breathy`): round eight's breath at the ends at 0.6 of it, the folds' cycles no rougher.
 **Round nine** (`voice-layers-v9`; the base as the app has it, the octave down only included): the phrase's start (Britpop, Grunge,
 Country, Motown) and the gentler air (Britpop, Soul ballad, Grunge, Country). *Not heard.*
+
+## 23. Words in English, and the consonants (19 Dec)
+
+The author: "I also want to get to consonants, English word and rhythm and rhyme. Keep going to the end on this overnight."
+
+**English words** (`src/compose/english.ts`; `lyricTone.english`, off until heard; `?words=english` in the app and the sketch lab; round
+nine's third layer). About 130 common words, each written as the voice says it (syllables, onset, vowel, coda; its stressed syllable;
+subject, verb, noun, adjective, determiner, preposition, an ending such as "tonight" or "away", a cry). Lines from a few simple patterns
+("I need your light", "in the night", "call my name", "we run tonight"; two joined for a long phrase, one word for a phrase of a note or
+two); of 160 drawn, those with a syllable a note, the one whose stresses best fit the strong beats (the Latin's measure); paired lines end
+on a word of the same rhyme family (night, light, tonight, inside; day, way, away, stay; moon, soon, tune; heart, apart, start...). The
+chorus sings the same words each time, each verse its own, as the Latin did. Everyday words put together by chance: no song's words; the
+meaning beside the point ("you turn my wild ocean / for the dark rain", "you ride the wild moon / I keep my last tune"). Words with
+clusters the voice can't yet say (br, tr, bl, fr) are left out; an "s" before a consonant is (st, sl, sk, sw).
+- English's vowels for the sung voice (`Inflection.shade`): ih, ae, uh, er, aw, uu (Hillenbrand's women, scaled by the singer as the six
+  are), "er" and the English "r" with the third resonance drawn down as far as the resonances' spacing allows; every other instrument,
+  and the old voice, sings the nearest of the six.
+- Its moving vowels and a closing "l" (`Inflection.glide`): "ay", "eye", "ow", "oy", and the r-coloured "ar", "or", "air", "eer", "ire":
+  the mouth moving to the second over the note's second half (a time constant of 40 ms).
+- Two consonants: "y" (from an "ee") and English's "r" (`rr`, the tongue drawn back), both glides voiced through; Latin keeps its tapped
+  "r". A "th" is sung as a "d" (as singers do).
+Measured: a syllable a note for phrases of 1-14 notes; paired lines end alike in more than 30 of 40; under a tenth of syllables padded
+with "oh" (tests/unit/english.test.ts). *Not heard.*
+
+**Consonants made in the mouth: tried, taken out.** A stop's burst (t, k, p, d, b, g) sent through the sung voice's own resonances, at
+the consonant's place, rather than beside the voice. Measured (each burst alone: the note with it less the note without): through the
+mouth 27-91 dB quieter, by consonant (a closing t, k, p 62-91 dB; a voiced b, d, g 45-66): no one gain can level it. The cause: what goes
+into the mouth comes out under the note's own rise and fall, which is nearly shut during a stop's closure and after a closing stop,
+just when the burst comes. To do it properly, the worklet would give the mouth's air an output of its own (with its own envelope,
+open at the burst), beside the voice's; the next step for the consonants, with the closures (the voice bar of b, d, g) shaped there too.

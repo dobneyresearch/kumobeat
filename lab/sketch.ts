@@ -23,6 +23,7 @@ import { NETWORKS, prepareModelled, prepareVoiceNets, type ModelledName } from '
 // Lead sound: Learned (?learned=1): the learned voice where the tune is sung (LEADS 18).
 const learnedLead = new URLSearchParams(location.search).get('learned') === '1';
 import { voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
+import { lyricTone } from '../src/compose/words.ts';
 import { electricSource } from '../src/sound/instruments/guitar.ts';
 import { isLearnedOnly } from '../src/sound/session.ts';
 
@@ -296,6 +297,8 @@ if (params.get('voice') === 'old') {
   voiceTone.home = false;
 }
 if (params.get('room') === 'on') voiceTone.open = false;
+// The words in English (19 Dec, compose/english.ts; off until heard): ?words=english.
+if (params.get('words') === 'english') lyricTone.english = true;
 // The electric guitars on the classical guitar's strings, as they were (16 Dec): ?guitar=old.
 if (params.get('guitar') === 'old') electricSource.learned = false;
 const port = params.get('report');
