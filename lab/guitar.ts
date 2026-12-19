@@ -230,6 +230,19 @@ async function metal(add: (name: string, ok: boolean, detail: string) => void, s
   save('metal-lead-scream', scream);
   const kept = (x: Float32Array) => 10 * Math.log10(energy(x, 1.2, 1.4) / energy(x, 0.15, 0.35));
   add('Metal lead: a held note sustains with the scream (its level a second in against its start, dB)', kept(scream[0]!) > kept(plain[0]!) + 3, `without ${kept(plain[0]!).toFixed(1)} dB, with ${kept(scream[0]!).toFixed(1)} dB; mids 800-1600 Hz ${(100 * band(plain[0]!, 800, 1600)).toFixed(0)}% → ${(100 * band(scream[0]!, 800, 1600)).toFixed(0)}%`);
+  const taut = async (on: boolean) => {
+    metalTone.taut = on;
+    try {
+      return (await render((c, k) => new Guitar(c, 'drive', k, 1.3, 1, 'metal'), held, grit, 2.8))[0]!;
+    } finally {
+      metalTone.taut = true;
+    }
+  };
+  const [open, near] = [await taut(false), await taut(true)];
+  save('metal-lead-open', [open]);
+  save('metal-lead-taut', [near]);
+  // (Before the amp's drive evens it: the pick's first tenth of a second, its share over 2 kHz and under 400 Hz.)
+  add('Metal lead: picked by the bridge and heard by the bridge pickup, thinner and tighter (the start: over 2 kHz, under 400 Hz)', above(near, 2000, 0.1, 0.25) > above(open, 2000, 0.1, 0.25), `over 2 kHz ${(100 * above(open, 2000, 0.1, 0.25)).toFixed(0)}% → ${(100 * above(near, 2000, 0.1, 0.25)).toFixed(0)}%, under 400 Hz ${(100 * (1 - above(open, 400, 0.1, 0.25))).toFixed(0)}% → ${(100 * (1 - above(near, 400, 0.1, 0.25))).toFixed(0)}%, ${(loudness([near], FS).integrated - loudness([open], FS).integrated).toFixed(1)} LU`);
   const run: Ev[] = [64, 66, 67, 69, 67, 66, 64, 62].map((p, i) => ({ at: 0.12 * i, pitch: p, length: 0.12, velocity: 0.8, sing: {} }));
   const legato = async (on: boolean) => {
     metalTone.legato = on;

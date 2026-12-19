@@ -12,7 +12,7 @@ export const STYLE_TRIALS: Record<string, () => void> = {
   // Every build rolling into the drop (Euro house, Metal and the rest).
   builds: () => void (buildTrial.always = true),
   // Metal's rhythm on the drive amp, its lead without the scream and the legato.
-  metal: () => Object.assign(metalTone, { rhythm: false, scream: false, legato: false }),
+  metal: () => Object.assign(metalTone, { rhythm: false, scream: false, legato: false, taut: false }),
   // The musette's kick on every one, its bass leaning.
   waltz: () => void (waltzTrial.old = true),
   // French chanson's middle, no accordion held, the voice where it was.

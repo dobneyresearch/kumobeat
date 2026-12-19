@@ -809,5 +809,9 @@ What it is now (`metalTone` in `guitar.ts`; `?metal=old` for all three):
 - `legato`: a quick run's steps (up to three semitones, notes under 0.3 s) hammered on and pulled off: not picked, at 0.95 of a picked
   note's level and nearly as bright (at high gain they are), coming in over 2.5 ms; a long note after a leap of a minor third to a fifth slid
   into along the string, two in three. Measured: the run's later notes against its first, picked +0.6 dB, hammered +0.8.
-- "Played down the neck": read as along a string (the slides and hammer-ons); if it meant lower on the neck, the lead's register is the next
-  change. *Not heard.*
+- `taut` (the author, asked what "down the neck" meant: "By down the string I meant one string played closer to the bridge which is the
+  common more taught sound that many metal guitarists use"): the lead picked close to the bridge (a tenth to a fourteenth of the string,
+  not a fifth to an eighth) and heard by the bridge pickup. Measured on a held note's first quarter second, after the amp: over 2 kHz
+  30% → 32%, under 400 Hz 16% → 14%, 0.7 LU louder (the lead 1.3 LU over the soft pluck, within the 1.5 allowed). Small after the drive,
+  which evens the top. Not modelled: a thicker string fretted high (its stiffness and its shorter-lived top), which the string model has no
+  way to choose. *Not heard.*

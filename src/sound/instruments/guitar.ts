@@ -49,9 +49,11 @@ export interface Touch {
  * 'scream' to them - very vocal with a lot of musical energy - almost like a guitar violin mix"). `rhythm`: the tight metal amp for its
  * chords (else the drive). `scream`: the lead sustained as a driven string does at volume (a held note blooming into feedback, as a
  * bow keeps a violin's going), its mids pushed. `legato`: its runs hammered on and pulled off (clear, nearly as loud as a picked note, as
- * high gain makes them), and a long note after a leap slid into along the string. ?metal=old for all three as before.
+ * high gain makes them), and a long note after a leap slid into along the string. `taut` (the author: "By down the string I meant one
+ * string played closer to the bridge which is the common more taught sound that many metal guitarists use"): the lead picked close to the
+ * bridge and heard by the bridge pickup: thinner, tighter, wiry. ?metal=old for all of them as before.
  */
-export const metalTone = { rhythm: true, scream: true, legato: true };
+export const metalTone = { rhythm: true, scream: true, legato: true, taut: true };
 
 export const LEAD_TONE: Record<GuitarLead, Amp> = { blues: 'crunch', metal: 'drive', country: 'twang', slide: 'twang', jazz: 'jazz', nylon: 'nylon', acoustic: 'acoustic' };
 
@@ -663,7 +665,9 @@ export class Guitar implements Instrument {
     const clear = this.lead === 'metal' && metalTone.legato;
     if (leading) this.down = rested || legato ? true : !this.down;
     const pickRoll = leading ? chance01(pitch * 7.13 + t * 91.7) : 0.5;
-    const place = leading ? [4.6, 5.6, 7, 8.6][Math.floor(pickRoll * 4)]! : 7;
+    // (Metal's lead taut, metalTone.taut: picked close to the bridge, a tenth to a fourteenth of the way along, not a fifth to an eighth.)
+    const taut = leading && this.lead === 'metal' && metalTone.taut;
+    const place = taut ? [10, 12, 14][Math.floor(pickRoll * 3)]! : leading ? [4.6, 5.6, 7, 8.6][Math.floor(pickRoll * 4)]! : 7;
     // (A pull-off plucks the string a little as the finger leaves; a hammer-on hardly at all.)
     // (Clear, metal's: at high gain a hammer-on comes out nearly as bright and loud as a picked note.)
     const how = !leading ? 0 : legato ? ((slur ?? pitch - prior!.pitch) > 0 ? -0.22 : -0.4) * (played ? 0.5 : 1) * (clear ? 0.3 : 1) : (rested ? 0.1 : 0) + (this.down ? 0.03 : -0.06) + 0.35 * (velocity - 0.7) + 0.14 * (pickRoll - 0.5);
@@ -690,7 +694,8 @@ export class Guitar implements Instrument {
     const ring = this.amp === 'banjo' ? 0.3 : this.amp === 'upright' ? 0.35 : this.amp === 'ukulele' ? 0.4 : this.amp === 'nylon' ? 0.75 : 1;
     // (A fingerpicked string: the flesh, then the nail: rounder than a pick's, and it comes up over a few milliseconds.)
     const fingered = !!stroke?.finger && LEARNED_STRINGS.has(this.amp);
-    const pickupAt = this.sings && this.touch.kind === 'played' ? (this.amp === 'twang' ? 0.1 : this.amp === 'jazz' ? 0.26 : 0) : 0;
+    // (Metal's taut lead heard by the bridge pickup, as the twang's is: thin, tight, wiry.)
+    const pickupAt = this.sings && this.touch.kind === 'played' ? (this.amp === 'twang' || taut ? 0.1 : this.amp === 'jazz' ? 0.26 : 0) : 0;
     const struck = fingered ? Math.max(0, pluck - 0.3) : stroke?.mute === 'palm' ? Math.min(pluck, 0.25) : Math.max(0, Math.min(1, pluck + how + spoken * (gesture === 'dug' ? 0.3 : gesture === 'touched' ? -0.45 : 0)));
     // The wooden guitars play the learned real guitar's strings (its decays and pluck; a steel string rings a third
     // longer than the measured nylon one, a ukulele's barely half as long).

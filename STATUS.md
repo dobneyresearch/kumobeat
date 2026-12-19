@@ -285,8 +285,9 @@ kept behind a flag (`families/trials.ts`; `?styles=before` for all of them). *No
   `crescendo` 8; the chorus's energy up; the tune 2 dB up, the backing 2 back). `?celtic=old`.
 - *Euro-disco's bass* ("very familiar on repeated playings"): three rhythms, each in 17-21 of 30 pieces → nine, the verse's and the
   chorus's each the piece's own (the commonest now in 14 of 30, 6% of bars). `?discobass=old`.
-- *To ask:* "Should be played down the neck": read as the lead moving along a string (slides and hammer-ons) rather than across the
-  strings; it may have meant lower on the neck (a lower register), which is still open.
+- *Metal's lead taut* (the author: "By down the string I meant one string played closer to the bridge which is the common more taught
+  sound that many metal guitarists use"): picked close to the bridge, heard by the bridge pickup (LEADS 24: a small change after the
+  drive, 2 points more over 2 kHz). In `?metal=old`.
 
 **19 Dec (overnight).** Round nine ready at `/lab/voice-layers.html`: a phrase begun as a singer begins one (the "boop": real singers
 start a semitone under and glide up, at full level at once; ours was on the note at once and slower to come up) and gentler air at the
