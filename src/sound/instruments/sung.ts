@@ -179,13 +179,16 @@ export interface Sung {
 /** How many of the worklet's nodes have been made (the lab's measure of the cost): a singer's slots, and nodes for one note only. */
 export const sungMade = { slots: 0, own: 0 };
 
-/** A node of the sung voice, silent until a note is begun on it (sungNote); `stop` ends it (otherwise it ends after a long while unused). */
-export function sungVoiceNode(ctx: BaseAudioContext, stop = Infinity): Sung {
+/**
+ * A node of the sung voice, silent until a note is begun on it (sungNote); `stop` ends it (otherwise it ends after a long while unused).
+ * `mouth` (voiceTone.mouth): what comes into it (a consonant's air) out on a second output of its own, through the mouth's resonances.
+ */
+export function sungVoiceNode(ctx: BaseAudioContext, stop = Infinity, mouth = false): Sung {
   const node = new AudioWorkletNode(ctx, 'sung-voice', {
     numberOfInputs: 1,
-    numberOfOutputs: 1,
-    outputChannelCount: [1],
-    processorOptions: { stop },
+    numberOfOutputs: mouth ? 2 : 1,
+    outputChannelCount: mouth ? [1, 1] : [1],
+    processorOptions: { stop, mouth },
   });
   const params = new Map<string, AudioParam>();
   sungMade[stop === Infinity ? 'slots' : 'own']++;
@@ -202,8 +205,8 @@ export function sungNote(s: Sung, seed: number, start: number, stop: number): vo
 }
 
 /** A node for one note only (ended after it). */
-export function sungNode(ctx: BaseAudioContext, seed: number, start: number, stop: number): Sung {
-  const s = sungVoiceNode(ctx, stop);
+export function sungNode(ctx: BaseAudioContext, seed: number, start: number, stop: number, mouth = false): Sung {
+  const s = sungVoiceNode(ctx, stop, mouth);
   sungNote(s, seed, start, stop);
   return s;
 }

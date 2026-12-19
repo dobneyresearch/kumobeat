@@ -13,16 +13,17 @@ import type { Steering } from '../src/engine/live.ts';
 import { renderPiece } from '../src/export/render.ts';
 import { FAMILIES } from '../src/families/index.ts';
 import { loudness, truePeak } from '../src/sound/master/loudness.ts';
-import { airTrial, BODIES, slotTrial, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
+import { airTrial, BODIES, mouthBurst, slotTrial, Voice, voiceLayers, voiceSource, voiceTone } from '../src/sound/instruments/voice.ts';
 import { lyricTone } from '../src/compose/words.ts';
 import { neutralColour, type Note } from '../src/sound/instruments/types.ts';
+import type { Inflection } from '../src/core/inflection.ts';
 import SINGERS from '../docs/feasibility/voice/vocalset.json';
 import { encodeWav } from '../src/export/wav.ts';
 import { canSing, prepareSung, sungMade, sungNode } from '../src/sound/instruments/sung.ts';
 
 type Tone = keyof typeof voiceTone;
 type Layer = keyof typeof voiceLayers | Tone | 'next' | 'backing' | 'english';
-const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open', 'air', 'home', 'onset', 'breathy'];
+const TONES: readonly Tone[] = ['presence', 'chest', 'breath', 'smooth', 'clean', 'open', 'air', 'home', 'onset', 'breathy', 'mouth'];
 const isTone = (l: Layer): l is Tone => (TONES as readonly string[]).includes(l);
 /** A layer on or off (the sung voice, LEADS 22, is a voice of its own: voiceSource.next). */
 function setLayer(l: Layer, on: boolean): void {
@@ -33,14 +34,15 @@ function setLayer(l: Layer, on: boolean): void {
   else voiceLayers[l] = on;
 }
 const layerOn = (l: Layer): boolean => (l === 'english' ? lyricTone.english : l === 'next' ? voiceSource.next : l === 'backing' ? voiceSource.backing : isTone(l) ? voiceTone[l] : voiceLayers[l]);
-const LAYERS: readonly Layer[] = ['next', 'backing', 'english', 'onset', 'breathy', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
+const LAYERS: readonly Layer[] = ['next', 'backing', 'english', 'mouth', 'onset', 'breathy', 'air', 'home', 'open', 'presence', 'chest', 'breath', 'smooth', 'clean', 'inhale', 'tire', 'stops', 'release'];
 /** Each layer as the app has it (since 18 Dec the sung voice and the band's grit kept off it are on): put back after every render. */
 const DEFAULTS = new Map(LAYERS.map((l) => [l, layerOn(l)] as const));
 const backToDefaults = (): void => {
   for (const l of LAYERS) setLayer(l, DEFAULTS.get(l)!);
 };
 /**
- * What the blind pairs try, over what (round nine, 19 Dec: the voice as the app has it, against it with a phrase begun as a singer
+ * What the blind pairs try, over what (round ten, 19 Dec: the voice as the app has it against it with its consonants made in the mouth;
+ * Voices and hands, the voice with no instruments, among the songs. Round nine, 19 Dec: the voice as the app has it, against it with a phrase begun as a singer
  * begins one (the "boop"), and with gentler air at the ends of the range. Round eight, 18 Dec: the voice as the app has it, against it with more breath at the ends of the
  * singers' ranges, with the singer's octave set by the tune, and with the backing singers and choir on the voice before. Round seven, 18 Dec: the sung voice as the app now has it, against it kept out of the short room,
  * after round six: "The new voice is better… I still get the 'singing into a bottle' sound with the Britpop". Round six, 17 Dec: the old voice against the sung voice made anew, LEADS 22, both kept clean of the
@@ -49,8 +51,9 @@ const backToDefaults = (): void => {
  * with no tick in each pulse. Round three: the ring as chosen in round two, against it with the low singer's fundamental and the
  * breath through it matched to VocalSet's singers).
  */
-const PAIRED_BASE: readonly Layer[] = ['next', 'backing', 'clean', 'open', 'home'];
-const PAIRED_LAYERS: readonly Layer[] = ['onset', 'breathy', 'english'];
+// (As the app has it: since round nine the phrase's start and English words too.)
+const PAIRED_BASE: readonly Layer[] = ['next', 'backing', 'clean', 'open', 'home', 'onset', 'english'];
+const PAIRED_LAYERS: readonly Layer[] = ['mouth'];
 /** A layer taken away rather than added: its pair is the voice as the app has it against it without the layer. */
 const TAKEN: readonly Layer[] = ['backing'];
 const ADDS: Record<string, Layer[]> = { 'chest+breath': ['chest', 'breath'] };
@@ -60,6 +63,7 @@ const NAMES: Record<string, string> = {
   open: 'the singers kept out of the short room ("singing into a bottle")',
   backing: 'the backing singers and choir on the new voice too',
   air: 'more breath at the ends of the range (the trumpet low, the flute high)',
+  mouth: 'the consonants made in the mouth (a t, k or p burst through the mouth\'s own shape, not beside the voice)',
   onset: 'a phrase begun as a singer begins one (under the note and rising into it, at once full; the "boop")',
   breathy: 'more breath at the ends of the range, gentler (no rougher cycles)',
   english: 'the words in English (common words, rhymed, the stresses on the beats) rather than Latin-like',
@@ -82,13 +86,15 @@ const SONGS: { id: string; singer: 'high' | 'low' }[] = [
   { id: 'motown', singer: 'high' },
   { id: 'country', singer: 'low' },
   { id: 'grunge', singer: 'low' },
+  // (Voices and hands, 19 Dec: the voice with no instruments.)
+  { id: 'voices', singer: 'low' },
 ];
 /**
  * Round eight, the songs for each layer: the breath where the trumpet and the flute were heard (Britpop, Grunge, Soul ballad) and in
  * Country, heard as good; the octave where it moves (Soul ballad down, Britpop up; Grunge's moves up too); the backing singers where a choir
  * sings (Motown, Britpop).
  */
-const PAIRED_BY: Record<string, string[]> = { onset: ['britpop', 'grunge', 'country', 'motown'], breathy: ['britpop', 'soul-ballad', 'grunge', 'country'], english: ['britpop', 'motown', 'country', 'grunge'] };
+const PAIRED_BY: Record<string, string[]> = { mouth: ['voices', 'britpop', 'motown', 'country'], onset: ['britpop', 'grunge', 'country', 'motown'], breathy: ['britpop', 'soul-ballad', 'grunge', 'country'], english: ['britpop', 'motown', 'country', 'grunge'] };
 const PAIRED = SONGS;
 type Way = 'plain' | 'layered';
 /** What is heard: the parts left in (the rest silenced, through the mix's trims). */
@@ -117,7 +123,7 @@ interface Answer {
   choice?: Choice;
   note?: string;
 }
-const VERSION = 9;
+const VERSION = 10;
 /** The songs' seeds as in round one: the same pieces. */
 const SEEDS = 20261216 + 1;
 const KEY = `kumobeat.voice-layers-${VERSION}`;
@@ -792,6 +798,46 @@ async function slotsAgainstOwn(): Promise<string[]> {
 }
 
 /**
+ * Consonants made in the mouth (voiceTone.mouth, LEADS 23): each burst alone (a note with it, less the same note with the burst silenced),
+ * into the mouth against beside the voice, dB; the low singer, an "ah" on A3, at mouthBurst.into as it is.
+ */
+export async function burstsInMouth(): Promise<{ name: string; db: number }[]> {
+  const cases: [string, Inflection][] = [
+    ['t', { vowel: 'ah', consonant: 't' }], ['k', { vowel: 'ah', consonant: 'k' }], ['p', { vowel: 'ah', consonant: 'p' }],
+    ['d', { vowel: 'ah', consonant: 'd' }], ['b', { vowel: 'ah', consonant: 'b' }], ['g', { vowel: 'ah', consonant: 'g' }],
+    ['s', { vowel: 'ah', consonant: 's' }], ['st', { vowel: 'ah', consonant: 't', lead: 's' }],
+    ['-t', { vowel: 'ah', stop: 't' }], ['-k', { vowel: 'ah', stop: 'k' }], ['-p', { vowel: 'ah', stop: 'p' }], ['-s', { vowel: 'ah', stop: 's' }],
+  ];
+  const into = mouthBurst.into;
+  const render1 = async (sing: Inflection, mouth: boolean, burst: boolean): Promise<Float32Array> => {
+    const ctx = new OfflineAudioContext(1, 48000 * 1.5, 48000);
+    await prepareSung(ctx);
+    voiceTone.mouth = mouth;
+    mouthBurst.into = burst ? into : 0;
+    mouthBurst.beside = burst ? 1 : 0;
+    try {
+      const v = new Voice(ctx, neutralColour(), true, BODIES.low, 0, true);
+      v.output.connect(ctx.destination);
+      v.play({ time: 0.3, pitch: 57, duration: 0.5, velocity: 0.75, sing });
+      return (await ctx.startRendering()).getChannelData(0);
+    } finally {
+      voiceTone.mouth = false;
+      mouthBurst.into = into;
+      mouthBurst.beside = 1;
+    }
+  };
+  const alone = async (sing: Inflection, mouth: boolean) => {
+    const [a, b] = [await render1(sing, mouth, true), await render1(sing, mouth, false)];
+    let e = 0;
+    for (let k = 0; k < a.length; k++) e += (a[k]! - b[k]!) ** 2;
+    return e;
+  };
+  const out: { name: string; db: number }[] = [];
+  for (const [name, sing] of cases) out.push({ name, db: 10 * Math.log10((await alone(sing, true)) / Math.max(1e-20, await alone(sing, false))) });
+  return out;
+}
+
+/**
  * How a phrase begins (?measure=1&only=onset; round eight: "a big 'boop' sound right at the start of the phrase… like a trumpet burp"):
  * four like notes after a silence (an "ah", 0.3 s each, joined; plain, and each on an "l"), each singer, the voice as the app has it, with
  * voiceTone.onset, and the old one, posted as WAV files (onset-{singer}-{plain|l}-{new|onset|old}.wav) for tools/onsets.py; and each note's level (dB, its middle).
@@ -1039,7 +1085,7 @@ if (params.get('measure') === '1' && port) {
   void (async () => {
     let results: { name: string; ok: boolean; detail: string }[];
     try {
-      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : params.get('only') === 'onset' ? await measureOnset() : params.get('only') === 'export' ? await exportVoices() : params.get('only') === 'levels' ? await measureLevels() : params.get('only') === 'air' ? await measureAir() : params.get('only') === 'bench' ? await measureBench() : params.get('only') === 'cost' ? await measureCost() : await measure();
+      results = params.get('only') === 'tone' ? await measureTone() : params.get('only') === 'wobble' ? await measureWobble() : params.get('only') === 'clicks' ? await measureClicks() : params.get('only') === 'onset' ? await measureOnset() : params.get('only') === 'mouth' ? (await burstsInMouth()).map((r) => ({ name: `burst ${r.name}`, ok: true, detail: `${r.db >= 0 ? '+' : ''}${r.db.toFixed(1)} dB into against beside` })) : params.get('only') === 'export' ? await exportVoices() : params.get('only') === 'levels' ? await measureLevels() : params.get('only') === 'air' ? await measureAir() : params.get('only') === 'bench' ? await measureBench() : params.get('only') === 'cost' ? await measureCost() : await measure();
     } catch (e) {
       results = [{ name: 'measured', ok: false, detail: String((e as Error).stack ?? e) }];
     }
@@ -1123,6 +1169,13 @@ if (params.get('measure') === '1' && port) {
         const rows = await slotsAgainstOwn();
         const db = rows.map((r) => Number(r.split(' ').pop()));
         check('the sung voice on a few nodes a singer: as on one a note (largest difference, dB under the peak)', db.slice(0, -1).every((x) => x < -100) && db[db.length - 1]! < -50, rows.join('; '));
+      }
+      {
+        // Consonants made in the mouth (voiceTone.mouth, LEADS 23): each burst comes out of the mouth about as loud as beside the voice
+        // (the first try, through the note's own rise and fall, 27-91 dB under; measured -1.5 to +1.4): every one within 4 dB, on the whole within 1.
+        const rows = await burstsInMouth();
+        const mean = rows.reduce((a, r) => a + r.db, 0) / rows.length;
+        check('consonants in the mouth: each burst about as loud as beside the voice (dB, into against beside)', rows.every((r) => Math.abs(r.db) <= 4) && Math.abs(mean) <= 1, `${rows.map((r) => `${r.name} ${r.db >= 0 ? '+' : ''}${r.db.toFixed(1)}`).join(', ')}; on the whole ${mean >= 0 ? '+' : ''}${mean.toFixed(1)}`);
       }
       {
         // (The voices alone in the last chorus carry more than the lead: the backing singers, and the choir where the style has one.)

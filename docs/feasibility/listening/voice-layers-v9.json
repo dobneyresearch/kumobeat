@@ -1,0 +1,161 @@
+{
+ "name": "voice-layers-v9",
+ "version": 9,
+ "saved": "2026-12-19T11:22:34.560Z",
+ "answers": {
+  "britpop/onset": {
+   "key": "britpop/onset",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "onset",
+   "seed": 48138,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A - no boop so much but still bottle sound. B better, but still bottle sound",
+   "choice": "B"
+  },
+  "grunge/onset": {
+   "key": "grunge/onset",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "onset",
+   "seed": 22041,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A too much rasp. B too much rasp too. it's like the rasp itself needs a decay or wobble on it so it's not so even d-d-d-d-d-d",
+   "choice": "B"
+  },
+  "country/onset": {
+   "key": "country/onset",
+   "song": "country",
+   "singer": "low",
+   "layer": "onset",
+   "seed": 22507,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A is very good. B has a bit more hiss in it. Country vocal lead though isn't very 'country music' ish - country is more Rawhide or Stand by your man story telling",
+   "choice": "A"
+  },
+  "motown/onset": {
+   "key": "motown/onset",
+   "song": "motown",
+   "singer": "high",
+   "layer": "onset",
+   "seed": 18831,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "choice": "B"
+  },
+  "britpop/breathy": {
+   "key": "britpop/breathy",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "breathy",
+   "seed": 48138,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A Not start boop, but still singing in a bottle. B very similar",
+   "choice": "B"
+  },
+  "soul-ballad/breathy": {
+   "key": "soul-ballad/breathy",
+   "song": "soul-ballad",
+   "singer": "high",
+   "layer": "breathy",
+   "seed": 36545,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A OK - bit instrumental. B a bit more instrumental.",
+   "choice": "A"
+  },
+  "grunge/breathy": {
+   "key": "grunge/breathy",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "breathy",
+   "seed": 22041,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A less boop but sounds like in a bottle with a clipped top. B better",
+   "choice": "B"
+  },
+  "country/breathy": {
+   "key": "country/breathy",
+   "song": "country",
+   "singer": "low",
+   "layer": "breathy",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A OK.",
+   "choice": "B"
+  },
+  "britpop/english": {
+   "key": "britpop/english",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "english",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A Had a boop at the start. B better but still bottle sound. I'm wondering if, since country was better, we really turn off the rasp of voices or make it really minimal.",
+   "choice": "B"
+  },
+  "motown/english": {
+   "key": "motown/english",
+   "song": "motown",
+   "singer": "high",
+   "layer": "english",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "choice": "same"
+  },
+  "country/english": {
+   "key": "country/english",
+   "song": "country",
+   "singer": "low",
+   "layer": "english",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is very good at the start.",
+   "choice": "A"
+  },
+  "grunge/english": {
+   "key": "grunge/english",
+   "song": "grunge",
+   "singer": "low",
+   "layer": "english",
+   "seed": 22041,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A Has the boop and rasp. Really would take the rasp back a long way. B also has the rasp. Not much real difference.",
+   "choice": "B"
+  }
+ }
+}

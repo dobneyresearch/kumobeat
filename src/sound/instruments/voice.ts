@@ -731,6 +731,14 @@ export const voiceTone = {
    * d-d-d-d-d-d", "turn off the rasp of voices or make it really minimal"; Country, which has none, heard best). ?rasp=on for it.
    */
   rasp: false,
+  /**
+   * Consonants made in the mouth (19 Dec, LEADS 23; the author: "I also want to get to consonants… Keep going to the end"): a stop's
+   * burst, a hiss into it and a closing stop go into the sung voice's mouth, coloured by its resonances where the tongue and lips are,
+   * and out on an output of their own, open at the burst (the first try sent them through the note's own rise and fall, which is shut
+   * then: 27-91 dB under). Levelled against the bursts beside the voice (mouthBurst). Round ten (19 Dec): 2 of 4, heard as "echo-y…
+   * a bit of top hiss" where it lost (most likely the breath after a burst, no longer shut off with the note): left off.
+   */
+  mouth: false,
 };
 
 /**
@@ -921,6 +929,8 @@ const SUNG_GLIDE = 0.07;
 /** A slot of a singer's sung voice (see Voice.slots): its worklet, the note's level, the rasp where it has one, and the note's rise and fall. */
 interface Slot {
   s: Sung;
+  /** The mouth's air on its own way out (voiceTone.mouth), at the note's level. */
+  air: GainNode | null;
   shape: GainNode;
   amp: GainNode;
   rasp: { pre: GainNode; post: GainNode } | null;
@@ -938,6 +948,14 @@ const SING_TAIL = 0.8;
 const SUNG_BREATH = 1;
 /** Air through the sung voice's mouth (its breath, a consonant's): its level out of the resonances, against the old voice's. */
 const SUNG_AIR = 0.5;
+/**
+ * A consonant's burst into the mouth (voiceTone.mouth) against beside it: `into` set by the voices lab's measure, so the bursts come out
+ * level on the whole; `beside` 1 (both 0 in the lab only, to hear a note without its burst).
+ */
+// (Measured 19 Dec, the low singer: at 1 every burst 20.2-23.0 dB under beside it, on the whole 21.5.)
+export const mouthBurst = { into: 11.9, beside: 1 };
+/** How long before a note its mouth's air is set (s): a hiss or a burst comes before the note (an "s" 0.12). */
+const AIR_AHEAD = 0.15;
 /** A rest at least this long (s) is a breath: a new phrase. */
 const PHRASE_GAP = 0.3;
 /** A phrase's first note (voiceTone.onset): how far further under it starts (cents), how fast it rises (s, a time constant), its attack (s). */
@@ -1261,7 +1279,10 @@ export class Voice implements Instrument {
     const rasped = grit > 0.1;
     const slot = sings && !slotTrial.own && (!rasped || pushed > banded) ? this.slotFor(t0, end, off + SING_TAIL, rasped) : null;
     if (slot) sungNote(slot.s, seed, t0, end);
-    const sungVoice = slot ? slot.s : sings ? sungNode(ctx, seed, t0, end) : null;
+    const sungVoice = slot ? slot.s : sings ? sungNode(ctx, seed, t0, end, voiceTone.mouth) : null;
+    // (The mouth's air on its own way out, voiceTone.mouth: the slot's, or this note's own node's.)
+    const airOut = slot ? slot.air : sungVoice && voiceTone.mouth ? ctx.createGain() : null;
+    if (airOut && !slot && sungVoice) sungVoice.node.connect(airOut, 1).connect(this.output);
     const amp = slot ? slot.amp : ctx.createGain();
     const mouthOut = ctx.createGain();
     // How hard the note is sung (the old voice's soft and full voices crossfaded by it; the sung voice's pulse shaped by it).
@@ -1279,7 +1300,10 @@ export class Voice implements Instrument {
       });
       const fill = 0.5 * sungLevel(formants, f0, ctx.sampleRate) * 10 ** ((SUNG_VOWEL_DB[sung?.shade ?? vowel] ?? SUNG_VOWEL_DB[vowel] ?? 0) / 20);
       // (The air through the same resonances at its own level: see noiseGain.)
-      sungVoice.p('noise').setValueAtTime(SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill), t0);
+      // (With the consonants in the mouth, voiceTone.mouth, from a little before the note: a t's burst and an s come before it.)
+      const airFrom = airOut ? Math.max(0, t0 - AIR_AHEAD) : t0;
+      sungVoice.p('noise').setValueAtTime(SUNG_AIR / (noiseGain(formants, ctx.sampleRate) * fill), airFrom);
+      airOut?.gain.setValueAtTime(fill, airFrom);
       if (slot) {
         // (The note's level, and its swell (swellNode's): on the slot's way out, or after the rasp where it has one. The rasp's own drive
         // set by its gains, as `grit` below would: tanh(x d) / tanh(d) is the slot's curve, tanh at RASP_MOST, fed x d / RASP_MOST.)
@@ -1441,7 +1465,10 @@ export class Voice implements Instrument {
     // (The hisses 4 dB up in the learned voice, 16 Dec: its vowels carry far more above 3 kHz, where an "s" sits, and had swallowed it.)
     const said_ = (consonant ? crisp * (HISSES.has(consonant) ? 1.66 * (human ? 1.6 : 1) : sayIt?.breath ? 1.2 : 1.6) : 0) * (soft && consonant && STOPPED.has(consonant) ? 0.5 : 1);
     const burstAt = sayIt?.breath ? t - sayIt.breath : t;
-    if (consonant) consonantNoise(ctx, this.output, consonant, burstAt, said_);
+    // (Into the mouth, voiceTone.mouth, at MOUTH_BURST: its resonances colour it as the tongue and lips are placed.)
+    const burstsTo: AudioNode = airOut && sungVoice ? sungVoice.node : this.output;
+    const burstGain = airOut ? mouthBurst.into : mouthBurst.beside;
+    if (consonant) consonantNoise(ctx, burstsTo, consonant, burstAt, said_ * burstGain);
     if (sayIt?.breath) {
       // The breath after the burst, through the mouth in the consonant's shape (in the sound, not beside it): loud at
       // the burst, falling away as the voice comes in.
@@ -1451,7 +1478,8 @@ export class Voice implements Instrument {
       hp.frequency.value = 700;
       const g = ctx.createGain();
       // (Eased by a decibel or two, 25 Nov: "a bit harsh".)
-      const peak = 1.8 * v0 * (0.8 + 0.4 * this.colour.bright);
+      // (Out of the mouth's own way, voiceTone.mouth, at the note's level, as the note's rise and fall had set it when open.)
+      const peak = 1.8 * v0 * (0.8 + 0.4 * this.colour.bright) * (airOut ? v0 : 1);
       g.gain.setValueAtTime(peak, burstAt);
       g.gain.linearRampToValueAtTime(peak * 0.35, t);
       g.gain.linearRampToValueAtTime(0, t + 0.015);
@@ -1471,11 +1499,11 @@ export class Voice implements Instrument {
       src.connect(band).connect(g).connect(this.output);
     }
     // "St", "sp", "sc": the hiss runs into the stop, which bursts on the beat.
-    if (sung?.lead === 's' && consonant) consonantNoise(ctx, this.output, 's', t - 0.035, crisp * 2.4);
+    if (sung?.lead === 's' && consonant) consonantNoise(ctx, burstsTo, 's', t - 0.035, crisp * 2.4 * burstGain);
     if (stop) {
       // (Soft stops: a t, k or p closed on the breath, a small burst and a puff of air after it, not a click.)
       const breathStop = soft && stopsDead(stop);
-      consonantNoise(ctx, this.output, `-${stop}`, off, crisp * (stop === 's' ? 2.3 : 2) * (breathStop ? 0.4 : 1));
+      consonantNoise(ctx, burstsTo, `-${stop}`, off, crisp * (stop === 's' ? 2.3 : 2) * (breathStop ? 0.4 : 1) * burstGain);
       if (breathStop) this.puff(off + 0.005, 0.06, crisp * 1.2, 1200);
     }
 
@@ -1634,9 +1662,14 @@ export class Voice implements Instrument {
     const ctx = this.ctx;
     const now = Math.max(t0, ctx.currentTime);
     for (let i = this.slots.length - 1; i >= 0; i--) if (this.slots[i]!.end + REUSE_WITHIN < now) this.slots.splice(i, 1);
-    let slot = this.slots.find((x) => x.busy <= t0 && !!x.rasp === rasped);
+    let slot = this.slots.find((x) => x.busy <= t0 && !!x.rasp === rasped && !!x.air === voiceTone.mouth);
     if (!slot) {
-      const s = sungVoiceNode(ctx);
+      const s = sungVoiceNode(ctx, Infinity, voiceTone.mouth);
+      let air: GainNode | null = null;
+      if (voiceTone.mouth) {
+        air = ctx.createGain();
+        s.node.connect(air, 1).connect(this.output);
+      }
       const shape = ctx.createGain();
       const amp = ctx.createGain();
       amp.gain.value = 0;
@@ -1661,7 +1694,7 @@ export class Voice implements Instrument {
         rasp = { pre, post };
       } else shape.connect(amp);
       amp.connect(this.sound);
-      slot = { s, shape, amp, rasp, busy, end };
+      slot = { s, shape, amp, air, rasp, busy, end };
       this.slots.push(slot);
     }
     slot.busy = busy;

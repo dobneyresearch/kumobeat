@@ -20,7 +20,9 @@
 // on (a note sounding: silent while 0; each time it turns 1 the voice starts afresh, as a new note's, seeded by seedHi and seedLo, two
 // 16-bit halves). One node serves a singer's notes one after another (sung.ts, Voice): the cost of a worklet in Firefox is in how many
 // there are and how long they exist, not in their arithmetic (18 Dec). processorOptions: stop (context seconds: the processor ends after
-// it); otherwise it ends after IDLE_LIFE seconds with no note.
+// it); otherwise it ends after IDLE_LIFE seconds with no note. processorOptions.mouth (voiceTone.mouth, LEADS 23): the input (a
+// consonant's air) goes out on a second output of its own, through the same resonances with their own state, whatever the note's level
+// (the first output's rise and fall, after the node, had shut a burst off with the note: 27-91 dB under); without it, as before.
 
 import { openQuotient, tiltCorner } from '../instruments/sung-shape.ts';
 
@@ -33,6 +35,9 @@ const DEFAULTS: Record<(typeof PARAMS)[number], number> = {
 };
 /** How long a node lives with no note (seconds of the context's time): sung.ts reuses one only well within it. */
 const IDLE_LIFE = 30;
+/** The mouth's air (processorOptions.mouth): how much passes straight through, and each resonance's share (its peak brought to about one). */
+const AIR_BYPASS = 0.3;
+const AIR_PEAKS = [1, 12, 12, 14, 16, 18];
 /** Coefficients are refreshed every this many samples. */
 const STEP = 16;
 /** The nose's resonance (Hz, and its width) and where its anti-resonance goes when the nose is open (Klatt's). */
@@ -113,10 +118,14 @@ class SungProcessor extends AudioWorkletProcessor {
   private hpY = 0;
   /** The tongue and jaw never quite still: each of the first three resonances drifting a little, slowly (a few Hz), its own way. */
   private readonly drift = [0, 0, 0];
+  /** The mouth's air on its own output (processorOptions.mouth): the same six resonances, their own state, never reset by a note. */
+  private readonly mouth: boolean;
+  private readonly airFormants = [new Resonator(), new Resonator(), new Resonator(), new Resonator(), new Resonator(), new Resonator()];
 
-  constructor(options?: { processorOptions?: { stop?: number } }) {
+  constructor(options?: { processorOptions?: { stop?: number; mouth?: boolean } }) {
     super();
     this.stop = options?.processorOptions?.stop ?? Infinity;
+    this.mouth = !!options?.processorOptions?.mouth;
     this.nasalPole.set(NASAL_POLE, NASAL_WIDTH, sampleRate);
     this.nasalZero.set(NASAL_POLE, NASAL_WIDTH, sampleRate);
   }
@@ -151,13 +160,39 @@ class SungProcessor extends AudioWorkletProcessor {
     return (this.random() + this.random() + this.random() - 1.5) * 2;
   }
 
+  /** The mouth's air for a block: the input through the resonances as they are set (by the parameters, a note sounding or not). */
+  private airBlock(air: Float32Array, input: Float32Array | undefined, parameters: Record<string, Float32Array>): void {
+    const fs = sampleRate;
+    const F = [1, 2, 3, 4, 5, 6].map((k) => parameters[`f${k}`]!);
+    const B = [1, 2, 3, 4, 5, 6].map((k) => parameters[`b${k}`]!);
+    const N = parameters.noise!;
+    const at = (p: Float32Array, i: number) => (p.length > 1 ? p[i]! : p[0]!);
+    let gain = 1;
+    for (let i = 0; i < air.length; i++) {
+      if (i % STEP === 0) {
+        for (let k = 0; k < 6; k++) this.airFormants[k]!.set(at(F[k]!, i), at(B[k]!, i), fs);
+        gain = at(N, i);
+      }
+      // (Side by side, as a formant synthesiser's frication (Klatt's parallel branch): the second resonance up, each its own way, and a
+      // little straight through; in a row, a burst's narrow band fell in the dips between them, 27-41 dB under.)
+      const x = input ? input[i]! * gain : 0;
+      let y = AIR_BYPASS * x;
+      this.airFormants[0]!.run(0);
+      for (let k = 1; k < 6; k++) y += this.airFormants[k]!.run(x) / AIR_PEAKS[k]!;
+      air[i] = y;
+    }
+  }
+
   process(_inputs: Float32Array[][], outputs: Float32Array[][], parameters: Record<string, Float32Array>): boolean {
     const out = outputs[0]?.[0];
     if (!out) return currentTime < this.stop;
     if (currentTime > this.stop) {
       out.fill(0);
+      outputs[1]?.[0]?.fill(0);
       return false;
     }
+    const air = this.mouth ? outputs[1]?.[0] : undefined;
+    if (air) this.airBlock(air, _inputs[0]?.[0], parameters);
     // Silent between notes (a note is made ahead of its time); gone after a long while with none.
     const on = parameters.on!;
     if (!this.active && on[0]! < 0.5 && on[on.length - 1]! < 0.5) {
@@ -242,7 +277,8 @@ class SungProcessor extends AudioWorkletProcessor {
       const hp = n - this.hpX + 0.95 * this.hpY;
       this.hpX = n;
       this.hpY = hp;
-      let x = this.tilted + noise * (breath * hp * open + (input ? input[i]! : 0));
+      // (The input here only where it has no way out of its own: processorOptions.mouth.)
+      let x = this.tilted + noise * (breath * hp * open + (input && !air ? input[i]! : 0));
       x = this.nasalZero.run(this.nasalPole.run(x));
       for (let k = 0; k < 6; k++) x = this.formants[k]!.run(x);
       out[i] = x;

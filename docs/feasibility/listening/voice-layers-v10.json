@@ -1,0 +1,59 @@
+{
+ "name": "voice-layers-v10",
+ "version": 10,
+ "saved": "2026-12-19T13:37:32.762Z",
+ "answers": {
+  "voices/mouth": {
+   "key": "voices/mouth",
+   "song": "voices",
+   "singer": "low",
+   "layer": "mouth",
+   "seed": 45830,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "A - the reverb gives it quite an echo-y sound. Bit of top hiss and boop at the bottom. B is cleaner and more spoken.",
+   "choice": "B"
+  },
+  "britpop/mouth": {
+   "key": "britpop/mouth",
+   "song": "britpop",
+   "singer": "low",
+   "layer": "mouth",
+   "seed": 48138,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A is quite boom-y and horn-y. B is also boom-y. Too much bottle.",
+   "choice": "B"
+  },
+  "motown/mouth": {
+   "key": "motown/mouth",
+   "song": "motown",
+   "singer": "high",
+   "layer": "mouth",
+   "seed": 18831,
+   "order": [
+    "layered",
+    "plain"
+   ],
+   "note": "B sounds a bit better - less reverb.",
+   "choice": "B"
+  },
+  "country/mouth": {
+   "key": "country/mouth",
+   "song": "country",
+   "singer": "low",
+   "layer": "mouth",
+   "seed": 22507,
+   "order": [
+    "plain",
+    "layered"
+   ],
+   "note": "A sounds a little bit garbled.",
+   "choice": "B"
+  }
+ }
+}

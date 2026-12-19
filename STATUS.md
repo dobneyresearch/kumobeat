@@ -267,6 +267,13 @@ where; a run that never reports ends at the limit with "No results arrived".
 
 ## Suggested next steps
 
+**19 Dec (night): consonants made in the mouth, behind a switch** (`voiceTone.mouth`, `?mouth=on`, LEADS 23; round ten at
+`/lab/voice-layers.html`: four pairs, Voices and hands, Britpop, Motown, Country). The sung voice's worklet gives the mouth's air an output
+of its own, so a burst isn't shut off with the note; through the resonances side by side (Klatt's parallel branch). Every burst measured
+within 1.5 dB of where it sat beside the voice (it was 27-91 dB under at the first try): its colour changes, not its level. Round
+ten heard: 2 of 4 (Britpop, Country for it; Voices and hands, Motown against: "the reverb gives it quite an echo-y sound. Bit of top
+hiss and boop at the bottom. B is cleaner and more spoken"; "less reverb"). Left off; Britpop "Too much bottle" either way.
+
 **19 Dec (night): Voices and hands, a style of voice and rhythm** (`src/families/voices.ts`; the author: "I'd like to do 9 -
 particularly the style build on voice and rhythm", and from LEADS 20: "just the rhythm and sounds of the voice… then add music but no
 instruments… then… call-and-respond… lead voice over a choir"). No instruments: the voice alone to begin (35 of 40 pieces), the verse

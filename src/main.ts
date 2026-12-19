@@ -2013,6 +2013,8 @@ if (new URLSearchParams(location.search).get('room') === 'on') voiceTone.open = 
 if (new URLSearchParams(location.search).get('words') === 'latin') lyricTone.english = false;
 // The singer's rasp off since round nine (voiceTone.rasp): ?rasp=on for it.
 if (new URLSearchParams(location.search).get('rasp') === 'on') voiceTone.rasp = true;
+// Consonants made in the mouth (voiceTone.mouth, LEADS 23; off until heard): ?mouth=on.
+if (new URLSearchParams(location.search).get('mouth') === 'on') voiceTone.mouth = true;
 // The electric guitars as they were, on the classical guitar's strings (16 Dec): ?guitar=old.
 if (new URLSearchParams(location.search).get('guitar') === 'old') electricSource.learned = false;
 // The style changes of 19 Dec, each with a way back (families/trials.ts): ?builds=old, ?metal=old, ?waltz=old, ?chanson=old,

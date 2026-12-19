@@ -126,7 +126,8 @@ under it; a choir in parts (`choir.ts`) in eleven styles; a rasp on pushed notes
   band's grit kept off the voice), `open` (out of the short room: Britpop's "singing into a bottle"; `?room=on` puts it back), `home`.
   On since round nine: `onset` (a phrase begun as a singer begins one, a little under the note: the "trumpet burp"). Off after hearing:
   `rasp` (the singer's own rasp on pushed notes: "the voice should not have the rasp… cleaner and more natural over the top"; `?rasp=on`),
-  `breathy`, `air`, and the older layers.
+  `breathy`, `air`, `mouth` (consonants made in the mouth, on an output of the worklet's own, levelled within 1.5 dB of beside the
+  voice: round ten 2 of 4, "echo-y… a bit of top hiss"; `?mouth=on`), and the older layers.
 
 **Devices with the voice**, each by its share in a piece, never every piece: the voice first (the intro's phrase sung alone, the band after:
 `compose.ts`, `VOICE_FIRST`) and a spoken first verse over the drums and bass (`story.ts`, `spokenBar`).
@@ -143,8 +144,8 @@ round's text in the html and `VERSION` raised for a new round; `?auto=1` checks 
 "New to hear" list: pieces with a new device, and what to listen for and when; keep it up to date when a device is added.
 
 **Unsolved.** Realism. Consonants were the big step ("wah-wah" before) but are still noise beside the voice: sent through its mouth they
-came out 27-91 dB quieter, as the note's own rise and fall shuts it at the burst; the worklet needs an output of its own for the mouth's air
-(LEADS 23). English words lack clusters (br, tr, fr) and sing "th" as "d".
+came out 27-91 dB quieter, as the note's own rise and fall shuts it at the burst; now on an output of the worklet's own, side by side
+through the resonances, behind `voiceTone.mouth` until heard (LEADS 23). English words lack clusters (br, tr, fr) and sing "th" as "d".
 
 ## Adding a style (tried, 25 Nov)
 

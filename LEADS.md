@@ -806,6 +806,27 @@ into the mouth comes out under the note's own rise and fall, which is nearly shu
 just when the burst comes. To do it properly, the worklet would give the mouth's air an output of its own (with its own envelope,
 open at the burst), beside the voice's; the next step for the consonants, with the closures (the voice bar of b, d, g) shaped there too.
 
+**Consonants made in the mouth, again (19 Dec, night): behind a switch, `voiceTone.mouth`, off until heard (`?mouth=on`; round ten).**
+The worklet gives the mouth's air an output of its own (`processorOptions.mouth`): what comes into the node (a stop's burst, an "s" into
+a stop, a closing stop, the breath after a burst) goes through the mouth's resonances as they are set, with their own state, whatever the
+note's level, and out past its rise and fall. Measured, each burst alone (the note with it less the note with it silenced), into the
+mouth against beside the voice, the low singer on A3:
+- In a row through the six resonances: 3.5-41 dB under (the voiced stops and closing stops the worst): a burst's narrow band falls in
+  the deep dips between them, the very dips that make the vowels.
+- Side by side, as a formant synthesiser's frication (Klatt's parallel branch: the second resonance up, each brought to about one at
+  its peak, 0.3 straight through): 4-23 dB under, in two groups. The t, k, p and s, which come before the note, were met by the mouth's
+  level before it was set (at 1, not the note's); set 0.15 s ahead: every one 20.2-23.0 dB under.
+- Levelled by one gain (`mouthBurst.into` 11.9, +21.5 dB): every burst -1.5 to +1.4 dB against beside the voice (t -1.3, k -1.5, p +0.2,
+  d +0.6, b 0.0, g +1.4, s -0.1, st +0.2, closing t -0.4, k +0.8, p +1.2, s -1.1). The lab's check holds them within 4 dB, 1 on the whole.
+What changes is the burst's colour (the mouth's shape where the tongue and lips are), not its level. With the switch off the worklet is as
+it was. The high singer not measured.
+
+**Round ten heard (19 Dec):** chosen 2 of 4 (Britpop, Country), against in 2 (Voices and hands, Motown). The author: Voices and hands,
+with it "the reverb gives it quite an echo-y sound. Bit of top hiss and boop at the bottom. B [without] is cleaner and more spoken";
+Motown, without "sounds a bit better - less reverb"; Country, without "a little bit garbled"; Britpop, both "boom-y… Too much bottle".
+Left off. Heard as more echo where it lost: most likely the breath after a burst, no longer shut off with the note (it comes out whole
+on the mouth's way); a next try would keep that breath on the note's way and send only the bursts into the mouth.
+
 ## 24. Metal's guitars (19 Dec)
 
 The author: "Metal - still don't like the sound of the lead guitar and the rhythm has too much grunge. Lead guitar doesn't quite have
